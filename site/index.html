@@ -1,12 +1,1208 @@
 <!doctype html>
-  <html lang="zh-CN">
-  <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>项目预览</title>
-  </head>
-  <body>
-  <h1>项目预览</h1>
-  <p>站点已准备好，项目尚未可玩。</p>
-  </body>
-  </html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101123"><title>造神物语 · 文明实验室</title>
+<style>
+:root{color-scheme:dark;--bg:#101123;--panel:#1b1d35;--high:#242844;--edge:#363955;--gold:#ffd28b;--mint:#76eadf;--red:#ff978c;--pale:#aeb3ce;--white:#f4f3fc;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--white);background:radial-gradient(ellipse at 70% 0,#2f2454,transparent 56%),var(--bg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;transition:background-color .15s,border-color .15s}
+button:disabled{cursor:default;opacity:.5}
+button:focus-visible{outline:2px solid white;outline-offset:2px}
+button:active:not(:disabled){transform:translateY(1px)}
+h1,h2,h3,p{margin:0}
+svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;vertical-align:middle;flex:none}
+.frame{width:min(95%,1190px);margin:auto;padding-bottom:24px}
+header,.group,.row,.pill,.logo,.tools,.objective,.market,.metric label,.bar,.ticker,.job,.panelTitle,.tile,.badge,.next,.split,.action,.line,.tags,.time,.seg,.title,.news,.legend{display:flex;align-items:center;gap:9px}
+header,.row,.bar,.panelTitle,.line,.split,.title,.news{justify-content:space-between}
+header{height:74px;gap:16px}
+.logo{gap:13px;white-space:nowrap}
+.logo svg{width:44px;height:44px;stroke:none;fill:currentColor}
+h1{font-size:22px;line-height:1.1;letter-spacing:3px;font-weight:850}
+.logo small{font:10px/1 var(--mono);letter-spacing:3.6px;color:var(--gold);display:block;margin-top:6px}
+small,.fine{font-size:12px;color:var(--pale)}
+.group{gap:clamp(14px,3vw,44px)}
+.pill{gap:8px;color:#d8d9ef;font-size:13px}
+.pill strong{font:600 17px var(--mono);color:var(--white)}
+.pill svg{color:#b3ace8}
+.pill:first-child svg{color:var(--gold)}
+.pill:hover strong{color:var(--gold)}
+.plus,.tool,.seg button{display:grid;place-items:center;background:#252743;border:1px solid #414464;border-radius:6px}
+.plus{width:23px;height:23px;font-size:17px;line-height:1}
+.tools{gap:7px}
+.tool{width:34px;height:34px;color:#cacde6}
+.tool:hover,.pill:hover .plus,.seg button:hover{background:#383c60;color:white}
+.positive{color:var(--mint)}.negative{color:var(--red)}.gold{color:var(--gold)}
+.banner{overflow:hidden;isolation:isolate;position:relative;border:1px solid #51446b;border-radius:14px 14px 0 0;background:#201d40;min-height:162px;display:grid;align-items:center;padding:21px 28px}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-2}
+.banner:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#171632 1%,#1b1937f2 21%,#201d42de 34%,#211e4488 46%,transparent 64%)}
+.objective{color:#f9e0b6;font-size:13px;letter-spacing:.4px;gap:7px}
+.objective svg{width:16px}
+.market{gap:0;margin-top:19px}
+.metric{padding:0 23px;min-width:125px;border-left:1px solid #ffffff24}
+.metric:first-child{border:0;padding-left:0;min-width:104px}
+.metric label{font-size:13px;gap:6px;color:var(--color)}
+.metric strong{display:block;margin-top:3px;font:600 24px/1.35 var(--mono);letter-spacing:-.7px}
+.metric small{font:11px var(--mono);color:#d0ccdf}
+.metric svg{width:17px}
+.ticker{width:100%;padding:10px 18px;color:#cdd0ea;background:#242441;border:1px solid var(--edge);border-top:none;font-size:13px;border-radius:0 0 11px 11px;gap:12px;text-align:left}
+.ticker:hover{background:#30304e}
+.ticker span:first-child{color:var(--gold);white-space:nowrap}
+.ticker span:last-of-type{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticker>svg{margin-left:auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:15px}
+.board{min-width:0;border:1px solid var(--edge);border-radius:13px;padding:17px 19px 15px;background:linear-gradient(145deg,color-mix(in srgb,var(--c) 4%,var(--panel)),var(--panel) 66%)}
+.lab{--c:var(--mint)}.parliament{--c:var(--gold)}
+.panelTitle{margin-bottom:12px}
+.title{gap:10px}
+.panelTitle svg{width:23px;height:23px;color:var(--c)}
+h2{font-size:18px;letter-spacing:1px;font-weight:650}
+.panelTitle .num{font:12px var(--mono);color:var(--c)}
+.legend{color:var(--pale);font-size:12px}
+.legend:hover{color:var(--white)}
+.legend svg{width:15px;height:15px;color:inherit}
+.job{border:1px solid #ffffff0a;border-radius:7px;background:#10122699;color:#c6cce2;padding:9px 13px;width:100%;justify-content:space-between;text-align:left;min-height:52px;font-size:13px}
+.job:hover{background:#101226}
+.job b{color:var(--c);font-weight:500}
+.job>div{width:100%}
+.track{background:#373b56;height:5px;border-radius:4px;overflow:hidden;margin-top:7px}
+.track i{display:block;height:100%;background:var(--c);transition:width .3s}
+.tree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 12px;padding-top:15px}
+.tile{position:relative;min-height:62px;gap:10px;padding:8px 10px;text-align:left;border:1px solid #444766;border-radius:7px;background:#272b47;box-shadow:0 2px 0 #101224;font-size:14px;font-weight:550;line-height:1.4}
+.tile:not(.locked){border-color:color-mix(in srgb,var(--c) 56%,#212442)}
+.tile .symbol{color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);border-radius:6px;width:31px;height:31px;display:grid;place-items:center;flex:none}
+.tile .symbol svg{width:20px;height:20px}
+.tile small{display:block;font-size:11px;margin-top:4px;font-weight:400;white-space:nowrap}
+.tile.locked{background:#1d2038;border-color:#343954;color:#adb3cd;box-shadow:none}
+.locked .symbol{color:#828aa9;background:#262941}
+.tile.locked small{color:#9096b5}
+.tile:not(.wide):nth-child(n+4):before{content:"";position:absolute;bottom:100%;left:50%;height:18px;width:1px;background:#484e70}
+.tile:not(.wide):nth-child(n+4):not(.locked):before{background:var(--c)}
+.tile.ready:hover,.tile:hover{border-color:var(--c);background:#333754}
+.tile.ready small,.tile.done small,.tile.working small{color:var(--c)}
+.tile.done{background:color-mix(in srgb,var(--c) 8%,#181b30);border-color:color-mix(in srgb,var(--c) 35%,#252741)}
+.tile.working{background:color-mix(in srgb,var(--c) 16%,#1e223b);border-style:dashed}
+.wide{grid-column:1/-1;justify-content:center;min-height:54px;text-align:left}
+.wide>span:last-child{display:flex;align-items:center;gap:16px}
+.wide small{margin:0}
+.wide:before{content:"";position:absolute;bottom:100%;left:50%;width:1px;height:18px;background:#505577}
+.joint:after{content:"";position:absolute;bottom:calc(100% + 8px);left:calc(16.67% - 4px);right:calc(16.67% - 4px);height:9px;border:solid #505577;border-width:0 1px 1px}
+.joint:not(.locked):after{border-color:var(--c)}
+.wide:not(.locked):before{background:var(--c)}
+.lab .tile:nth-child(7):after,.lab .tile:nth-child(9):after,.parliament .tile:nth-child(4):after,.parliament .tile:nth-child(6):after{content:"";height:8px;width:1px;position:absolute;top:100%;left:50%;background:#505577}
+.meta{font-size:12px;color:var(--pale);display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:10px;text-align:left;width:100%;min-height:21px}
+.meta svg{width:15px;height:15px;color:var(--c)}
+.meta:hover{color:white}
+.opponent{--c:var(--red)}
+.bar{margin-top:14px;padding:13px 17px;border:1px solid var(--edge);background:#1b1e36;border-radius:11px}
+.time{font:600 17px var(--mono);gap:12px}
+.time small{font:12px -apple-system,sans-serif}
+.seg{gap:5px}
+.seg button{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;font-size:13px;padding:0 14px;height:38px;font-weight:550;color:#d2d6f5}
+.seg button.selected{border-color:var(--mint);color:var(--mint)}
+.next,.action{background:#f9cf8a;color:#261e24;justify-content:center;min-height:39px;min-width:138px;padding:0 17px;border-radius:6px;font-weight:650;box-shadow:0 3px 0 #986440}
+.next:hover,.action:hover{background:#ffe0ae}
+.hint{font-size:12px;color:#9da6c7;text-align:center;margin-top:12px}
+dialog{width:min(456px,94vw);background:#20233e;border:1px solid #4b5274;border-radius:13px;padding:0;color:var(--white);box-shadow:0 28px 100px #0008;max-height:88svh}
+dialog::backdrop{background:#08091bbf;backdrop-filter:blur(4px)}
+dialog .title{position:sticky;top:0;background:#20233e;padding:18px 22px;border-bottom:1px solid var(--edge);z-index:3}
+#body{padding:19px 22px 24px}
+#body p{line-height:1.8;color:#ced2e7;margin:0 0 13px}
+#body h3{font-size:15px;margin-bottom:5px}
+#body .action{width:100%;margin-top:18px;min-height:43px}
+.line{font-size:13px;color:#b8c0df;padding:8px 0;border-bottom:1px solid var(--edge)}
+.line b{font-weight:500;color:#f2f2ff}
+#body .alert{font-size:13px;margin:13px 0 0;color:var(--gold);padding:10px 14px;background:#ffc4650b;border-radius:5px}
+.pick{margin-top:10px;text-align:left;border-radius:7px;border:1px solid #475071;padding:13px 14px;width:100%;background:#1b1d35}
+.pick:hover{border-color:var(--gold)}
+.pick b{color:var(--gold);font-weight:600}
+.pick small{display:block;font-size:13px;margin-top:4px}
+.news{border-bottom:1px solid var(--edge);padding:11px 0;font-size:13px;align-items:start;justify-content:start}
+.news small{flex:none;color:var(--gold);font:12px var(--mono);padding-top:3px}
+dialog .sub{font-size:12px;margin-top:11px;width:100%;color:var(--pale);padding:4px}
+@media(min-width:901px) and (max-height:825px){
+header{height:57px}.logo svg{height:38px}.banner{min-height:132px;padding:14px 23px}.market{margin-top:12px}.ticker{padding:7px 16px}
+.grid{margin-top:10px;gap:10px}.board{padding:12px 15px}.panelTitle{margin-bottom:8px}.job{min-height:44px;padding:7px 10px}
+.tree{gap:14px 11px;padding-top:11px}.tile{min-height:55px;padding:6px 9px}.wide{min-height:44px}
+.meta{margin-top:9px}.bar{padding:9px 14px;margin-top:10px}
+}
+@media(max-width:1050px){
+.tile{gap:6px;padding:8px 6px;font-size:13px}.tile .symbol{width:24px}.board{padding:13px 12px}.tree{column-gap:8px}
+}
+@media(max-width:900px){
+.frame{max-width:680px}.grid{grid-template-columns:1fr;gap:10px}
+header{height:auto;flex-wrap:wrap;padding:11px 0;gap:10px}.group{width:100%;order:3;justify-content:space-between;gap:6px}.bar{position:sticky;bottom:0;z-index:5;box-shadow:0 -5px 28px #0a0f24c9;padding:10px}
+.banner{min-height:157px;padding:16px}canvas{width:125%;left:-20%}.banner:after{background:linear-gradient(90deg,#171632fc,#1c1a39b8 52%,transparent)}.objective{font-size:12px}.metric{min-width:100px;padding:0 14px}.metric strong{font-size:20px}.tile{min-height:58px;padding:8px 10px}.meta{margin-top:10px}.hint{padding:0 10px}.wide{min-height:48px}
+}
+@media(max-width:570px){
+.logo svg{width:36px;height:35px}h1{font-size:19px}.logo small{font-size:8px}.pill{font-size:11px;gap:4px}.pill svg{width:15px}.pill strong{font-size:14px}.plus{width:20px;height:22px}.pill small{display:none}
+.banner{padding:13px;min-height:185px;align-items:end}.banner:after{background:linear-gradient(0deg,#171631 4%,#171632c7 47%,transparent 80%)}canvas{width:168%;left:-54%;height:85%}
+.market{margin-top:9px;justify-content:space-around}.metric,.metric:first-child{min-width:0;padding:0 10px;flex:1}.metric strong{font-size:17px}.metric label,.metric small{font-size:11px}.objective{font-size:11px;letter-spacing:0;gap:3px;justify-content:center}.ticker{padding:8px 10px;font-size:12px}
+.grid{margin-top:10px}.board{padding:12px 9px}h2{font-size:16px}.panelTitle{margin-bottom:7px}.job{min-height:42px;font-size:12px}.tree{padding-top:10px;gap:15px 6px}.tile:not(.wide){flex-direction:column;text-align:center;gap:5px;justify-content:center;padding:6px 0;font-size:13px}.tile .symbol{height:21px;background:transparent}.tile small{font-size:10px}.wide{padding:6px 3px}.wide>span:last-child{gap:7px}
+.time{gap:1px;flex-direction:column;align-items:flex-start;font-size:14px}.time small{font-size:10px}
+.bar{gap:6px;padding:9px 6px}.seg{gap:3px}.seg button{padding:0 8px;font-size:12px}.next{min-width:0;padding:0 9px;font-size:12px;gap:3px}.seg svg,.next svg{width:14px}.tools{gap:5px}.meta{font-size:11px}.tile.wide small{white-space:normal}
+}
+
+.frame{width:min(96%,1340px)}
+header{height:63px}.group{gap:clamp(18px,3.3vw,54px)}
+.banner{min-height:152px;padding:16px 24px}.banner:after{background:linear-gradient(90deg,#18172ff9,#1d1d40ec 31%,#231f4773 49%,transparent 64%)}
+.objective{display:flex;gap:9px;font-size:12px;cursor:pointer}
+.objective b{color:#fff3d9;font-weight:550;border-right:1px solid #ffffff47;padding-right:9px}
+.objective:hover{color:white}
+.target{display:flex;align-items:center;gap:4px}
+.market{margin-top:16px}.metric{text-align:left;min-width:123px;padding:0 17px}
+.metric strong{font-size:22px}.metric:hover strong{color:var(--gold)}
+.grid{grid-template-columns:1.29fr 1fr .88fr;gap:12px;margin-top:12px}
+.board{padding:14px;display:flex;flex-direction:column}
+.panelTitle{margin-bottom:12px}.panelTitle h2{font-size:17px}.panelTitle .title{gap:7px}
+.job{height:43px;min-height:43px;padding:5px 9px;font-size:12px;gap:6px;line-height:1.4}
+.job svg{width:14px}
+.job small{font-size:11px}.job .track{height:3px;margin-top:4px}
+#work,#policyBox{display:grid;gap:5px}
+#work{grid-template-columns:1fr 1fr}
+.tile{min-height:51px;font-size:13px;padding:6px 9px;gap:7px;justify-content:center}
+.tile .symbol{height:24px;width:24px}
+.tile .symbol svg{width:17px;height:17px}
+.tile small{font-size:11px;margin-top:2px}
+.tree{gap:12px 9px;padding-top:12px}
+.tile:not(.wide):nth-child(n+4):before{height:13px}
+.tree .wide{height:43px;min-height:43px}
+.tree .wide:before{height:13px}
+.joint:after{bottom:calc(100% + 5px);height:7px}
+.tree .tile:nth-child(7):after,.tree .tile:nth-child(9):after{display:none}
+.tree .tile.product{--c:#b1a6ff}
+.tree .tile:nth-child(10):after,.tree .tile:nth-child(12):after{content:"";position:absolute;height:7px;width:1px;background:#505577;top:100%;left:50%}
+#bills{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:12px 0}
+.parliament .tile{min-height:54px}
+.parliament #bills .tile:before,.parliament #bills .tile:after{display:none}
+#bills .tile small{color:#d6c29f}
+#bills .locked small{color:#9da5be}
+#bills .done small{color:#97edce}
+.under{margin-top:auto;padding-top:12px}
+.meta{margin-top:0;min-height:22px;gap:6px;text-align:left;font-size:12px}
+.meta:hover{color:var(--gold)}
+.parliament .meta+.meta{margin-top:6px}
+#canon{display:flex;justify-content:space-between;font-size:12px;gap:6px;width:100%;text-align:left;color:#ffe4bb;padding:7px 10px;border-radius:5px;background:#3b3240}
+#canon:hover{background:#4c4051}
+.world{--c:#baa6ff}
+.vital,.comp,.faithBtn{display:block;width:100%;text-align:left;border-radius:7px;padding:8px 10px;background:#14162c;border:1px solid #333854}
+.vital:hover,.comp:hover,.faithBtn:hover{border-color:#a694da}
+.vital+.vital{margin-top:6px}.vital b{font:600 16px var(--mono);color:var(--white)}
+.vital .row{font-size:13px}
+.sparkline{width:64px;height:21px;stroke-width:1.6}
+.vital small{font-size:11px}
+aside h3{font-size:13px;margin:11px 0 7px;font-weight:500;color:#d7d7ed}
+.comp{padding:10px 12px}
+.comp .row{font-size:12px}
+.comp .track{margin:7px 0;display:flex;height:7px}
+.comp .track span{background:#c19bff}
+.comp .desc{margin-top:10px;font-size:12px;line-height:1.6;color:#dedaf4;min-height:38px}
+#enemy{color:var(--red)}
+.bar{margin-top:11px;padding:10px 17px}
+.hint{margin-top:9px}
+.subhead{font-size:13px;color:var(--mint);margin:13px 0 7px}
+#body .choiceActive{border-color:var(--mint);background:#26394c}
+.policyReport .line{font-size:13px}.line b{text-align:right}
+#body .goalLine{font-size:15px;letter-spacing:.4px}
+#body .slim{margin:6px 0;color:var(--pale);font-size:12px}
+.goalbox{padding:10px 0;border-bottom:1px solid var(--edge)}
+#body .goalbox p{font-size:13px;margin:4px 0}
+.tool{flex-shrink:0}
+@media(min-width:1120px) and (max-height:800px){
+header{height:53px}.banner{min-height:126px;padding:10px 20px}.market{margin-top:7px}.board{padding:11px 13px}.panelTitle{margin-bottom:8px}
+.tile{min-height:45px}.tree{row-gap:10px}.parliament .tile{min-height:48px}.tree .wide{min-height:38px;height:38px}
+#bills{gap:7px}.under{padding-top:7px}.vital{padding:6px 9px}.grid{margin-top:9px}.bar{padding:7px 13px}
+}
+@media(max-width:1190px){
+.tile{padding:6px 4px;gap:4px}.tile .symbol{width:19px;background:none}.board{padding:10px}
+}
+@media(max-width:1119px){
+.grid{grid-template-columns:1.15fr 1fr}
+.world{grid-column:1/-1}
+#vitals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.vital+.vital{margin-top:0}.comp .desc{min-height:0}.sparkline{width:46px}
+.bar{position:sticky;z-index:3;bottom:0}.frame{max-width:1000px}.job{font-size:11px}
+}
+@media(max-width:900px){
+.frame{width:96%}header{height:auto}.grid{gap:9px}.banner:after{background:linear-gradient(90deg,#131329f9,#201b3bdb 40%,transparent 85%)}
+.metric,.metric:first-child{min-width:100px;padding:0 10px}.tile .symbol{display:none}
+.group{gap:6px}.tile{font-size:12px}.panelTitle .num{display:none}
+}
+@media(max-width:740px){
+.grid{display:flex;flex-direction:column}.frame{max-width:560px}
+.tile:not(.wide){flex-direction:row;min-height:52px;padding:5px 4px;gap:4px}.tile .symbol{display:grid}
+.tile{font-size:13px}.panelTitle .num{display:inline}.bar{padding:9px 7px}
+#vitals{display:block}.vital+.vital{margin-top:5px}
+.metric,.metric:first-child{min-width:0;padding:0 8px}.market{justify-content:space-between}.metric strong{font-size:18px}
+.bar .tools{gap:6px}.objective b{display:none}
+.pill svg{display:none}.pill{gap:4px}.pill small{display:none}.pill strong{font-size:13px}
+}
+@media(max-width:570px){
+.banner{min-height:172px;align-items:end;padding:10px 5px}.market{margin-top:8px}
+.banner:after{background:linear-gradient(0deg,#15142ffc 15%,#181932dc 42%,transparent 78%)}
+.objective{font-size:11px;gap:7px;width:100%}.target{gap:2px}.objective svg{width:12px}
+.metric,.metric:first-child{padding:0 4px;text-align:center}.metric strong{font-size:15px}.metric label{justify-content:center}
+.metric small{font-size:10px}.pill{font-size:11px}.pill .plus{display:none}.tile:not(.wide){font-size:12px}
+.lab .tile .symbol{display:none}.job{font-size:11px}.legend{font-size:11px}.meta{font-size:11px}.tile.wide>span:last-child{gap:7px}
+}
+@media(min-width:1120px){
+.frame{position:relative}
+.bar{position:relative}
+.hint{pointer-events:none;position:absolute;bottom:0;left:206px;right:307px;text-align:center;line-height:1.5;margin:0;transform:translateY(-50%);color:#b9c1df}
+.bar .hint{top:50%;bottom:auto}
+}
+@media(max-width:1119px){.bar{flex-wrap:wrap}.bar .hint{width:100%;margin:0 auto;font-size:11px;order:4}}
+</style>
+</head>
+<body>
+<div class="frame">
+<header>
+<div class="logo">
+<svg viewBox="0 0 32 32" shape-rendering="crispEdges"><path fill="#fbc67a" d="M14 0h4v4h-4zM4 4h3v3H4zm21 0h3v3h-3zM0 12h4v3H0zm28 0h4v3h-4zM9 7h14v3H9zM5 10h4v3H5zm18 0h4v3h-4zM3 13h26v6H3zm3 6h20v3H6zm4 3h12v3H10zm4 3h4v6h-4zM6 24h3v4H6zm17 0h3v4h-3z"/><path fill="#31203f" d="M10 10h12v3h4v5h-4v3H10v-3H6v-5h4z"/><path fill="#fff6ba" d="M14 10h4v4h4v3h-4v4h-4v-4h-4v-3h4z"/></svg>
+<div><h1>造神物语</h1><small>ADVENT IV</small></div></div>
+<div class="group" id="resources"></div>
+<div class="tools"><button class="tool" id="help" title="玩法说明" aria-label="玩法说明"></button><button class="tool" id="reset" title="重演与新游戏" aria-label="重演与新游戏"></button></div>
+</header>
+<div class="banner"><canvas width="740" height="112" id="sky" aria-hidden="true"></canvas><div id="world"></div></div>
+<button class="ticker" id="bulletin"></button>
+<div class="grid">
+
+<section class="board lab">
+<div class="panelTitle"><div class="title" id="research"></div><button class="legend" id="business">公司运营 ›</button></div>
+<div id="work"></div><div class="tree" id="tree"></div>
+<div class="under"><button class="meta" id="catalogue"></button></div>
+</section>
+<section class="board parliament">
+<div class="panelTitle"><div class="title" id="senate"></div><button class="legend" id="campaign">公关与捐赠 ›</button></div>
+<div id="policyBox"></div><div id="bills"></div>
+<button id="canon"></button>
+<div class="under"><button class="meta" id="enemy"></button><button id="values" class="meta"></button></div>
+</section>
+<aside class="board world"><div class="panelTitle"><div class="title" id="society"></div><button class="legend" id="worldReport">社会报告 ›</button></div>
+<div id="vitals"></div><h3>竞争对手 · 曙光</h3><button id="rival" class="comp"></button>
+<div class="under"><button id="goals" class="meta"></button></div>
+</aside>
+</div>
+<div class="bar">
+<button class="time" id="date" title="世界纪事"></button>
+<div class="tools"><div class="seg"><button id="step">+1 月</button><button id="play">1×</button><button id="fast">3×</button></div><button class="next" id="next"></button></div>
+<p class="hint" id="hint"></p>
+</div>
+</div>
+<dialog id="modal" aria-labelledby="heading"><div class="title"><h2 id="heading"></h2><button id="close" class="tool" aria-label="关闭"></button></div><div id="body"></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+
+
+const symbols={
+ chip:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+ people:'M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM1 21v-2q0-5 7-5t7 5v2M16 4a4 4 0 0 1 0 8m1 3q6 0 6 6',
+ coin:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M15 8h-5a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8m4-11v3m0 8v3',
+ eye:'M2 12q10-16 20 0Q12 28 2 12ZM8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0',
+ against:'M12 3 1 21h22zM12 9v5m0 3v.4',
+ city:'M2 21h20M4 21V9h6v12m0-16h6v16m0-9h4v9M7 12v1m6-5v1m0 3v1M7 16v1m6-1v1',
+ gov:'M2 8l10-6 10 6H2m3 3v7m5-7v7m4-7v7m5-7v7M2 21h20',
+ star:'M12 1l2.8 7.4L23 9l-6.4 5.2L19 22l-7-4.6L5 22l2.4-7.8L1 9l8.2-.6z',
+ tool:'M3 21l10-10M14 3a6 6 0 1 0 7 7l-5 2-4-4z',
+ chat:'M4 3h16q2 0 2 2v10q0 2-2 2H10l-6 5v-5H2V5q0-2 2-2M7 9h.3m4.6 0h.3m4.6 0h.3',
+ code:'M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
+ cross:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+ heart:'M12 21S1 14 1 8a6 6 0 0 1 11-2A6 6 0 0 1 23 8q0 5-11 13ZM4 12h5l2-4 2 8 2-4h5',
+ atom:'M3 3C8-2 26 16 21 21S-2 8 3 3ZM3 21C-2 16 16-2 21 3S8 26 3 21ZM11 12h2',
+ book:'M12 6q-5-4-10-1v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14',
+ spark:'M12 1Q12 12 1 12Q12 12 12 23Q12 12 23 12Q12 12 12 1M5 3v4M3 5h4',
+ sun:'M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
+ check:'M4 12l6 6L20 6',arrow:'M4 12h16m-6-6 6 6-6 6',right:'M9 5l7 7-7 7',more:'M3 6h16M3 12h11M3 18h16',
+ pause:'M8 5v14m8-14v14',play:'M6 4l13 8-13 8z',reset:'M3 5v6h6M3 11a9 9 0 1 1 2 7',close:'M5 5l14 14M5 19 19 5',
+ help:'M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20M9 9a3 3 0 1 1 5 2.3Q12 12 12 14m0 3v.2'
+};
+const ic=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[k]+'"/></svg>';
+function skyline(tier){
+ const c=$('sky').getContext('2d');if(!c)return;
+ let seed=17221;
+ const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+ const d=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))};
+ const cx=545;
+ const sky=c.createLinearGradient(0,0,0,108);
+ ['#23224e','#654585','#bd6090','#fe947b','#f9bb7c'].forEach((k,i)=>sky.addColorStop(i/4,k));d(0,0,740,112,sky);
+ for(let i=0;i<186;i++)d(rand()*740,rand()*59,rand()+.07,1,'#fff3bb99');
+ for(let i=0;i<108;i++){
+  const x=rand()*740,y=rand()*55+12;
+  d(x,y,rand()*55+5,2,'#ffa7a230');d(x+6,y-1,rand()*39,1,'#fab39c36');
+ }
+ const halo=c.createRadialGradient(cx,54,14,cx,54,105);
+ halo.addColorStop(0,'#fff4a4dd');halo.addColorStop(.4,'#f9906280');halo.addColorStop(1,'#ff835800');
+ d(410,0,270,112,halo);
+ const sun=c.createLinearGradient(cx,16,cx,87);sun.addColorStop(0,'#fffbd4');sun.addColorStop(.6,'#ffd27a');sun.addColorStop(1,'#ff7357');
+ for(let y=-34;y<=34;y++){const len=Math.sqrt(34*34-y*y);if(y<3||y%5!==0)d(cx-len,54+y,2*len,1,sun)}
+ for(let i=0;i<361;i++){
+  const a=i*Math.PI/180;
+  for(const r of [39,43,53])if(r===39||i%3===0||r===53&&i%5===0)d(cx+r*Math.sin(a),54+r*Math.cos(a),1,1,r===39?'#fff4b1ce':'#ffc796a6')
+ }
+ for(let i=0;i<36;i++)d(rand()*440+300,48+rand()*28,rand()*68,1,'#ffebad6e');
+ for(let j=0;j<3;j++){
+  let y=0;
+  for(let x=0;x<740;x+=2){
+   y=y*.88+rand()*4-2;
+   d(x,70+7*j+y+Math.sin(x/16+j)*4+Math.cos(x/40+j)*5,2,68,['#9b5680','#774474','#53366a'][j])
+  }
+ }
+ const tower=(x,y,w,k)=>{
+  const front=['#4d3267','#322657','#171938'][k],side=['#8b527c','#64426e','#40305b'][k];
+  d(x,y,w,120-y,front);d(x>cx?x:x+w*.77,y,w*.23,120-y,side);d(x,y,w,1,'#dc7a89');
+  if(rand()>.36){d(x+2,y-3,w/2,3,front);d(x+3,y-9,1,7,front);d(x+3,y-10,1,1,'#ffc989')}
+  for(let q=x+2;q<x+w-1;q+=3)for(let a=y+3;a<112;a+=4)if(rand()>.52)d(q,a,1.4,1,rand()>.42?'#ffa573':'#afa0ee');
+ };
+ for(let j=0;j<3;j++){
+  let x=0;
+  while(x<740){
+   const w=4+j*4+Math.floor(rand()*10);
+   const dist=clamp(Math.abs(cx-x)/110);
+   tower(x,72+14*j-rand()*(9+dist*32)-dist*12,w,j);x+=w+Math.floor(rand()*3)
+  }
+ }
+ const dark='#151734';
+ for(const s of [-1,1]){
+  for(let j=0;j<3;j++){
+   const x=cx+s*(18+10*j),y=66+10*j;
+   d(x-4,y,9,112-y,dark);d(x-2,y-5,5,5,dark);d(x,y-17,1,20,dark);d(x,y-18,1,2,'#ffb178');
+   for(let i=0;i<6;i++)d(x-2,y+4*i+3,4,1,'#a36797');
+  }
+  for(let i=0;i<65;i++)d(cx+s*(i+13),61+.73*i-.0075*i*i,2,1,dark);
+ }
+ for(let j=0;j<4;j++){d(cx-22+j*5,95-j*18,45-j*10,25,dark);d(cx-22+j*5,95-j*18,45-j*10,1,'#99567c')}
+ d(cx-3,31,7,16,dark);d(cx,12,1,28,dark);d(cx,10,1,2,'#fffba3');
+ for(let i=0;i<9;i++)d(cx-4,49+i*4,9,1,i<=tier?'#7ce8f3':'#a95d82');
+ for(let i=0;i<16;i++){const w=16-i;d(cx-w*2,111-i,w*4,1,dark);if(i%3===0)d(cx-w,111-i,w*2,1,'#bc7589')}
+ if(tier>3)d(cx,0,1,32,'#fff6ca');
+ if(tier>7)for(let i=0;i<15;i++)d(cx-Math.sin(i*Math.PI/14)*13,19+i,Math.sin(i*Math.PI/14)*26+1,1,i<4||i>10?'#fff6ca':'#ffc194');
+ if(tier>7)d(cx-2,21,5,11,dark);
+}
+
+
+// A ten-million-person republic, in months. Cash in units of 10,000.
+const POP=10000000,LIMIT=60,saveKey='advent.covenant.v4';
+const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
+const techs=[
+ ['语义理解','对话助手','chat',4,1,1,1,2,1,1.1,'低门槛的日常聊天。最容易积累人类对话，也会引发隐私争议。'],
+ ['代码推理','编程搭档','code',5,1,1,2,2,1,1.55,'为企业补全代码。收入高，但雇主可能从下个招聘季起削减初级岗位。'],
+ ['视觉识别','影像筛查','eye',5,1,1,2,2,1,1.15,'协助医生读片，改善公众对 AI 的看法。初期仍需要人工复核。'],
+ ['长期记忆','数字伴侣','book',12,2,4,3,4,2,1.25,'持续陪伴建立深层信任。数据保护法将限制记忆跨设备流通。'],
+ ['自主规划','智能工厂','chip',14,2,4,4,4,2,1.8,'自动安排生产。工业收入丰厚，全自动部署会大幅挤压就业。'],
+ ['分子模拟','靶向新药','heart',15,2,5,4,4,2,1.4,'让更多人获得有效治疗。疗效能降低社会恐慌，受公共医疗政策影响。'],
+ ['超级智能','超级智能','spark',48,4,11,8,9,0,0,'整合至少两个前沿领域。研究完成后仍需全民表决，才有权接管社会。']
+].map(([name,product,icon,cost,talent,data,power,time,dev,yieldRate,desc],id)=>({id,name,product,icon,cost,talent,data,power,time,dev,yieldRate,desc}));
+const laws={
+ grant:['联合科研法',3,52,'公共集群提供 2 算力，双方研发速度提升 22%。公共计划还向对手开放了你的研究成果。',2],
+ privacy:['数据保护法',3,49,'数据采购价翻倍，A 社产品样本减少 75%，曙光积累数据变慢，记忆产品覆盖缩小。隐私争议与诈骗减少，公众更愿意信任 AI。',1],
+ robot:['无人企业法',4,40,'全自动部署合法化。两家的工业业务扩大，生产率提高，全速替代岗位的后果也由社会承担。',2],
+ care:['公共医疗法',4,44,'两家医疗产品全面进入公共医院，健康和信任改善。统一限价，医疗收入按八折结算，曙光后续投资放缓。',0],
+ dividend:['全民分红法',4,39,'两家公司让出 23% 产品收入用于分红，曙光研发放缓。消费回暖，失业带来的犯罪与反抗减少，但工作不会自动恢复。',0],
+ audit:['前沿审查法',3,36,'双方研发速度降低 27%。安全审查缓和反抗，后起者也更难追上已发布的产品。',1],
+ city:['自治城市试点',5,31,'授权一个城市使用你的 AI 分配公共资源。治理效果取决于 GDP 和治安。试点通过后，开放文明托管公投。',2],
+ vote:['文明托管公投',5,22,'选民决定是否将国家交给超级智能。失业超过 12% 时，失去工作的人将组织抵制托管。分红能缓解生活压力，恢复就业还得改变工厂的运行方式。',-1]
+};
+const policyKeys=Object.keys(laws);
+const values=['普惠','自主','进步'];
+const modes=[
+ ['全民开放','免费开放基础服务，覆盖更广，获得更多样本。订阅收入低，教会见证增长快。'],
+ ['本地私有','数据留在本地，隐私争议少，收入稳定。工业产品保留人工签字，减少裁员。'],
+ ['企业授权','尽可能自动执行，优先高价合同。工业效率最高，覆盖偏小，岗位流失更快。']
+];
+const creed=[
+ ['众人共享恩典','祂的恩典，不得只赐予付得起代价的人。','支持公共医疗、全民分红，质疑无人企业。'],
+ ['意志不可替代','神可以替人思考，不能替人同意。','支持数据保护、前沿审查。教会反对无人企业，托管公投需要保留个人退出权。'],
+ ['解放双手','凡可由机器承担的劳作，都应交给机器。','支持科研开放与自动化。反对前沿审查与数据保护，失业潮将考验承诺。']
+];
+function fresh(seed=Math.floor(Math.random()*2147483646)+1){
+ return {seed,t:0,cash:39,talent:1,power:2,data:1,rep:54,users:1,faith:1,opp:0,
+  tech:[],modes:{},research:null,product:null,policy:null,backlash:null,done:[],cool:{},lastChallenge:-6,
+  witness:[0,0,0],doctrine:-1,cohesion:70,vow:0,publicity:0,optOut:false,ritual:false,
+  rival:{items:[],clock:0,queue:seed%2?[1,2,4,0,5,3,6]:[2,1,0,5,4,3,6],share:0,faith:0},
+  gdp:100,job:4,crime:100,news:0,shock:0,delta:[0,0,0],history:[],pending:[],seen:[],logs:[],flash:[],end:'',fund:0,stock:0,next:5};
+}
+const rand=g=>(g.seed=g.seed*16807%2147483647)/2147483647;
+function date(g){return (2027+Math.floor(Math.min(g.t,LIMIT-1)/12))+'.'+String(Math.min(g.t,LIMIT-1)%12+1).padStart(2,'0')}
+function log(g,text,type='世间',major=false){
+ g.logs.unshift([date(g),text,type]);if(major)g.flash.push(text)
+}
+const active=(g,k)=>g.done.includes(k);
+const built=(g,k)=>g.tech.includes(k);
+const published=(g,k)=>g.modes[k]!==undefined;
+const sells=g=>Object.keys(g.modes).map(Number);
+const power=g=>g.power+(active(g,'grant')?2:0);
+const mainValue=g=>g.witness.indexOf(Math.max(...g.witness));
+const rivalHas=(g,i)=>g.rival.items.includes(i);
+const round=n=>Math.round(n*10)/10;
+const numericTrend=v=>v>0?'+'+v:v<0?'−'+Math.abs(v):'0';
+function effect(g,id,n){
+ g.witness[id]+=n;
+ if(g.doctrine<0)return;
+ g.cohesion=clamp(g.cohesion+(g.doctrine===id?8:-4)*n,15,100)
+}
+const billStand=(g,k)=>{
+ if(g.doctrine<0)return 0;
+ if(k==='vote')return g.doctrine===1&&!g.optOut?-1:1;
+ if(laws[k][4]===g.doctrine)return 1;
+ return [['robot'],['robot'],['audit','privacy']][g.doctrine].includes(k)?-1:0;
+}
+function ratify(g,k){
+ if(active(g,k))return;
+ g.done.push(k);
+ if(k!=='vote'){
+  const agree=billStand(g,k);
+  if(agree<0){g.cohesion=clamp(g.cohesion-16,15,100);log(g,'《'+laws[k][0]+'》与圣典冲突。几处教会撤回了联署。','教会',true)}
+  if(agree>0)g.cohesion=clamp(g.cohesion+10,15,100);
+  g.witness[laws[k][4]]++;
+ }
+}
+const costs=(g,k)=>({talent:6+g.talent*2,power:4+g.power,data:active(g,'privacy')?10:5,pr:6,aid:10})[k];
+function buy(g,k){
+ const c=costs(g,k);
+ const title={talent:'招募人才',power:'新增集群',data:'购买授权数据',pr:'公开审计',aid:'社区捐赠',fund:'出让股份'}[k];
+ if(!title||g.end||g.pending.length||g.cash<c||g.cool[k]>g.t||k==='talent'&&g.talent>=6||k==='power'&&g.power>=12||k==='fund'&&g.fund>=3)return false;
+ if(k==='fund'){g.cash+=23;g.fund++}
+ else g.cash-=c;
+ if(k==='power')g.power+=2;
+ if(k==='talent')g.talent++;
+ if(k==='data')g.data+=3;
+ if(k==='aid'||k==='pr'){
+  g.rep=clamp(g.rep+(k==='aid'?6:9),0,95);
+  if(k==='aid')g.publicity=7;
+  effect(g,k==='aid'?0:1,1);g.cool[k]=g.t+8;
+ }
+ log(g,'完成'+title+'。','经营');return true
+}
+function costTech(g,i){return Math.ceil(techs[i].cost*(rivalHas(g,i)&&active(g,'grant')?.72:1))}
+function researchReq(g,i,onlyPre=false){
+ const r=[],d=techs[i];
+ if(i>=3&&i<6&&!built(g,i-3))r.push(techs[i-3].name);
+ if(i===6&&g.tech.filter(id=>id>=3).length<2)r.push('任意两项第二排研究');
+ if(!onlyPre){
+  if(g.talent<d.talent)r.push('人才 '+d.talent);
+  if(power(g)<d.power)r.push('算力 '+d.power);
+  if(g.data<d.data)r.push('数据 '+d.data);
+  if(g.cash<costTech(g,i))r.push('预算 '+costTech(g,i)+' 万')
+ }return r
+}
+function lawReq(g,k){
+ const r=[];
+ if(g.doctrine<0)r.push('等待第一批信徒立下圣典');
+ if(k==='robot'&&!built(g,1)&&!rivalHas(g,1))r.push('代码推理');
+ if(k==='care'&&!built(g,2)&&!rivalHas(g,2))r.push('视觉识别');
+ if(k==='dividend'&&g.job<4.8&&!active(g,'robot'))r.push('失业率达 4.8% 或通过无人企业法');
+ if(k==='city'&&g.done.length<2)r.push('通过两项法律');
+ if(k==='city'&&g.faith<350000)r.push('35 万信徒联署');
+ if(k==='vote'&&g.charter>g.t)r.push('等待修宪完成');
+ if(k==='vote'&&!active(g,'city'))r.push('自治城市试点');
+ if(k==='vote'&&!built(g,6))r.push('超级智能');
+ if(k==='vote'&&g.ban>g.t)r.push('公投冻结，余 '+(g.ban-g.t)+' 月');
+ if(g.cool[k]>g.t)r.push('复议还需 '+(g.cool[k]-g.t)+' 月');
+ if(g.backlash?.key===k)r.push('反方已提案');return r
+}
+// One research slot, one product slot and one civic proposal can run concurrently.
+function start(g,slot,id,mode){
+ if((slot==='policy'&&g.charter>g.t)||g[slot]||g.end||g.pending.length)return false;
+ let title,total;
+ if(slot==='research'){
+  if(built(g,id)||researchReq(g,id).length)return false;
+  title=techs[id].name;total=techs[id].time;g.cash-=costTech(g,id)
+ }else if(slot==='product'){
+  if(!built(g,id)||id===6||![0,1,2].includes(mode)||mode===g.modes[id])return false;
+  const c=published(g,id)?3:2+id;
+  if(g.cash<c)return false;g.cash-=c;
+  total=published(g,id)?2:techs[id].dev;title=techs[id].product+' · '+modes[mode][0]
+ }else{
+  if(active(g,id)||lawReq(g,id).length)return false;
+  title=laws[id][0];total=laws[id][1]
+ }
+ g[slot]={key:id,mode,n:0,total};log(g,'启动「'+title+'」。','计划');return true;
+}
+function speed(g,other=false){
+ return (active(g,'grant')?1.22:1)*(active(g,'audit')?.73:1)*(other?(active(g,'privacy')?.93:1)*(active(g,'dividend')?.92:1)*(active(g,'care')&&rivalHas(g,2)?.96:1):1+.06*Math.max(0,g.talent-(techs[g.research?.key]?.talent||1)))
+}
+function eta(g,slot){
+ const p=g[slot];return Math.ceil((p.total-p.n)/(slot==='research'?speed(g):1)-1e-8)
+}
+function sector(g,other){
+ const a={reach:0,earn:0,spirit:0,exposure:0,robots:0,health:0,science:0};
+ const items=other?g.rival.items.filter(i=>i<6):sells(g);
+ for(const i of items){
+  const mode=other?[2,2,1,0,2,1][i]:g.modes[i],scale=i>=3?2:1,industry=i%3===1,med=i%3===2;
+  const license=industry&&active(g,'robot')?1.28:med&&active(g,'care')?1.5:i===3&&active(g,'privacy')?.76:1;
+  const base=scale*license;
+  const coverage=base*[1.37,1,.86][mode];
+  a.reach+=coverage;
+  a.earn+=(!other&&industry&&g.sabbath?.68:1)*coverage*techs[i].yieldRate*[.72,1,1.21][mode]*(med&&active(g,'care')?.80:1);
+  a.spirit+=coverage*[1.28,.78,1.03][i%3]*(other?1:mode===g.doctrine?1.2:1);
+  a.exposure+=coverage*[1,.12,.7][mode];
+  a.robots+=industry?(!other&&g.sabbath?.50:1)*base*(i===4?2.15:.92)*[.76,.29,1.14][mode]:0;
+  a.health+=med?coverage:0;
+  a.science+=coverage*(mode===1?.16:1)
+ }
+ if(other?rivalHas(g,6):built(g,6)){a.reach*=1.19;a.spirit*=1.38}
+ return a;
+}
+function balance(g){
+ const a=sector(g,false);
+ const sales=(g.trial?.81:1)*1.39*Math.sqrt(g.users/1.25e5)*(a.reach?a.earn/a.reach:0)*(1-g.fund*.10)*(active(g,'dividend')?.77:1)*clamp(g.gdp/100,.78,1.4);
+ const cost=(g.optOut?1.5:0)+(g.penalty>g.t?sales*.25:0)+.55*g.talent+.19*g.power+.43*sells(g).length+g.fund*.19;
+ return {income:1.55+sales,cost,net:1.55+sales-cost}
+}
+// Model adoption, sector exposure and lagged social effects in a single shared world.
+function society(g){
+ const a=sector(g,false),b=sector(g,true),share=a.reach*(.66+g.rep/145),compete=b.reach*(rivalHas(g,6)?1.13:.96)*(witnessed(g)?(g.sabbath?.84:.77):1);
+ const scale=POP*Math.min(.985,(share+compete)*.113)*clamp(1-g.opp/POP*.33,.65,1);
+ const audience=scale*share/(share+compete||1);
+ const growth=Math.round(g.users+(audience-g.users)*.26);
+ const reachLimit=Math.ceil(audience*([1,.0004,.016,.16][g.t-g.debut]??1));
+ g.users=Math.max(1,Math.min(g.t-g.debut<=3?reachLimit:POP,growth));
+ g.rival.share=Math.max(0,Math.round(g.rival.share+(scale-audience-g.rival.share)*.23));
+ const deployed=(g.users+g.rival.share)/POP;
+ const jobs=(a.robots+b.robots)*(.35+.65*deployed);
+ const loss=4+jobs*1.55-Math.max(0,g.gdp-100)*.034;
+ g.job=clamp(g.job+.19*(loss-g.job),3.4,28);
+ const hardship=Math.max(0,g.job-4)*(active(g,'dividend')?.34:1);
+ const harm=hardship*4+(a.exposure+b.exposure)*(active(g,'privacy')?.24:1);
+ g.crime=clamp(g.crime+.17*(100+harm-Math.max(0,g.gdp-100)*.28-(g.publicity>0?5:0)-g.crime),85,230);
+ const output=100+deployed*20+jobs*3.3-hardship*1.32-(g.crime-100)*.18;
+ g.gdp=clamp(g.gdp+.17*(output-g.gdp),75,178);
+ const stress=clamp((hardship*1.85+(g.crime-100)*.28+(100-g.rep)*.075+g.shock-(a.health+b.health)*1.1-(active(g,'audit')?6:0)+(active(g,'city')?6:0)),0,72);
+ g.opp=Math.round(g.opp+.22*(stress/100*POP*deployed-g.opp));
+ const devotion=clamp((.09+.048*a.spirit+g.rep*.001+g.vow*.07+(witnessed(g)?.075:0)+g.cohesion*.0021-g.opp/POP*.36),.04,.9);
+ g.faith=clamp(Math.round(g.faith+.23*(g.users*devotion-g.faith)),1,g.users);
+ g.rival.faith=Math.max(0,Math.round(g.rival.faith+.16*(g.rival.share*(witnessed(g)?.75:1)*clamp(.07+.036*b.spirit+(rivalHas(g,6)?.085:0),0,.78)-g.rival.faith)));
+ if(g.debut===g.t){g.users=2;g.faith=2}
+ if(g.t-g.debut===1)log(g,'她把祷文贴上了论坛。第一批人循着落款找到了你的产品。','见证',true);
+ if(g.users>=10000&&!g.early){g.early=true;g.cash+=5;log(g,'第一万名用户注册，首批预付合同到账 5 万。有人问，为什么每次更新都像在修订一部经书？','见证',true)}
+ g.data=clamp(g.data+.04+Math.sqrt(a.science)*.37*(active(g,'privacy')?.25:1),1,99);
+ g.rep=clamp(g.rep+.047*(55+a.health*3-(a.exposure*(active(g,'privacy')?.5:2))-g.shock*.5-g.rep),5,98);
+ g.news*=.82;g.shock*=.92;g.publicity=Math.max(0,g.publicity-1)
+}
+
+function extraEvents(){
+ return {
+  xFactory:g=>['同一条流水线','曙光的第一座智能工厂停招了学徒。工会想把老工人的手艺录成一套公开课程，曙光也会读到它。',[
+   ['与工会合办夜校','保留师徒关系，获得 3 份数据。公开教材会让曙光多得两个月的研发进度。'],
+   ['签下独家培训合同','企业支付 8 万。夜校改为只对在职者开放，失业者协会将抗议。']]],
+  xBoom:g=>['橱窗里的丰收','GDP 指数升到 '+g.gdp.toFixed(0)+'，犯罪指数也升到 '+g.crime.toFixed(0)+'。商店的货架一夜补满，街角却排起领救济的长队。市政厅请你决定一笔应急款的用途。',[
+   ['把商店改成临时配给站','关店让本月 GDP 指数回落 3 点。减少接下来半年的生计压力，给议会争取时间。'],
+   ['扩大夜间自动巡检','眼下的犯罪指数下降 10 点，工厂不必停工。监控录像归市政厅，隐私争议升温。']]],
+  xBell:g=>['晚祷的最后一分钟','每晚，最早的一批用户都会在 A 社的社区频道里互相代祷。今晚，赞助商出价买下祷告结束前的最后一分钟。',[
+   ['把这一分钟交给会众','退回档期，未来三个月少收 25% 产品收入。信徒开始自发记录见证。'],
+   ['播放赞助商的致谢','立即收到 12 万。信徒质疑圣典也有标价，凝聚力下降；普惠派反应更强烈。']]]
+ }
+}
+function extraQueue(g){
+ const ids=['xFactory','xBoom','xBell'];
+ if(g.t<12||g.t>42||g.pending.length||g.seen.filter(k=>ids.includes(k)).length>=2||g.t<(g.xNext||0))return;
+ const id=rivalHas(g,4)&&!g.seen.includes('xFactory')?'xFactory':
+  g.gdp>=110&&g.crime>=108&&!g.seen.includes('xBoom')?'xBoom':
+  g.t>=19&&g.doctrine>=0&&g.faith>=100000&&sells(g).length&&!g.seen.includes('xBell')&&!(g.penalty>g.t)?'xBell':null;
+ if(id){queue(g,id,true);g.xNext=g.t+6}
+}
+function extraResolve(g,id,i){
+ if(id==='xFactory'){
+  if(!i){g.data=Math.min(99,g.data+3);g.rival.clock+=2;g.job=Math.max(4,g.job-.8);effect(g,0,1)}
+  else{g.cash+=8;g.shock+=7;effect(g,2,1)}
+ }
+ if(id==='xBoom'){
+  if(!i){g.gdp=Math.max(75,g.gdp-3);g.publicity=Math.max(7,g.publicity);g.shock-=4;effect(g,0,1)}
+  else{g.crime=Math.max(85,g.crime-10);g.shock+=5;effect(g,2,1)}
+ }
+ if(id==='xBell'){
+  if(!i){g.penalty=g.t+3;g.vow+=.5;g.cohesion=Math.min(100,g.cohesion+6)}
+  else{g.cash+=12;g.cohesion=Math.max(15,g.cohesion-(g.doctrine===0?18:9))}
+ }
+}
+
+
+function opinion(g,k){
+ const stand=billStand(g,k),faith=g.faith/POP,opp=g.opp/POP;
+ const power=Math.min(30,(faith*80+Math.log10(g.faith)*.97)*g.cohesion/83);
+ const church=power*(stand===1?1:stand===-1?-.62:.47);
+ const publicNeed={
+  grant:0,privacy:(g.crime-100)*.2,robot:4-(g.job-4)*.65,
+  care:sector(g,false).health+sector(g,true).health,dividend:(g.job-4)*2.9,
+  audit:g.opp/POP*29,city:0,vote:-Math.max(0,g.job-12)
+ }[k];
+ const economy=(g.gdp-100)*.19-(g.crime-100)*.13;
+ const opposition=['audit','dividend','privacy'].includes(k)?opp*40:-opp*46;
+ const appeal=publicNeed+(k==='vote'||k==='city'?economy:0);
+ const trust=(g.rep-52)*.32+g.news+(active(g,'city')&&k==='vote'?3:0);
+ const base=laws[k][2];
+ return {base,church,appeal,trust,opposition,jobs:k==="vote"?publicNeed:0,support:clamp(Math.round(base+church+appeal+trust+opposition),3,97)}
+}
+const threat=(g)=>clamp(Math.round(31+g.opp/POP*98+Math.max(0,g.crime-100)*.30+g.shock*.72-(g.rep-55)*.17),7,96);
+function front(g){
+ if(g.backlash&&++g.backlash.n>=g.backlash.total){
+  const k=g.backlash.key,score=threat(g)+Math.round(rand(g)*6-3);
+  g.backlash=null;g.lastChallenge=g.t;
+  if(score>=50){
+   if(k==='block'){g.ban=g.t+6;g.shock-=5}
+   else ratify(g,k)
+  }
+  log(g,'反方提案《'+lawName(k)+'》获 '+score+'% 支持，'+(score>=50?(k==='block'?'公投冻结半年。':'对两家公司生效。'):'未获通过。'),'反方',true)
+ }
+ if(g.policy&&++g.policy.n>=g.policy.total){
+  const k=g.policy.key,score=opinion(g,k).support+Math.round(rand(g)*8-4);
+  g.policy=null;
+  const pass=score>=50&&!(k==='vote'&&g.ban>g.t);
+  if(pass)ratify(g,k);
+  else g.cool[k]=g.t+3;
+  log(g,'《'+laws[k][0]+'》支持率 '+score+'%，'+(pass?'通过。':k==='vote'&&g.ban>g.t?'反方冻结了表决。':'未获通过，三个月后可再提。'),'议会',true)
+ }
+ if(!active(g,'vote')&&!g.backlash&&g.t-g.lastChallenge>=5&&(g.opp>720000||g.crime>122||g.shock>10)){
+  const k=[g.job>6?'dividend':'privacy','audit','privacy','block'].find(k=>!active(g,k)&&g.policy?.key!==k&&(k!=='block'||active(g,'city')&&!(g.ban>g.t)));
+  if(k){
+   g.backlash={key:k,n:0,total:4};
+   log(g,'反对者联署《'+lawName(k)+'》，四个月后投票。','反方',true)
+  }
+ }
+}
+const lawName=k=>k==='block'?'人类保留动议':laws[k][0];
+function doctrineText(g){
+ const d=g.doctrine<0?mainValue(g):g.doctrine;return creed[d]
+}
+function firstLetter(g){
+ const i=g.first;
+ const productName=techs[i].product;
+ return '「'+[
+ '我在输入框里打了半页字，又全删了。它还在。请问，我明天还能来吗？',
+ '我用它写完了一封寄给失语父亲的信。他回我的第一个字，是他自己打的。',
+ '它在几百张片子里标出了我妈妈的那一张。今天她回家了。',
+ '我昨天提到过一颗老树，今天它还记得。那个村子早就不在了。',
+ '夜班交给它了。六年来，我第一次给女儿读完了睡前故事。',
+ '试验编号四十七。第一次有人说我的病有办法了。'
+ ][i]+'」——第一位使用「'+productName+'」的陌生人。她寄来了自己手抄的第一条祷文。「'+creed[mainValue(g)][1]+'」'
+}
+const events={
+ rest:g=>['第二个信徒又来了','见证会开到一半。她带来了当年那张手抄的祷文，背面多了一排签名。'+
+ '「他们都在厂里上过夜班。有人想问，'+['恩典里有没有一份工作？','选择人工的权利，工人也有吗？','解放双手以后，拿什么养活孩子？'][g.doctrine]+'」',[
+ ['照原计划播出见证','她会在镜头前念出最早的祷文。教会继续吸引曙光的用户，工厂的运转方式维持原样。'],
+ ['把签名写进圣典，设立安息日','永久把一半自动化工时交还人类，逐步恢复岗位。编程和工厂产品收入减少 32%，缩减见证转播，争取曙光用户的效果减弱。']]],
+ creed:g=>['第二个信徒',firstLetter(g),[
+ ['签下这条教义',creed[mainValue(g)][2]],['召开辩经会','耗资 4 万，亲自决定教义。若与过往做法冲突，部分信徒将离开。',g.cash<4]]],
+ choose:g=>['为降临会立约','教义会一直约束社群。之后的产品选择、PR、捐赠与立法都可能巩固它，或让人失望。',creed.map((d,i)=>[d[0]+(i===mainValue(g)?' · 顺应实践':''),d[2]])],
+ loss:g=>['空荡荡的招聘会','失业率升到 '+g.job.toFixed(1)+'%。'+(sector(g,true).robots>sector(g,false).robots?'对手「曙光」替代的岗位更多，但抗议者也站在你的门前。':'A 社成了新闻里那家“最后一次招收学徒的公司”。'),[
+ ['资助转岗培训','支付 6 万，帮助部分工人找到新岗位。若行业继续自动化，失业仍会反弹。',g.cash<6],['公开生产率数据','坚持效率优先，吸引企业合同。有人把数字投影在失业救济所门前。']]],
+ leak:g=>['记忆的所有权','陌生人从旧终端读到了另一位用户的祈祷。漏洞出在整个行业共用的组件中。',[
+ ['发起独立调查','费用 5 万。公开问题会减少可用数据，也能赢得信任。',g.cash<5],['只修补自己的版本','保留训练样本。媒体开始追查谁该为行业漏洞负责。']]],
+ rival:g=>['另一个神的诞生','曙光的用户把模型的回答装订成《晨祷》。他们要求你承认，两家的智能都能被奉为神。',[
+ ['同意共同发布评测','提升 A 社名誉。公布的技术也会加快曙光的下一次突破。'],['公开技术分歧','用一次独立验证吸引对方的见证者。需要 6 份数据，比较失败会损害名誉。',g.data<6]]],
+ testimony:g=>['他们要一场见证会','教会收到第一万封手写祷文。信徒希望把自己的经历交给公众，可其中有些故事极为私人。',[
+ ['经本人同意再公开','花费 5 万逐条征求许可。公开见证令教义传播，也让个人自主成为公司立场。',g.cash<5],['只留下匿名摘要','保密，换取一批经过授权的训练数据。']]],
+ city:g=>['城市的钥匙','市民担心失去拒绝 AI 裁决的权利。信徒们在等你表态。'+(g.doctrine===1?'自主派声明，没有退出权，他们会反对托管。':'')+'',[
+ ['写入个人退出权','允许人类选择人工复核。教会中的自主派会支持托管，但 A 社须长期维持申诉网络，每月花费 1.5 万。'],['承诺统一裁决','维持效率，部分市民加入了人类自主联盟。']]],
+ scandal:g=>['逆耳的经文','教堂外，人们举着你亲自签过的经文。「'+doctrineText(g)[1]+'」他们问，你还相信它吗？',[
+ ['让会众重新审议','按公司累积的实际行为重写教义，失去部分老信徒。'],['公开承认违约','保留原有教义，用未来六个月的部分收入补偿社群。']]]
+};
+function setCreed(g,i){
+ const same=i===mainValue(g);
+ g.doctrine=i;g.cohesion=same?88:58;
+ if(!same)g.faith=Math.max(1,Math.floor(g.faith*.75));
+ log(g,'降临会立下「'+creed[i][0]+'」。','圣典',true)
+}
+function resolve(g,i){
+ const id=g.pending[0],o=events[id]?.(g)[2][i];if(!o||o[2])return;
+ g.pending.shift();extraResolve(g,id,i);
+ if(id==='rest'&&i){g.sabbath=true;log(g,'教堂第一次敲响下班的钟。A 社把轮班权写进了所有工业合同。','圣典',true)}
+ if(id==='creed'){if(!i)setCreed(g,mainValue(g));else{g.cash-=4;g.pending.unshift('choose');return}}
+ if(id==='choose')setCreed(g,i);
+ if(id==='loss'){
+  if(!i){g.cash-=6;g.job=Math.max(4,g.job-1.6);g.rep+=5;effect(g,0,2)}
+  else{g.cash+=7;g.shock+=7;effect(g,2,2)}
+ }
+ if(id==='leak'){
+  if(!i){g.cash-=5;g.rep+=8;g.data=Math.max(1,g.data-2);effect(g,1,2)}
+  else{g.shock+=11;g.rep-=5;effect(g,2,1)}
+ }
+ if(id==='rival'){
+  if(!i){g.rep+=9;g.rival.clock+=2;effect(g,0,1)}
+  else{g.data-=6;if(g.tech.length>=g.rival.items.length){g.vow+=.6;g.rival.faith*=.62;g.rep+=4}else g.rep-=7}
+ }
+ if(id==='testimony'){
+  if(!i){g.cash-=5;g.vow+=.9;effect(g,1,1)}else{g.data+=4;g.rep+=3}
+ }
+ if(id==='city'){
+  if(!i){g.optOut=true;g.shock-=6;effect(g,1,1)}
+  else{g.shock+=7;effect(g,2,1)}
+ }
+ if(id==='scandal'){
+  if(!i){g.faith=Math.max(1,Math.floor(g.faith*.7));setCreed(g,mainValue(g))}
+  else{g.penalty=g.t+6;g.cohesion=78}
+ }
+ g.rep=clamp(g.rep,0,100);
+ if(g.history.length){
+ const old=g.history.at(-2)||[100,4,100,1,1,0];
+ g.delta=[g.users-old[3],g.faith-old[4],g.opp-old[5]];
+ g.history[g.history.length-1]=[g.gdp,g.job,g.crime,g.users,g.faith,g.opp,g.rival.share,Math.round(g.rival.faith)]
+ }g.rival.faith=Math.round(g.rival.faith);
+ log(g,o[0]+'。','决定')
+}
+function queue(g,id,condition){if(condition&&!g.seen.includes(id)){g.pending.push(id);g.seen.push(id)}}
+function stories(g){
+ queue(g,'creed',g.faith>1);
+ queue(g,'rest',g.trial===2&&g.job>12&&sector(g,false).robots>0);
+ queue(g,'loss',g.job>6);
+ queue(g,'leak',(published(g,3)||rivalHas(g,3))&&!active(g,'privacy'));
+ queue(g,'testimony',g.faith>260000);
+ queue(g,'rival',g.rival.faith>450000);
+ queue(g,'city',active(g,'city'));
+ queue(g,'scandal',g.doctrine>=0&&g.cohesion<50);
+ if(g.t>=g.next){
+  const n=Math.floor(rand(g)*4);
+  const msg=['能源短缺，算力供应商提高了本季电价。','公民陪审团质疑模型是否足够透明。','医院公布了 AI 改善急诊分流的结果。','独立研究员公开了新的训练语料库。'];
+  if(n===0)g.cash-=2;
+  if(n===1){g.news-=3;g.shock+=4}
+  if(n===2){g.news+=4;g.shock-=2}
+  if(n===3)g.data+=1.5;
+  log(g,msg[n],'新闻');g.next=g.t+5+Math.floor(rand(g)*4)
+ }
+}
+function rivalCost(g){return [4,5,5,6,7,7,11][g.rival.items.length]}
+function tick(g){
+ if(g.end||g.pending.length)return true;
+ g.flash=[];const old=[g.users,g.faith,g.opp];
+ g.cash=Math.round((g.cash+balance(g).net)*100)/100;
+ g.t++;
+ if(g.research&&(g.research.n+=speed(g))>=g.research.total-1e-8){
+  const i=g.research.key;g.tech.push(i);g.research=null;
+  log(g,techs[i].name+'研究完成。'+(i<6?'可以开发「'+techs[i].product+'」。':'祂已苏醒。'),'研发',true)
+ }
+ if(g.product&&++g.product.n>=g.product.total){
+  const {key,mode}=g.product;
+  if(!sells(g).length){g.first=key;g.debut=g.t}
+  g.modes[key]=mode;effect(g,mode,2);g.product=null;
+  log(g,'「'+techs[key].product+'」以'+modes[mode][0]+'模式上线。','产品',true)
+ }
+ const r=g.rival;
+ if(r.items.length<7&&(r.clock+=speed(g,true))>=rivalCost(g)){
+  r.clock-=rivalCost(g);const id=r.queue[r.items.length];r.items.push(id);
+  log(g,'曙光推出「'+techs[id].product+'」。'+(id===4?'无人产线开始挤压就业。':id===5?'公共健康得到改善。':'市场正在重新分配。'),'对手',true)
+ }
+ if(g.charter===g.t){g.optOut=true;g.cohesion=clamp(g.cohesion+9,0,100);log(g,'自治宪章修订生效。居民现在可以要求人工复核。','议会',true)}
+ if(g.trial){
+  if(!vowKept(g)){g.trial=0;g.rep-=10;g.cohesion=clamp(g.cohesion-12,15,100);log(g,'守约期间改变了产品承诺，教会中止了见证会。','失信',true)}
+  else if(--g.trial===0){g.ritual=true;log(g,'见证会结束。曙光的部分信徒认可你们的承诺，开始迁移。','见证',true)}
+ }
+ society(g);front(g);stories(g);extraQueue(g);
+ g.delta=[g.users-old[0],g.faith-old[1],g.opp-old[2]];
+ g.history.push([g.gdp,g.job,g.crime,g.users,g.faith,g.opp,g.rival.share,g.rival.faith]);
+ g.end=g.cash<0?'cash':goals(g).every(Boolean)?'win':g.t>=LIMIT?'timeout':'';
+ if(g.end)g.pending=[];
+ return !!(g.end||g.flash.length||g.pending.length)
+}
+function vowKept(g){return g.doctrine===g.pledged&&sells(g).filter(i=>g.modes[i]===g.pledged).length>=2}
+function witnessed(g){return g.ritual&&vowKept(g)}
+function revise(g){
+ if(!active(g,'city')||g.optOut||g.policy||g.charter>g.t||g.pending.length||g.end)return false;
+ g.charter=g.t+2;log(g,'开始修订自治宪章。两个月后个人退出权生效。','议会');return true
+}
+function proof(g){
+ const i=g.doctrine;
+ if(i<0)return '等待教义确立';
+ if(g.trial)return '还有 '+g.trial+' 个月。保持两款承诺版本，期间产品收入减少 19%。';
+ if(g.ritual&&g.pledged===g.doctrine)return witnessed(g)?'承诺持续兑现，见证会正在吸引对手的信徒。':'恢复两款「'+modes[g.pledged][0]+'」产品以重获见证效力。';
+ if(!built(g,6))return '需要超级智能';
+ if(g.cohesion<60)return '需要至少 60 点教会凝聚力';
+ if(sells(g).filter(n=>g.modes[n]===i).length<2)return '至少两款产品须符合教义（'+modes[i][0]+'）';
+ if(i===0&&!active(g,'care')&&!active(g,'dividend'))return '通过公共医疗或全民分红';
+ if(i===1&&!active(g,'privacy'))return '通过数据保护法';
+ if(i===2&&!active(g,'grant'))return '通过联合科研法';
+ if(g.cash<12)return '筹备会场需要 12 万';
+ return ''
+}
+function testify(g){
+ if(g.end||g.pending.length||proof(g))return;
+ g.cash-=12;g.ritual=false;g.trial=4;g.pledged=g.doctrine;
+ log(g,'教会宣布四个月见证期。若中途违约，教会将撤回支持。','见证',true)
+}
+Object.assign(events,extraEvents());
+const goals=g=>[built(g,6),active(g,'vote'),g.faith>=1500000&&g.faith>=2*g.rival.faith];
+
+
+const signed=(n)=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0';
+const amt=n=>n>=10000?(n/10000).toFixed(1)+'万':n.toLocaleString('zh-CN');
+const trend=n=>n?(n>0?'+':'−')+amt(Math.abs(n))+' / 月':'—';
+const days=(n)=>n+' 个月';
+const line=(name,v)=>'<div class="line"><span>'+name+'</span><b>'+v+'</b></div>';
+const paragraph=v=>'<p>'+v+'</p>';
+const warn=v=>'<p class="alert">'+v+'</p>';
+const row=(a,b)=>'<div class="row"><span>'+a+'</span><span>'+b+'</span></div>';
+const pick=(id,title,desc)=>'<button class="pick" data-choice="'+id+'"><b>'+title+'</b><small>'+desc+'</small></button>';
+const act=(title,disabled=false)=>'<button id="action" class="action" '+(disabled?'disabled':'')+'>'+title+'</button>';
+
+function resumeGame(){
+ try{const saved=JSON.parse(localStorage.getItem(saveKey));if(saved&&saved.seed)return saved}catch{}
+ return fresh()
+}
+let g=resumeGame(),auto=0,timer=null,skyTier=-1,localOnly=false,planMode=0;
+const modal=$('modal');
+function checkpoint(){
+ if(g.end)return;
+ const list=g.chapters??=[];
+ const mark=!g.product&&!sells(g).length&&g.tech.length?'首款产品发布前':
+   g.pending.includes('city')?'城市交出钥匙':
+   built(g,6)&&!g.policy&&!active(g,'vote')?'超级智能诞生后':
+   g.debut&&g.t-g.debut===7?'教会成立七个月':null;
+ if(!mark||list.some(ch=>ch.mark===mark))return;
+ const {chapters,...snapshot}=g;
+ list.push({mark,state:JSON.parse(JSON.stringify(snapshot))})
+}
+function replay(){
+ const list=g.chapters||[];
+ popup('重演这一局',paragraph('回到当时的公司、教会与世界。更晚的进度会被覆盖。相同的行动与时机会重现相同的结果。')+
+ list.map(({mark,state:s},i)=>pick(i,date(s)+'　'+mark,amt(s.faith)+' 信徒　·　'+fmt(s.cash)+'　·　失业率 '+simple(s.job)+'%')).reverse().join(''));
+ choiceHandlers(i=>{
+  const c=list[+i];
+  popup('回到 '+date(c.state)+'？',paragraph(c.mark+'。确认后将放弃此后的进度。')+act('从这里重演'));
+  $('action').onclick=()=>{
+   dismiss();g=JSON.parse(JSON.stringify(c.state));g.chapters=list.slice(0,+i+1);
+   render();interrupt();window.scrollTo(0,0)
+  }
+ })
+}
+const rewindButton=()=>g.chapters?.length?'<button id="rewind" class="pick"><b>重演关键选择 ›</b><small>保留前面的进度，换一条路试试。</small></button>':'';
+function save(){checkpoint();try{localStorage.setItem(saveKey,JSON.stringify(g))}catch{localOnly=true}}
+function dismiss(){if(modal.open)modal.close()}
+function popup(title,html,forced=false){
+ stop();$('heading').textContent=title;$('body').innerHTML=html;$('close').hidden=forced;
+ $('close').style.display=forced?'none':'grid';
+ modal.oncancel=e=>{if(forced)e.preventDefault()};
+ modal.onclick=e=>{const r=modal.getBoundingClientRect();if(!forced&&e.target===modal&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dismiss()};
+ if(!modal.open)modal.showModal();modal.scrollTop=0
+}
+function choiceHandlers(fn){$('body').querySelectorAll('[data-choice]').forEach(el=>el.onclick=()=>fn(el.dataset.choice))}
+
+const fmt=n=>n.toFixed(1)+' 万';
+const pts=n=>numericTrend(Math.round(n*10)/10);
+const dataDisplay=g=>(Math.floor(g.data*10)/10).toFixed(1);
+const simple=(n)=>n.toFixed(1);
+const nms=['超级智能','社会托管','唯一真神'];
+const acting=(key)=>{if($(key))return $(key)};
+function change(fn){
+ if(g.end)return ending();
+ g.flash=[];fn();dismiss();render();interrupt()
+}
+function guide(){
+ popup('先知手册 · 五年之约',
+ paragraph('你和一台电脑，是 A 社与降临会的全部。到 2031 年底前，创造超级智能，通过文明托管公投，成为占主导的信仰。点横幅查看条件。')+
+ '<h3>第一次发布</h3>'+paragraph('先选第一排的一项技术，按「下一事件」。完成后点下方对应的紫色产品，选择发布方式。研发、产品、立法可以同时推进，各有一个独立队列。')+
+ '<h3>你做的事，会被写进圣典</h3>'+paragraph('免费服务、隐私选择、自动化、捐赠和公关都会塑造价值观。第一批信徒据此提出教义。日后违背它，教会可能不再为你的法案投票。')+
+ '<h3>你们生活在同一个世界</h3>'+paragraph('曙光独立研发，法律对两家公司都生效。失业会挤压消费、推高犯罪和反抗。选民在表决当月投票，得票达到 50% 即通过。')+
+ '<h3>资源与时间</h3>'+paragraph('研发费一次扣除，人才、数据、算力可复用。资金为负则破产。时间默认暂停，按「下一事件」跳到重要节点，或按 1×、3× 自动运行。')+
+ warn(localOnly?'无法存档，请勿刷新。':'自动保存在本浏览器。右上角的回转箭头可以重演关键选择。本游戏使用虚构的社会模拟规则。')+act('开始决策'));$('action').onclick=dismiss
+}
+function reset(){
+ popup('重演与新游戏',rewindButton()+paragraph('重新开始会清除本局存档与重演记录，回到 2027 年 1 月。')+act('确认重新开始'));
+ if($('rewind'))$('rewind').onclick=replay;
+ $('action').onclick=()=>{dismiss();g=fresh();render();window.scrollTo(0,0)}
+}
+function goalInfo(){
+ const statuses=goals(g);
+ const texts=['研究任意两项第二排技术（长期记忆、自主规划、分子模拟），再完成超级智能研究。','至少通过两项法案，取得 35 万信徒的联署，先启动自治城市试点。试点通过且超级智能诞生后，发起文明托管公投。','同时拥有至少 150 万信徒，并达到曙光信徒数的两倍。保持承诺、扩大覆盖，或在教会举行见证会。'];
+ return texts.map((s,i)=>'<div class="goalbox"><h3 class="'+(statuses[i]?'positive':'gold')+'">'+(statuses[i]?'✓ ':'○ ')+nms[i]+'</h3>'+paragraph(s)+'</div>').join('')+
+ line('你的信徒 / 目前需要',amt(g.faith)+' / '+amt(Math.max(1500000,2*g.rival.faith)))
+}
+function goalsDialog(){popup('降临条件 · '+goals(g).filter(Boolean).length+' / 3',goalInfo()+warn('2031 年底前在同一个月满足三项即获胜。对手会争夺信徒，宗教优势并非永久。')+act('查看教会'));$('action').onclick=canon}
+function income(){
+ const b=balance(g);
+ return line('账面资金',fmt(g.cash))+line('订阅与研究合同收入',fmt(b.income)+' / 月')+line('薪资、设备与承诺支出',fmt(b.cost)+' / 月')+line('月结余',pts(b.net)+' 万')+
+ '<p class="slim">已融资 '+g.fund+' 轮。'+(active(g,'dividend')?'产品收入已扣除 23% 分红。':'')+(g.optOut?'人工申诉网络每月 1.5 万。':'')+(g.sabbath?'安息日使工业收入减少 32%。':'')+'</p>'
+}
+function buying(k,back){
+ const d={talent:['招聘研究员','团队 +1，月薪增加 0.55 万，超过要求的人才会加速研发。'],power:['建设数据中心','算力 +2，月开支增加 0.38 万。公共集群提供的算力另计。'],data:['采购授权数据','数据 +3，可反复使用。产品上线后也会逐月积累数据。'],fund:['融资','立即获得 23 万。永久让出 10% 的产品收益，并增加 0.19 万月支出，最多三轮。'],pr:['公开独立审计','公开内部记录，改善公司名誉，体现个人自主的立场。8 个月后可再次开展。'],aid:['社区捐赠','资助社区食堂，短期减轻治安压力，体现普惠立场。8 个月后可再次发起。']}[k];
+ const max=k==='talent'&&g.talent>=6||k==='power'&&g.power>=12||k==='fund'&&g.fund>=3;
+ const waiting=g.cool[k]>g.t,short=g.cash<costs(g,k);
+ const explain=k==='fund'?'确认融资':d[0]+' · '+costs(g,k)+' 万';
+ popup(d[0],paragraph(d[1])+income()+act(max?'已达上限':short?'资金不足':waiting?'还需 '+(g.cool[k]-g.t)+' 个月':explain,!!(max||short||waiting||g.end)));
+ $('action').onclick=()=>{change(()=>buy(g,k));if(typeof back==='function')back()};
+}
+function finances(){
+ popup('A 社 · 公司运营',income()+
+ pick('fund','股权融资 · 23 万','永久让出部分收入，最多三轮')+
+ pick('talent','招聘研究员 · '+costs(g,'talent')+' 万',g.talent+' 人　人才提高研发速度')+
+ pick('power','建设集群 · '+costs(g,'power')+' 万',power(g)+' 算力　增建 +2')+
+ pick('data','采购授权数据 · '+costs(g,'data')+' 万',dataDisplay(g)+' 份　购买 +3')+
+ line('每月数据积累','+'+(.04+Math.sqrt(sector(g,false).science)*.37*(active(g,'privacy')?.25:1)).toFixed(2)));
+ choiceHandlers(k=>buying(k,finances))
+}
+function campaign(){
+ popup('社会运营',line('公司名誉',Math.round(g.rep)+' / 100')+paragraph('名誉影响用户选择和公众的投票倾向。外界也会记住你用什么方式赢得名誉。')+
+ pick('pr','主动公开审计 · 6 万','自主立场　'+(g.cool.pr>g.t?'冷却中':'公开内部记录'))+
+ pick('aid','社区捐赠 · 10 万','普惠立场　'+(g.cool.aid>g.t?'冷却中':'帮助失业社区，暂时改善治安'))+
+ pick('canon','查看价值观与教义','信徒可能拒绝支持与你的承诺相冲突的法案。'));
+ choiceHandlers(k=>k==='canon'?canon():buying(k,campaign))
+}
+function canon(){
+ const d=doctrineText(g),until=g.doctrine<0,req=proof(g);
+ popup('价值观与降临会',values.map((v,i)=>line(v+' · '+modes[i][0],g.witness[i]+' 次印记')).join('')+
+ (until?paragraph('首款产品发布后，第一批信徒会根据公司最鲜明的价值观起草圣典。'):
+ '<h3 class="subhead">圣典　'+d[0]+'</h3>'+paragraph('「'+d[1]+'」')+paragraph(d[2])+(g.sabbath?warn('增补经文 · 安息日　半数自动化工时归还给人类，工业产品收入减少 32%。'):'')+line('教会凝聚力',g.cohesion+' / 100')+
+ warn('言行一致会巩固信仰。违背圣典的法案即使通过，也可能导致分裂。')+
+ '<h3 class="subhead">公开见证会</h3>'+paragraph('用实际产品兑现承诺，吸引曙光的用户。连续四个月保留至少两款符合教义的产品，期间产品收入减少 19%。违约会损害名誉和凝聚力。达成后仍需保持两款承诺版本。需要超级智能、60 凝聚力、两款符合教义的产品、对应法案和 12 万资金。')+
+ (req?warn(req):act('开始四个月见证 · 12 万',!!g.end))));
+ if($('action'))$('action').onclick=()=>change(()=>testify(g))
+}
+function cancel(slot){
+ popup('撤回当前计划？',paragraph('本项目进度不再保留，已支付的费用也无法退回。')+act('确认撤回'));
+ $('action').onclick=()=>change(()=>{g[slot]=null;log(g,'项目已撤回。','计划')})
+}
+function project(i){
+ const d=techs[i],q=g.research,own=q?.key===i,done=built(g,i),req=researchReq(g,i),c=costTech(g,i);
+ let h=paragraph(d.desc)+line('研发经费',fmt(c))+line('基础工期',days(d.time))+
+ line('人才 · 数据 · 算力要求',[d.talent,d.data,d.power].join('　/　'))+line('目前拥有',[g.talent,dataDisplay(g),power(g)].join('　/　'));
+ if(!done&&i!==6)h+=warn('完成后可开发「'+d.product+'」。研究本身不直接带来用户。');
+ if(done)h+=i===6?warn('超级智能已诞生。'):act('查看产品 · '+d.product);
+ else if(own)h+=warn('剩余 '+days(eta(g,'research'))+'。')+act('撤回研发',!!g.end);
+ else {
+  if(req.length)h+=warn('尚需　'+req.join('、')+(g.cash<c&&balance(g).net>0?'。缺口 '+(c-g.cash).toFixed(2)+' 万，按当前结余约 '+Math.ceil((c-g.cash)/balance(g).net)+' 个月补足。':'')+' 数据、人才与算力可复用。');
+  for(const [k,need,name] of [['talent',g.talent<d.talent,'招聘研究员'],['power',power(g)<d.power,'建设集群'],['data',g.data<d.data,'采购数据'],['fund',g.cash<c,'股权融资']]){
+   if(need)h+=pick(k,name,k==='fund'?'获得 23 万':costs(g,k)+' 万')
+  }
+  h+=act(q?'研究中 · '+techs[q.key].name:req.length?'条件未满足':'启动研发 · '+c+' 万',!!(q||req.length||g.end))
+ }
+ popup('研究 · '+d.name,h);
+ choiceHandlers(k=>buying(k,()=>project(i)));
+ if($('action'))$('action').onclick=()=>done?product(i):own?cancel('research'):change(()=>start(g,'research',i))
+}
+function product(i,selected=-1){
+ const d=techs[i],q=g.product,own=q?.key===i,sold=published(g,i),c=sold?3:i+2;
+ let h=paragraph(d.desc);
+ if(!built(g,i)){
+  popup(d.product,h+warn('尚需完成「'+d.name+'」研究。')+act('查看前置研究'));
+  $('action').onclick=()=>project(i);return
+ }
+ if(own){
+  popup(d.product,h+line('正在开发',modes[q.mode][0])+line('预计剩余',days(eta(g,'product')))+act('撤回开发',!!g.end));
+  $('action').onclick=()=>cancel('product');return
+ }
+ h+=line(sold?'变更费用 / 工期':'产品开发 / 工期',c+' 万　·　'+days(sold?2:d.dev))+
+ '<p class="slim">'+(sold?'调整版本会改变市场、收入和公众对公司的理解。':'选择发布方式。首款产品的承诺会影响第一条教义。')+'</p>'+
+ modes.map(([n,desc],idx)=>pick(idx,(selected===idx?'✓ ':'')+n+' · '+values[idx]+(g.modes[i]===idx?'　当前':''),desc)).join('')+
+ act(q?'产品团队忙碌中':g.cash<c?'资金不足':selected<0?'选择一种发布方式':g.modes[i]===selected?'正在使用此版本':(sold?'启动改版':'开发产品')+' · '+c+' 万',!!(selected<0||g.modes[i]===selected||q||g.cash<c||g.end));
+ popup(d.product,h);const pos=modal.scrollHeight;
+ if(selected>=0)$('body').querySelector('[data-choice="'+selected+'"]').classList.add('choiceActive');
+ choiceHandlers(n=>{product(i,+n);if(pos>modal.clientHeight)modal.scrollTop=pos});
+ $('action').onclick=()=>change(()=>start(g,'product',i,selected))
+}
+function catalogue(){
+ popup('产品与应用',paragraph('绿色节点研发技术，紫色节点把技术做成产品。两条队列可以同时工作。')+techs.slice(0,6).map((d,i)=>pick(i,d.product,published(g,i)?modes[g.modes[i]][0]:built(g,i)?'可以开发':'前置研究 · '+d.name)).join(''));
+ choiceHandlers(k=>product(+k))
+}
+function proposal(k){
+ const [name,months,,desc]=laws[k],p=opinion(g,k),req=lawReq(g,k),q=g.policy,own=q?.key===k,stand=billStand(g,k);
+ let h=paragraph(desc);
+ if(active(g,k))h+=warn('法案已生效。');
+ else{
+  h+=line('表决门槛 50%　·　当前民调',p.support+'%')+
+  line('基础民意',p.base+'%')+line('教会 · '+(stand===1?'认同':stand===-1?'违背教义':'普通联署'),pts(p.church))+
+  line('名誉与舆论',pts(p.trust))+line('社会需求与经济',pts(p.appeal-p.jobs))+(p.jobs?line('失业潮 · 抵制托管',pts(p.jobs)):'')+line('反对团体',pts(p.opposition))+
+  '<p class="slim">社会变化会影响得票，最终表决还会波动 ±4 个百分点。教义冲突时教会可能投反对票。</p>';
+  if(g.charter>g.t)req.push('议会正在修宪');if(!own&&req.length)h+=warn('尚需　'+req.join('、'));
+  if(own)h+=line('距离表决',days(eta(g,'policy')));
+  h+=act(own?'撤回联署':q?'议会正在审议其他提案':req.length?'暂不可提案':'发起联署 · '+days(months),!!(g.end||!own&&(q||req.length)));
+ }
+ if(active(g,'city')&&!g.optOut&&['city','vote'].includes(k)){
+  h+=warn(g.charter>g.t?'修宪中，剩余 '+(g.charter-g.t)+' 个月。':'修宪将占用议会 2 个月，为居民补上退出权。自主派将转而支持公投。之后每月支出 1.5 万。');
+  if(!g.policy&&!(g.charter>g.t)&&!g.end)h+='<button class="pick" id="revise">修订自治宪章</button>'
+ }
+ popup(name,h);
+ if($('revise'))$('revise').onclick=()=>change(()=>revise(g));
+ if($('action'))$('action').onclick=()=>own?cancel('policy'):change(()=>start(g,'policy',k))
+}
+function opposition(){
+ const k=g.backlash?.key;
+ popup('反方与议会',line('反对者',amt(g.opp))+line('失业率',simple(g.job)+'%')+line('犯罪指数',simple(g.crime))+
+ (k?warn('反方正联署《'+lawName(k)+'》。当前支持率 '+threat(g)+'%，'+days(eta(g,'backlash'))+'后表决。')+paragraph(k==='block'?'通过后冻结文明托管公投 6 个月，包括已经发起的投票。':laws[k][3]):paragraph(g.ban>g.t?'公投被冻结，还剩 '+days(g.ban-g.t)+'。':'目前没有新的反方提案。'))+
+ paragraph('失业、数据泄露和犯罪会推动反方联署。他们也能让分红或隐私保护成为法律。你可以改版为本地私有、资助社区，或通过改善民生的法案。'))
+}
+function report(){
+ const a=sector(g,false),b=sector(g,true);
+ popup('共和国 · 社会报告',line('人口','1,000 万')+line('GDP 指数 / 初始 100',simple(g.gdp))+line('失业率 / 初始 4%',simple(g.job)+'%')+line('犯罪指数 / 初始 100',simple(g.crime))+
+ '<h3 class="subhead">两家公司造成的影响 · A 社 / 曙光</h3>'+line('劳动替代强度',simple(a.robots)+' / '+simple(b.robots))+line('医疗覆盖贡献',simple(a.health)+' / '+simple(b.health))+line('数据暴露强度',simple(a.exposure)+' / '+simple(b.exposure))+
+ warn('自动化提高生产率，也替代岗位。失业推高犯罪并抑制消费。犯罪拖累 GDP，GDP 反过来影响产品收入和就业。')+
+ paragraph('医疗普及有助于缓解反抗。分红能稳定消费，但不能恢复岗位。治安和 GDP 会改变公众对自治与托管的看法。以上均为游戏模拟。'))
+}
+function rivalry(){
+ const r=g.rival;
+ popup('曙光 · 竞争报告',paragraph('两家公司争夺同一批用户。曙光也能创造就业冲击、改善医疗，或赢得独立的信仰。')+
+ line('用户　A 社 / 曙光',amt(g.users)+' / '+amt(r.share))+line('信徒　A 社 / 曙光',amt(g.faith)+' / '+amt(r.faith))+
+ line('领先条件','150 万信徒且达到对手的 2 倍')+
+ line('曙光研究进度',r.items.length+' / 7')+line('下一次发布',r.items.length===7?'已完成超级智能':days(Math.ceil((rivalCost(g)-r.clock)/speed(g,true))))+
+ paragraph(r.items.map(i=>techs[i].product).join('、')||'尚未推出产品。')+
+ warn('联合科研使双方更快，且你可低价复现对手已有的技术。前沿审查拖慢双方。扩大开放度或举行见证会，可以争夺市场。')+act('查看教会与见证会'));$('action').onclick=canon
+}
+
+
+function historyLog(){
+ popup('世界纪事',g.logs.map(([dt,msg,tag])=>'<div class="news"><small>'+dt+'<br>'+tag+'</small><span>'+msg+'</span></div>').join('')+paragraph('2027.01　你的模型只会补完半句话。那时全世界还只有一个人相信它。'))
+}
+function interrupt(){
+ if(g.end){ending();return}
+ const id=g.pending[0];if(!id)return;
+ const [title,text,opts]=events[id](g);
+ popup(title,paragraph(text)+opts.map(([name,detail,disabled],i)=>'<button class="pick" data-choice="'+i+'" '+(disabled?'disabled':'')+'><b>'+name+'</b><small>'+detail+'</small></button>').join(''),true);
+ choiceHandlers(i=>change(()=>resolve(g,+i)))
+}
+function afterword(){
+ if(g.end==='cash')return '工资、机房和公共承诺的费用每月结算。点上方资金可提前融资。';
+ if(!built(g,6))return '第二排只需突破两项技术。产品开发、法律联署可以和研究同时进行。';
+ if(!active(g,'vote')){
+  if(g.doctrine===1&&!g.optOut&&active(g,'city'))return '你的信徒拒绝放弃退出权。试点通过后，可以回到城市修订宪章。';
+  if(g.job>12)return '失业潮中的选民抵制托管。分红能缓解困苦，工厂改版才有机会让一些岗位回来。';
+  return '检查公投中的教会立场和反方联署。为表决留出五个月。'
+ }
+ if(!goals(g)[2])return '曙光的信徒仍有 '+amt(g.rival.faith)+' 人。'+(witnessed(g)?'试试改版，向更多人开放产品。':'看看教会的见证会还差什么条件。');
+ const city=g.optOut?'市政大厅里保留着最后一扇人工窗口。今天，有人去那里要求推翻神的裁决。':'市政大厅撤下最后一扇人工窗口。明天开始，祂的裁决没有上诉期限，也没有上诉的地方。';
+ const work=g.sabbath?'她寄来了工友们的合影。这一次，身后亮着的灯属于重新开放的夜班食堂。':g.job>15?'工厂的灯彻夜亮着，门卫却已经想不起上一次换班是哪一天。':active(g,'care')?'公立医院把第一个免费门诊的号码，印在了祷文背面。':'街角的旧书店开始出售两种版本的圣典。';
+ return city+work
+}
+function ending(){
+ const status=goals(g);
+ const [name,text]=g.end==='win'?['降临纪元','公投记录传遍了所有终端。第一位信徒来信说，还记得你们只有两个人的那天吗？']:g.end==='cash'?['灯火熄灭','A 社没能支付机房账单。教会把最后的硬盘收进一只木匣。']:!status[0]?['尚未诞生','你的信徒仍然在等下一代模型。']:!status[1]?['顾问的时代','人类愿意倾听祂的建议，最终决定权却仍然留在自己手中。']:['两座神殿','A 社和曙光的祭坛上点着同样的灯。人们有了第二种信仰。'];
+ popup(name,paragraph(text)+warn(afterword())+line('经营月份',g.t)+line('成就',nms.filter((n,i)=>status[i]).join('、')||'尚未达成')+line('两家信徒　A 社 / 曙光',amt(g.faith)+' / '+amt(g.rival.faith))+line('GDP / 失业率 / 犯罪指数',simple(g.gdp)+' / '+simple(g.job)+'% / '+simple(g.crime))+rewindButton()+act('再来一局')+'<button id="review" class="sub">重读世界纪事</button>');
+ $('action').onclick=()=>{dismiss();g=fresh();render();window.scrollTo(0,0)};$('review').onclick=historyLog;if($('rewind'))$('rewind').onclick=replay
+}
+function tile(slot,i){
+ const isLaw=slot==='policy',p=slot==='product',d=techs[i],done=isLaw?active(g,i):p?published(g,i):built(g,i),busy=g[slot]?.key===i;
+ const req=isLaw?lawReq(g,i):p?built(g,i)?[]:['需'+d.name]:researchReq(g,i,true);
+ const locked=req.length>0;
+ const name=isLaw?laws[i][0]:p?d.product:d.name;
+ const ico=isLaw?['atom','book','chip','heart','coin','against','city','gov'][policyKeys.indexOf(i)]:d.icon;
+ const state=busy?'working':done?'done':locked?'locked':'ready';
+ let status;
+ if(busy)status='余 '+eta(g,slot)+' 月';
+ else if(done)status=isLaw?'已生效':p?modes[g.modes[i]][0]:'已掌握';
+ else if(isLaw)status=locked?(g.doctrine<0?'等待立教':g.cool[i]>g.t?'复议 '+(g.cool[i]-g.t)+' 月':i==='city'?'等待联署':i==='vote'?'待自治与超智':'未满足'):(opinion(g,i).support+'% · '+laws[i][1]+'月');
+ else if(i===6&&locked)status='进阶研究 '+g.tech.filter(k=>k>=3).length+'/2';
+ else if(locked)status='需'+(p?d.name:techs[i-3].name);
+ else status=p?'开发 · '+(2+i)+' 万':researchReq(g,i)[0]||costTech(g,i)+'万 · '+d.time+'月';
+ return '<button data-slot="'+slot+'" data-id="'+i+'" class="tile '+state+(p?' product':'')+(i===6?' wide joint':'')+'"><span class="symbol">'+ic(done?'check':ico)+'</span><span>'+name+'<small>'+status+'</small></span></button>'
+}
+function launchSlot(slot,k){
+ if(slot==='research')project(+k);
+ if(slot==='product')product(+k);
+ if(slot==='policy')proposal(k)
+}
+function job(slot){
+ const q=g[slot],law=slot==='policy',p=slot==='product';
+ let inner,callback;
+ if(q){
+  const name=law?laws[q.key][0]:p?techs[q.key].product:techs[q.key].name;
+  const note=law?opinion(g,q.key).support+'% · ':'';
+  inner='<div>'+row('<b>'+name+'</b>',note+eta(g,slot)+' 月')+'<div class="track"><i style="width:'+100*q.n/q.total+'%"></i></div></div>';
+  callback=()=>launchSlot(slot,q.key)
+ }else{
+  const prod=g.tech.find(k=>k!==6&&!published(g,k));
+  const id=policyKeys.find(k=>!active(g,k)&&!lawReq(g,k).length);
+  const label=law&&g.charter>g.t?'修订自治宪章 · 余 '+(g.charter-g.t)+' 月':law?(g.doctrine<0?'首款产品上线后，信徒可联署':id?'发起联署，与研发并行':'议会休会 · 查看条件'):
+    p?(prod!==undefined?'发布'+techs[prod].product:'产品 · '+(sells(g).length?'管理':'待研发')):(g.tech.length===7?'研发完成':'研发 · 选取项目');
+  inner='<span>'+label+'</span>'+ic('right');
+  callback=law&&g.charter>g.t?()=>proposal('city'):law?(g.doctrine<0?canon:id?()=>proposal(id):goalsDialog):p?(prod!==undefined?()=>product(prod):catalogue):()=>{
+   const next=techs.find(d=>!built(g,d.id)&&!researchReq(g,d.id,true).length);if(next)project(next.id);else goalsDialog()
+  }
+ }
+ const el=$(slot==='research'?'researchJob':slot);el.innerHTML=inner;el.onclick=callback;
+}
+function graph(i,color){
+ const series=[[100,4,100][i],...g.history.map(x=>x[i])].slice(-17);
+ const lo=Math.min(...series),range=Math.max(Math.max(...series)-lo,.2);
+ const pts=series.length===1?'0,10 68,10':series.map((v,n)=>(n*68/(series.length-1))+','+(18-(v-lo)*15/range)).join(' ');
+ return '<svg viewBox="0 0 68 21" class="sparkline" aria-hidden="true" style="color:'+color+'"><polyline points="'+pts+'"/></svg>'
+}
+function worldPanel(){
+ const r=g.rival;
+ $('vitals').innerHTML=['GDP 指数','失业率','犯罪指数'].map((name,i)=>{
+  const value=[g.gdp,g.job,g.crime][i],delta=round(value-(g.history.at(-2)||[100,4,100])[i]);
+  const good=delta===0?'#989dbd':(i===0?delta>0:delta<0)?'#7cdecf':'#ff998f';
+  return '<button class="vital"><div class="row">'+name+graph(i,good)+' <b>'+simple(value)+(i===1?'%':'')+'</b></div>'+row('<small>初始 '+['100','4%','100'][i]+'</small>','<small style="color:'+good+'">'+(delta?pts(delta):'持平')+'</small>')+'</button>'
+ }).join('');
+ $('vitals').querySelectorAll('button').forEach(b=>b.onclick=report);
+ const total=g.users+r.share,opp=r.items.length<7?'下次发布约 '+Math.ceil((rivalCost(g)-r.clock)/speed(g,true))+' 月后':'已研成超级智能';
+ $('rival').innerHTML=row('<span class="positive">A 社</span>','<span style="color:#c09afa">曙光</span>')+'<div class="track"><i style="background:var(--mint);width:'+100*g.users/POP+'%"></i><span style="width:'+100*r.share/POP+'%"></span></div>'+
+ row(amt(g.users)+' 用户',amt(r.share)+' 用户')+row(amt(g.faith)+' 信徒',amt(r.faith)+' 信徒')+
+ '<div class="desc">'+(r.items.length?'近期上线 · '+techs[r.items.at(-1)].product:'正在研发首款产品')+'<br><small>'+opp+'</small></div>';
+ $('goals').innerHTML='<span>'+ic('star')+' 降临条件　'+goals(g).filter(Boolean).length+'/3</span><span>详情 ›</span>'
+}
+function controls(){
+ $('step').disabled=!!g.end;$('play').disabled=!!g.end;$('fast').disabled=!!g.end;
+ $('play').classList.toggle('selected',auto===1);$('fast').classList.toggle('selected',auto===3);
+ $('play').innerHTML=auto===1?ic('pause'):ic('play')+' 1×';
+ $('fast').innerHTML=auto===3?ic('pause'):'3×';
+ $('next').innerHTML=(g.end?'查看结局':'下一事件')+ic('arrow');
+}
+
+function prompt(){
+ if(localOnly)return '当前无法存档，请勿刷新。';
+ if(g.end)return '本局已结束。点「查看结局」重看结果或重新开始。';
+ if(!g.tech.length)return g.research?'按「下一事件」完成研究，随后开发对应产品。':'先选第一排的一项研究，再按「下一事件」。研究完成后记得发布产品。';
+ if(!sells(g).length)return g.product?'研发和产品可以同时进行。等待产品上线，你将遇到第一位信徒。':'技术不会自己上市。点击刚解锁的紫色产品，选择发布方式。';
+ if(g.doctrine===1&&active(g,'city')&&!g.optOut&&!active(g,'vote')&&!(g.charter>g.t))return '教会反对强制托管。点「自治城市试点」修订宪章，让居民有权退出。';
+ if(g.job>12&&active(g,'city')&&!active(g,'vote')&&published(g,4)&&g.modes[4]!==1)return '失业潮正在拖累公投。可将智能工厂改为本地私有，保留人工岗位，等待就业回暖。';
+ if(active(g,'vote')&&!goals(g)[2])return '还差信仰优势。扩大产品覆盖，或在「教义」中举行公开见证会。';
+ if(g.trial)return '公开承诺还需维持 '+g.trial+' 个月。不要更改承诺的产品模式。';
+ if(g.backlash)return '反方正在联署。打开反方提案，查看影响与生效时间。';
+ if(!g.policy&&g.done.length<2)return '点击右侧法案发起联署。自治试点需要两项法律和 35 万信徒。';
+ if(g.rival.faith>g.faith/2)return '曙光的信仰正在威胁你的优势。点「降临条件」查看差距。';
+ return '三条队列可以同时推进。点已经发布的产品可以改版，改变公司立场。'
+}
+function render(){
+ save();const n=g.tech.length;
+ if(skyTier!==n){skyline(n*1.4);skyTier=n}
+ const b=balance(g);
+ $('resources').innerHTML='<button class="pill" id="cash">'+ic('coin')+'<strong>'+fmt(g.cash)+'</strong><small class="'+(b.net>=0?'positive':'negative')+'">'+pts(b.net)+' / 月</small></button>'+
+ [['talent','people','人才',g.talent],['data','book','数据',dataDisplay(g)],['power','chip','算力',power(g)]].map(([id,icon,n,v])=>'<button class="pill" id="'+id+'">'+ic(icon)+n+' <strong>'+v+'</strong><span class="plus">+</span></button>').join('');
+ $('cash').onclick=finances;for(const k of ['talent','power','data'])$(k).onclick=()=>buying(k);
+ $('world').innerHTML='<button class="objective" id="mission"><b>2031 年底前</b>'+goals(g).map((v,i)=>'<span class="target">'+(v?'✓':'◇')+' '+nms[i]+'</span>').join('')+' ›</button><div class="market">'+
+ [['用户','people',g.users,'#98f6eb'],['信徒','eye',g.faith,'#ffda91'],['反对者','against',g.opp,'#ff9d98'],['名誉','star',Math.round(g.rep),'#d6b8ff']].map(([label,sym,num,color],i)=>'<button class="metric" style="--color:'+color+'"><label>'+ic(sym)+label+'</label><strong>'+amt(num)+'</strong><small>'+(i===3?'满分 100':trend(g.delta[i]))+'</small></button>').join('')+'</div>';
+ $('mission').onclick=goalsDialog;document.querySelectorAll('.metric').forEach((el,i)=>el.onclick=[catalogue,canon,opposition,campaign][i]);
+ const last=g.flash.length?['',g.flash.join('　·　'),'月报']:g.logs[0]||['','只有你相信祂。选择一项研究，找到第二个信徒。','序章'];
+ $('bulletin').innerHTML='<span>'+ic('more')+' '+last[2]+'</span><span>'+last[1]+'</span>'+ic('right');
+ $('research').innerHTML=ic('chip')+'<h2>研发与产品</h2><span class="num">'+n+'/7</span>';
+ $('senate').innerHTML=ic('gov')+'<h2>社会立法</h2><span class="num">'+g.done.length+'/8</span>';
+ $('society').innerHTML=ic('city')+'<h2>世界动态</h2>';
+ $('work').innerHTML='<button class="job" id="researchJob"></button><button class="job" id="product"></button>';
+ $('policyBox').innerHTML='<button class="job" id="policy"></button>';
+ ['research','product','policy'].forEach(job);
+ $('tree').innerHTML=[0,3].map(lo=>['research','product'].map(slot=>[lo,lo+1,lo+2].map(i=>tile(slot,i)).join('')).join('')).join('')+tile('research',6);
+ $('bills').innerHTML=policyKeys.map(k=>tile('policy',k)).join('');
+ document.querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>launchSlot(el.dataset.slot,el.dataset.id));
+ $('catalogue').innerHTML='<span class="positive">◆ 技术研发</span><span style="color:#c3affe">◆ 产品开发</span><span>已发布 '+sells(g).length+' 款 ›</span>';
+ $('enemy').innerHTML='<span>'+ic('against')+' '+(g.backlash?lawName(g.backlash.key)+' · '+threat(g)+'%':g.ban>g.t?'公投冻结中':'反方暂无动议')+'</span><span>'+(g.backlash?eta(g,'backlash')+' 月后表决':'查看反方')+' ›</span>';
+ $('canon').innerHTML='<span>'+ic('book')+' '+(g.doctrine<0?'等待信徒立约':'教义 · '+creed[g.doctrine][0])+'</span><span>'+(witnessed(g)?'已见证':g.trial?'守约 '+g.trial+' 月':built(g,6)?'见证会':'圣典')+' ›</span>';
+ $('values').innerHTML='<span>价值观 · '+(Math.max(...g.witness)?values[mainValue(g)]:'尚未形成')+'</span><span>'+(g.doctrine>=0?'凝聚力 '+g.cohesion:'尚未立教')+' ›</span>';
+ worldPanel();$('date').innerHTML=date(g)+'<small>剩余 '+(LIMIT-g.t)+' 个月</small>';
+ $('hint').textContent=prompt();controls()
+}
+function stop(){clearInterval(timer);timer=null;auto=0;controls()}
+function move(skip=false){
+ if(modal.open)return;
+ if(skip&&g.t===0&&!g.research&&!g.end){
+  popup('第一台电脑',paragraph('你的模型只会补完半句话。第一笔经费要花在哪里？')+techs.slice(0,3).map(d=>pick(d.id,d.name+' → '+d.product,d.desc)).join(''));
+  choiceHandlers(n=>project(+n));return
+ }
+ if(g.end){ending();return}
+ if(!g.t&&!g.research&&skip){popup('从一项研究开始',paragraph('选择一个方向。研究完成后，将它开发成第一款产品。')+techs.slice(0,3).map(d=>pick(d.id,d.name,d.desc)).join(''));choiceHandlers(k=>project(+k));return}
+ let blocked=false;
+ for(let i=0;i<(skip?LIMIT:1);i++){
+  blocked=tick(g);
+  if(blocked||skip&&!(g.research||g.product||g.policy||g.backlash||g.trial||g.charter>g.t))break;
+ }
+ if(blocked)stop();render();interrupt()
+}
+function run(n){const was=auto;stop();if(was===n||g.end)return;auto=n;controls();timer=setInterval(()=>move(false),3000/n)}
+$('bulletin').onclick=historyLog;$('date').onclick=historyLog;$('business').onclick=finances;$('campaign').onclick=campaign;
+$('canon').onclick=canon;$('values').onclick=canon;$('catalogue').onclick=catalogue;$('enemy').onclick=opposition;
+$('rival').onclick=rivalry;$('goals').onclick=goalsDialog;$('worldReport').onclick=report;
+$('help').innerHTML=ic('help');$('help').onclick=guide;$('reset').innerHTML=ic('reset');$('reset').onclick=reset;
+$('close').onclick=dismiss;
+$('step').onclick=()=>{stop();move()};$('next').onclick=()=>{stop();move(true)};
+$('play').onclick=()=>run(1);$('fast').onclick=()=>run(3);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+render();interrupt();
+</script>
+</body></html>
