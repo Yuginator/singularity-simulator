@@ -149,7 +149,14 @@ function drawArt(el){
   if(k%2){r(12,5,3,9,hair);r(3,8,2,6,hair)}else r(4,1,5,2,hair)
   for(let x of [6,11])r(x,7,1,2,ink)
   if(k%3===1){r(5,7,8,1,ink);r(6,7,2,1,white)}
-  r(8,10,2,1,'#ae5551');r(7,14,4,4,ink);r(8,14,2,2,white);return
+  r(8,10,2,1,'#ae5551');r(7,14,4,4,ink);r(8,14,2,2,white)
+  if([1,3,8,11].includes(k)){r(5,1,8,2,hair);r(4,4,3,3,hair);r(5,2,5,1,'#ffffff33')}
+  if(k===7||k===10){r(4,3,10,2,'#afb0c4');r(3,5,2,5,'#878aa3');r(13,4,2,6,'#878aa3');r(5,5,8,1,skin)}
+  if(k===2||k===6){r(4,10,2,2,hair);r(12,10,2,2,hair);r(6,11,6,2,hair)}
+  if(k===4||k===7||k===12){for(const x of [4,10]){r(x,6,5,4,ink);r(x+1,7,3,2,'#91baca');r(x+1,7,1,1,white)}}
+  if(k===5||k===9){r(3,6,2,5,hair);r(6,1,8,3,hair);r(12,0,3,4,hair);r(5,10,1,2,'#fddd7d')}
+  if(k===8||k===3){r(4,6,8,1,hair);r(4,5,3,2,hair);r(12,11,1,2,white)}
+  return
  }
  if(id==='cash'){
   for(let j=0;j<3;j++){const x=j===1?10:8,y=13-j*4;oval(x,y,7,3,'#be652a');oval(x,y-2,7,3,'#ffdd76');oval(x,y-2,4,2,'#ffac38');r(x-2,y-3,4,1,white)}

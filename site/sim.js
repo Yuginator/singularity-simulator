@@ -1,37 +1,53 @@
 const roles=['科研','产品','文化','政务','公关','财务','商业化']
+const traits=['研究','工程','商业','组织','影响力']
+// Weights sum to 100. Every assignment draws on multiple capabilities.
+const weights=[
+ [70,22,0,8,0],[8,47,31,14,0],[16,0,0,44,40],[12,0,10,23,55],
+ [0,0,25,10,65],[0,15,55,30,0],[0,10,58,8,24]
+]
 const candidates=[
- ['沈知微',0,1,'前沿实验室的推理组长，习惯在开训前就找出坏样本。'],
- ['陆野',1,6,'做过三代开发者工具，能把模型演示变成付费功能。'],
- ['林朝',2,3,'前开源社区维护者，擅长调停工程师之间的路线之争。'],
- ['许衡',3,5,'参与过公共算力采购，熟悉监管机构的底线。'],
- ['乔安',4,2,'跑科技线出身，知道如何赢回第一批流失的用户。'],
- ['周谨',5,0,'管过云厂商的预算，能从机房电费里挤出研发经费。'],
- ['陈弈',0,5,'擅长小样本训练，上一家公司死于现金流危机。'],
- ['江麦',1,2,'曾把一个志愿者小组带成百万用户的产品团队。'],
- ['向宁',6,1,'从零谈下了第一批企业订单，擅长把试用转为付费。'],
- ['温澜',6,5,'曾负责云服务定价，熟悉大客户的采购周期。'],
- ['方珂',3,2,'曾为地方高校协调算力和奖学金，让小团队也能拿到公共订单。'],
- ['季白',4,3,'前科技园社区代表，能和抗议者坐在同一张桌边。']
+ ['沈知微',[99,95,46,94,76],'极光研究院前研究院长','她押上全院一年的算力，训练出首个能跨学科推理的模型。董事会催她上线时，她带着核心作者集体离开。'],
+ ['陆野',[81,99,94,88,65],'第一代智能编程平台缔造者','从编译器到收费系统都写过。卖掉拥有百万付费开发者的平台后，他只想再亲手做一次原型。'],
+ ['林朝',[95,76,42,92,96],'机器行为实验室创办人','她让一群哲学家和工程师把人类偏好写成了可训练的反馈。她仍随身带着第一本标注分歧记录。'],
+ ['许衡',[83,52,78,93,99],'国际模型评估公约起草人','他曾说服六家互不信任的实验室公开事故记录。如今，他想试试亲自经营一家能守住承诺的公司。'],
+ ['乔安',[75,62,88,84,99],'全球算力观察站创办人','她曾用卫星照片和电网数据估出全球训练规模。新闻发布会上，连竞争对手也会引用她的数字。'],
+ ['周谨',[68,86,98,97,63],'北辰计算联合体发起人','在芯片短缺的三年里，靠一纸跨国算力互换协议让十几所大学共享了同一座超算中心。'],
+ ['陈弈',[99,98,51,67,72],'深层网络可解释性先驱','他追踪了数十亿个神经元，第一次找到了模型说谎时活跃的回路。至今拒绝给没有复现实验的论文署名。'],
+ ['江麦',[84,92,72,99,87],'开放模型联盟联合创始人','她把五千名分散各地的贡献者组织成一个实验室，用闲置显卡训练出当年的开源榜首。'],
+ ['向宁',[61,86,99,81,94],'企业智能市场开创者','他让全球三大银行同意按模型解决的问题付费。离职前，他的团队已经不再按年卖软件。'],
+ ['温澜',[89,79,98,82,79],'推理成本曲线提出者','她从一次失败的投标中发现了推理成本的幂律，随后创办了一家按毫秒交易算力的交易所。'],
+ ['方珂',[76,69,89,99,95],'百亿级科研基金创始理事','她从一间借来的办公室开始，搭起了资助基础研究的长期基金。她能把最难相处的天才留在一张桌上。'],
+ ['季白',[91,66,54,91,98],'独立模型安全委员会创始主席','他曾公开叫停自己主持的模型发布。那场听证会催生了行业第一份独立红队评估标准。']
 ]
-const benefits=['科研成功率 +20 个百分点','产品开发速度 +40%','每周额外获得 2 理念点','每周公共订单 +1.5 万，降低抗议损失','获客 +35%，每周声誉 +1','每周运营开支降低 18%','产品收入 +25%']
+const benefits=['提高突破概率','缩短开发周期','积累理念点','争取订单和议会支持','吸引用户并积累声誉','降低运营开支','提高产品收入']
+const groups=['为什么造 AI？','谁掌握这项能力？','面对未知，如何前进？']
 const policies=[
- ['开放权重','社区帮你传播。获客 +55%，单客收入 −18%，追赶者也能复用成果。',0],
- ['闭源授权','按席位收费。单客收入 +35%，获客 −15%。',0],
- ['通用智能','跨任务迁移。科研突破额外 +3 智力，科研每周多花 1 万。',1],
- ['专用智能','打透垂直行业。产品速度 +35%，模型突破少 1 智力。',1],
- ['语言模型','文本与编程工具的获客和单客收入各 +30%。',2],
- ['视觉模型','影像工具的获客和单客收入各 +60%，立即获得 3 份数据。',2],
- ['具身智能','机器人产品的获客和单客收入各 +80%，立即获得 2 算力。',2],
- ['不作恶','立即增加 15 声誉。每周额外审计费 0.6 万，自动化造成的失业减半。',3],
- ['社区共建','每 4 周获得 1 份数据，每周声誉 +1，单客收入 −10%。',3],
- ['996 冲刺','两线速度 +35%，每周声誉 −1，每 13 周流失 1 人（至少留 2 人）。',4],
- ['工作生活平衡','每 8 周增加 1 人，每周声誉 +1，两线速度 −8%。',4],
- ['扁平组织','团队不超过 8 人时两线速度 +25%，超过后 −10%。',5],
- ['层级管理','每周管理费 1 万，每人带来 3% 速度加成，最多 45%。',5],
- ['极致效率','借鉴低成本训练路线。每条线的算力效率 +60%，成功率 −5 个百分点。',6],
- ['云端一体','自建云平台，扩容费用减半，每单位算力每周产生 0.2 万收入。',6]
+ ['探索智能边界','我们愿意用今天的利润，换一次对智能本质的发现。',0,'突破更深远','科研每周多花 1 万'],
+ ['成就使用者','我们的成就，取决于用户能用这项技术做成什么。',0,'更快交付产品','基础研究进展稍慢'],
+ ['让智能普惠','最先用上好模型的，不该总是出价最高的人。',0,'更容易获得用户','让出一部分收入'],
+ ['知识公有','任何人都能研究、复制和改进我们的成果。',1,'社区加速传播','竞争者也能借鉴'],
+ ['受托守护','能力越强，越要有人为每一次使用负责。由我们承担这份责任。',1,'提高授权收入','客户准入更严格'],
+ ['个人主权','每个人都有权保管自己的数据，并把智能带回自己的设备。',1,'赢得公众信任','减少数据回流'],
+ ['边做边学','把原型交给真实世界，允许失败，再用反馈纠正方向。',2,'加快研发','突破可靠性下降'],
+ ['证据先行','即使竞争对手已经发布，我们也要等结果能被独立复现。',2,'提高突破概率','验证周期更长'],
+ ['人类保留决定权','凡是影响人生的决定，都应该有人能按下停止键。',2,'减少岗位替代','每周复核费 0.6 万']
 ]
-const groups=['分发','目标','技术','伦理','工时','管理','基建']
+function migratePrinciples(){
+ if(g.principlesVersion)return
+ // Retired choices can't be mapped one-to-one. Preserve the save and refund the purchase.
+ if(g.ideas.length){
+  const refunded=g.ideas.length*20
+  g.points+=refunded
+  g.ideas=[]
+  notice('章程修订','公司理念已更新，旧条款已解除。返还 '+refunded+' 理念点，请在「公司理念」重新选择。已获得的资源保留。')
+ }
+ g.departures=0
+ g.principlesVersion=2
+}
+function recommended(k){
+ return roles.map((_,i)=>i).sort((a,b)=>fit(k,b)-fit(k,a))[0]
+}
+function researchChoices(){return g.gen>=4}
 const plans=[['稳健复现',3,4,80,1],['下一代模型',4,8,60,1.6],['架构跃迁',6,15,40,2.4]]
 // Name, minimum intelligence, base weeks, weekly demand, yuan per user, technical focus
 const catalog=[['对话助手',30,3,1600,6,4],['编程搭档',41,4,920,16,4],['影像工坊',47,4,1350,13,5],['质检之眼',55,5,650,38,5],['仓储机器人',62,5,490,65,6],['家庭机械臂',72,6,1700,32,6]]
@@ -45,7 +61,7 @@ const opponents=[
 ]
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),round=x=>Math.round(x*10)/10
 function fresh(){
- return {civic:civicState(),name:'星穹智能',week:1,cash:180,res:[4,6,6],departures:0,rep:65,job:3,points:0,ideas:[],fund:0,team:Array(6).fill(-1),jobs:Array(6).fill(-1),titles:Array(6).fill(''),iq:35,gen:1,pity:0,
+ return {principlesVersion:2,civic:civicState(),name:'星穹智能',week:1,cash:180,res:[4,6,6],departures:0,rep:65,job:3,points:0,ideas:[],fund:0,team:Array(6).fill(-1),jobs:Array(6).fill(-1),titles:Array(6).fill(''),iq:35,gen:1,pity:0,
  lines:[idle(1),idle(0)],apps:[],foes:opponents.map((o,i)=>({id:i+1,iq:o[2],users:o[3],gen:1,delta:0})),
  log:[[1,'创业','星穹智能正式成立。首轮资金已到账，请给科研和产品项目分配资源。']],reports:[],income:0,cost:0,startUsers:0,history:[],queue:[],next:3,last:-1,crisis:0,boost:0,ended:false,won:false,roll:null}
 }
@@ -59,10 +75,11 @@ const position=()=>board().findIndex(f=>!f.id)+1
 const gap=()=>board()[0].iq-g.iq
 function fit(k,i){
  if(k<0||i<0)return 0
- return candidates[k][1]===i?1:candidates[k][2]===i?.75:.4
+ return weights[i].reduce((sum,w,j)=>sum+w*candidates[k][1][j],0)/10000
 }
-function skill(i){
- const values=g.team.map((k,j)=>g.jobs[j]===i?fit(k,i):0).sort((a,b)=>b-a)
+function skill(i){return teamEffect(i,g.team,g.jobs)}
+function teamEffect(i,team,jobs){
+ const values=team.map((k,j)=>jobs[j]===i?fit(k,i):0).sort((a,b)=>b-a)
  return values.reduce((sum,v,j)=>sum+v/2**j,0)
 }
 function idle(next){return {id:-1,next,done:0,resources:[0,0,0]}}
@@ -82,12 +99,13 @@ function available(){
 function proposal(i){
  const l=g.lines[i],free=available()
  if(l.id>=0)return {...l,resources:[...alloc(i)]}
- return {id:l.next,done:0,resources:free.map((n,j)=>g.lines[1-i].id>=0?n:Math.ceil(n/2))}
+ return {id:!i&&!researchChoices()?1:l.next,done:0,resources:free.map((n,j)=>g.lines[1-i].id>=0?n:Math.ceil(n/2))}
 }
 function validProject(i,d){
  const l=g.lines[i],free=available()
  if(g.ended||!(i?catalog:plans)[d.id]||(i&&catalog[d.id][1]>g.iq))return false
  if(l.id>=0&&d.id!==l.id)return false
+ if(!i&&l.id<0&&!researchChoices()&&d.id!==1)return false
  return Array.isArray(d.resources)&&d.resources.length===3&&d.resources.every((n,j)=>{
   const current=alloc(i)[j]
   if(l.id>=0&&j!==1&&current>0&&current!==n)return false
@@ -102,21 +120,12 @@ function commitProject(i,d){
  log(starting?'立项':'调配',(i?catalog[l.id][0]:plans[l.id][0])+' · '+p+' 人、'+data+' 份数据、'+c+' 卡。人才和算力锁定至结项。')
  return true
 }
-function settleDepartures(){
- const count=Math.min(g.departures,available()[0])
- if(count>0){
-  g.res[0]-=count;g.departures-=count
-  log('团队','长期冲刺导致 '+count+' 位未占用的工程师离职。')
- }
-}
-
-function speed(i){
- let [p,d,c]=alloc(i)
+function speed(i){return projectSpeed(i,alloc(i))}
+function projectSpeed(i,[p,d,c]){
  if(!p||!d||!c)return 0
- let base=Math.cbrt(p*d*c*(has(13)?1.6:1)/18)
- base*=has(9)?1.35:has(10)?.92:1
- base*=has(11)?(g.res[0]<=8?1.25:.9):has(12)?1+Math.min(.45,.03*g.res[0]):1
- if(i)base*=(1+.4*skill(1))*(has(3)?1.35:1)
+ let base=Math.cbrt(p*d*c/18)
+ base*=has(6)?1.25:has(7)?.9:1
+ if(i)base*=(1+.4*skill(1))*(has(1)?1.35:1)
  if(g.crisis)base*=.65
  if(g.boost)base*=1.25
  return base
@@ -130,35 +139,34 @@ function eta(i){
  return l.id<0||!speed(i)?'暂停':Math.ceil((need(i)-l.done)/speed(i)-1e-8)+' 周'
 }
 const app=id=>g.apps.find(a=>a.id===id)
-const chance=(id=g.lines[0].id)=>id<0?0:clamp(Math.round(plans[id][3]+20*skill(0)+g.pity-(has(13)?5:0)),5,98)
-const gain=id=>plans[id][2]+(has(2)?3:has(3)?-1:0)
+const chance=(id=g.lines[0].id,ability=skill(0))=>id<0?0:clamp(Math.round(plans[id][3]+20*ability+g.pity+(has(7)?12:has(6)?-8:0)),5,98)
+const gain=id=>plans[id][2]+(has(0)?3:has(1)?-1:0)
 function money(n,expense=false){
  g.cash=round(g.cash+n)
  if(expense)g.cost=round(g.cost-n)
 }
 function fee(i,id=g.lines[i].id){
- return id<0?0:i?1+id*.35:plans[id][4]+(has(2)?1:0)
+ return id<0?0:i?1+id*.35:plans[id][4]+(has(0)?1:0)
 }
-function focus(id){return has(catalog[id][5])?[.3,.6,.8][catalog[id][5]-4]+1:1}
 const channels=[
  ['个人订阅',1,1,'标准价格，平衡用户与收入。'],
  ['免费增值',1.65,.48,'覆盖面更广，适合追赶用户目标。'],
  ['企业授权',.54,2.1,'高单价，线索较少。']
 ]
 function sales(a){
- return policyEffect(a.id,a.channel).pay*a.users*catalog[a.id][4]*focus(a.id)*channels[a.channel||0][2]*(1+Math.log(a.lv)*.11)*(has(0)?.82:has(1)?1.35:1)*(has(8)?.9:1)*(1-g.fund*.1)*(1+.25*skill(6))/10000
+ return policyEffect(a.id,a.channel).pay*a.users*catalog[a.id][4]*channels[a.channel||0][2]*(1+Math.log(a.lv)*.11)*(has(4)?1.35:1)*(has(2)?.8:1)*(1-g.fund*.1)*(1+.25*skill(6))/10000
 }
 function finance(){
  const [p,d,c]=g.res
  const payroll=p*.52+g.team.filter(k=>k>=0).length*.55
  const infra=.6+c*.16+d*.05+users()*.00018
  const dev=(speed(0)?fee(0):0)+(speed(1)?fee(1):0)
- const extra=civicCost()+(has(7)?.6:0)+(has(12)?1:0)
+ const extra=civicCost()+(has(8)?.6:0)
  const cost=round((payroll+infra+dev+extra)*(1-.18*skill(5)))
- const income=round(g.apps.reduce((n,a)=>n+sales(a),0)+1.5*skill(3)+(has(14)?c*.2:0))
+ const income=round(g.apps.reduce((n,a)=>n+sales(a),0)+1.5*skill(3))
  return {payroll,infra,dev,extra,cost,income,net:round(income-cost)}
 }
-const price=i=>[4+g.res[0],5+Math.floor(g.res[1]/4),round((8+g.res[2]/2)*(has(14)?.5:1)),0][i]
+const price=i=>[4+g.res[0],5+Math.floor(g.res[1]/4),round((8+g.res[2]/2)),0][i]
 function log(tag,msg){g.log.unshift([g.week,tag,msg]);g.log.length=Math.min(120,g.log.length)}
 function notice(tag,msg){log(tag,msg);g.queue.push({tag,msg})}
 function buy(i){
@@ -173,14 +181,12 @@ function buy(i){
  }
 }
 function adopt(i){
- if(g.points<20||g.ideas.length>=3||g.ideas.some(k=>policies[i][2]===policies[k][2]))return
+ if(!policies[i]||g.points<20||g.ideas.length>=3||g.ideas.some(k=>policies[i][2]===policies[k][2]))return
  g.ideas.push(i);g.points-=20
- if(i===5)g.res[1]+=3
- if(i===6)g.res[2]+=2
- if(i===7)g.rep=Math.min(100,g.rep+15)
+ if(i===5)g.rep=Math.min(100,g.rep+15)
  log('理念','写入公司章程 · '+policies[i][0])
 }
-function appoint(i,k,job=candidates[k][1],title=''){
+function appoint(i,k,job=recommended(k),title=''){
  if(i<0||i>=6||!candidates[k]||job< -1||job>=roles.length)return
  const old=g.team.indexOf(k)
  if(old===-1){
@@ -202,7 +208,7 @@ function research(l){
  l.done=0
  if(ok){
   g.gen++;g.iq+=gain(id);g.pity=0;g.points+=3
-  notice('科研突破','星核 '+g.gen+'.0 发布，智力 +'+gain(id)+'，现为 '+g.iq+'。所有产品立即受益。')
+  notice('科研突破','星核 '+g.gen+'.0 发布，智力 +'+gain(id)+'，现为 '+g.iq+'。所有产品立即受益。'+(g.gen===4?' 研究院已成熟，下次立项可以选择研究路线。':''))
  }else{
   g.pity=Math.min(40,g.pity+12)
   notice('实验未通过','验证集出现退化，保留原模型。团队正在复盘，累计成功率补偿 +'+g.pity+' 个百分点。')
@@ -231,7 +237,7 @@ function compete(){
   const o=opponents[f.id-1],lag=Math.max(0,top-f.iq)
   f.delta=0
   if(f.id===3&&g.week%9===0)continue
-  if(Math.random()<o[6]+(has(0)&&g.iq>f.iq?.05:0)){
+  if(Math.random()<o[6]+(has(3)&&g.iq>f.iq?.05:0)){
    f.delta=o[7]+Math.floor(Math.random()*3)-1+(f.id===6?Math.floor(lag/9):f.id===2?Math.floor(lag/15):0)
    f.gen++;f.iq+=f.delta
    log('竞品',o[0]+' 发布 '+o[1]+' '+f.gen+'.0，智力 +'+f.delta+'，最新得分 '+f.iq+'。')
@@ -240,12 +246,12 @@ function compete(){
  }
 }
 function acquire(){
- const pull=clamp(1-gap()/85,.3,1)*(.45+g.rep/100)*(1+.35*skill(4))*(has(0)?1.55:has(1)?.85:1)
+ const pull=clamp(1-gap()/85,.3,1)*(.45+g.rep/100)*(1+.35*skill(4))*(has(3)?1.35:has(4)?.85:1)*(has(2)?1.45:1)
  const count=users(),size=g.foes.reduce((s,f)=>s+f.users,count)
  let added=0
  for(let a of g.apps){
   let spec=catalog[a.id],before=a.users
-  const demand=spec[3]*channels[a.channel||0][1]*focus(a.id)*pull*(1+Math.min(1.1,(g.iq-spec[1])*.014))*(1+Math.log(a.lv)*.21)
+  const demand=spec[3]*channels[a.channel||0][1]*pull*(1+Math.min(1.1,(g.iq-spec[1])*.014))*(1+Math.log(a.lv)*.21)
   const {reach}=policyEffect(a.id,a.channel,count)
   const loyal=a.loyal||0
   const incoming=demand*clamp(1-size/1200000,.28,1)*reach
@@ -314,15 +320,8 @@ function tick(){
  if(g.crisis)g.crisis--
  if(g.boost)g.boost--
  g.points+=2+Math.round(2*skill(2))
- g.rep=clamp(g.rep+skill(4)+(has(8)?1:0)+(has(9)?-1:has(10)?1:0),0,100)
- if(has(9)&&g.week%13===0&&g.res[0]-g.departures>2){
-  g.departures++
-  if(!available()[0])log('团队','一位工程师提出离职，将在项目结束后离开。')
- }
- settleDepartures()
- if(has(10)&&g.week%8===0)g.res[0]++
- if(has(8)&&g.week%4===0)g.res[1]++
- if(g.apps.length&&g.week%5===0)g.res[1]++
+ g.rep=clamp(g.rep+skill(4)+(has(5)?.5:0),0,100)
+ if(g.apps.length&&g.week%(has(5)?10:5)===0)g.res[1]++
  if(g.cash<0){
   if(g.fund<3){buy(3);notice('紧急融资','现金跌破零，自动启用一轮过桥融资，获得 80 万，永久再分出 10% 产品收入。')}
   else{g.ended=true;g.queue=[{end:true}];return}
@@ -397,7 +396,7 @@ function retrain(){
 }
 function socialWeek(displaced){
  const c=g.civic
- const safety=(has(7)?.5:1)*(c.charter===0?.45:1)*(enacted(0)?.75:1)
+ const safety=(has(8)?.5:1)*(c.charter===0?.45:1)*(enacted(0)?.75:1)
  const jobs=displaced*safety+(c.open?.09:0)-.045-(enacted(3)?.32:0)-(enacted(1)?.13:0)
  g.job=clamp(g.job+jobs,2,30)
  if(!c.open){
