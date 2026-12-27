@@ -2,7 +2,7 @@
 const {readFileSync}=require('node:fs')
 const {runInNewContext}=require('node:vm')
 const assert=require('node:assert/strict')
-runInNewContext(readFileSync(__dirname+'/../site/sim.js','utf8')+'\n('+suite.toString()+')()', {assert})
+runInNewContext(readFileSync(__dirname+'/../site/sim.js','utf8')+'\n('+suite.toString()+')()', {assert,console})
 function suite(){
  function startBoth(){
   assert.ok(commitProject(0,proposal(0)))
@@ -33,7 +33,11 @@ function suite(){
  assert.equal(chance(),89)
  assert.equal(g.titles[3],'联席')
  g.points=80
- for(const k of [0,1,3,7,8])adopt(k)
+ for(const k of [0,3,7]){
+  assert.ok(commission('idea',k))
+  assert.ok(!commission('idea',1))
+  while(g.programs[0])workOffices()
+ }
  assert.equal(g.ideas.join(','),'0,3,7')
  g=fresh()
  const first=proposal(0)
@@ -114,7 +118,10 @@ function suite(){
  g.civic.laws.push(4)
  assert.ok(policyEffect(4).reach>0)
  g.points=20
- setCharter(2);promote()
+ assert.ok(commission('charter',2))
+ assert.equal(g.civic.charter,-1)
+ while(g.programs[0])workOffices()
+ promote()
  socialWeek(0)
  assert.ok(believers()>10000&&believers()<=users())
  distribute(4,2)
@@ -136,6 +143,106 @@ function suite(){
  for(let j=0;j<4;j++){g.week++;socialWeek(0)}
  assert.ok(enacted(5))
  assert.equal(g.civic.history.length,2)
+ // Older two-project saves, six concurrent lines and same-generation results.
+ g=fresh()
+ g.lines.length=2;delete g.market;delete g.programs
+ expandCompany()
+ assert.equal(g.lines.length,6)
+ g.iq=55;g.res=[6,6,6]
+ for(let i=0;i<6;i++){
+  if(i===3)assert.ok(!commitProject(i,{id:0,resources:[1,1,1]}))
+  assert.ok(commitProject(i,{...proposal(i),resources:[1,1,1]}))
+ }
+ assert.equal(available().join(','),'0,0,0')
+ assert.equal(finance().dev.toFixed(2),'8.85')
+ assert.equal(new Set([1,3,5].map(i=>g.lines[i].id)).size,3)
+ Math.random=()=>0
+ for(let i=0;i<11;i++){tick();g.queue=[]}
+ assert.equal(g.gen,2)
+ assert.equal(g.iq,71)
+ assert.equal(g.apps.length,3)
+ assert.equal(available()[0],6)
+ // Same launch, same installed base, different company decisions.
+ function contest(pr,shield){
+  g=fresh();g.week=6;g.iq=45
+  g.apps=[{id:0,users:20000,loyal:3000,lv:1,channel:0}]
+  if(pr)appoint(0,4,4)
+  if(shield)g.market.shield=6
+  Math.random=()=>.99
+  const lead=compete(),rival=g.foes[lead-1],prior=rival.users
+  acquire(lead)
+  const q=g.queue[0],r=q.hit
+  assert.equal(rival.users-prior,r.lost+r.diverted)
+  assert.ok(users()>=believers())
+  assert.ok(r.revenue>0)
+  const n=returnOffer(q),total=users()+rival.users
+  recover()
+  assert.equal(users()+rival.users,total)
+  assert.equal(g.cash,pr?167:177)
+  assert.equal(g.queue.length,0)
+  return [r.lost,r.diverted,round(r.revenue),n]
+ }
+ const idleTeam=contest(false,false),publicTeam=contest(true,false),protectedTeam=contest(true,true)
+ console.log({idleTeam,publicTeam,protectedTeam})
+ assert.ok(idleTeam[0]>publicTeam[0]&&publicTeam[0]>protectedTeam[0])
+ assert.ok(idleTeam[2]>protectedTeam[2])
+ g=fresh();g.points=100;g.ideas=[0,3,6]
+ pledge(0);g.iq+=8;g.week=7;judgePledge();assert.ok(g.pledge)
+ g.week++;judgePledge();assert.equal(g.res[1],10)
+ pledge(0);assert.ok(commission('idea',2))
+ assert.ok(commission('pr',0))
+ assert.ok(!commission('idea',4))
+ for(let i=0;i<4;i++){workOffices();judgePledge();g.week++}
+ assert.equal(g.pledge,null);assert.equal(g.rep,57)
+ assert.ok(!has(0)&&has(2)&&has(3)&&has(6))
+ assert.ok(liveCampaign('shield'))
+ // Every node can be reached from a new company by following its parents.
+ function finishIdea(id){
+  assert.ok(commission('idea',id),policies[id][0])
+  while(g.programs[0])workOffices()
+ }
+ for(let id=0;id<policies.length;id++){
+  g=fresh();g.civic.open=true;g.points=500
+  if(id>=9)assert.equal(commission('idea',id),false)
+  for(const k of lineage(id)){
+   if(k===46){g.civic.charter=2;g.civic.laws.push(6)}
+   finishIdea(k)
+   assert.ok(has(k))
+  }
+  assert.ok(Number.isFinite(finance().net))
+  assert.ok(Number.isFinite(chance(1)))
+  assert.ok(Number.isFinite(policyEffect(0).reach))
+ }
+ g=fresh();g.points=500;g.civic.open=true;g.civic.nextVote=100
+ finishIdea(4);finishIdea(25);finishIdea(27)
+ assert.ok(!resolveEvent(9,2))
+ finishIdea(45)
+ assert.ok(policyEffect(0,2).reach>0&&policyEffect(0,2).reach<.6)
+ finishIdea(26)
+ assert.ok(has(4)&&!has(25)&&!has(27)&&!has(45))
+ assert.ok(!fileBill(6))
+ finishIdea(28)
+ assert.ok(!commission('idea',46))
+ Math.random=()=>0
+ assert.ok(fileBill(6));resolveBill()
+ assert.ok(monopoly())
+ assert.ok(!commission('idea',3))
+ const oldIQ=g.foes.map(f=>f.iq).join()
+ compete();assert.equal(g.foes.map(f=>f.iq).join(),oldIQ)
+ g.civic.charter=2;finishIdea(46)
+ assert.equal(modifier('faith'),100)
+ g.week=g.civic.review;socialWeek(0)
+ assert.equal(g.civic.bill.id,6)
+ resolveBill()
+ assert.ok(!has(46)&&!monopoly())
+ finishIdea(3)
+ assert.ok(!has(4)&&!has(28))
+ g=fresh();g.points=500;g.ideas=[7];expandCompany()
+ finishIdea(38);finishIdea(40)
+ assert.ok(!validProject(0,proposal(0)))
+ assert.ok(validProject(1,proposal(1)))
+ finishIdea(38);assert.ok(validProject(0,proposal(0)))
+ assert.ok(!has(40))
  // Verify repeatability of cash flow and quarterly bookkeeping over 100 seeded companies.
  let seed=444
  Math.random=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -149,7 +256,7 @@ function suite(){
     const q=g.queue.shift()
     if(q.event!=null&&events[q.event].length>2)resolveEvent(q.event,3)
    }
-   if(g.points>=20&&g.ideas.length<3)adopt([i%2,3,7][g.ideas.length])
+   if(g.points>=20&&g.ideas.length<3)commission('idea',[i%2,3,7][g.ideas.length])
    assert.equal(board().length,7)
    assert.equal(new Set(g.team.filter(k=>k>=0)).size,1)
    assert.ok(Number.isFinite(g.cash)&&Number.isFinite(users()))

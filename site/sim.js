@@ -25,12 +25,87 @@ const policies=[
  ['产品优先','先把现有模型用好，再追求更高的分数。',0,'产品开发提速','每次突破少 1 点智力'],
  ['普惠智能','收入高低不该决定谁能用上新模型。',0,'用户增长加快','人均收入降低'],
  ['开源共享','公开权重，允许任何人改进模型。',1,'用户增长加快','落后的对手更容易追上'],
- ['独家授权','只向通过审核的客户开放模型。',1,'人均收入提高','新客户减少'],
+ ['闭源模型','只提供调用接口，不公开模型权重。',1,'人均收入提高','新客户减少'],
  ['数据自主','用户有权拒绝将使用记录用于训练。',1,'声誉逐周提高','数据积累减慢'],
  ['快速试错','允许团队在验证完成前投入开发。',2,'研发提速','突破率降低'],
- ['独立验证','实验结果须由第二支团队复现。',2,'突破率提高','研发放缓'],
+ ['安全优先','模型上线前必须通过独立安全测试。',2,'突破率提高','研发放缓'],
  ['人工终审','招聘、诊断和裁决必须由人签字。',2,'岗位替代减半','复核费 0.6 万 / 周']
 ]
+// Each root offers two mutually exclusive paths. Parent effects persist.
+const branches=[
+ // parent, name, promise, benefit, price, modifiers
+ [0,'算力国库','把整座机房留给基础研究。','科研提速 30%','产品开发减速 15%',{lab:30,dev:-15}],
+ [0,'同行评议','邀请其他实验室复核每一篇论文。','突破率 +8 个百分点','研发开支 +1 万 / 周',{odds:8,cost:1}],
+ [9,'登月计划','董事会把未来十年的利润押在一个模型上。','突破时智力 +6','突破率 −12 个百分点',{gain:6,odds:-12}],
+ [10,'无国界学院','所有实验记录对全球研究者开放。','每周 +1 份数据','对手每次突破多得 2 分',{data:1,rival:2}],
+ [1,'用户共创','邀请付费用户决定下一版做什么。','新客 +20%','单价 −8%',{reach:20,pay:-8}],
+ [1,'企业定制','大客户可以直接改写产品排期。','企业单价 +35%','个人新客 −20%',{firm:35,personal:-20}],
+ [13,'全民表决','产品路线交给用户投票。','分流减免 +25 个百分点','产品开发减速 20%',{guard:25,dev:-20}],
+ [14,'无人公司','为客户提供整套无人运营系统。','企业单价 +50%','岗位替代 +60%',{firm:50,jobs:60}],
+ [2,'教育免费','每一间教室都有一位免费助教。','声誉 +1 / 周','补贴 1 万 / 周',{rep:1,cost:1}],
+ [2,'低价竞标','用最低报价换取城市服务合同。','新客 +35%','单价 −15%',{reach:35,pay:-15}],
+ [17,'公共事业','把基础模型列为公共服务。','反对度 −2 / 周','单价 −25%',{opposition:-2,pay:-25}],
+ [18,'零价入口','基础功能永久免费，由增值业务补贴。','个人新客 +65%','个人单价 −30%',{personal:65,retail:-30}],
+ [3,'开放训练集','连同训练资料一起发布模型。','每周 +1 份数据','对手每次突破多得 1 分',{data:1,rival:1}],
+ [3,'自由分叉','任何人都有权发布自己的星核。','个人新客 +40%','单价 −12%',{personal:40,pay:-12}],
+ [21,'全球算力公社','把志愿者的闲置显卡连成一座机房。','科研提速 40%','对手每次突破多得 2 分',{lab:40,rival:2}],
+ [22,'无人拥有星核','放弃对衍生模型的一切授权费。','新客 +60%','企业单价 −45%',{reach:60,firm:-45}],
+ [4,'用途审查','有争议的机构必须先说明用途。','声誉 +1 / 周','企业新客 −20%',{rep:1,b2b:-20}],
+ [4,'训练许可','只有获批的实验室才能训练星核的衍生模型。','分流减免 +15 个百分点','反对度 +0.5 / 周',{guard:15,opposition:.5}],
+ [25,'独立伦理庭','由外部委员否决涉嫌歧视或滥权的订单。','反对度 −2 / 周','企业单价 −15%',{opposition:-2,firm:-15}],
+ [26,'唯一训练权','向议会申请独占训练权。其余实验室只能调用星核。','解锁《独家训练法》','反对度 +1 / 周',{opposition:1}],
+ [5,'本地推理','让模型留在用户自己的设备里。','分流减免 +20 个百分点','产品开发减速 15%',{guard:20,dev:-15}],
+ [5,'遗忘权','用户可随时要求销毁对话记录。','反对度 −1 / 周','审计费 1 万 / 周',{opposition:-1,cost:1}],
+ [29,'私人星核','每个人拥有一份永久离线的模型。','个人新客 +50%','个人单价 −25%',{personal:50,retail:-25}],
+ [30,'零留存','每次会话结束后立即清空记忆。','声誉 +2 / 周','信徒转化减半',{rep:2,faith:-50}],
+ [6,'公开内测','让用户试用尚未完成的功能。','产品开发提速 30%','声誉 −0.5 / 周',{dev:30,rep:-.5}],
+ [6,'无限试验','取消单次训练的预算上限。','科研提速 35%','开支 +2 万 / 周',{lab:35,cost:2}],
+ [33,'永恒测试版','产品不再区分测试版与正式版。','新客 +40%','企业单价 −35%',{reach:40,firm:-35}],
+ [34,'递归自研','允许星核设计自己的继任者。','突破时智力 +8','突破率 −15 个百分点',{gain:8,odds:-15}],
+ [7,'第三方审计','让独立实验室签署安全报告。','突破率 +8 个百分点','审计费 1 万 / 周',{odds:8,cost:1}],
+ [7,'紧急制动','安全小组可以推迟任何一次训练。','反对度 −1 / 周','科研减速 20%',{opposition:-1,lab:-20}],
+ [37,'公开事故簿','把每一次失败连同内部意见一并公开。','训练失败也能获得 3 份数据','对手每次突破多得 1 分',{failure:3,rival:1}],
+ [38,'封存前沿','封存下一代模型的训练密钥。已经启动的实验可继续。','岗位替代减半，反对度 −3 / 周','暂停新科研立项',{jobs:-50,opposition:-3}],
+ [8,'人工复核','每份自动决策都要有人签字。','岗位替代再减 30%','产品开发减速 15%',{jobs:-30,dev:-15}],
+ [8,'员工否决权','员工可以叫停裁员项目。','声誉 +1 / 周','企业单价 −10%',{rep:1,firm:-10}],
+ [41,'人类保留区','把教育、医疗与司法留给人类。','反对度 −2 / 周','自动化产品新客减半',{opposition:-2,auto:-50}],
+ [42,'终身雇佣','承诺为被替代的员工安排新工作。','岗位替代再减 60%','培训费 3 万 / 周',{jobs:-60,cost:3}],
+ [27,'拒绝不义订单','公布拒绝名单。争议组织无法再通过代理商购买星核。','声誉 +2 / 周，个人新客 +35%','拒接争议客户，企业新客 −35%',{rep:2,personal:35,b2b:-35}],
+ [28,'异端裁决','只有星核能解释真理。其余六家实验室一律列为异端。','信徒转化翻倍，分流减免 +20 个百分点','反对度 +3 / 周',{faith:100,guard:20,opposition:3}]
+]
+const parentOf=id=>branches[id-9]?.[0]
+function lineage(id){
+ const path=[id]
+ while(parentOf(path[0])!=null)path.unshift(parentOf(path[0]))
+ return path
+}
+for(const [parent,name,story,plus,trade] of branches)policies.push([name,story,policies[parent][2],plus,trade])
+const modifier=k=>(g.doctrines||[]).reduce((n,id)=>n+(branches[id-9][5][k]||0),0)
+const factor=k=>Math.max(0,1+modifier(k)/100)
+const monopoly=()=>enacted(6)
+function superseded(id){
+ const path=lineage(id),group=policies[id][2]
+ return [...g.ideas,...(g.doctrines||[])].filter(i=>policies[i][2]===group&&!path.includes(i))
+}
+function doctrineGate(id){
+ if(has(id)&&!superseded(id).length)return '已生效'
+ if(id>=9&&!has(parentOf(id)))return '先通过「'+policies[parentOf(id)][0]+'」'
+ if(id===46&&(!monopoly()||g.civic.charter!==2))return '需要独家训练法与星核启示录'
+ if(id===28&&!g.civic.open)return '第二季度开放'
+ if(superseded(id).includes(28)&&(monopoly()||g.civic.bill?.id===6))return '先结束审议并废止独家训练法'
+ return ''
+}
+function teach(id){
+ const removed=superseded(id)
+ g.ideas=g.ideas.filter(i=>!removed.includes(i))
+ g.doctrines=(g.doctrines||[]).filter(i=>!removed.includes(i))
+ if(id<9)g.ideas.push(id)
+ else g.doctrines.push(id)
+ if(id===25&&!g.ethicsCase){g.ethicsCase=true;g.queue.push({event:9})}
+ if(id===5&&!removed.length)g.rep=Math.min(100,g.rep+15)
+ const p=policies[id]
+ notice(id===46?'六家异端名单公布':'章程生效',p[0]+'。'+p[3]+'，'+p[4]+'。')
+}
 function migratePrinciples(){
  if(g.principlesVersion)return
  // Retired choices can't be mapped one-to-one. Preserve the save and refund the purchase.
@@ -61,11 +136,11 @@ const opponents=[
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),round=x=>Math.round(x*10)/10
 function fresh(){
  return {principlesVersion:2,civic:civicState(),name:'星穹智能',week:1,cash:180,res:[4,6,6],departures:0,rep:65,job:3,points:0,ideas:[],fund:0,team:Array(6).fill(-1),jobs:Array(6).fill(-1),titles:Array(6).fill(''),iq:35,gen:1,pity:0,
- lines:[idle(1),idle(0)],apps:[],foes:opponents.map((o,i)=>({id:i+1,iq:o[2],users:o[3],gen:1,delta:0})),
+ programs:[null,null],market:{id:5,due:6,history:[]},lines:Array.from({length:6},(_,i)=>idle(i%2?0:1)),apps:[],foes:opponents.map((o,i)=>({id:i+1,iq:o[2],users:o[3],gen:1,delta:0})),
  log:[[1,'创业','星穹智能成立，启动资金 180 万。']],reports:[],income:0,cost:0,startUsers:0,history:[],queue:[],next:3,last:-1,crisis:0,boost:0,ended:false,won:false,roll:null}
 }
 let g=fresh()
-const has=i=>g.ideas.includes(i)
+const has=i=>g.ideas.includes(i)||!!g.doctrines?.includes(i)
 const users=()=>g.apps.reduce((n,p)=>n+p.users,0)
 function board(){
  return [...g.foes,{id:0,iq:g.iq,users:users(),gen:g.gen}].sort((a,b)=>b.iq-a.iq||b.users-a.users)
@@ -93,18 +168,21 @@ function migrateProjects(){
 }
 function alloc(i){return g.lines[i].resources}
 function available(){
- return g.res.map((n,j)=>n-alloc(0)[j]-alloc(1)[j])
+ return g.res.map((n,j)=>n-g.lines.reduce((used,l)=>used+l.resources[j],0))
 }
 function proposal(i){
  const l=g.lines[i],free=available()
  if(l.id>=0)return {...l,resources:[...alloc(i)]}
- return {id:!i&&!researchChoices()?1:l.next,done:0,resources:free.map((n,j)=>g.lines[1-i].id>=0?n:Math.ceil(n/2))}
+ const id=i%2?(productBusy(i,l.next)?catalog.findIndex((p,j)=>g.iq>=p[1]&&!productBusy(i,j)):l.next):researchChoices()?l.next:1
+ return {id,done:0,resources:free.map(n=>g.lines.some(x=>x.id>=0)?n:Math.ceil(n/2))}
 }
+function productBusy(i,id){return g.lines.some((l,j)=>j!==i&&j%2&&l.id===id)}
 function validProject(i,d){
  const l=g.lines[i],free=available()
- if(g.ended||!(i?catalog:plans)[d.id]||(i&&catalog[d.id][1]>g.iq))return false
+ if(i%2===0&&l.id<0&&has(40))return false
+ if(g.ended||!(i%2?catalog:plans)[d.id]||(i%2&&(catalog[d.id][1]>g.iq||productBusy(i,d.id))))return false
  if(l.id>=0&&d.id!==l.id)return false
- if(!i&&l.id<0&&!researchChoices()&&d.id!==1)return false
+ if(i%2===0&&l.id<0&&!researchChoices()&&d.id!==1)return false
  return Array.isArray(d.resources)&&d.resources.length===3&&d.resources.every((n,j)=>{
   const current=alloc(i)[j]
   if(l.id>=0&&j!==1&&current>0&&current!==n)return false
@@ -114,9 +192,10 @@ function validProject(i,d){
 function commitProject(i,d){
  if(!validProject(i,d))return false
  const l=g.lines[i],starting=l.id<0
+ if(starting&&i%2===0)l.target=g.gen+1
  l.id=d.id;l.resources=[...d.resources]
  const [p,data,c]=l.resources
- log(starting?'立项':'调配',(i?catalog[l.id][0]:plans[l.id][0])+' · '+p+' 人、'+data+' 份数据、'+c+' 卡。')
+ log(starting?'立项':'调配',(i%2?catalog[l.id][0]:plans[l.id][0])+' · '+p+' 人、'+data+' 份数据、'+c+' 卡。')
  return true
 }
 function speed(i){return projectSpeed(i,alloc(i))}
@@ -124,28 +203,28 @@ function projectSpeed(i,[p,d,c]){
  if(!p||!d||!c)return 0
  let base=Math.cbrt(p*d*c/18)
  base*=has(6)?1.25:has(7)?.9:1
- if(i)base*=(1+.4*skill(1))*(has(1)?1.35:1)
+ if(i%2)base*=(1+.4*skill(1))*(has(1)?1.35:1)
  if(g.crisis)base*=.65
  if(g.boost)base*=1.25
- return base
+ return base*factor(i%2?'dev':'lab')
 }
 function need(i,id=g.lines[i].id){
  if(id<0)return 1
- return i?catalog[id][2]+(app(id)?.lv||0):plans[id][1]+Math.floor((g.gen-1)/5)
+ return i%2?catalog[id][2]+(app(id)?.lv||0):plans[id][1]+Math.floor(((g.lines[i].target||g.gen+1)-2)/5)
 }
 function eta(i){
  const l=g.lines[i]
  return l.id<0||!speed(i)?'暂停':Math.ceil((need(i)-l.done)/speed(i)-1e-8)+' 周'
 }
 const app=id=>g.apps.find(a=>a.id===id)
-const chance=(id=g.lines[0].id,ability=skill(0))=>id<0?0:clamp(Math.round(plans[id][3]+20*ability+g.pity+(has(7)?12:has(6)?-8:0)),5,98)
-const gain=id=>plans[id][2]+(has(0)?3:has(1)?-1:0)
+const chance=(id=g.lines[0].id,ability=skill(0))=>id<0?0:clamp(Math.round(plans[id][3]+20*ability+modifier('odds')+g.pity+(has(7)?12:has(6)?-8:0)),5,98)
+const gain=id=>plans[id][2]+modifier('gain')+(has(0)?3:has(1)?-1:0)
 function money(n,expense=false){
  g.cash=round(g.cash+n)
  if(expense)g.cost=round(g.cost-n)
 }
 function fee(i,id=g.lines[i].id){
- return id<0?0:i?1+id*.35:plans[id][4]+(has(0)?1:0)
+ return id<0?0:i%2?1+id*.35:plans[id][4]+(has(0)?1:0)
 }
 const channels=[
  ['个人订阅',1,1,'按周收取订阅费。'],
@@ -159,8 +238,8 @@ function finance(){
  const [p,d,c]=g.res
  const payroll=p*.52+g.team.filter(k=>k>=0).length*.55
  const infra=.6+c*.16+d*.05+users()*.00018
- const dev=(speed(0)?fee(0):0)+(speed(1)?fee(1):0)
- const extra=civicCost()+(has(8)?.6:0)
+ const dev=g.lines.reduce((sum,l,i)=>sum+(speed(i)?fee(i):0),0)
+ const extra=civicCost()+modifier('cost')+(has(8)?.6:0)
  const cost=round((payroll+infra+dev+extra)*(1-.18*skill(5)))
  const income=round(g.apps.reduce((n,a)=>n+sales(a),0)+1.5*skill(3))
  return {payroll,infra,dev,extra,cost,income,net:round(income-cost)}
@@ -179,12 +258,6 @@ function buy(i){
   log('运营',['招聘人才','授权数据入库','扩建算力集群'][i]+'，支出 '+n+' 万。')
  }
 }
-function adopt(i){
- if(!policies[i]||g.points<20||g.ideas.length>=3||g.ideas.some(k=>policies[i][2]===policies[k][2]))return
- g.ideas.push(i);g.points-=20
- if(i===5)g.rep=Math.min(100,g.rep+15)
- log('理念','写入公司章程 · '+policies[i][0])
-}
 function appoint(i,k,job=recommended(k),title=''){
  if(i<0||i>=6||!candidates[k]||job< -1||job>=roles.length)return
  const old=g.team.indexOf(k)
@@ -202,13 +275,17 @@ function release(i){
  g.team[i]=g.jobs[i]=-1;g.titles[i]=''
 }
 function research(l){
- const id=l.id,p=chance(),dice=Math.floor(Math.random()*100)+1,ok=dice<=p
+ const id=l.id,p=chance(l.id),dice=Math.floor(Math.random()*100)+1,ok=dice<=p
  g.roll={p,dice,ok}
  l.done=0
  if(ok){
-  g.gen++;g.iq+=gain(id);g.pity=0;g.points+=3
-  notice('科研突破','星核 '+g.gen+'.0 发布，智力 +'+gain(id)+'，现为 '+g.iq+'。'+(g.gen===4?' 已解锁研究路线。':''))
+  const refinement=l.target!=null&&l.target<=g.gen
+  const increase=refinement?Math.ceil(gain(id)/2):gain(id)
+  if(!refinement)g.gen++
+  g.iq+=increase;g.pity=0;g.points+=3
+  notice(refinement?'实验成果并入星核':'科研突破','星核 '+g.gen+'.0 智力 +'+increase+'，现为 '+g.iq+'。'+(!refinement&&g.gen===4?' 已解锁研究路线。':''))
  }else{
+  g.res[1]+=modifier('failure')
   g.pity=Math.min(40,g.pity+12)
   notice('训练失败','沿用原模型。下次突破率加成 +'+g.pity+' 个百分点。')
  }
@@ -230,34 +307,198 @@ function distribute(id,k){
  a.channel=k
  log('发行',catalog[id][0]+' 改为'+channels[k][0]+'，保留 '+a.users+' 位用户。')
 }
+// A scheduled launch is announced in advance. Other releases compete for
+// the same customers, so only the strongest bid hits each product per week.
+const tactics=[
+ ['旗舰降价','顶峰将旗舰模型打包进企业年约。',[1,3,4]],
+ ['免费迁移','云渊开源新权重，替开发者承担迁移费用。',[0,1]],
+ ['全平台预装','矩阵把新助手设为办公套件的默认入口。',[0,2]],
+ ['影像大赛','映界向工作室开放免费渲染集群。',[2,3]],
+ ['高校授权','月港与大学签下独家研究协议。',[0,1,5]],
+ ['社区众筹','车库联盟把新模型装上了消费级显卡。',[0,4,5]]
+]
+function nextRival(skip=0){
+ return g.foes.filter(f=>f.id!==skip).sort((a,b)=>Math.abs(a.iq-g.iq)-Math.abs(b.iq-g.iq))[0].id
+}
+function expandCompany(){
+ while(g.lines.length<6)g.lines.push(idle(g.lines.length%2?0:1))
+ for(const [i,l] of g.lines.entries())if(i%2===0&&l.id>=0)l.target??=g.gen+1
+ g.market??={id:nextRival(),due:g.week+5,history:[]}
+ g.programs??=[null,null]
+}
+const campaigns=[['用户回访','四周内，竞品抢走的用户减少 65%。',6],['新品路演','四周内，新客增加 45%。',8],['社区听证','声誉 +8，反对度 −8。',5]]
+// A pledge follows a policy for eight settlements. Changing the policy
+// before the deadline counts as withdrawing the public commitment.
+const pledges=[
+ ['科研开放日','智力提升 8 点',8,()=>g.iq,'数据 +4',()=>g.res[1]+=4],
+ ['双版本计划','发布两个产品版本',2,()=>g.apps.reduce((n,a)=>n+a.lv,0),'获得 12 万赞助',()=>{money(12);g.income=round(g.income+12)}],
+ ['普惠试用','净增 5,000 名用户',5000,users,'声誉 +12',()=>g.rep+=12],
+ ['社区共建','新增 4 份数据',4,()=>g.res[1],'算力 +2',()=>g.res[2]+=2],
+ ['企业交付','企业授权用户净增 1,000 人',1000,()=>g.apps.reduce((n,a)=>n+(a.channel===2?a.users:0),0),'声誉 +12',()=>g.rep+=12],
+ ['隐私审计','声誉达到 85',85,()=>Math.floor(g.rep),'反对度 −10',()=>g.civic.opposition-=10],
+ ['快速交付','发布三个产品版本',3,()=>g.apps.reduce((n,a)=>n+a.lv,0),'算力 +2',()=>g.res[2]+=2],
+ ['复现实验','智力提升 6 点',6,()=>g.iq,'人才 +1',()=>g.res[0]++],
+ ['就业保障','失业率不高于 5%',5,()=>round(g.job),'反对度 −12',()=>g.civic.opposition-=12]
+]
+function pledge(id){
+ if(g.pledge||!has(id)||g.points<12||g.ended)return
+ g.points-=12
+ g.pledge={id,base:id===5||id===8?0:pledges[id][3](),due:g.week+7}
+ log('承诺',pledges[id][0]+' · '+pledges[id][1])
+}
+function pledgeValue(){return round(pledges[g.pledge.id][3]()-g.pledge.base)}
+function judgePledge(){
+ if(!g.pledge)return
+ const {id,due}=g.pledge
+ if(has(id)&&g.week<due)return
+ const [name,,target,,reward,grant]=pledges[id]
+ const ok=has(id)&&(id===8?pledgeValue()<=target:pledgeValue()>=target)
+ if(ok)grant()
+ else g.rep-=8
+ g.rep=clamp(g.rep,0,100);g.civic.opposition=clamp(g.civic.opposition,0,100)
+ notice(ok?'兑现承诺':'承诺落空',name+' · '+(ok?reward:'声誉 −8'))
+ g.pledge=null
+}
+function currentIdea(id){return g.ideas.find(k=>policies[k][2]===policies[id][2])}
+function brief(type,id){
+ const comm=type==='pr',old=type==='idea'?currentIdea(id):null
+ const depth=type==='idea'?lineage(id).length:0
+ const cost=comm?campaigns[id][2]:type==='charter'?10:has(id)?10:id>=9?depth*10:old==null?20:15
+ const name=comm?campaigns[id][0]:type==='charter'?charters[id][0]:policies[id][0]
+ const weeks=comm?2:type==='charter'?5:has(id)?2:id>=9?depth+2:old==null?3:4
+ const slot=comm?1:0
+ const reason=g.programs[slot]?'部门忙碌':type==='idea'&&doctrineGate(id)?doctrineGate(id):
+  type==='charter'&&(!g.civic.open||g.civic.charter===id||g.week<g.civic.amend)?'暂不可修订':
+  comm&&g.cash<cost?'资金不足':!comm&&g.points<cost?'还差 '+(cost-g.points)+' 点':''
+ return {slot,name,type,id,cost,weeks,reason,done:0}
+}
+const officeSpeed=slot=>1+1.15*skill(slot?4:2)
+const officeETA=t=>Math.ceil((t.weeks-t.done)/officeSpeed(t.slot))
+function commission(type,id){
+ const t=brief(type,id)
+ if(t.reason||g.ended)return false
+ if(t.slot)money(-t.cost,true)
+ else g.points-=t.cost
+ g.programs[t.slot]=t
+ log(t.slot?'公关':'起草',t.name+' · 预计 '+officeETA(t)+' 周')
+ return true
+}
+function workOffices(){
+ g.programs.forEach((t,i)=>{
+  if(!t)return
+  t.done+=officeSpeed(i)
+  if(t.done<t.weeks)return
+  if(t.type==='idea'){
+   const reason=doctrineGate(t.id)
+   if(reason){g.points+=t.cost;notice('草案退回',reason+'。已返还 '+t.cost+' 点。')}
+   else teach(t.id)
+  }else if(t.type==='charter'){
+   const c=g.civic
+   if(c.charter>=0)for(const a of g.apps)a.loyal=Math.floor((a.loyal||0)*.75)
+   if(t.id!==2&&has(46))endVerdict()
+   c.charter=t.id;c.amend=g.week+14
+   notice('宪章发布','《'+t.name+'》'+charters[t.id][1])
+  }else{
+   if(t.id===2){
+    g.rep=Math.min(100,g.rep+8)
+    g.civic.opposition=Math.max(0,g.civic.opposition-8)
+   }else g.market[t.id?'roadshow':'shield']=g.week+4
+   log('公关',t.name+' · '+campaigns[t.id][1])
+  }
+  g.programs[i]=null
+ })
+}
+function endVerdict(){
+ g.doctrines=g.doctrines.filter(i=>i!==46)
+ log('理念','异端裁决失效，六家实验室恢复名誉。')
+}
 function compete(){
- const top=board()[0].iq
- for(let f of g.foes){
+ if(monopoly()){
+  for(const f of g.foes){f.delta=0;delete f.surprise}
+  return 0
+ }
+ const m=g.market,top=board()[0].iq,featured=g.week===m.due?m.id:0
+ for(const f of g.foes){
   const o=opponents[f.id-1],lag=Math.max(0,top-f.iq)
-  f.delta=0
-  if(f.id===3&&g.week%9===0)continue
-  if(Math.random()<o[6]+(has(3)&&g.iq>f.iq?.05:0)){
-   f.delta=o[7]+Math.floor(Math.random()*3)-1+(f.id===6?Math.floor(lag/9):f.id===2?Math.floor(lag/15):0)
+  f.delta=f.surprise?5:0;delete f.surprise
+  if(f.id===featured||f.id!==m.id&&Math.random()<o[6]+(has(3)&&g.iq>f.iq?.05:0)){
+   const catchup=Math.floor(lag/(f.id===6?5:9))+Math.floor(Math.max(0,g.iq-f.iq)/6)
+   f.delta=o[7]+modifier('rival')+Math.floor(Math.random()*3)-1+catchup+(f.id===featured?3:0)
    f.gen++;f.iq+=f.delta
-   log('竞品',o[0]+' 发布 '+o[1]+' '+f.gen+'.0，智力 +'+f.delta+'，总分 '+f.iq+'。')
+   log('竞品',o[0]+' 发布 '+o[1]+' '+f.gen+'.0，智力 '+f.iq+'（+'+f.delta+'）。')
   }
   f.users=Math.max(0,Math.round(f.users*.99+o[8]*100*(f.delta?2:1)*clamp(1-lag/120,.45,1.3)))
  }
+ if(featured){m.id=nextRival(featured);m.due=g.week+5}
+ return featured
 }
-function acquire(){
- const pull=clamp(1-gap()/85,.3,1)*(.45+g.rep/100)*(1+.35*skill(4))*(has(3)?1.35:has(4)?.85:1)*(has(2)?1.45:1)
+const liveCampaign=key=>g.market?.[key]>=g.week
+const marketDefense=fn=>clamp(modifier('guard')/100+.32*fn(4)+.22*fn(6),0,.72)
+function acquire(featured=0){
+ const m=g.market,pull=clamp(1-gap()/85,.3,1)*(.45+g.rep/100)*(has(3)?1.35:has(4)?.85:1)*(has(2)?1.45:1)
  const count=users(),size=g.foes.reduce((s,f)=>s+f.users,count)
- let added=0
- for(let a of g.apps){
-  let spec=catalog[a.id],before=a.users
+ const results=new Map()
+ let added=0,saved=0,extra=0
+ for(const a of g.apps){
+  const spec=catalog[a.id],before=a.users,loyal=a.loyal||0
   const demand=spec[3]*channels[a.channel||0][1]*pull*(1+Math.min(1.1,(g.iq-spec[1])*.014))*(1+Math.log(a.lv)*.21)
   const {reach}=policyEffect(a.id,a.channel,count)
-  const loyal=a.loyal||0
-  const incoming=demand*clamp(1-size/1200000,.28,1)*reach
-  a.users=loyal+Math.round((a.users-loyal)*.94+incoming)
+  const base=demand*clamp(1-size/1200000,.28,1)*reach*(liveCampaign('roadshow')?1.45:1)
+  const incoming=base*(1+.35*skill(4))
+  let rival=null,power=0
+  for(const f of g.foes){
+   if(!f.delta)continue
+   const target=tactics[f.id-1][2].includes(a.id)
+   const pressure=clamp(1+(f.iq-g.iq)/42,.18,1.55)*(target?1:.42)*(f.id===featured?1:.36)
+   if(pressure>power){rival=f;power=pressure}
+  }
+  const retained=Math.round((before-loyal)*.94)
+  const risk=power*(liveCampaign('shield')?.35:1)/(1+.14*(a.lv-1))
+  const defense=1-marketDefense(skill)
+  const lost=Math.round(retained*.16*risk*defense)
+  const diverted=Math.round(incoming*.43*risk*defense)
+  const captured=lost+diverted
+  a.users=loyal+retained+Math.round(incoming)-captured
+  saved+=Math.round(retained*.16*risk)+Math.round(incoming*.43*risk)-captured
+  extra+=Math.round((incoming-base)*(1-.43*risk*defense))
+  if(rival){
+   rival.users+=captured
+   const r=results.get(rival.id)||{id:rival.id,lost:0,diverted:0,revenue:0,products:[]}
+   r.products.push([a.id,lost])
+   r.lost+=lost;r.diverted+=diverted
+   r.revenue+=sales({...a,users:captured})
+   results.set(rival.id,r)
+  }
   added+=(Math.max(0,a.users-before)/4500+a.users/105000)*automation[a.id]*(a.channel===2?1.5:1)
  }
+ const hits=[...results.values()]
+ for(const r of hits)if(r.lost+r.diverted)log('争夺',opponents[r.id-1][0]+' 抢走 '+r.lost+' 名老用户，截走 '+r.diverted+' 名新客。')
+ m.last={week:g.week,hits,saved:Math.max(0,saved),extra}
+ m.history.unshift(m.last);m.history.length=Math.min(13,m.history.length)
+ if(featured&&g.apps.length){
+  const f=g.foes[featured-1],r=results.get(featured)
+  g.queue.push({duel:featured,gen:f.gen,iq:f.iq,hit:r})
+ }
  socialWeek(added)
+}
+function offers(q){
+ const rate=.35+.25*skill(6)
+ return (q.hit?.products||[]).map(([id,lost])=>[id,policyEffect(id,app(id).channel).reach>0?Math.floor(lost*rate):0])
+}
+function returnOffer(q){return offers(q).reduce((n,[,v])=>n+v,0)}
+function recover(){
+ const q=g.queue[0]
+ if(!q?.duel||!returnOffer(q)||g.cash<3)return
+ const n=returnOffer(q)
+ for(const result of [g.market.last,g.market.history[0]]){
+  const hit=result.hits.find(r=>r.id===q.duel)
+  if(hit)hit.returned=n
+ }
+ money(-3,true)
+ for(const [id,v] of offers(q))app(id).users+=v
+ g.foes[q.duel-1].users-=n
+ log('挽留','挽回 '+n+' 名用户，支出 3 万。')
+ g.queue.shift()
 }
 const events=[
  ['云渊开源新模型','澜的智力提高了 5 分。一批开发者转投云渊社区。',['复现实验','支出 5 万，取得 3 份数据',5,()=>g.res[1]+=3],['守住客户','免费迁移服务，声誉 +4',0,()=>g.rep+=4]],
@@ -268,18 +509,25 @@ const events=[
  ['显存占用骤降','实习生改了几行代码，训练用的显存少了三成。',['跨组验证','支出 6 万，未来 4 周两线速度 +25%',6,()=>g.boost=4],['发表论文','声誉 +5，理念点 +2',0,()=>{g.rep+=5;g.points+=2}]],
  ['客户要求独占','银行愿意预付 16 万，换取高峰期优先接入。',['签约','资金与营收 +16 万，声誉 −8',0,()=>{money(16);g.income=round(g.income+16);g.rep-=8}],['拒绝独占','声誉 +5',0,()=>g.rep+=5]],
  ['新一代芯片到港','政府算力券抵了一台服务器。算力 +2。'],
- ['监管沙盒开放','市议会征集可审计的自动化试点。',['派驻团队','支出 8 万，失业率 −2，理念点 +6',8,()=>{g.job-=2;g.points+=6}],['旁听会议','理念点 +1',0,()=>g.points++]]
+ ['监管沙盒开放','市议会征集可审计的自动化试点。',['派驻团队','支出 8 万，失业率 −2，理念点 +6',8,()=>{g.job-=2;g.points+=6}],['旁听会议','理念点 +1',0,()=>g.points++]],
+ ['被退回的申请','远洋信贷愿付 24 万接入星核。它的自动审批系统曾拒绝整片街区的贷款申请。',
+  ['接受订单','收入 +24 万，声誉 −12',0,()=>{money(24);g.income=round(g.income+24);g.rep-=12}],
+  ['拒绝授权','声誉 +5',0,()=>g.rep+=5],
+  ['资助独立调查','声誉 +10，反对度 −5',4,()=>{g.rep+=10;g.civic.opposition=Math.max(0,g.civic.opposition-5)}]]
+
 ]
 function trigger(){
- const choices=events.map((_,i)=>i).filter(i=>i!==g.last&&(i!==2||g.job>4))
+ const choices=events.map((_,i)=>i).filter(i=>i!==g.last&&(i!==2||g.job>4)&&(i!==0||!monopoly())&&(i!==9||has(25)))
  const k=g.job>7&&g.last!==2&&Math.random()<.65?2:choices[Math.floor(Math.random()*choices.length)]
- if(k===0){g.foes[1].iq+=5;g.foes[1].gen++}
+ if(k===0){g.foes[1].iq+=5;g.foes[1].gen++;g.foes[1].surprise=true}
  if(k===4)g.res[1]+=2
  if(k===7)g.res[2]+=2
  g.last=k;g.next=g.week+3+Math.floor(Math.random()*4)
  log('新闻',events[k][0]);g.queue.push({event:k})
 }
+function refused(k,j){return k===9&&j===2&&(has(27)||has(45))}
 function resolveEvent(k,j){
+ if(refused(k,j))return false
  const e=events[k][j]
  if(!e||g.cash<e[2])return false
  const before=g.points
@@ -290,7 +538,7 @@ function resolveEvent(k,j){
 }
 function report(){
  const profit=round(g.income-g.cost)
- const q={public:g.civic.open?{job:round(g.job),opposition:g.civic.opposition,loyal:believers(),laws:g.civic.laws.length}:null,week:g.week,income:g.income,cost:g.cost,profit,users:users(),growth:users()-g.startUsers,rank:position(),gap:gap(),iq:g.iq,cash:g.cash,board:board().map(f=>({...f})),history:g.history}
+ const q={hits:g.market.history.filter(h=>h.week>g.week-13).flatMap(h=>h.hits),public:g.civic.open?{job:round(g.job),opposition:g.civic.opposition,loyal:believers(),laws:g.civic.laws.length}:null,week:g.week,income:g.income,cost:g.cost,profit,users:users(),growth:users()-g.startUsers,rank:position(),gap:gap(),iq:g.iq,cash:g.cash,board:board().map(f=>({...f})),history:g.history}
  g.reports.unshift(q);g.history=[];g.startUsers=users();g.income=g.cost=0
  g.queue.push({report:true})
  log('季报','季度损益 '+profit+' 万，模型第 '+q.rank+' 名。')
@@ -302,32 +550,34 @@ function tick(){
  if(g.ended||g.queue.length)return
  const f=finance(),oldPoints=g.points
  g.income=round(g.income+f.income);g.cost=round(g.cost+f.cost);money(f.net)
- const progress=[speed(0),speed(1)]
+ const progress=g.lines.map((l,i)=>speed(i))
  g.lines.forEach((l,i)=>{
   if(l.id<0)return
   l.done+=progress[i]
   if(l.done+1e-8>=need(i)){
    const [p,,c]=l.resources
-   if(i)launch(l)
+   if(i%2)launch(l)
    else research(l)
    g.lines[i]=idle(l.id)
    g.queue.at(-1).msg+=' 已释放 '+p+' 人、'+c+' 卡。'
   }
  })
- compete();acquire()
+ acquire(compete());workOffices()
  g.history.push({net:f.net,iq:g.iq,users:users(),top:board()[0].iq})
  if(g.crisis)g.crisis--
  if(g.boost)g.boost--
  g.points+=2+Math.round(2*skill(2))
- g.rep=clamp(g.rep+skill(4)+(has(5)?.5:0),0,100)
+ g.res[1]+=modifier('data')
+ g.rep=clamp(g.rep+modifier('rep')+skill(4)+(has(5)?.5:0),0,100)
  if(g.apps.length&&g.week%(has(5)?10:5)===0)g.res[1]++
+ judgePledge()
  if(g.cash<0){
   if(g.fund<3){buy(3);notice('紧急融资','现金告急，已自动融资 80 万。投资人永久分成再增 10 个百分点。')}
   else{g.ended=true;g.queue=[{end:true}];return}
  }
  if(g.week%13===0)report()
  if(g.week>=g.next&&g.week%13!==0)trigger()
- if(oldPoints<20&&g.points>=20&&g.ideas.length<3)g.queue.push({idea:true})
+ if(oldPoints<20&&g.points>=20&&g.ideas.length<3&&!g.programs[0])g.queue.push({idea:true})
  g.week++
 }
 
@@ -347,7 +597,8 @@ const laws=[
  ['大型平台准入令','活跃用户达 3 万后，高自动化产品停止新增销售，其他产品获客 −25%。',[7,12,-9,-5,18,-17]],
  ['转岗教育法','企业每周出资 2 万，失业率每周 −0.32 个百分点，反对度每周 −1。',[5,20,-9,7,20,-8]],
  ['有条件试点法','抵消大型平台准入令的停售和限流，恢复高自动化产品销售。每周审计费 1.5 万。',[-3,-15,12,-5,-10,17]],
- ['数字普惠券','个人订阅和免费增值获客 +35%，企业授权不享受。每周公共服务费 1 万。',[-6,11,8,8,3,12]]
+ ['数字普惠券','个人订阅和免费增值获客 +35%，企业授权不享受。每周公共服务费 1 万。',[-6,11,8,8,3,12]],
+ ['独家训练法','星核独占训练权。六家对手暂停发版，每 13 周复审。',[-10,-21,-48,-22,-14,10]]
 ]
 const constituencies=['政府部门','公益组织','同行企业','公众','劳动党','创新党']
 const enacted=id=>g.civic.laws.includes(id)
@@ -357,7 +608,8 @@ function policyEffect(id,channel=0,count=users()){
  const high=automation[id]>=.8
  const scale=clamp((count-10000)/40000,0,1)
  const late=g.civic.open
- let reach=1,pay=1
+ let reach=factor('reach')*factor(channel===2?'b2b':'personal')*(high?factor('auto'):1)
+ let pay=factor('pay')*factor(channel===2?'firm':'retail')
  if(late){
   const pressure=g.civic.opposition/100
   reach*=1-pressure*(.25+.4*scale+.2*automation[id])
@@ -371,14 +623,6 @@ function policyEffect(id,channel=0,count=users()){
 }
 function civicCost(){
  return (g.civic.charter===1?1:0)+(enacted(3)?2:0)+(enacted(4)?1.5:0)+(enacted(5)?1:0)
-}
-function setCharter(id){
- const c=g.civic
- if(!c.open||!charters[id]||c.charter===id||g.week<c.amend||g.points<10)return
- g.points-=10
- if(c.charter>=0)for(const a of g.apps)a.loyal=Math.floor((a.loyal||0)*.75)
- c.charter=id;c.amend=g.week+13
- log('宪章','发布《'+charters[id][0]+'》。'+charters[id][1])
 }
 function promote(){
  const c=g.civic
@@ -395,18 +639,18 @@ function retrain(){
 }
 function socialWeek(displaced){
  const c=g.civic
- const safety=(has(8)?.5:1)*(c.charter===0?.45:1)*(enacted(0)?.75:1)
+ const safety=factor('jobs')*(has(8)?.5:1)*(c.charter===0?.45:1)*(enacted(0)?.75:1)
  const jobs=displaced*safety+(c.open?.09:0)-.045-(enacted(3)?.32:0)-(enacted(1)?.13:0)
  g.job=clamp(g.job+jobs,2,30)
  if(!c.open){
   if(g.week<13)return
   c.open=true;c.nextVote=g.week+3
-  notice('第二章 · 机器与人','自动化用工听证会即将召开。现可在「议会」游说，在「理念」发布宪章。')
+  notice('第二章 · 机器与人','自动化用工听证会即将召开。现可在「议会」游说，在「理念」起草宪章。')
  }
  const pressure=(g.job-4)*.46+Math.min(2,displaced*2)+(60-g.rep)*.025
- c.opposition=clamp(round(c.opposition+clamp(pressure,-2,4)+(c.charter===2?1:c.charter===0?-1:0)-(enacted(3)?1:0)),0,100)
+ c.opposition=clamp(round(c.opposition+modifier('opposition')+clamp(pressure,-2,4)+(c.charter===2?1:c.charter===0?-1:0)-(enacted(3)?1:0)),0,100)
  if(c.charter>=0){
-  const rate=.017*[1,1.6,2.4][c.charter]*(c.campaign?2:1)*(1+.3*skill(2))*(.5+g.rep/125)
+  const rate=.017*factor('faith')*[1,1.6,2.4][c.charter]*(c.campaign?2:1)*(1+.3*skill(2))*(.5+g.rep/125)
   for(const a of g.apps){
    const n=a.loyal||0
    a.loyal=Math.min(a.users,Math.round(n+(a.users-n)*rate))
@@ -424,6 +668,8 @@ function socialWeek(displaced){
  if(g.week%13===0)c.party=1-c.party
  if(c.bill){
   if(--c.bill.left===0)resolveBill()
+ }else if(monopoly()&&g.week>=c.review){
+  fileBill(6,true)
  }else if(g.week>=c.nextVote){
   const pending=[0,1,2].filter(i=>!enacted(i))
   if(pending.length){
@@ -457,13 +703,14 @@ function reservedSession(){return g.civic.nextVote-g.week<4&&[0,1,2].some(k=>!en
 function fileBill(id,government=false){
  const c=g.civic
  if(!c.open||c.bill||!laws[id])return false
+ if(id===6&&!monopoly()&&(!has(28)||g.programs[0]?.type==='idea'&&superseded(g.programs[0].id).includes(28)))return false
  if(!government){
   if(g.cash<5||reservedSession()||id<3&&!enacted(id))return false
   money(-5,true)
  }
  const b=motion(id)
  b.government=government;c.bill=b
- if(government)notice('政府提案','议会拟'+motionName(b)+'。'+laws[id][1]+' 表决前可在「议会」游说。')
+ if(government)notice('政府提案','议会拟'+motionName(b)+'。'+(b.repeal?'通过后各实验室可恢复训练。':laws[id][1])+' 表决前可在「议会」游说。')
  else log('提案','我方提请议会'+motionName(b)+'。')
  return true
 }
@@ -479,10 +726,17 @@ function resolveBill(){
  const {probability}=voteForecast(b),dice=Math.floor(Math.random()*100)+1
  const pass=dice<=probability
  if(pass)c.laws=b.repeal?c.laws.filter(k=>k!==b.id):[...c.laws,b.id]
+ if(b.id===6){
+  if(monopoly())c.review=g.week+13
+  else if(pass){
+   if(has(46))endVerdict()
+   g.market.due=g.week+4
+  }
+ }
  const result=motionName(b)+'的动议'+(pass?'获通过':'被否决')+'。'
  notice('议会表决',result+(pass?(b.repeal?'原条款已解除。':laws[b.id][1]):'现行法规维持不变。'))
  Object.assign(g.queue.at(-1),{dice,p:probability,ok:pass,vote:true})
  c.history.unshift({week:g.week,result,dice,probability})
- if(b.government)c.nextVote=g.week+(g.job>=8?5:8)
+ if(b.government&&b.id!==6)c.nextVote=g.week+(g.job>=8?5:8)
  c.bill=null
 }
