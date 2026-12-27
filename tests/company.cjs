@@ -41,30 +41,37 @@ function suite(){
  assert.equal(g.ideas.join(','),'0,3,7')
  g=fresh()
  const first=proposal(0)
- assert.equal(commitProject(0,{...first,resources:[0,3,3]}),false)
+ assert.deepEqual(first.resources,[3,4,5])
+ for(const r of [[2,4,5],[3,3,5],[3,4,4]])assert.equal(commitProject(0,{...first,resources:r}),false)
  assert.ok(commitProject(0,first))
- assert.equal(commitProject(1,{id:0,resources:[3,3,3]}),false)
- assert.equal(commitProject(0,{id:0,resources:[2,3,3]}),false)
- for(const r of [[1,3,3],[3,3,3],[2,3,2],[2,3,4]])assert.equal(commitProject(0,{id:1,resources:r}),false)
- assert.ok(commitProject(0,{id:1,resources:[2,2,3]}))
+ assert.equal(eta(0),'18 周')
+ assert.equal(commitProject(1,{id:0,resources:[4,3,3]}),false)
+ assert.equal(commitProject(0,{id:0,resources:[3,4,5]}),false)
+ for(const r of [[2,4,5],[4,4,5],[3,4,4],[3,4,6]])assert.equal(commitProject(0,{id:1,resources:r}),false)
+ assert.ok(commitProject(0,{id:1,resources:[3,5,5]}))
  assert.ok(commitProject(0,first))
  assert.ok(commitProject(1,proposal(1)))
- assert.equal(available().join(','),'0,0,0')
- g.next=20
+ assert.equal(available().join(','),'1,1,1')
+ g.next=40
  for(let i=0;i<3;i++)tick()
- assert.equal(available().join(','),'2,3,3')
+ assert.equal(available().join(','),'3,4,4')
  assert.equal(g.lines[0].done,3)
  assert.equal(g.lines[1].id,-1)
- g.queue=[];tick()
+ for(let w=4;w<=18;w++){
+  g.queue=[];tick()
+  if(w===9){assert.equal(g.queue[0].review,0);reviewLab(0)}
+  if(w<18)assert.equal(g.lines[0].id,1)
+ }
  assert.equal(g.roll.ok,false)
- assert.equal(available().join(','),'4,6,6')
+ assert.equal(available().join(','),g.res.join(','))
+ g.queue=[]
  assert.ok(commitProject(0,proposal(0)))
  buy(0);buy(2)
- assert.equal(alloc(0).join(','),'2,3,3')
+ assert.equal(alloc(0).join(','),'3,4,5')
  g=fresh()
  for(const id of [0,2])assert.equal(validProject(0,{...proposal(0),id}),false)
  g.gen=4
- for(const id of [0,2])assert.ok(validProject(0,{...proposal(0),id}))
+ for(const id of [0,2])assert.ok(validProject(0,{id,resources:minimum(0,id)}))
  assert.equal(candidates.length,12)
  candidates.forEach(([,stats])=>assert.equal(stats.length,5))
  weights.forEach(w=>assert.equal(w.reduce((a,b)=>a+b),100))
@@ -117,7 +124,7 @@ function suite(){
  assert.ok(sales(g.apps[0])<receipts*.71)
  g.civic.laws.push(4)
  assert.ok(policyEffect(4).reach>0)
- g.points=20
+ g.points=100;g.ideas=[4];g.doctrines=[26,28];g.apps[0].sym=5000
  assert.ok(commission('charter',2))
  assert.equal(g.civic.charter,-1)
  while(g.programs[0])workOffices()
@@ -131,16 +138,16 @@ function suite(){
  g.civic.opposition+=25
  assert.ok(voteForecast(proposalFor).probability<before)
  assert.ok(voteForecast(restriction).probability>against)
- g.civic.nextVote=30
+ g.civic.nextVote=50
  assert.ok(fileBill(5))
  assert.ok(lobby(0))
  assert.equal(lobby(1),false)
  Math.random=()=>0
- for(let j=0;j<4;j++){g.week++;socialWeek(0)}
+ for(let j=0;j<12;j++){g.week++;socialWeek(0)}
  assert.ok(enacted(5))
  assert.ok(fileBill(5))
  Math.random=()=>.999
- for(let j=0;j<4;j++){g.week++;socialWeek(0)}
+ for(let j=0;j<12;j++){g.week++;socialWeek(0)}
  assert.ok(enacted(5))
  assert.equal(g.civic.history.length,2)
  // Older two-project saves, six concurrent lines and same-generation results.
@@ -148,20 +155,20 @@ function suite(){
  g.lines.length=2;delete g.market;delete g.programs
  expandCompany()
  assert.equal(g.lines.length,6)
- g.iq=55;g.res=[6,6,6]
+ g.iq=55;g.res=[12,15,18];g.cash=500;g.next=100
  for(let i=0;i<6;i++){
   if(i===3)assert.ok(!commitProject(i,{id:0,resources:[1,1,1]}))
-  assert.ok(commitProject(i,{...proposal(i),resources:[1,1,1]}))
+  assert.ok(commitProject(i,{...proposal(i),resources:i%2?[1,1,1]:[3,4,5]}))
  }
  assert.equal(available().join(','),'0,0,0')
- assert.equal(finance().dev.toFixed(2),'8.85')
+ assert.equal(finance().dev.toFixed(2),'11.25')
  assert.equal(new Set([1,3,5].map(i=>g.lines[i].id)).size,3)
  Math.random=()=>0
- for(let i=0;i<11;i++){tick();g.queue=[]}
+ for(let i=0;i<18;i++){tick();g.queue=[]}
  assert.equal(g.gen,2)
  assert.equal(g.iq,71)
  assert.equal(g.apps.length,3)
- assert.equal(available()[0],6)
+ assert.equal(available()[0],12)
  // Same launch, same installed base, different company decisions.
  function contest(pr,shield){
   g=fresh();g.week=6;g.iq=45
@@ -178,7 +185,7 @@ function suite(){
   const n=returnOffer(q),total=users()+rival.users
   recover()
   assert.equal(users()+rival.users,total)
-  assert.equal(g.cash,pr?167:177)
+  assert.equal(g.cash,pr?247:257)
   assert.equal(g.queue.length,0)
   return [r.lost,r.diverted,round(r.revenue),n]
  }
@@ -188,7 +195,7 @@ function suite(){
  assert.ok(idleTeam[2]>protectedTeam[2])
  g=fresh();g.points=100;g.ideas=[0,3,6]
  pledge(0);g.iq+=8;g.week=7;judgePledge();assert.ok(g.pledge)
- g.week++;judgePledge();assert.equal(g.res[1],10)
+ g.week++;judgePledge();assert.equal(g.res[1],12)
  pledge(0);assert.ok(commission('idea',2))
  assert.ok(commission('pr',0))
  assert.ok(!commission('idea',4))
@@ -243,6 +250,111 @@ function suite(){
  assert.ok(validProject(1,proposal(1)))
  finishIdea(38);assert.ok(validProject(0,proposal(0)))
  assert.ok(!has(40))
+ // Resource staging, generation scaling, migration and review effects.
+ g=fresh()
+ for(let j=0;j<3;j++)for(let x=0;x<minimum(0,1)[j];x++)assert.ok(shiftResource(0,j,1))
+ assert.ok(prepared(0))
+ assert.ok(shiftResource(0,0,-1));assert.ok(!prepared(0))
+ shiftResource(0,0,1);tick()
+ assert.ok(!shiftResource(0,0,-1));assert.ok(!shiftResource(0,2,1))
+ assert.ok(shiftResource(0,1,1))
+ assert.ok(shiftResource(7,0,1));assert.ok(shiftResource(7,1,1))
+ assert.ok(commission('pr',0));assert.ok(!shiftResource(7,0,-1))
+ workOffices();workOffices();assert.equal(g.benches[1].join(),'0,0,0')
+ g=fresh();g.lines[0]={id:1,target:2,resources:[2,3,3],done:2}
+ delete g.factory;delete g.benches;expandCompany();expandCompany()
+ assert.equal(g.lines[0].done/need(0),.5)
+ assert.ok(validProject(0,proposal(0)))
+ g.queue=[{review:0}];reviewLab(1)
+ assert.equal(odds(g.lines[0]),74);assert.equal(need(0),21)
+ g=fresh();g.gen=4
+ assert.deepEqual(minimum(0,2),[5,6,9])
+ assert.ok(projectSpeed(0,[100,100,100])<=1.5)
+ for(let k=0;k<countermoves.length;k++){
+  g=fresh();g.apps=[{id:0,channel:0,lv:1,users:2000}]
+  appoint(0,3,3);commitProject(0,proposal(0))
+  const duel=Math.floor(k/2)+1,hit={id:duel,products:[[0,100]]}
+  g.market.last={hits:[hit]};g.market.history=[g.market.last]
+  g.queue=[{duel,hit}];counter((k+2)%12)
+  assert.ok(g.queue.length)
+  counter(k);assert.ok(!g.queue.length)
+  assert.ok(Number.isFinite(finance().net))
+ }
+ // All six launch plans reserve the PR staff until release.
+ for(let id=1;id<=6;id++){
+  g=fresh();g.market.id=id;g.market.due=3;g.next=50
+  g.apps=[{id:0,lv:1,channel:0,users:2000}]
+  assert.ok(!planLaunch())
+  assert.ok(shiftResource(7,0,1)&&shiftResource(7,1,1))
+  assert.ok(planLaunch());assert.ok(!planLaunch())
+  assert.ok(!commission('pr',0)&&!shiftResource(7,0,-1))
+  assert.equal(available()[0],5)
+  for(let i=0;i<3;i++)tick()
+  assert.equal(g.queue[0].plan,id)
+  assert.ok(!g.market.plan&&!g.programs[1])
+  assert.equal(available().join(),g.res.join())
+ }
+ g=fresh()
+ assert.ok(shiftResource(1,0,1))
+ assert.equal(choiceId(3),-1)
+ assert.ok(!shiftResource(3,0,1))
+ assert.ok(shiftResource(1,0,-1))
+ assert.equal(choiceId(3),0)
+ // Sympathy must precede loyalty, including during the first quarter.
+ g=fresh();g.apps=[{id:0,users:3000,channel:0,lv:1}];g.points=500
+ socialWeek(0);assert.equal(sympathizers(),0)
+ finishIdea(4)
+ g.week++;socialWeek(0)
+ assert.ok(sympathizers()>0);assert.equal(believers(),0)
+ g.week++;socialWeek(0)
+ assert.ok(believers()>0&&!g.civic.open)
+ assert.ok(!commission('charter',2))
+ for(const [index,[anchor]] of charters.entries()){
+  g=fresh();g.civic.open=true;g.points=500
+  g.apps=[{id:0,users:5000,loyal:99,channel:0,lv:1}]
+  assert.equal(lineage(anchor).length,3)
+  for(const id of lineage(anchor))finishIdea(id)
+  assert.ok(!commission('charter',index))
+  g.apps[0].loyal=100
+  assert.ok(commission('charter',index))
+  for(let w=0;w<7;w++)workOffices()
+  assert.equal(g.civic.charter,-1)
+  workOffices()
+  assert.equal(g.civic.charter,index)
+  assert.equal(believers(),100)
+  finishIdea(parentOf(anchor))
+  assert.equal(g.civic.charter,-1)
+  assert.equal(believers(),100)
+  for(let i=0;i<15;i++){
+   g.week++;socialWeek(0)
+   assert.ok(believers()+sympathizers()<=users())
+  }
+ }
+ g=fresh();g.civic.open=true;g.civic.nextVote=100
+ assert.ok(fileBill(0,true))
+ const proposed=g.civic.bill
+ const start=voteForecast(proposed),bank=g.cash
+ assert.ok(lobby(0));assert.equal(g.cash,bank)
+ assert.deepEqual(voteForecast(proposed),start)
+ talkWeek(proposed)
+ assert.equal(g.cash,bank-.5)
+ assert.equal(voteForecast(proposed).scores[0],start.scores[0]-1)
+ assert.ok(lobby(0));talkWeek(proposed)
+ assert.equal(proposed.lobby[0],1)
+ assert.equal(g.cash,bank-.5)
+ assert.ok(lobby(0))
+ for(let i=1;i<=8;i++)talkWeek(proposed)
+ assert.equal(g.cash,bank-4)
+ assert.equal(proposed.talks[0].active,false)
+ assert.equal(lobby(0),false)
+ g=fresh();g.civic.open=true;g.civic.charter=1;g.civic.nextVote=100
+ g.apps=[{id:0,users:100,loyal:60,lv:1,channel:0}]
+ assert.ok(fileBill(0,true))
+ const existing=g.civic.bill
+ existing.left=3;existing.lobby[0]=24;delete existing.trend;delete existing.talks
+ expandCompany();expandCompany()
+ assert.equal(existing.left,3);assert.equal(existing.lobby[0],24);assert.equal(existing.talks[0].active,false)
+ assert.equal(charterType(),1);assert.equal(believers(),60)
  // Verify repeatability of cash flow and quarterly bookkeeping over 100 seeded companies.
  let seed=444
  Math.random=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -253,6 +365,7 @@ function suite(){
    for(let i=0;i<2;i++)if(g.lines[i].id<0)commitProject(i,proposal(i))
    tick()
    while(g.queue.length){
+    if(g.queue[0].review!=null){reviewLab(0);continue}
     const q=g.queue.shift()
     if(q.event!=null&&events[q.event].length>2)resolveEvent(q.event,3)
    }
@@ -260,7 +373,7 @@ function suite(){
    assert.equal(board().length,7)
    assert.equal(new Set(g.team.filter(k=>k>=0)).size,1)
    assert.ok(Number.isFinite(g.cash)&&Number.isFinite(users()))
-   assert.ok(Math.abs(g.cash-(180+80*g.fund+g.reports.reduce((s,q)=>s+q.profit,0)+g.income-g.cost))<.001)
+   assert.ok(Math.abs(g.cash-(260+80*g.fund+g.reports.reduce((s,q)=>s+q.profit,0)+g.income-g.cost))<.001)
   }
  }
 }
