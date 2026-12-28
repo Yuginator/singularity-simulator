@@ -173,6 +173,10 @@ function operationsReport(){
 // Keep the selected team between turns but never write UI state into a save.
 const selectedWork=[]
 // A filled segment is a shipped stage. The current one shows actual work, even while paused.
+// Make the project and its lead separate buttons, including for empty seats.
+function stationSlot(i,button){
+ return '<div class="stationSlot">'+button+headBtn(i,true)+'</div>'
+}
 function productStation(i,selected){
  const id=i-5,t=g.lines[id],[name,,,,,steps]=products[id],done=t.lv===steps.length
  const blocked=t.wait?D.block(g,i):!done&&!t.run?gate(g,i):''
@@ -184,11 +188,11 @@ function productStation(i,selected){
   const fill=k<t.lv?100:current?Math.floor(t.p*100):0
   return '<i class="'+(current?'current':'')+'" style="--fill:'+fill+'%"></i>'
  }).join('')
- return '<button class="station productTile '+(blocked?'waiting':done?'finished':t.run?'working':'')+
+ return stationSlot(i,'<button class="station productTile '+(blocked?'waiting':done?'finished':t.run?'working':'')+
   '" data-do="selectWork '+i+'" aria-pressed="'+(selected===i)+'" aria-label="'+name+'，完成 '+t.lv+' 个阶段，'+status+'">'+
   (devMode||done?'<span class="tileArt" aria-hidden="true">'+futureCanvas(id)+projectIcon(i,24)+'</span>':
    '<span class="tileArt undisclosed" style="--accent:'+projectColors[i]+'" aria-hidden="true">'+projectIcon(i,34)+'</span>')+
-  '<b>'+name+'</b><small>'+status+'</small><span class="tileProgress">'+progress+'</span></button>'
+  '<b>'+name+'</b><small>'+status+'</small><span class="tileProgress">'+progress+'</span></button>')
 }
 // Level counts completed stages. The next stage is visible for planning.
 function visibleStep(id,k){return devMode||k<=lv(g,id)}
@@ -233,7 +237,7 @@ function productDestination(id){
  const need=D.paths[id].map(([k,n])=>B('project '+k,skills[k]+'　'+g.skills[k]+' / '+n+' ›','btn wide gap')).join('')
  popup(products[id][0]+' · 未发现',hint('达到以下要求，或等对手先发布。')+need+B('goal','查看结局 ›','link wide gap'))
 }
-function productBench(i,line){
+function productBench(i,line,single){
  const id=i-5,t=g.lines[id],[name,m,,,,steps]=products[id],done=t.lv===steps.length
  const j=Math.min(t.lv,steps.length-1),[stage,story]=steps[j]
  const market=B('sector '+m,markets[m][0]+'市场 · 公司份额 '+g.markets[m].share+'% ›','link')
@@ -248,7 +252,7 @@ function productBench(i,line){
  const preview=done||devMode&&j===D.maxLevel-1&&!t.run&&!t.wait
  const media=B('project '+i,preview?futureCanvas(id):roomView(i),'zoomRoom',false,'查看'+name+(done?'路线':'工位和资源'))
  const clue=productGaps(id)
- return '<section class="bench productBench"><div class="workScene">'+pair('<h2>'+name+'</h2>'+goal,market,'productHeadline')+media+
+ return '<section class="bench productBench"><div class="workScene">'+pair('<h2>'+name+'</h2>'+(single?headBtn(i,true):'')+goal,market,'productHeadline')+media+
   pair(headBtn(i),B('ledger '+i,'周净利 '+shortProfit(line.net)+' ›','link'),'crew')+'</div>'+
   '<div class="workInfo">'+productPath(id)+productOrigin(id)+
   pair('<h3>'+stage+'</h3>',label(status+(duration?' · <b>'+duration+'</b>':''),t.run?'green':t.wait?'gold':'muted'),'stageHead')+
@@ -267,14 +271,14 @@ function workbench(lab){
  const t=project(g,i),report=D.operations(g).lines[i]
  if(!lab){
   const picker=ids.length>1?'<div class="stationPicker apps'+(ids.length<=4?' few':'')+'" style="--lines:'+ids.length+'">'+ids.map(k=>productStation(k,i)).join('')+'</div>':''
-  return picker+productBench(i,report)
+  return picker+productBench(i,report,ids.length===1)
  }
  const choices=ids.map(k=>{
   const job=project(g,k)
   const tag=job.wait?'受阻':job.run?'余 '+D.eta(g,k)+' 周':g.skills[k]+(k===4?'%':' 点')
-  return '<button class="station '+(job.wait?'waiting':'')+'" data-do="selectWork '+k+'" aria-pressed="'+(k===i)+'">'+
+  return stationSlot(k,'<button class="station '+(job.wait?'waiting':'')+'" data-do="selectWork '+k+'" aria-pressed="'+(k===i)+'">'+
    projectIcon(k,26)+'<b>'+skills[k]+'</b><small>'+tag+'</small>'+
-   (job.run||job.interrupted?bar(job.p*100,job.wait?'gold':'green'):'')+'</button>'
+   (job.run||job.interrupted?bar(job.p*100,job.wait?'gold':'green'):'')+'</button>')
  }).join('')
  const why=t.wait?stateText(i):!t.run?gate(g,i):''
  const current=t.run?(allocation(g).cards<0?'缺算力':'还需 '+D.eta(g,i)+' 周'):why||D.eta(g,i)+' 周'

@@ -88,7 +88,7 @@ function offerPanel(i){
 function repurchasePanel(k){
  const stake=D.investor(g,k)
  if(!stake)return
- const {amount,share,premium,week,firm}=stake,q=D.repurchase(g,k),j=post(g,k)
+ const {amount,share,premium,week,firm}=stake,q=D.repurchase(g,k),held=D.posts(g,k)
  const copy=structuredClone(g)
  const warnings=[]
  if(!q.why&&D.buyback(copy,k)){
@@ -96,11 +96,11 @@ function repurchasePanel(k){
   if(copy.cash+D.economic(copy).net<0)warnings.push('余款不够支付下周预计开支。')
  }
  popup('回购股份',wallet(firmTitle(firm))+
-  '<div class="flex gap">'+portrait(k,40)+'<b>'+g.candidates[k][0]+'</b><small>'+(j<0?'监督董事':title(j))+'</small></div>'+
+  '<div class="flex gap">'+portrait(k,40)+'<b>'+g.candidates[k][0]+'</b><small>'+positions(k)+'</small></div>'+
   row(week===null?'原投资 · 旧存档':'第 '+week+' 周投资',money(amount))+row('当前估值',money(q.value))+
   row('持股 '+pct(share),money(q.value*share))+row(term('回购溢价'),premium+'%')+
   effects([bad('回购总价',money(-q.price)),info('剩余资金',money(round(g.cash-q.price))),good('你的持股',change(founderPct(),pct(q.after)))])+
-  noteLine('回购后，其余股东按比例增持。'+g.candidates[k][0]+' 将离任。'+(j>=0?title(j)+'负责人空缺。':'')+'13 周内可按合伙人条件回聘。')+
+  noteLine('回购后，其余股东按比例增持。'+g.candidates[k][0]+' 将离任。'+(held.length?held.map(title).join('、')+'负责人空缺。':'')+'13 周内可按合伙人条件回聘。')+
   warnings.map(hint).join('')+
   B('redeem '+k,q.why||'确认回购 · −'+dollars(q.price),'primary wide',!!q.why)+B('shop 0','‹ 返回公司资金','wide ghost gap'),false,()=>repurchasePanel(k))
 }
