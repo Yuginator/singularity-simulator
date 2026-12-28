@@ -101,6 +101,25 @@ function floorPlots(g,lab){
  return slots
 }
 
+// Projectors fill the middle, outside and inside positions in that order.
+// Keep the screen, staff sprite and click target on the same physical slot.
+function wingLayout(g,lab,staff){
+ const slots=floorPlots(g,lab),compact=slots.length>3
+ const pads=slots.length>6?
+  [[158,192],[116,212],[200,171],[116,161],[74,180],[158,141],[74,230],[200,120]]:
+  [[160,207],[107,231],[211,182],[131,162],[79,188],[183,136]]
+ return pads.slice(0,compact?slots.length:3).map(([x,y],k)=>{
+  const i=slots[k],t=i==null?null:project(g,i)
+  let worker=null
+  if(t){
+   if(t.lead>=0)worker=g.candidates[t.lead][4]
+   else if(t.lead===-2)worker=-1
+   else if(t.run)worker=staff.used[i].human?1300+i*1769:-1
+  }
+  return {i,x,y,worker,compact,v:compact?null:[88,110,66][k]}
+ })
+}
+
 // Each projector occupies a patch of the isometric floor. Its lit edge measures
 // the current stage. The image grows, lifts off, then blooms as the work matures.
 function projector(g,lab,i,x,y,compact,shortage){

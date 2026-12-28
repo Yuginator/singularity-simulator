@@ -75,7 +75,7 @@ function headquarters(){
 function mountTower(){
  const canvas=$('tower'),tower=drawTower(canvas,g)
  const hint=canvas.parentElement.querySelector('.stationHint')
- for(const {x,y,i,lab,compact} of tower.plots){
+ for(const {x,y,i,lab,compact,seat} of tower.plots){
   const button=document.createElement('button')
   const empty=i===null
   button.className='plotHit'+(compact?' dense':'')+(empty?' vacant':'')
@@ -85,46 +85,46 @@ function mountTower(){
   const t=empty?null:project(g,i)
   const caption=empty?(lab?'选择研究课题':'选择产品'):
    [title(i),Math.floor(t.p*100)+'%',stateText(i,'还需 '),
-    t.stop?'阶段后暂停':'',t.lead===-1?'':lead(t)].filter(Boolean).join(' · ')
+    t.stop?'阶段后暂停':'',t.lead===-1?'暂无负责人':lead(t)].filter(Boolean).join(' · ')
   button.setAttribute('aria-label',caption)
   button.setAttribute('aria-haspopup','dialog')
-  const show=()=>{
-   hint.textContent=caption
-   const left=button.offsetLeft
-   const bounds=canvas.parentElement.getBoundingClientRect()
-   const half=hint.offsetWidth/2+5
-   hint.style.left=Math.min(innerWidth-half-bounds.left,Math.max(half-bounds.left,left))+'px'
-   hint.style.top=button.offsetTop-button.offsetHeight/2-4+'px'
+  const targets=[button]
+  if(seat&&!empty){
+   const desk=button.cloneNode(false)
+   desk.className='deskHit'
+   desk.tabIndex=-1
+   desk.style.left=seat.x*100/544+'%'
+   desk.style.top=seat.y*100/338+'%'
+   targets.push(desk)
   }
-  const hide=()=>hint.hidden=true
-  button.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse'){hint.hidden=false;show()}})
-  button.addEventListener('focus',()=>{if(button.matches(':focus-visible')){hint.hidden=false;show()}})
-  button.addEventListener('pointerleave',hide)
-  button.addEventListener('blur',hide)
-  button.addEventListener('click',hide)
-  canvas.parentElement.append(button)
+  for(const target of targets){
+   const show=()=>{
+    hint.hidden=false
+    hint.textContent=caption
+    const bounds=canvas.parentElement.getBoundingClientRect()
+    const half=hint.offsetWidth/2+5
+    const sidebar=canvas.closest('.skyline').querySelector('.industry[open]')
+    const edge=sidebar&&innerWidth>=1120?sidebar.getBoundingClientRect().left:innerWidth
+    hint.style.left=Math.min(edge-half-bounds.left,Math.max(half-bounds.left,target.offsetLeft))+'px'
+    hint.style.top=Math.min(...targets.map(el=>el.offsetTop-el.offsetHeight/2))-4+'px'
+    targets.forEach(el=>el.classList.add('paired'))
+   }
+   const hide=()=>{
+    hint.hidden=true
+    targets.forEach(el=>el.classList.remove('paired'))
+   }
+   target.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')show()})
+   target.addEventListener('focus',()=>{if(target.matches(':focus-visible'))show()})
+   target.addEventListener('pointerleave',hide)
+   target.addEventListener('blur',hide)
+   target.addEventListener('click',hide)
+   canvas.parentElement.append(target)
+  }
  }
- function locate(event){
+ canvas.addEventListener('click',event=>{
   const rect=canvas.getBoundingClientRect()
   const x=(event.clientX-rect.left)*canvas.width/rect.width
   const y=(event.clientY-rect.top)*canvas.height/rect.height
-  const desk=tower.points.find(pt=>Math.abs(x-pt.x)<13&&Math.abs(y-pt.y)<15)
-  return {desk,x,y}
- }
- canvas.addEventListener('pointermove',event=>{
-  if(event.pointerType==='touch')return
-  const {desk}=locate(event)
-  hint.hidden=!desk
-  if(!desk)return
-  const t=project(g,desk.i)
-  hint.textContent=[title(desk.i),t.lead!==-1?lead(t):'暂无负责人',t.lv===D.maxLevel&&desk.i>=5?'已完成':stateText(desk.i)].join(' · ')
-  hint.style.left='clamp(110px,'+desk.x*100/canvas.width+'%,calc(100% - 110px))'
-  hint.style.top=(desk.y-14)*100/338+'%'
- })
- canvas.addEventListener('pointerleave',()=>hint.hidden=true)
- canvas.addEventListener('click',event=>{
-  const {x,y,desk}=locate(event)
-  if(desk)return respond('project',desk.i)
   const u=(y-78+(x-272)/2)/2,v=y-78-u
   if(Math.max(u,v)>130||Math.min(u,v)<-22)return
   if(Math.max(u,v)<38)return respond('shop',2)

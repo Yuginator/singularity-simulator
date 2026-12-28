@@ -10,7 +10,7 @@ function drawTower(canvas,g){
  const at=(u,v,z=0)=>[C+2*(u-v),top+u+v-z]
  let seed=34
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
- const points=[],people=[],lights=[],motion=[],plots=[]
+ const people=[],lights=[],motion=[],plots=[]
  // Rasterize vertical faces in two-pixel-wide columns, with a stepped cap.
  function wall(u,v,z,w,h,side,color){
   const [x,y]=at(u,v,z)
@@ -163,7 +163,8 @@ function drawTower(canvas,g){
   }
   people.push({x,y,id,busy,sit})
  }
- function desk(u,v,s,active){
+ function desk(u,v,s,i){
+  const active=i!=null&&project(g,i).run
   const wood=s===1&&!night
   for(let x of [-5,4])for(let y of [-5,4])slab(u+x,v+y,2,2,0,10,'#8b7692',rim,ink)
   slab(u-6,v-6,12,12,9,2,'#6b5a7d','#514366',ink)
@@ -177,57 +178,37 @@ function drawTower(canvas,g){
   for(let j=0;j<4;j++)r(a-7,y-14+2*j,4+rand()*10,1,active?[mint,'#acf3ff','#ffbe97',ice][j]:'#485273')
   r(a-6,y+3,13,4,'#716480');r(a-5,y+3,11,2,'#ede6d8')
   r(x+s*12-2,y-5,4,6,s<0?'#6784c3':'#eb6949');r(x+s*12-2,y-6,4,1,cream)
+  if(i!=null){
+   const badge=document.createElement('canvas')
+   badge.width=badge.height=18
+   drawProject(badge,i)
+   r(a-9,y-16,19,12,ink)
+   c.imageSmoothingEnabled=false
+   c.drawImage(badge,a-6,y-16,12,12)
+  }
   if(active){
    glow(c,a,y-9,19,'#5edcff55')
-   motion.push([a,y-7])
+   motion.push([a,y-4])
   }
  }
  for(const s of [-1,1]){
-  const lab=s<0,slots=floorPlots(g,lab)
+  const lab=s<0
   const side=(u,v)=>lab?[u,v]:[v,u]
   plant(...side(6,50),1.35,true)
   plant(...side(6,115),1.18)
-  // Staff work along the window. Each running project gets a projector,
-  // even when another group employs the entire human team.
-  const workers=[]
-  const ids=wingProjects(g,lab)
-  for(const i of ids){
-   const t=project(g,i)
-   if(t.lead!==-1)workers.push([t.lead===-2?-1:g.candidates[t.lead][4],t.run||t.lv>0,i])
-  }
-  for(const i of ids)if(project(g,i).run){
-   const {human,bots}=staff.used[i]
-   for(let j=0;j<Math.min(human+bots,3);j++)workers.push([j<human?1300+i*1769+j*251:-1,true,i])
-  }
-  const compact=slots.length>3
-  if(!compact){
-   for(let j=0;j<3;j++){
-    const v=63+j*22
-    if(workers[j]){
-     const [id,busy,i]=workers[j]
-     const [a,b]=side(18,v+3)
-     person(a,b,id,busy)
-     const [x,y]=at(a,b)
-     points.push({x,y:y-12,i})
-    }
-    desk(...side(11,v+3),s,workers[j]?.[1])
+  for(const {i,x,y,worker,compact,v} of wingLayout(g,lab,staff)){
+   let seat=null
+   if(!compact){
+    desk(...side(11,v),s,i)
+    const [a,b]=side(18,v)
+    if(worker!==null)person(a,b,worker,project(g,i).run)
+    const [px,py]=at(a,b)
+    seat={x:px+s*6,y:py-19}
    }
-  }else{
-   for(let j=0;j<Math.min(3,workers.length);j++){
-    const [id,busy,i]=workers[j]
-    const [a,b]=side(52+j*9,93+j*7)
-    person(a,b,id,busy,false)
-    const [x,y]=at(a,b)
-    points.push({x,y:y-12,i})
-   }
+   if(i===undefined)continue
+   const plot=projector(g,lab,i,lab?x:W-x,y,compact,staff.cards<0)
+   plots.push({...plot,seat,worker})
   }
-  const pads=slots.length>6?
-   [[158,192],[116,212],[200,171],[116,161],[74,180],[158,141],[74,230],[200,120]]:
-   [[160,207],[107,231],[211,182],[131,162],[79,188],[183,136]]
-  slots.forEach((i,k)=>{
-   const [x,y]=pads[k]
-   plots.push(projector(g,lab,i,lab?x:W-x,y,compact,staff.cards<0))
-  })
  }
  // Founder's nook, seating and a terrace with flowering rooftop trees.
  for(let j=0;j<3;j++){
@@ -314,7 +295,17 @@ function drawTower(canvas,g){
    character(0,0,1800+j*271,false,false,n)
    p.c.restore()
   }
-  for(const plot of plots)plot.draw(p,n)
+  for(const plot of plots){
+   plot.draw(p,n)
+   // Crowded wings have no desks. Put the assigned person on their own pad.
+   if(plot.compact&&plot.worker!==null){
+    p.c.save()
+    p.c.translate(plot.x+(plot.lab?-13:13),plot.y-5)
+    p.c.scale(.72,.72)
+    character(0,0,plot.worker,project(g,plot.i).run,true,n)
+    p.c.restore()
+   }
+  }
   if(believers)for(let j=0;j<Math.min(20,Math.ceil(believers/70));j++){
    const phase=n*.018+j*2.4
    p.star(C+Math.cos(phase)*48,cy-55+Math.sin(phase)*15,1+(j%3===0),'#ffb8e3')
@@ -332,5 +323,5 @@ function drawTower(canvas,g){
   p.c.restore()
  }
  draw(0)
- return {draw,points,plots}
+ return {draw,plots}
 }

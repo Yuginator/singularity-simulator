@@ -64,7 +64,7 @@ dialog::backdrop{background:#080c205e;backdrop-filter:none}
 .dialogbar{background:linear-gradient(130deg,#303356,#1e2341);border-color:var(--seam)}
 .dialogbar h2{color:var(--peach)}
 dialog[data-layer="report"]{width:min(1040px,96%)}
-body:has(dialog[open][data-layer=start]) :is(header,aside,.worldTools,.hello,.pin,.starTouch,.supplies,.wingSign,.plotHit,.trialTag,.industry){visibility:hidden}
+body:has(dialog[open][data-layer=start]) :is(header,aside,.worldTools,.hello,.pin,.starTouch,.supplies,.wingSign,.plotHit,.deskHit,.trialTag,.industry){visibility:hidden}
 body:has(dialog[open][data-layer=start]) .skyline{position:fixed;inset:0;height:100dvh}
 body:has(dialog[open][data-layer=start]) .tower{left:30%;top:56%;width:min(61vw,125dvh)}
 dialog[data-layer=start]{position:fixed;left:auto;right:6%;width:min(38vw,460px);background:#171a37f5;box-shadow:0 24px 48px #10123099;border:1px solid #d4acc7}
@@ -265,10 +265,11 @@ html{scroll-padding-block:calc(var(--hud-height) + 8px) calc(var(--dock) + 12px)
 .supply+.supply{border-left:1px solid #655f85;border-radius:0}
 .supply i{color:#fff4c0;background:#1a1a31;position:absolute;right:4px;bottom:4px;font:800 14px/12px monospace}
 .plotHit{position:absolute;transform:translate(-50%,-50%);border:0;padding:0;background:transparent;width:9%;height:17%;border-radius:40%}
-.plotHit:active{transform:translate(-50%,-50%)}
+.deskHit{position:absolute;transform:translate(-50%,-50%);width:6.6%;height:10.8%;border-radius:34%;border:0;padding:0;background:transparent}
+.deskHit:active,.plotHit:active{transform:translate(-50%,-50%)}
 .plotHit.vacant{height:10%;width:8%}
 .plotHit.dense{width:7.3%;height:12%}
-.plotHit:not(:disabled):hover,.plotHit:focus-visible{background:#b4ffef18;box-shadow:0 0 13px #bdffff40;outline:1px solid #cafffccc}
+.deskHit:not(:disabled):hover,.deskHit.paired,.plotHit.paired,.plotHit:not(:disabled):hover,.plotHit:focus-visible{background:#b4ffef18;box-shadow:0 0 13px #bdffff40;outline:1px solid #cafffccc}
 .stationHint{max-width:min(90vw,365px);white-space:normal;text-align:center}
 .deskPick{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--seam);padding:12px 4px;border-radius:0}
 .deskPick:last-child{border:0}
@@ -327,6 +328,10 @@ html{scroll-padding-block:calc(var(--hud-height) + 8px) calc(var(--dock) + 12px)
 .industry summary b,.hqCaption{color:var(--peach)}
 .industry summary strong{margin-left:auto;color:var(--mint);font-size:12px}
 .industry[open]{background:#161932fa}
+/* The outside workstation reaches 41% of the tower width from the centre. */
+@media(min-width:1120px){
+ .skyline:has(.industry[open]) .tower{max-width:calc((50vw - 284px)*2.43)}
+}
 .industryBody{border-top:1px solid var(--seam);padding:5px 10px 10px;max-height:calc(100dvh - var(--hud-height) - var(--dock) - 164px);overflow:auto;overscroll-behavior:contain}
 .hqRanks,.hqShare{width:100%;text-align:left;padding:0 3px;background:none;color:inherit;border:0;font-size:12px;font-weight:500}
 .standing,.hqShare{display:grid;align-items:center;gap:5px;min-height:24px;grid-template-columns:14px 18px 1fr auto}
