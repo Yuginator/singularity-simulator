@@ -1,5 +1,5 @@
 'use strict'
-const skillNames=['研究','工程','商业','组织','影响']
+const skillNames=['研究','工程','商业','组织','声望']
 function ratings(scores){
  const peak=Math.max(...scores)
  return '<div class="ratings">'+scores.map((n,i)=>'<span>'+term(skillNames[i])+' <b class="'+(n===peak?'green':'')+'">'+n+'</b></span>').join('')+'</div>'
