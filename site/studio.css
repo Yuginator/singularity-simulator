@@ -802,3 +802,19 @@ dialog[data-layer="culture"]{width:min(980px,96%)}
 .reachGoal i{background:none;gap:3px;height:11px}
 .reachGoal i b{flex:1;border-radius:2px}
 .reachGoal b:not(.met){background:#363c60}
+
+/* Window controls share the same hit area throughout the game. */
+#modal .dialogbar{gap:5px;padding:11px 14px}
+#modal .dialogbar h2{padding-inline:6px}
+#modal .dialogbar button,.tool,.exitTrial{display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:34px;min-height:34px;padding:6px;background:none;box-shadow:none;color:#e2e6ff;border:1px solid transparent;border-radius:7px}
+#modal .dialogbar button[hidden]{display:none}
+#modal .dialogbar button:hover,.tool:hover,.exitTrial:hover{color:white;background:#46517c;border-color:#ffffff24}
+#modal .dialogbar #close:hover{background:#923f53}
+#modal .dialogbar .icon,.tool .icon{width:20px;height:20px;stroke-width:2.2}
+.companySky .tool{background:#161c37ce}
+.exitTrial{color:var(--peach);font-size:14px;gap:7px;min-height:26px;min-width:26px;padding:2px}
+.exitTrial .icon,.flagClose .icon{width:16px;height:16px}
+#turn .returnDecision{display:flex;align-items:center;gap:8px;background:#47364a;color:var(--peach);border-color:#dbad77;box-shadow:inset 0 -2px #e79e5a80}
+#turn .returnDecision:hover{background:#62435a}
+#turn .returnDecision span{max-width:9em;overflow:hidden;text-overflow:ellipsis}
+.markAll{display:flex;margin:8px 0 0 auto;color:var(--mint)}

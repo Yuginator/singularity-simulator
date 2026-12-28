@@ -31,7 +31,7 @@ function capitalPanel(){
   row('投资环境','× '+v.climate)+row('加上现金',money(g.cash))+noteLine('估值下限 $1M。')+'</details>'+
   '<details><summary>周收支　'+profit(f.net)+'</summary>'+row('周收入',money(f.income))+row('周支出',money(f.expense))+row('工资 / 算力',money(f.wage)+' / '+money(f.power))+row('研发 / 其他支出',money(f.dev)+' / '+money(f.other))+'</details>'+
   (list?'<div class="stakes">'+list+'</div>'+backing():'')+
-  B('offers',held.length===3?'已有 3 家机构，回购后可再融资':'查看 3 份投资提案','primary wide',held.length===3))
+  B('offers',held.length===3?'已有 3 家机构，回购后可再融资':'投资提案 · 3 份 ›','primary wide',held.length===3))
 }
 function foundingPanel(){
  const bids=D.offers(g)
@@ -61,7 +61,7 @@ function dealPanel(){
    '<span class="flex">'+art('face'+person[4],30)+person[0]+'<small>'+person[2]+'</small></span>','proposalHead')+
    ratings(person[1])+traitLabels(terms[3])+'</section>').join('')
  popup(starting?'天使投资':urgent?'紧急融资':'第 '+(g.capital.round+1)+' 轮融资',pair('<span>估值 '+money(D.valuation(g).value)+'</span>','你持有 '+founderPct())+head+rows+
-  (starting?B('founding','‹ 返回开局选择','wide ghost gap'):urgent?B('decline','放弃融资…','wide danger gap'):B('close','暂不融资','wide ghost gap')),urgent||starting,dealPanel)
+  (urgent?B('decline','放弃融资…','wide danger gap'):''),urgent||starting,true)
 }
 function offerPanel(i){
  const o=D.offers(g)[i]
@@ -82,8 +82,7 @@ function offerPanel(i){
   noteLine(term('投资董事','董事职责'))+
   effects([good('到账',money(amount,true)),info('融资后现金',money(copy.cash)),bad('新股东持股',pct(share)),bad('你的持股',change(founderPct(),pct(remaining))),info('13 周后可回购','溢价 '+premium+'%'),...moodChanges(copy)])+
   (remaining<=.5+1e-10?hint('你的持股不过半，部分授权需要其他股东支持。')+backing(copy,'融资后表决'):'')+
-  (deficit?hint(deficit):'')+B(locked?'answer '+i:'raise '+firm,atFounding()?'接受投资并开局 · '+dollars(copy.cash):'接受投资 · +'+dollars(amount),'primary wide',!!copy.end&&copy.cash<0)+
-  B('offers','‹ 比较其他提案','wide ghost gap'),locked,()=>offerPanel(i))
+  (deficit?hint(deficit):'')+B(locked?'answer '+i:'raise '+firm,atFounding()?'接受投资并开局 · '+dollars(copy.cash):'接受投资 · +'+dollars(amount),'primary wide',!!copy.end&&copy.cash<0),locked,true)
 }
 function repurchasePanel(k){
  const stake=D.investor(g,k)
@@ -102,5 +101,5 @@ function repurchasePanel(k){
   effects([bad('回购总价',money(-q.price)),info('剩余资金',money(round(g.cash-q.price))),good('你的持股',change(founderPct(),pct(q.after)))])+
   noteLine('回购后，其余股东按比例增持。'+g.candidates[k][0]+' 将离任。'+(j>=0?title(j)+'负责人空缺。':'')+'13 周内可按合伙人条件回聘。')+
   warnings.map(hint).join('')+
-  B('redeem '+k,q.why||'确认回购 · −'+dollars(q.price),'primary wide',!!q.why)+B('shop 0','‹ 返回公司资金','wide ghost gap'),false,()=>repurchasePanel(k))
+  B('redeem '+k,q.why||'确认回购 · −'+dollars(q.price),'primary wide',!!q.why),false,true)
 }

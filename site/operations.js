@@ -156,7 +156,7 @@ function ledger(i){
   (lab?'':row('营销费',money(history.marketing))+row('累计收入',money(history.income)))+
   row('累计投入',money(invested))+(lab?'':row('累计盈亏',profit(history.income-invested)))+
   (g.books?.since>1||!g.books&&g.week>1?noteLine('仅统计开始记账后的投入和收入。'):'')+
-  pair(B('project '+i,lab?'查看研究':'查看产品','btn grow'),B('lead '+i,'安排负责人','btn grow'),'gap'))
+  pair(B('project '+i,lab?'研究项目 ›':'产品项目 ›','btn grow'),B('lead '+i,'安排负责人','btn grow'),'gap'))
 }
 
 // Delegation preview uses the weekly scheduler on a copy, without advancing the clock.

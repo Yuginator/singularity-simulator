@@ -63,7 +63,7 @@ function headquarters(){
  const supplies=[['people',robots(g)?'AI 员工':'招聘人才'],['chip','扩建机房']]
  const supplyBar='<div class="supplies" role="group" aria-label="公司资源">'+supplies.map(([icon,name],j)=>
   B('shop '+(j+1),art(icon,25)+'<i aria-hidden="true">+</i>','supply',false,name)).join('')+'</div>'
- const trialLink=!storageOK?'<span class="saveWarning" role="alert">无法保存进度，请检查浏览器存储权限</span>':trial>0?'<a class="trialTag" href="./">'+trialTitle()+' · 返回正式局 ›</a>':''
+ const trialLink=!storageOK?'<span class="saveWarning" role="alert">无法保存进度，请检查浏览器存储权限</span>':trial>0?'<span class="trialTag">'+trialTitle()+' 试玩'+trialExit()+'</span>':''
  const story=g.log.find(([w,k])=>w>=g.week-2&&['组合','授权','新品','首发','主导','市场','议会','自主','世界','融资','回购','教团','军团'].includes(k))
  const news=story?moneyInText(preferenceText(story[2]),dollars):''
  return '<section class="skyline" aria-label="公司总部">'+
@@ -226,7 +226,7 @@ function comboPanel(id){
    '<div class="routeProducts pairProducts">'+item(a,x)+'<i>+</i>'+item(b,y)+'</div>'+noteLine(benefit)+'</section>'
  }).join('')
  popup(id==null?'产品组合':products[id][0]+' · 产品组合',
-  '<div class="outcomes">'+rows+'</div>'+(id==null?'':B('combos','全部组合 ›','link wide gap'))+(devMode?B('goal','查看五种结局 ›','link wide gap'):''))
+  '<div class="outcomes">'+rows+'</div>'+(id==null?'':B('combos','全部组合 ›','link wide gap'))+(devMode?B('goal','五种结局 ›','link wide gap'):''))
 }
 function productDestination(id){
  if(D.discovered(g,id)){
@@ -235,7 +235,7 @@ function productDestination(id){
  }
  if(!devMode)return
  const need=D.paths[id].map(([k,n])=>B('project '+k,skills[k]+'　'+g.skills[k]+' / '+n+' ›','btn wide gap')).join('')
- popup(products[id][0]+' · 未发现',hint('达到以下要求，或等对手先发布。')+need+B('goal','查看结局 ›','link wide gap'))
+ popup(products[id][0]+' · 未发现',hint('达到以下要求，或等对手先发布。')+need+B('goal','结局 ›','link wide gap'))
 }
 function productBench(i,line,single){
  const id=i-5,t=g.lines[id],[name,m,,,,steps]=products[id],done=t.lv===steps.length

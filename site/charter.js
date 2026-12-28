@@ -22,7 +22,7 @@ function valueTree(){
   }
   return '<section class="ideaPath"><h3>'+title+'</h3><div class="ideaChoices">'+roots.map(ideaCard).join('')+'</div>'+steps+'</section>'
  }).join('')
- const status=D.halted(g)?B('project 4','全行业停研 · 前往对齐研究 ›','link red'):
+ const status=D.halted(g)?B('project 4','全行业停研 · 对齐研究 ›','link red'):
   D.tree.mod(g,'inherit')?B('ranking','相同偏好的衍生模型 '+D.echoes(g)+' / 6 ›','link'):''
  return '<section class="valueTree"><div class="ideaHeader"><h2>理念树</h2>'+status+
   '<span>'+term('理念点')+' <b>'+points(g)+'</b>　'+(4-(g.week-1)%4)+' 周后 +1</span></div>'+
@@ -54,10 +54,9 @@ function ideaPanel(id){
  const consequence=!on&&revision?hint(removed.map(k=>nodes[k].name).join('、')+' 将失效，已用点数不退。')+
   effects([bad('资金',dollars(-8,true)),bad('对齐度','−5'),lv(g,2)===D.maxLevel&&D.pupils(g)>0&&bad('认同学生','−25%'),D.faithful(g)&&bad('教团信徒','−'+Math.ceil(D.faithful(g)/2))])+
   noteLine('改选后 13 周内不能再次改选。'):''
- const back=page===0?'cultureDesk':'close'
- const bottom=on?B(back,'返回理念树','wide ghost'):B('adopt '+id,reason||((revision?'改选理念':n.charter?'确立核心理念':'采纳理念')+' · '+n.cost+' 点'),'primary wide',!!reason)
+ const bottom=on?'':B('adopt '+id,reason||((revision?'改选理念':n.charter?'确立核心理念':'采纳理念')+' · '+n.cost+' 点'),'primary wide',!!reason)
  popup(n.name+(on?' · 已生效':''),'<p class="promise">'+n.story+'</p>'+
   effects([info(motives[n.aim]+'偏好','+'+n.weight),...nodeEffects(n)])+consequence+
   (devMode&&next.length?'<div class="gap">'+noteLine('后续方向　'+next.map(k=>k.name).join(' 或 '))+'</div>':'')+
-  bottom+(on?'':B(back,'返回理念树','link gap')))
+  bottom)
 }

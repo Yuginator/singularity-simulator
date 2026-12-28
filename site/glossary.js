@@ -160,8 +160,9 @@ function installHints(){
   if(el!==target)hide()
   target=el;pinned=pin
   const k=el.dataset.term||el.dataset.help
-  tip.classList.toggle('exactUSD',!!el.dataset.usd)
-  if(el.dataset.usd){
+  tip.classList.toggle('exactUSD',!!el.dataset.usd||!!el.dataset.tip)
+  if(el.dataset.tip)tip.textContent=el.dataset.tip
+  else if(el.dataset.usd){
    tip.textContent=el.dataset.usd
    // Only link to read-only detail views. Tapping a price must never confirm a purchase.
    const action=pin?el.closest('button')?.dataset.do:''
@@ -182,14 +183,14 @@ function installHints(){
  // Keep a tap inside the explanation from blurring the label and hitting a choice below it.
  tip.addEventListener('pointerdown',e=>e.preventDefault())
  document.addEventListener('pointerover',e=>{
-  const el=e.target.closest('[data-usd],[data-term],[data-help]')
+  const el=e.target.closest('[data-usd],[data-term],[data-help],[data-tip]')
   if(el&&el!==target&&e.pointerType==='mouse')show(el)
  })
  document.addEventListener('pointerout',e=>{
   if(target&&!pinned&&target.contains(e.target)&&!target.contains(e.relatedTarget))hide()
  })
  document.addEventListener('focusin',e=>{
-  const el=e.target.closest('[data-usd],[data-term],[data-help]')
+  const el=e.target.closest('[data-usd],[data-term],[data-help],[data-tip]')
   if(el&&el!==target)show(el)
   else if(!el)hide()
  })
@@ -205,7 +206,7 @@ function installHints(){
  document.addEventListener('keydown',e=>{
   const el=e.target.closest('[data-term]')
   if(el&&['Enter',' '].includes(e.key)){e.preventDefault();el.click()}
-  if(e.key==='Escape'&&target){e.preventDefault();hide()}
+  if(e.key==='Escape'&&target&&!target.dataset.tip){e.preventDefault();hide()}
  })
  document.addEventListener('scroll',e=>{if(e.target!==tip)hide()},true)
  window.addEventListener('resize',hide)

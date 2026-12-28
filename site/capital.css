@@ -20,9 +20,6 @@
 #content .recruit .candidate{padding:12px 0 0}
 #content .recruit .traits{margin:6px 0 0}
 .recruit .effects{margin-top:6px}
-#minimize{font-size:13px;color:var(--mint);white-space:nowrap;padding:7px}
-#minimize[hidden]{display:none}
-#turn .returnDecision{color:var(--gold);background:#352b21;border-color:#82623e;font-size:14px;white-space:nowrap}
 @media(max-width:540px){
  #content .recruit{padding-inline:13px}
  .ratings{font-size:11px}
