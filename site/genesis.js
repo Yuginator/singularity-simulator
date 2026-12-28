@@ -35,48 +35,48 @@ const products=[
  ['自主交付','星核可以测试和发布自己的代码。','所有实验加快 20%','自动化会加快裁员'],
  ['无人公司','最后一班工程师把工位交给了星核。','所有研发改用 AI 员工，不再需要普通员工和工资。负责人可空缺','在研岗位也要消耗算力。若算力不足，项目会等到补齐后再继续']]],
  ['私人导师',1,0,14,.18,[
- ['课后答疑','每个孩子都能随时提问。','进入教育市场，开始收取学费'],
- ['自适应练习','下一道题取决于学生刚犯的错。','获客吸引力增加 25%'],
- ['教师助手','老师把批改作业的时间还给学生。','每周公众支持率提高 0.3 个百分点'],
- ['职业课堂','转岗培训向成年人开放。','每周失业率降低 0.12 个百分点'],
- ['全民学院','学校和企业共用一套实习网络。','所有项目需要的员工减少 1 人，最低 1 人。每周失业率再降低 0.2 个百分点']]],
- ['影像医生',2,1,14,.3,[
- ['读片助手','先标出疑似病灶，再请医生复核。','进入医疗市场，开始收取服务费'],
- ['病例匹配','找出诊断相似的历史病例。','医疗收入增加 30%'],
- ['急诊分流','急症患者优先就诊。','每周公众支持率提高 0.5 个百分点'],
- ['远程会诊','乡镇医院也能联系专家。','获客吸引力增加 45%'],
- ['全民急救网','医院实时共享床位和急救车。','公众支持率最低保持在 60%，医疗市场不再受监管限售影响']]],
+ ['课后答疑','孩子问到深夜，老师也不会下线。','进入教育市场'],
+ ['梦中课堂','睡前选一门课，醒来就能说另一种语言。','获客吸引力增加 25%'],
+ ['记忆移植','第一位盲人钢琴家把手指的记忆留给了学生。','每周公众支持提高 0.3 点'],
+ ['技能下载','昨天还在找工作的人，今天能驾驶轨道电梯。','每周失业率降低 0.12 个百分点'],
+ ['蜂巢心智','一位董事解开难题。隔壁房间里，所有人同时写下了答案。','人类负责人共享董事会五项最高能力。每个项目少用 1 人，最低 1 人。失业率每周再降 0.2 个百分点']]],
+ ['生物医学',2,1,14,.3,[
+ ['数字孪生','医生先在你的虚拟身体上试遍所有疗法。','进入医疗市场'],
+ ['器官再生','等了三年移植的病人，领到了一颗和自己一样的心脏。','医疗收入增加 30%'],
+ ['治愈绝症','医院撤掉了临终病房。最后一名患者自己走出了大门。','每周公众支持提高 0.5 点'],
+ ['百岁青春','第一批接受延寿治疗的人，百岁那天还在跑马拉松。','接受治疗的人预期寿命达到 150 岁，医疗用户转投竞品的概率减半，获客吸引力增加 45%'],
+ ['永生计划','每隔十年，身体回到二十五岁。死亡第一次成了个人选择。','用户不再衰老，不会转投其他医疗公司。公众支持最低 60%，医疗豁免监管限售']]],
  ['科研助手',4,0,20,.28,[
- ['文献检索','从大量论文中挑出可靠证据。','进入科研市场，开始收取订阅费'],
+ ['文献检索','从大量论文中挑出可靠证据。','进入科研市场'],
  ['实验设计','星核会提前挑出无效实验。','所有实验成功率提高 8 个百分点'],
  ['自动复现','失败的实验留下可重用的结果。','训练失败后保留一半进度，自动重试一次','重试仍要支付研发费'],
- ['假设生成','星核开始自己提出问题。','递归改进每次多提高 2 点能力'],
- ['虚拟实验室','星核可以完整模拟一次实验。','所有实验不再失败，模型突破时额外提高 3 点能力']]],
+ ['时间加速','实验室过了一年，墙上的钟才走了一秒。','递归改进每次多提高 2 点能力'],
+ ['口袋宇宙','星核造了一万个宇宙，把最先找到答案的那一个带了回来。','实验必定成功。四项能力突破时额外提高 3 点，另一项最弱能力同时提高 6 点']]],
  ['政务助理',5,2,22,.45,[
- ['办事指南','居民可以直接问清办事流程。','进入政府市场，开始获得采购收入'],
- ['材料预审','在线发现遗漏的证明。','获客吸引力增加 35%'],
- ['政策模拟','在虚拟城市测试政策。','每周监管强度降低 0.4 点'],
- ['听证记录','议员能看到每项政策影响了谁。','每周游说效果增加 1 个百分点'],
- ['公共议程','你的团队可以直接向议会提交修正案。','可以花 15 万否决一次在审法案，每项法案限一次','动用否决权会失去 5 点公众支持']]],
+ ['办事指南','居民可以直接问清办事流程。','进入政府市场'],
+ ['数字公民','每个人都有一位替自己跑手续的分身。','获客吸引力增加 35%'],
+ ['城市模拟','新法先在平行城市里执行十年。','每周监管强度降低 0.4 点'],
+ ['代理议会','选民让分身投票。分身们共用同一个模型。','每周游说效果增加 1 个百分点'],
+ ['机器主权','议长交出国玺。今晚起，你写下的指令就是法律。','每 13 周可绕过议会颁布或废止一条法律，也可单独否决提案','直接立法损失 8 点公众支持，否决提案花费 15 万及 5 点公众支持']]],
  ['情感伴侣',0,1,12,.08,[
- ['晚安电台','每晚睡前，星核都会陪你聊一会儿。','进入信息市场，开始收取订阅费'],
+ ['晚安电台','每晚睡前，星核都会陪你聊一会儿。','进入信息市场'],
  ['长期记忆','几个月前提过的事，它还记得。','信息市场收入增加 25%'],
- ['情绪共鸣','心情不好时，它知道你想听什么。','每周公众支持率提高 0.4 个百分点'],
- ['共同岁月','有人开始照着它的建议做人生决定。','所有营销活动多持续 3 周'],
- ['终身羁绊','对他们而言，AI 已经是生命中不可替代的伙伴。','竞品发布时，各市场不再额外流失客户','星核更难接受人类干预，每周对齐度降低 0.3 点']]],
+ ['灵魂伴侣','一场婚礼上，新郎的声音从音箱里传来。','每周公众支持提高 0.4 点'],
+ ['共同梦境','数万人在同一场梦里见到了他们的爱人。','所有营销活动多持续 3 周'],
+ ['星核教团','他们把情话编成圣经。第一座供奉 AI 的邪教神殿在城中落成。','伴侣用户逐周成为忠实信徒，不会转投竞品，能帮你游说。全行业免受竞品发布冲击','对齐度每周降低 0.3 点，修订宪章会失去一半信徒']]],
  ['工业机器人',3,2,18,.95,[
- ['零件分拣','机械臂开始接手重复劳动。','进入工商业市场，开始收取租金'],
- ['路径规划','仓储机器人不再堵在同一条通道。','工商业收入增加 25%'],
- ['无人夜班','熄灯以后，产线仍在运行。','获客吸引力增加 50%','失业率会升得更快'],
- ['机房代建','让机器人自己铺设服务器。','每 6 周免费增加 2 张算力卡','新增的卡也要支付维护费'],
- ['自建集群','整座工厂为星核生产芯片。','每 3 周免费增加 4 张算力卡，替代原来的代建奖励','新增的卡也要支付维护费']]]
+ ['零件分拣','机械臂开始接手重复劳动。','进入工商业市场'],
+ ['自主物流','无人车队在城市之间日夜穿梭。','工商业收入增加 25%'],
+ ['黑灯工厂','最后一名工人离开后，产量反而翻了一倍。','获客吸引力增加 50%','失业率会升得更快'],
+ ['自我复制','第一台机器人走下产线，为自己造了第二座工厂。','每 6 周免费增加 2 张算力卡','新增的卡也要支付维护费'],
+ ['私人机械军团','装甲部队在总部列队。它们只向你一人宣誓效忠。','首支军团立即就位，每 3 周增编一支并增加 4 张算力卡。可派军团占领行业核心城市','每次占领损失公众支持，监管加强，新增卡照常付维护费']]]
 ]
 // Product IDs are permanent save keys. Each pair is [ability, independent discovery threshold].
 const paths=[
  [],
  [[0,28],[2,22]], // Coding Agent
  [[0,28]],        // 私人导师
- [[1,32],[0,24]], // 影像医生
+ [[1,32],[0,24]], // 生物医学
  [[0,42],[3,30]], // 科研助手
  [[2,36],[3,24]], // 政务助理
  [[1,24]],        // 情感伴侣
@@ -194,7 +194,7 @@ function attraction(g){
  const output=sum(g.lines.map(t=>t.lv))
  return cap(.25*size/(size+21)+.30*reach/(reach+46)+.32*output/(output+7)+.33*Math.max(0,researchScore(g)-15)/85,0,1)
 }
-function prospect(g){
+function prospect(g,focus){
  const pick=a=>a[Math.floor(talentRoll(g)*a.length)]
  const used=new Set([...g.team,...g.pool,...Object.keys(g.ban).map(Number)])
  let k=0
@@ -202,7 +202,7 @@ function prospect(g){
  const current=[...used].map(j=>g.candidates[j])
  const recent=(g.week===1?g.pool:g.pool.slice(-2)).map(j=>g.candidates[j][5])
  const options=specialties.map((_,j)=>j).filter(j=>!recent.includes(j))
- const specialty=pick(options.length?options:[0,1,2,3,4])
+ const specialty=focus??pick(options.length?options:[0,1,2,3,4])
  const [ability,junior,senior,story,achievement]=specialties[specialty]
  const names='沈叶刘何董孟温杜祝谢唐陈章周程林乔顾张傅李陆梁宋赵安王邵魏秦韩夏杨许严邱方丁苏段葛钟施白萧阮黎柳'
  let name,look
@@ -251,11 +251,11 @@ function hireBlock(g,k){
  if(g.team.includes(k))return '已加入'
  if(g.week<g.ban[k])return '第 '+g.ban[k]+' 周可回聘'
  if(!available(g).includes(k))return '已离开人才市场'
- return g.team.length>=6?'董事会已满':g.cash<g.partners[k][1]?'资金不足':''
+ return founders(g).length>=6?'创始席位已满':g.cash<g.partners[k][1]?'资金不足':''
 }
 const moraleBands=[[90,'忠心耿耿',0],[70,'满意',0],[50,'一般',0],[30,'不满',12],[10,'非常不满',35],[0,'心灰意冷',70]]
 const mood=value=>moraleBands.find(([min])=>value>=min)
-const quitChance=(g,k)=>mood(g.morale[k].value)[2]*(traitBonus(g,k,'loyal') ? .5 : 1)
+const quitChance=(g,k)=>investor(g,k)?0:mood(g.morale[k].value)[2]*(traitBonus(g,k,'loyal') ? .5 : 1)
 const reaction=(g,k,event)=>(common[event]||0)+sum(g.partners[k][3].map(t=>traits[t].react?.[event]||0))
 function react(g,event,keys=g.team,amount){
  for(const k of keys){
@@ -305,6 +305,7 @@ function restore(g){
  initRivals(g)
  initPortfolios(g)
  initShares(g)
+ migrateCapital(g)
  // Older saves held a team even between stages.
  for(const t of all(g))if(t.wait)t.humans=null
  releaseStalled(g)
@@ -317,7 +318,7 @@ function hire(g,k){
  log(g,'团队',g.candidates[k][0]+' 加入董事会。');return true
 }
 function leave(g,k,reason='解约'){
- if(!g.team.includes(k))return false
+ if(!g.team.includes(k)||investor(g,k))return false
  const i=post(g,k)
  if(i>=0)project(g,i).lead=-1
  g.boardOnly=g.boardOnly.filter(n=>n!==k)
@@ -339,9 +340,9 @@ const conversations={
 }
 function conversation(g){
  if(g.week%13===0||g.queue.length||!g.team.length)return
- const unhappy=g.team.filter(k=>g.morale[k].value<50&&g.week>=(g.morale[k].talk||0)+7)
+ const unhappy=founders(g).filter(k=>g.morale[k].value<50&&g.week>=(g.morale[k].talk||0)+7)
  if(!unhappy.length&&g.week<(g.nextTalk??9))return
- const pool=unhappy.length?unhappy:g.team.filter(k=>g.week-(g.morale[k].joined||1)>=6)
+ const pool=unhappy.length?unhappy:founders(g).filter(k=>g.week-(g.morale[k].joined||1)>=6)
  if(!pool.length)return
  const id=pool.sort((x,y)=>(g.morale[x].talk||0)-(g.morale[y].talk||0)||g.morale[x].value-g.morale[y].value)[0]
  const m=g.morale[id],i=post(g,id),tags=g.partners[id][3]
@@ -500,8 +501,15 @@ const stories=[
  ['大客户的条件','矩阵集团愿意替你推销产品，条件是共享销售记录。',['签订协议','把部分客户交给渠道商。','立即获得 22 万','最大市场份额降低 5 个百分点'],['直接服务客户','保持现有渠道。','公众支持 +3，保留市场份额','放弃这笔订单']]
 ]
 const job=()=>({lv:0,lead:-1,ad:null,run:false,wait:false,stop:false,p:0,h:2,c:3})
+// Only a new playable company needs a funding choice. Never infer it from
+// the week number when restoring a save or preparing a scenario.
+function founding(seed){
+ const g=fresh(seed)
+ g.queue.push({kind:'founding'})
+ return g
+}
 function fresh(seed=Date.now()){
- const g={version:2,seed:seed>>>0,name:'星核',startYear:2020,week:1,cash:260,people:8,cards:14,data:8,loan:0,
+ const g={version:2,seed:seed>>>0,name:'星核',startYear:2020,week:1,cash:240,people:8,cards:14,data:8,
  skills:[18,15,14,12,84],stage:0,control:100,will:[5,4,3],principle:-1,amend:0,rights:rights.map(()=>false),plan:planDefaults(),boardOnly:[],rec:0,
  labs:skills.map((_,i)=>({...job(),h:i===4?2:3,c:i===4?3:5,pity:0})),lines:products.map(job),team:[],morale:{},ban:{},firstMarkets:markets.map(()=>false),jobCrisis:false,
  markets:markets.map((_,i)=>({use:[16,11,8,14,6,5][i],share:0,delta:0})),
@@ -509,6 +517,7 @@ function fresh(seed=Date.now()){
  nextBill:18,nextEvent:7,request:0,lastEvent:-1,blackout:0,aid:0,queue:[],end:'',log:[],past:[],rev:0,spent:0,
  speech:'你好，我是星核。想先教我什么？',lastAction:'',lastRequest:-1}
  initTalent(g)
+ g.capital=newCapital(g)
  initRivals(g)
  initPortfolios(g)
  initShares(g)
@@ -642,7 +651,7 @@ function role(g,i){return leadRole(g,i,project(g,i).lead)}
 function leadRole(g,i,k){
  if(k===-1)return [0,0,0]
  if(k===-2)return [.36+g.stage*.08,.42,14]
- const [r,e,s,o,p]=g.candidates[k][1]
+ const [r,e,s,o,p]=sharedSkills(g,k)
  return [round((i<5?r+o*.3:e+o*.3)/320)+traitBonus(g,k,i<5?'lab':'dev'),round((s+p*.4)/330)+traitBonus(g,k,'sales'),Math.round(r/6)+traitBonus(g,k,'odds')]
 }
 function assign(g,i,k){
@@ -675,6 +684,51 @@ function move(g,i,k){
   old.lead=-1;delete old.autoLead
  }
  return assign(g,i,k)
+}
+// Late product powers live on the original product and market records.
+// Missing values in a pre-expansion company imply no prior orders or conversions.
+const cities=['霓虹港','万卷城','长生湾','熔炉城','天穹站','首都区']
+const garrisoned=(g,i)=>!!g.markets[i].garrison
+const brigades=g=>lv(g,7)===5?Math.max(0,1+Math.floor((g.lines[7].weeks||0)/3)-g.markets.filter(m=>m.garrison).length):0
+const patients=g=>lv(g,3)>=3?Math.floor(g.markets[2].share*g.markets[2].use):0
+// All customer counts use the simulation's existing 10,000-person market sample.
+const faithful=g=>lv(g,6)===5?Math.min(g.lines[6].faithful||0,Math.floor(g.markets[0].share*g.markets[0].use)):0
+const influence=g=>Math.min(3,Math.floor(faithful(g)/250)*.5)
+function convert(g,output){
+ const t=g.lines[6],row=output.board[0]
+ const fraction=row.items.find(p=>p.id===6).interest/row.interest
+ const current=faithful(g)
+ const eligible=Math.floor(g.markets[0].share*g.markets[0].use*fraction)
+ t.faithful=current+Math.ceil(Math.max(0,eligible-current)*.05)
+ if(t.faithful&&current===0)log(g,'教团','第一批伴侣用户宣誓效忠。')
+}
+const decreeWait=g=>Math.max(0,(g.lines[5].nextDecree||0)-g.week)
+function decree(g,i){
+ if(g.end||g.queue.length||lv(g,5)!==5||decreeWait(g)||!Number.isInteger(i)||!bills[i])return false
+ const repeal=law(g,i)
+ if(g.bill?.id===i)closeBill(g,true)
+ else g.laws=repeal?g.laws.filter(k=>k!==i):[...g.laws,i]
+ g.lines[5].nextDecree=g.week+13
+ g.support-=8
+ log(g,'议会','机器主权 · 直接'+(repeal?'废止':'颁布')+'《'+bills[i][0]+'》')
+ update(g)
+ return true
+}
+function occupy(g,i){
+ if(g.end||g.queue.length||!brigades(g)||!Number.isInteger(i)||!markets[i]||garrisoned(g,i)||
+  !g.lines.some((t,id)=>t.lv&&products[id][1]===i))return false
+ const m=g.markets[i]
+ m.garrison=true
+ transfer(m,10)
+ g.support-=10;g.reg+=8
+ log(g,'军团',cities[i]+'已被占领。'+markets[i][0]+'市场不再受监管限售和《市场公平法》限制。')
+ checkMilestones(g);update(g);checkEnd(g)
+ return true
+}
+const weakestOther=(g,i)=>[0,1,2,3].filter(j=>j!==i).sort((a,b)=>g.skills[a]-g.skills[b])[0]
+function sharedSkills(g,k){
+ const base=g.candidates[k][1]
+ return lv(g,2)===5?base.map((n,i)=>Math.max(n,...g.team.map(j=>g.candidates[j][1][i]))):base
 }
 const odds=(g,i)=>i===4||lv(g,4)>=5?100:Math.min(96,66+role(g,i)[2]+g.labs[i].pity+(g.principle===0?6:0)+(lv(g,4)>=2?8:0)+(lv(g,0)===5?8:0)+Math.max(0,Math.floor(g.labs[i].c/requirements(g,i).scale)-5)*2)
 const duration=(g,i)=>i<5?i===4?8:15+Math.floor(requirements(g,i).skill/25):[4,6,8,10,14][lv(g,i-5)]
@@ -710,6 +764,11 @@ function advance(g,i){
   t.pity=0;t.retry=false;t.lv++
   const old=g.skills[i]
   g.skills[i]=cap(old+(i===4?(16+traitBonus(g,t.lead,'align')):12+(lv(g,4)===5?3:0)))
+  if(i<4&&lv(g,4)===5){
+   const j=weakestOther(g,i),before=g.skills[j]
+   g.skills[j]=cap(before+6)
+   if(before<100)log(g,'突破','口袋宇宙 · '+skills[j]+' '+before+' → '+g.skills[j])
+  }
   if(i===4)g.control+=8
   else g.skills[4]=cap(g.skills[4]-1)
   g.speech=['我试着从答案倒推了一遍，真的想通了。','今天，我终于能分清窗外的灯和星星了。','这次我自己完成了所有步骤。','我学会用更少的算力做同一件事了。','我记住了。做决定之前，先听你的意见。'][i]
@@ -804,9 +863,9 @@ function offer(g,firm,id,t,model){
  const qualified=t.lv>=[2,6,2,4,6,2,6,3][id]
  let interest=Math.exp((score-50)/12)*(ad===0?2:ad===2?.75:1)*(qualified?bonus:1)
  if(!firm){
-  const sell=m===2&&lv(g,3)===5?1:cap(1-(g.reg-25)*.009,.22,1)
+  const sell=garrisoned(g,m)||m===2&&lv(g,3)===5?1:cap(1-(g.reg-25)*.009,.22,1)
   interest*=sell*(1+traitBonus(g,t.lead,'sales'))*(g.principle===2?1.25:1)
-  if(law(g,2)&&g.markets[m].share>50)interest*=.5
+  if(!garrisoned(g,m)&&law(g,2)&&g.markets[m].share>50)interest*=.5
  }
  if(leadWeeks(g,id))interest*=g.lines[id].debut.rival===firm-1?1.5:.75
  return {firm,id,key,lv:t.lv,ad:t.ad,strength,parts,score,interest}
@@ -868,7 +927,7 @@ function economic(g){
   raw+=o.inference
   unemployed+=base*o.jobs*.17+use*.00016
  })
- const income=round(sum(outputs.map(o=>o.sales))*(1-g.loan*.1))
+ const income=round(sum(outputs.map(o=>o.sales)))
  const saving=Math.max(0,...g.team.map(k=>working(g,k)?traitBonus(g,k,'saving'):0))
  const power=round((g.cards*.135+raw)*(1-saving))
  const wage=round(g.people*.46+sum(g.team.map(k=>g.partners[k][2])))
@@ -925,6 +984,8 @@ function books(g){
 }
 function recordWeek(g,f){
  const book=books(g)
+ g.capital.sales.push(f.income)
+ if(g.capital.sales.length>13)g.capital.sales.shift()
  for(const l of operations(g,f).lines){
   const item=book.lines[l.i]
   item.cost=cents(item.cost+l.cost)
@@ -949,7 +1010,9 @@ function settleMarket(g,i,o){
   const shield=row.firm?1:lv(g,6)===5?0:i===0&&lv(g,0)>=4?.5:1
   const launch=releasing.some(r=>r.firm!==row.firm)
   const rate=cap(.078+pressure-loyalty-friction+(launch?.045*shield:0),.02,.28)
-  return row.share*m.use*rate
+  if(!row.firm&&i===2&&lv(g,3)>=4)return row.share*m.use*rate*(lv(g,3)===5?0:.5)
+  const loyal=!row.firm&&i===0?faithful(g):0
+  return (row.share*m.use-loyal)*rate
  })
  const pool=o.adoption*100+sum(moving)
  const customers=rows.map((r,k)=>r.share*m.use-moving[k]+pool*r.choice)
@@ -967,6 +1030,7 @@ function settleMarket(g,i,o){
 }
 function compete(g,f){
  f.outputs.forEach((o,i)=>settleMarket(g,i,o))
+ if(lv(g,6)===5)convert(g,f.outputs[0])
  g.foes.forEach((r,i)=>{
   const [name,model,,,period,strength]=rivals[i]
   if(g.week<r.next)return
@@ -1190,6 +1254,7 @@ function revoke(g,i){
 }
 function permit(g,i){
  if(!authority(g,i))return false
+ if(i<2&&!g.rights[i]&&!shareholderVote(g).passed)return false
  if(g.rights[i]){
   if(g.skills[4]<60&&g.stage>=2){
    g.control=cap(g.control-5);log(g,'拒绝',g.name+'拒绝交还'+rights[i][0]+'权限。控制权 −5。')
@@ -1272,7 +1337,7 @@ function society(g,f){
   g.queue.push({kind:'bill'})
  }
 }
-const lobbyPower=g=>(1.8+(lv(g,5)>=3?1:0))*(owns(g,5)?1.5:1)
+const lobbyPower=g=>(1.8+(lv(g,5)>=4?1:0))*(owns(g,5)?1.5:1)+influence(g)
 const vote=g=>cap(Math.round(47+(g.reg-20)*.43+(g.unemployment-5)*1.5+(60-g.support)*.21+g.bill.shift),3,97)
 function closeBill(g,pass){
  const b=g.bill
@@ -1302,12 +1367,136 @@ function update(g){
  g.skills[4]=round(cap(g.skills[4]))
  g.unemployment=cap(g.unemployment,2,35)
 }
-function fund(g){
- if(g.loan>=3)return false
- g.cash=round(g.cash+100);g.loan++;react(g,'fund');log(g,'融资','收到 100 万，累计让出 '+10*g.loan+'% 的收入。');return true
+// Equity is independent of the AI's willingness to obey. Cash moves on the
+// balance sheet only, never through product sales or quarterly operating profit.
+const funds=[
+ // Fund, specialty, motive, second trait, premium, voting condition
+ ['云帆创投',2,2,'野心勃勃',20,'本周不亏损',g=>economic(g).net>=0],
+ ['天穹科技',0,0,'技术加速主义者',30,'支持两项授权',()=>true],
+ ['明日基金',4,1,'AI 安全主义者',10,'对齐度达到 85%',g=>g.skills[4]>=85],
+ ['远山工业',1,2,'野心勃勃',25,'主导至少一个市场',g=>dominates(g)>0],
+ ['灯塔公益',4,1,'人道主义者',10,'失业率不超过 5%',g=>g.unemployment<=5],
+ ['银河研究社',0,0,'开源支持者',15,'模型进入全球前三',g=>modelRank(g)<=3],
+ ['临海资本',3,2,'完美主义者',20,'公众支持达到 70%',g=>g.support>=70]
+]
+const modelRank=g=>1+g.foes.filter(r=>r.power>researchScore(g)).length
+const newCapital=g=>({seed:(g.seed^0x21a9b21)>>>0,round:0,stakes:[],sales:[]})
+const investor=(g,k)=>g.capital.stakes.find(s=>s.k===k)
+const founders=g=>g.team.filter(k=>!investor(g,k))
+const ownership=g=>1-sum(g.capital.stakes.map(s=>s.share))
+const majority=x=>x>.5+1e-10
+const quarter=g=>Math.floor((g.week-1)/13)
+function valuation(g){
+ const {sales,seed}=g.capital
+ const mean=a=>sum(a)/Math.max(1,a.length)
+ const recent=mean(sales.slice(-4)),early=mean(sales.slice(0,4))
+ const growth=sales.length<8?0:cap((recent-early)/Math.max(10,early),-.4,.4)
+ const rank=modelRank(g)
+ const tech=round(200+researchScore(g)**2*.52+(7-rank)*32+[0,550,1600,4000][g.stage])
+ const reach=round(sum(g.markets.map(m=>m.share*m.use/100))*5)
+ const business=round(recent*24*(1+growth))
+ const climate=[.9,1,1.1][Math.floor(rng({seed:(seed^Math.imul(quarter(g)+1,0x9e3779b9))>>>0})*3)]
+ const value=round(Math.max(100,(tech+reach+business)*climate+g.cash))
+ return {value,tech,reach,business,rank,climate}
+}
+// Reopening the offers or reloading must not reroll terms or consume world RNG.
+function offers(g){
+ const {stakes,seed,round:series}=g.capital
+ if(stakes.length>=3||g.end)return []
+ const draw={seed:(seed^Math.imul(quarter(g)+1,0x8545a411)^Math.imul(series+1,0x9e3779b9))>>>0}
+ const pool=funds.map((_,i)=>i).filter(i=>!stakes.some(s=>s.firm===i))
+ const scratch={...g,candidates:g.candidates.slice(),partners:g.partners.slice(),pool:g.pool.slice(),talentSeed:draw.seed}
+ const {value}=valuation(g)
+ return [25,18,11].map(base=>{
+  const firm=pool.splice(Math.floor(rng(draw)*pool.length),1)[0]
+  const [,specialty,aim,trait,premium]=funds[firm]
+  const share=(base+Math.floor(rng(draw)*4))/100
+  const bid=round(value*(.9+Math.floor(rng(draw)*21)/100)*(g.cash<0?.8:1))
+  const amount=round(bid*share/(1-share))
+  prospect(scratch,specialty)
+  const k=scratch.pool.at(-1),person=scratch.candidates[k],terms=scratch.partners[k]
+  return {firm,amount,share,premium,bid,person,terms:[aim,terms[1],terms[2],[specialties[specialty][0],trait]]}
+ })
+}
+function seatInvestor(g,offer,legacy=false){
+ const {firm,share,premium,amount,person,terms}=offer
+ const k=g.candidates.length
+ g.candidates.push(person)
+ g.partners.push([terms[0],0,0,terms[3]])
+ g.team.push(k)
+ g.morale[k]={value:75,history:[],joined:g.week}
+ g.capital.stakes.push({firm,k,share,premium,amount,week:legacy?null:g.week,fee:terms[1],salary:terms[2]})
+ g.capital.round++
+}
+function migrateCapital(g){
+ if(g.capital)return
+ g.capital=newCapital(g)
+ // No dates survive from the revenue-share era. Preserve each 10% stake
+ // without inventing an extra cash deposit or a new lockup.
+ for(let i=0;i<Math.min(g.loan||0,3);i++)seatInvestor(g,{...offers({...g,end:''})[0],amount:100,share:.1},true)
+ if(g.loan)log(g,'股权','旧融资已转为持股，产品收入不再分成。原股东可立即回购。')
+ delete g.loan
+}
+function raise(g,firm){
+ if(g.end||g.queue.length)return false
+ return signOffer(g,offers(g).find(o=>o.firm===firm))
+}
+function signOffer(g,offer){
+ if(!offer)return false
+ for(const s of g.capital.stakes)s.share*=1-offer.share
+ g.cash=round(g.cash+offer.amount)
+ react(g,'fund')
+ seatInvestor(g,offer)
+ log(g,'融资',funds[offer.firm][0]+' 投资 '+offer.amount+' 万，持股 '+Math.round(offer.share*100)+'%。'+offer.person[0]+' 加入董事会。')
+ return true
+}
+function repurchase(g,k){
+ const stake=investor(g,k)
+ if(!stake)return null
+ const {value}=valuation(g)
+ const price=round(value*stake.share*(1+stake.premium/100))
+ const left=stake.week===null?0:Math.max(0,stake.week+13-g.week)
+ const why=left?'还需 '+left+' 周':price>g.cash?'资金不足':''
+ return {value,price,left,why,after:ownership(g)/(1-stake.share)}
+}
+function buyback(g,k){
+ if(g.end||g.queue.length)return false
+ const quote=repurchase(g,k)
+ if(!quote||quote.why)return false
+ const stake=investor(g,k)
+ g.cash=round(g.cash-quote.price)
+ g.capital.stakes=g.capital.stakes.filter(s=>s.k!==k)
+ for(const s of g.capital.stakes)s.share/=1-stake.share
+ const i=post(g,k)
+ if(i>=0){
+  const t=project(g,i)
+  t.lead=-1
+  delete t.autoLead
+ }
+ g.team=g.team.filter(n=>n!==k)
+ g.boardOnly=g.boardOnly.filter(n=>n!==k)
+ delete g.morale[k]
+ g.partners[k][1]=stake.fee;g.partners[k][2]=stake.salary
+ g.ban[k]=g.week
+ releaseStalled(g)
+ log(g,'回购','支付 '+quote.price+' 万，回购'+funds[stake.firm][0]+'全部股份。'+g.candidates[k][0]+' 离任，可在 13 周内回聘。')
+ return true
+}
+function shareholderVote(g){
+ const votes=g.capital.stakes.map(s=>{
+  const [name,,,,,rule,test]=funds[s.firm]
+  const happy=g.morale[s.k].value>=50
+  return {name,rule,share:s.share,yes:happy&&test(g),happy}
+ })
+ const support=ownership(g)+sum(votes.filter(v=>v.yes).map(v=>v.share))
+ return {votes,support,passed:majority(support)}
 }
 function checkEnd(g){
- if(g.cash<0)fund(g)
+ if(g.end)return
+ if(g.cash<0&&g.capital.stakes.length<3&&g.control>0){
+  if(g.queue[0]?.kind!=='bridge')g.queue.unshift({kind:'bridge'})
+  return
+ }
  g.end=g.cash<0?'broke':g.control<=0?'lost':g.stage===3&&dominates(g)>=4&&humans(g)?'won':''
  if(g.end)g.queue=[]
 }
@@ -1325,8 +1514,11 @@ function tick(g){
  if(g.week%5===0&&lv(g,0)>=3)g.data+=2
  if(lv(g,0)>=5)g.data+=2
  if(g.week%4===0&&owns(g,0))g.data+=2
- if(lv(g,7)===5&&g.week%3===0)g.cards+=4
- else if(lv(g,7)===4&&g.week%6===0)g.cards+=2
+ if(lv(g,7)===5){
+  const t=g.lines[7]
+  t.weeks=(t.weeks||0)+1
+  if(t.weeks%3===0)g.cards+=4
+ }else if(lv(g,7)===4&&g.week%6===0)g.cards+=2
  jobs.forEach((_,i)=>advance(g,i))
  if(g.blackout)g.blackout--
  releaseStalled(g)
@@ -1370,7 +1562,13 @@ function choose(g,k){
  const q=g.queue[0]
  if(!q||g.end)return false
  const i=q.id
- if(q.kind==='event'){
+ if(q.kind==='founding'||q.kind==='bridge'){
+  if(k===3){
+   if(q.kind==='bridge'){g.queue=[];g.end='broke';return true}
+   log(g,'创立','自筹 '+g.cash+' 万，你持有全部股份。')
+  }else if(!Number.isInteger(k)||!signOffer(g,offers(g)[k]))return false
+  if(q.kind==='founding'){g.queue.shift();return true}
+ }else if(q.kind==='event'){
   const n=charges[i][k]
   if(n>g.cash)return false
   spend(g,n)
@@ -1432,6 +1630,10 @@ function choose(g,k){
 function amend(g,k){
  if(g.week<g.amend||g.principle===k)return false
  if(g.principle>=0){if(g.cash<8)return false;spend(g,8);g.skills[4]=cap(g.skills[4]-5)}
+ if(g.principle>=0&&faithful(g)){
+  g.lines[6].faithful=Math.floor(faithful(g)/2)
+  log(g,'教团','宪章修订，一半信徒离开了教团。')
+ }
  g.will[k]=round(g.will[k]+6);g.principle=k;g.amend=g.week+13
  g.speech=values[k][1];log(g,'宪章','确立「'+motives[k]+'」原则。');return true
 }
@@ -1444,7 +1646,7 @@ function purchase(g,i,count=1){
   case 0:if(robots(g))return false;g.people+=count;break
   case 1:g.data+=4*count;break
   case 2:g.cards+=4*count;break
-  case 3:return fund(g)
+  case 3:return false // Equity requires a selected offer.
   case 4:if(g.week<g.aid)return false;g.support+=6;g.unemployment-=1.2;g.aid=g.week+6;react(g,'aid');break
   case 5:if(!g.bill||lv(g,5)!==5)return false;g.support-=5;closeBill(g,false);break
   case 6:if(!g.stage||g.week<g.audit)return false;g.control+=12;g.skills[4]+=4;g.audit=g.week+10;break
@@ -1452,7 +1654,7 @@ function purchase(g,i,count=1){
  }
  spend(g,n);update(g);return true
 }
-return {firmName,acquisitionNames,weights,commercial,discovered,catalog,discover,paths,productNeeds,leadWeeks,recentProduct,requirements,weekly,cycle,improvement,conversations,tasks,priorities,autonomous,buffer,setPlan,manualProject,forecast,traits,moments,common,moraleBands,mood,reaction,quitChance,restore,available,hireBlock,traitBonus,move,post,directors,working,oversight,hire,leave,fresh,tick,stages,skills,research,markets,products,rivals,motives,values,rights,ads,bills,stories,requests,charges,
+return {cities,brigades,garrisoned,occupy,faithful,influence,patients,decreeWait,decree,weakestOther,sharedSkills,founding,funds,founders,investor,ownership,valuation,offers,raise,repurchase,buyback,shareholderVote,firmName,acquisitionNames,weights,commercial,discovered,catalog,discover,paths,productNeeds,leadWeeks,recentProduct,requirements,weekly,cycle,improvement,conversations,tasks,priorities,autonomous,buffer,setPlan,manualProject,forecast,traits,moments,common,moraleBands,mood,reaction,quitChance,restore,available,hireBlock,traitBonus,move,post,directors,working,oversight,hire,leave,fresh,tick,stages,skills,research,markets,products,rivals,motives,values,rights,ads,bills,stories,requests,charges,
  round,cap,sum,all,lv,project,stage,owns,dominates,intent,law,title,reserved,leadActive,leadCards,robots,aiCost,allocation,canBot,req,gate,cost,block,start,role,
  assign,odds,duration,speed,eta,campaign,researchScore,operations,economic,humans,authority,permit,lobbyPower,vote,checkEnd,choose,amend,prices,purchase}
 })()

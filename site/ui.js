@@ -65,7 +65,7 @@ Object.assign(icons,{
 })
 function render(){
  const f=finance(),w=g.week
- $('head').innerHTML='<div class="brand flex">'+emblem+'造神物语 <i>IV</i></div><nav id="nav">'+
+ $('head').innerHTML='<div class="brand flex">'+emblem+'<span style="line-height:1.05;font-size:15px">Singularity<br>Simulator</span></div><nav id="nav">'+
  (g.civic.open?[0,7,1,2,6,3,4,5]:[0,7,1,2,3,4,5]).map(i=>B('tab '+i,tabs[i]+(i===6&&g.civic.bill||i===2&&!g.programs[0]&&policies.some((_,k)=>!has(k)&&!brief('idea',k).reason)?'<i class="dot"></i>':''),page===i?'active':'')).join('')+
  '</nav><div class="clock flex"><div class="date">'+date(w)+'<b>第 '+((w-1)%52+1)+' 周</b></div>'+
  B(timer?'auto':'autoStart',I(timer?'pause':'play'),'square',g.ended,timer?'暂停':'自动推进')+

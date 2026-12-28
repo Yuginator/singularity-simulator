@@ -29,7 +29,7 @@ function reconcile(g){
  g.markets[0].share=64;g.markets[0].use=60
  assert.equal(reconcile(g)[5].income,D.economic(g).income)
  g.lines[6].lv=3
- g.loan=2
+ for(let i=0;i<2;i++)assert.ok(D.raise(g,D.offers(g)[0].firm))
  const both=reconcile(g)
  assert.ok(both[5].income>0&&both[11].income>0)
  assert.ok(D.campaign(g,0,0))
@@ -67,7 +67,8 @@ for(let n=0;n<120;n++){
  const g=D.fresh(n)
  g.week=15;g.cash=1000;g.stage=2;g.skills=[85,84,90,60,70]
  g.cards=130;g.people=5;g.data=40
- g.loan=n%4;g.principle=n%3
+ for(let i=0;i<n%4;i++)assert.ok(D.raise(g,D.offers(g)[0].firm))
+ g.principle=n%3
  if(n%3===1)g.laws=[0,1,2,3]
  g.lines.forEach((line,i)=>line.lv=(i+n)%6)
  if(D.robots(g))g.people=0

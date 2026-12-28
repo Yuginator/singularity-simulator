@@ -205,7 +205,7 @@ function districtCard(s){
  const tone=loss?'red':owned||status==='可研发'?'green':['需突破','等待续研'].includes(status)?'gold':''
  const change=m.delta?label((m.delta>0?'▲':'▼')+Math.abs(m.delta),m.delta>0?'green':'red'):''
  const scene='<span class="districtArt"><canvas width="176" height="72" data-district="'+i+'" aria-hidden="true"></canvas>'+
-  '<span class="districtTitle"><b>'+markets[i][0]+'</b><span>AI 渗透率 '+m.use+'%</span></span>'+
+  '<span class="districtTitle"><b>'+(m.garrison?'⚑ ':'')+markets[i][0]+'</b><span>AI 渗透率 '+m.use+'%</span></span>'+
   (status==='竞争中'||status==='未进入'?'':'<span class="sectorState '+tone+'">'+status+'</span>')+'</span>'
  const stats=live||cost?
   '<span class="marketNumbers"><span><small>公司份额</small><b>'+m.share+'%</b>'+change+'</span>'+
@@ -239,9 +239,9 @@ function sector(i){
  const finances=live||cost?'<div class="industryMoney">'+
   pair(term('周收入'),money(income))+
   pair(term('周成本'),money(cost))+
-  pair(term('行业周净利','周净利'),profit(net))+row('分成前周收入',money(out.sales))+
-  row(term('行业降价')+' · 已计入售价',out.discount?'−'+out.discount+'%':'无')+row('融资分成',g.loan*10+'%')+'</div>':''
- popup(markets[i][0]+'市场',pair(term('AI 渗透率'),label(m.use+'%','blue'))+details+
+  pair(term('行业周净利','周净利'),profit(net))+
+  row(term('行业降价')+' · 已计入售价',out.discount?'−'+out.discount+'%':'无')+'</div>':''
+ popup(markets[i][0]+'市场',(m.garrison?noteLine(D.cities[i]+'驻军中 · 豁免监管限售与市场公平法'):'')+pair(term('AI 渗透率'),label(m.use+'%','blue'))+details+
   '<div class="marketProducts">'+(actions||noteLine('研究突破或竞品发布后，有机会进入这个行业。'))+'</div>'+
   (finances?'<details><summary>行业周净利　'+shortProfit(net)+'</summary>'+finances+'</details>':'')+
   '<div class="perk">'+label('◆ '+markets[i][1]+' · '+(owned?'已生效':'份额超过 50% 后生效'),owned?'green':'gold')+effects(marketStats[i])+'</div>')

@@ -1,0 +1,55 @@
+.equityBar{display:flex;gap:2px;height:7px;overflow:hidden;border-radius:2px;margin:10px 0 16px}
+.equityBar i{background:var(--mint)}
+.equityBar i:nth-child(2){background:var(--blue)}
+.equityBar i:nth-child(3){background:var(--gold)}
+.equityBar i:nth-child(4){background:var(--lilac)}
+.stake,.proposalHead{width:100%;padding:12px 2px;text-align:left;background:transparent;border:0;border-radius:0}
+.stake{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mint);border-top:1px solid var(--line)}
+.stake b{color:var(--white)}
+.stake small,.ballot small{display:block;font-weight:450}
+.ballot .between{font-size:14px;padding:5px 0}
+.proposal{padding:0 0 11px;border-top:1px solid var(--line)}
+.proposalHead{padding-bottom:0}
+.proposalHead .flex{margin-top:5px;font-size:14px}
+.proposalHead small{font-size:13px;font-weight:400}
+.proposalHead b{font-size:16px}
+.ratings{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;font-size:12px;margin:9px 0;color:var(--dim)}
+.ratings b{font-size:14px;font-weight:650;color:var(--white)}
+.ratings b.green{color:var(--mint)}
+#content .recruit{padding:0 18px 12px}
+#content .recruit .candidate{padding:12px 0 0}
+#content .recruit .traits{margin:6px 0 0}
+.recruit .effects{margin-top:6px}
+#minimize{font-size:13px;color:var(--mint);white-space:nowrap;padding:7px}
+#minimize[hidden]{display:none}
+#turn .returnDecision{color:var(--gold);background:#352b21;border-color:#82623e;font-size:14px;white-space:nowrap}
+@media(max-width:540px){
+ #content .recruit{padding-inline:13px}
+ .ratings{font-size:11px}
+ .ratings b{font-size:13px}
+ .proposalHead .flex{gap:6px}
+ .proposalHead small,.stake small{font-size:12px}
+ #turn .returnDecision{padding-inline:8px;font-size:13px}
+}
+@media(max-width:375px){
+ .ratings>span{text-align:center}
+ .ratings b{display:block}
+ .proposalHead .flex small{max-width:48%}
+ .proposalHead .between{flex-wrap:wrap;gap:3px}
+ .proposalHead b{font-size:14px}
+}
+.startLine{margin:14px 0;color:var(--pale)}
+.startLine b{color:var(--white)}
+.startPath{display:block;width:100%;padding:14px 16px;text-align:left;background:#18283f;border-color:#3f5373;font-weight:450}
+.startPath+.startPath{margin-top:10px;background:#131e31}
+.startPath b,.startPath strong{font-size:17px}
+.startPath strong{color:var(--gold)}
+.startPath small{display:block;margin-top:5px}
+.founderShare,.nextStep{display:block;font-size:14px}
+.nextStep{margin-top:8px;color:var(--mint);font-weight:650}
+@media(max-width:390px){
+ .startPath{padding:11px 12px}
+ .startPath b,.startPath strong{font-size:15px}
+ .startPath .between{gap:4px;flex-wrap:wrap}
+ .startLine{font-size:14px}
+}

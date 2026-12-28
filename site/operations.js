@@ -17,14 +17,6 @@ function profitGraph(){
   '<polyline points="'+points.join(' ')+'" fill="none" stroke="currentColor" stroke-width="2"/>'+
   '<circle cx="'+x+'" cy="'+last+'" r="3" fill="currentColor"/></svg>'
 }
-function overviewHeader({f}){
- const ai='<div class="hqAI"><div class="scene"><canvas id="sky" aria-label="星核"></canvas><button class="pet" data-do="pet" aria-label="摸摸头"></button></div>'+
-  '<div class="mindBrief"><div class="identity"><b>'+g.name+'</b>'+chip(term(stages[g.stage]),'green')+'</div>'+
-  '<div class="say">'+g.speech+'</div><small>'+term('对齐度')+' '+g.skills[4]+'%　'+term('人类控制权','控制权')+' '+g.control+'%</small></div></div>'
- const figures=[['周收入',dollars(f.income)],['周支出',dollars(f.expense)],['周净利',shortProfit(f.net)]]
- return '<section class="overviewHead">'+ai+B('accounts',figures.map(([k,v])=>'<span><small>'+k+'</small><b>'+v+'</b></span>').join('')+
-  '<span class="trendWrap">'+profitGraph()+'</span><span class="more">›</span>','figures',false,'查看全公司收支明细')+'</section>'
-}
 // Disclosure state belongs to this browser tab, never to the simulation.
 const folds=new Map()
 function fold(key,heading,body,open=false,style=''){
@@ -74,12 +66,6 @@ function department(report,a,lab){
  const first=!lab&&lines.length===1&&!active.length?'<div class="firstOffice">'+roomView(5)+'<div><b>'+products[0][5][0][0]+'</b>'+noteLine('进入信息市场，收取订阅费。')+'</div></div>':''
  return fold(lab?'labs':'products',head,first+rows(active)+rest,true,'department '+(lab?'research':'products'))
 }
-function home(){
- const report=D.operations(g),a=allocation(g)
- const offices=g.team.length||all(g).some(t=>t.run||t.lv||t.wait||t.lead!==-1)
- return overviewHeader(report)+commandBar()+'<div class="departments">'+department(report,a,false)+department(report,a,true)+'</div>'+
-  (offices?officePanel():'')+fold('news',I('globe')+'世界动态',feed(4)+B('page 7','全部记录 ›','link'))
-}
 function splitNote(){
  return noteLine('同一市场的产品按当周争取新客户的能力分摊收入和推理费。分摊结果只用于看账。')
 }
@@ -87,7 +73,7 @@ function accounts(){
  const {f,lines,overhead,idleWage,sharedPower}=D.operations(g)
  const labs=lines.slice(0,5),apps=lines.slice(5)
  popup('公司收支 · 本周预计',wallet('经营净利 '+profit(f.net))+
-  row('产品收入 · 已扣分成',money(f.income))+row('产品线成本',money(totalOf(apps,'cost')))+
+  row('产品收入',money(f.income))+row('产品线成本',money(totalOf(apps,'cost')))+
   row('研究院投入',money(totalOf(labs,'cost')))+
   row(term('公共开支'),money(overhead))+
   '<details><summary>公共开支明细</summary>'+row('待命员工和董事薪酬',money(idleWage))+

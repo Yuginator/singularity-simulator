@@ -238,7 +238,7 @@ function step(g,n=1){
  g.skills[4]=75;g.control=59;D.checkEnd(g);assert.ok(!g.end)
  g.control=80;g.markets[0].share=50;D.checkEnd(g);assert.ok(!g.end)
  g.markets[0].share=50.1;D.checkEnd(g);assert.equal(g.end,'won')
- const bad=D.fresh();bad.cash=0;bad.loan=3
+ const bad=D.fresh();delete bad.capital;bad.cash=0;bad.loan=3;D.restore(bad)
  step(bad);assert.equal(bad.end,'broke')
 }
 // A blocked renewal gives its team back, without losing its setup or double billing.
@@ -348,7 +348,7 @@ function play(seed){
  for(let j=0;j<260&&!g.end;j++){
   act();D.tick(g)
  }
- return [g.week,g.end,g.stage,g.loan,g.skills,g.cash]
+ return [g.week,g.end,g.stage,g.capital.round,g.skills,g.cash]
 }
 const runs=Array.from({length:100},(_,n)=>play(n+1))
 const wins=runs.filter(x=>x[1]==='won')

@@ -1,3 +1,60 @@
+ function glow(ctx,x,y,radius,color){
+  const g=ctx.createRadialGradient(x,y,0,x,y,radius)
+  g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00')
+  ctx.fillStyle=g;ctx.fillRect(x-radius,y-radius,radius*2,radius*2)
+ }
+function drawStarChild(p,X,y,n,stage,angry,joy,hue){
+  const ctx=p.c
+  const dark='#111939',shadow='#5865a2',blue='#91bdee',light='#e4f9ff',white='#ffffff'
+  // Symmetrical porcelain shell, independent fins and a glass faceplate.
+  ctx.save();ctx.translate(X,y)
+  for(let side of [1,-1]){
+   ctx.save();ctx.scale(side,1)
+   if(stage){
+    for(let j=0;j<stage+1;j++){
+     const a=33+j*5,b=10-j*10+Math.round(2*Math.sin(.11*n+j))
+     for(let k=0;k<15+stage*4;k++)p.r(a+k,b-k,3,Math.max(1,9-k*.38),k<5?blue:hue)
+    }
+   }
+   for(let k=0;k<17;k++){
+    p.r(12+k*.46,-18-k,12-k*.5,3,dark)
+    if(k<15)p.r(14+k*.46,-18-k,8-k*.44,2,blue)
+   }
+   p.r(29,-7,6,16,dark);p.r(30,-5,5,12,hue)
+   p.oval(18,23+Math.round(2*Math.sin(n*.1)),5,9,dark)
+   p.oval(18,22+Math.round(2*Math.sin(n*.1)),4,7,blue)
+   p.oval(17,20+Math.round(2*Math.sin(n*.1)),3,5,white)
+   ctx.restore()
+  }
+  p.oval(0,21,14,13,dark);p.oval(0,21,12,11,blue);p.oval(0,20,9,10,light)
+  p.oval(0,23,5,5,shadow);p.oval(0,23,4,4,dark);p.star(0,23,3,hue)
+  function box(x,y,w,h,b,col){
+   for(let i=0;i<h;i++){const d=Math.max(0,b-i,b-(h-i-1));p.r(x+d,y+i,w-d*2,1,col)}
+  }
+  box(-31,-23,63,42,10,dark);box(-29,-21,59,38,9,shadow);box(-29,-21,59,35,9,blue)
+  box(-28,-21,57,32,9,light);box(-22,-21,45,9,4,white)
+  box(-25,-15,51,29,8,shadow);box(-25,-14,51,26,7,dark);box(-22,-12,45,22,6,'#122942')
+  for(let i=-9;i<9;i+=3)p.r(-20,i,41,1,'#254063')
+  p.line(-19,-8,-15,-11,'#6a90ac');p.r(-18,-6,2,1,'#7da9be')
+  for(let x of [-10,10]){
+   const col=angry?'#ff7684':hue
+   glow(ctx,x,-1,12,col+'85')
+   if(joy&&!angry){p.line(x-4,1,x,-3,col,2);p.line(x,-3,x+4,1,col,2)}
+   else if(n%65>62)p.r(x-3,1,7,2,col)
+   else {box(x-3,-6,7,12,2,col);p.r(x-1,-5,3,7,white)}
+   p.r(x-3,7,6,1,'#f0a7c6')
+  }
+  if(angry)p.r(-3,4,7,1,'#ff8297')
+  else{p.r(-2,4,5,1,hue);p.r(-3,3,1,1,hue);p.r(3,3,1,1,hue)}
+  if(joy&&!angry){
+   const x=stage>0?65:40
+   p.sprite(x,-24-n%16/2,['.pp..pp.','pwwppppp','pwpppppp','pppppppp','.pppppp.','..pppp..','...pp...'],{p:'#ff8db4',w:'#fffaf9'})
+   for(let side of [-1,1])p.r(side*17-2,4,5,2,'#ff9fbc')
+  }
+  if(stage>=2){ringLocal();p.star(0,-27,5,hue)}
+  function ringLocal(){for(let j=0;j<120;j++)p.r(20*Math.cos(j*.053),-28+4*Math.sin(j*.053),1,2,hue)}
+  ctx.restore()
+}
 // Pixel observatory. Cache the skyline and draw only the floating intelligence each frame.
 function observatory(canvas,stage,angry,happy){
  const W=384,H=146,X=W/2,back=document.createElement('canvas')
@@ -9,11 +66,6 @@ function observatory(canvas,stage,angry,happy){
  const sky=c.createLinearGradient(0,0,0,115)
  ;['#091027','#213671','#5954a5','#d57aab','#ffb975'].forEach((s,i)=>sky.addColorStop(i/4,s))
  r(0,0,W,H,sky)
- function glow(ctx,x,y,radius,color){
-  const g=ctx.createRadialGradient(x,y,0,x,y,radius)
-  g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00')
-  ctx.fillStyle=g;ctx.fillRect(x-radius,y-radius,radius*2,radius*2)
- }
  glow(c,282,81,100,'#ff9c8760')
  for(let i=0;i<150;i++){
   const x=rnd()*W,y=rnd()*78
@@ -99,55 +151,7 @@ function observatory(canvas,stage,angry,happy){
    p.star(x,z,j%2?1:2,'#fdfff3')
   }
   ring(34,5,109-n%18,hue+'88')
-  const dark='#111939',shadow='#5865a2',blue='#91bdee',light='#e4f9ff',white='#ffffff'
-  // Symmetrical porcelain shell, independent fins and a glass faceplate.
-  ctx.save();ctx.translate(X,y)
-  for(let side of [1,-1]){
-   ctx.save();ctx.scale(side,1)
-   if(stage){
-    for(let j=0;j<stage+1;j++){
-     const a=33+j*5,b=10-j*10+Math.round(2*Math.sin(.11*n+j))
-     for(let k=0;k<15+stage*4;k++)p.r(a+k,b-k,3,Math.max(1,9-k*.38),k<5?blue:hue)
-    }
-   }
-   for(let k=0;k<17;k++){
-    p.r(12+k*.46,-18-k,12-k*.5,3,dark)
-    if(k<15)p.r(14+k*.46,-18-k,8-k*.44,2,blue)
-   }
-   p.r(29,-7,6,16,dark);p.r(30,-5,5,12,hue)
-   p.oval(18,23+Math.round(2*Math.sin(n*.1)),5,9,dark)
-   p.oval(18,22+Math.round(2*Math.sin(n*.1)),4,7,blue)
-   p.oval(17,20+Math.round(2*Math.sin(n*.1)),3,5,white)
-   ctx.restore()
-  }
-  p.oval(0,21,14,13,dark);p.oval(0,21,12,11,blue);p.oval(0,20,9,10,light)
-  p.oval(0,23,5,5,shadow);p.oval(0,23,4,4,dark);p.star(0,23,3,hue)
-  function box(x,y,w,h,b,col){
-   for(let i=0;i<h;i++){const d=Math.max(0,b-i,b-(h-i-1));p.r(x+d,y+i,w-d*2,1,col)}
-  }
-  box(-31,-23,63,42,10,dark);box(-29,-21,59,38,9,shadow);box(-29,-21,59,35,9,blue)
-  box(-28,-21,57,32,9,light);box(-22,-21,45,9,4,white)
-  box(-25,-15,51,29,8,shadow);box(-25,-14,51,26,7,dark);box(-22,-12,45,22,6,'#122942')
-  for(let i=-9;i<9;i+=3)p.r(-20,i,41,1,'#254063')
-  p.line(-19,-8,-15,-11,'#6a90ac');p.r(-18,-6,2,1,'#7da9be')
-  for(let x of [-10,10]){
-   const col=angry?'#ff7684':hue
-   glow(ctx,x,-1,12,col+'85')
-   if(joy&&!angry){p.line(x-4,1,x,-3,col,2);p.line(x,-3,x+4,1,col,2)}
-   else if(n%65>62)p.r(x-3,1,7,2,col)
-   else {box(x-3,-6,7,12,2,col);p.r(x-1,-5,3,7,white)}
-   p.r(x-3,7,6,1,'#f0a7c6')
-  }
-  if(angry)p.r(-3,4,7,1,'#ff8297')
-  else{p.r(-2,4,5,1,hue);p.r(-3,3,1,1,hue);p.r(3,3,1,1,hue)}
-  if(joy&&!angry){
-   const x=stage>0?65:40
-   p.sprite(x,-24-n%16/2,['.pp..pp.','pwwppppp','pwpppppp','pppppppp','.pppppp.','..pppp..','...pp...'],{p:'#ff8db4',w:'#fffaf9'})
-   for(let side of [-1,1])p.r(side*17-2,4,5,2,'#ff9fbc')
-  }
-  if(stage>=2){ringLocal();p.star(0,-27,5,hue)}
-  function ringLocal(){for(let j=0;j<120;j++)p.r(20*Math.cos(j*.053),-28+4*Math.sin(j*.053),1,2,hue)}
-  ctx.restore()
+  drawStarChild(p,X,y,n,stage,angry,joy,hue)
  }
  draw(0);return draw
 }
@@ -236,7 +240,7 @@ function officeScene(canvas,g){
  for(let y=19;y<42;y+=4)r(sx+3,y,56,1,'#506f8f40')
  const icon=document.createElement('canvas')
  icon.width=icon.height=18
- icon.dataset.art=hq?'brand':'app'+[0,1,5,2,3,4,6,4][i-5]
+ icon.dataset.art=hq?'brand':productArt(i-5)
  if(!lab)drawArt(icon)
  const active=hq||t.run||(!lab&&t.lv>0)
  const leader=hq||t.lead!==-1&&roster.length>human+bots
