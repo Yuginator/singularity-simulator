@@ -71,10 +71,14 @@ const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'�
 const trialSlot=checkpoints.find(s=>s.id===trial)
 const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'市场竞争',5:'股权融资',9:'总部工位'})[trial]??'创业起点'
 if(trial===8)selectedWork[2]=12
-let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#markets'||showTrends||trial===4?3:trial===3||trial===8?2:0,timer,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
+let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#markets'||showTrends||trial===4?3:trial===3||trial===8?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 try{const data=JSON.parse(localStorage.getItem(key));g=D.restore(data)}catch{storageOK=false}
 g??=opening()
 
+const clock=weekClock()
+try{clock.set(Number(localStorage.getItem('singularity.speed'))||3)}catch{}
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
+let clockFrame=0,pressed=false,warned=false,sceneTime=0
 const icons={
  chevron:'m9 5 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',minimize:'M4 17h16',close:'M5 5l14 14M19 5 5 19',
  restore:'M8 8V4h12v12h-4M4 8h12v12H4z',edit:'M4 16 16 4l4 4L8 20l-5 1zM13 7l4 4',
@@ -110,7 +114,7 @@ const chip=(s,c='')=>'<span class="chip '+c+'">'+s+'</span>'
 const row=(s,v)=>'<div class="row"><span class="muted">'+s+'</span><b>'+v+'</b></div>'
 const pair=(s,v,c='')=>'<div class="between '+c+'">'+s+v+'</div>'
 const label=(s,c='')=>'<span class="'+c+'">'+s+'</span>'
-const bar=(n,c='green')=>'<div class="bar '+c+'"><i style="width:'+cap(n)+'%"></i></div>'
+const bar=(n,c='green',job=null)=>'<div class="bar '+c+'"><i '+(job==null?'':'data-job="'+job+'" ')+'style="width:'+cap(n)+'%"></i></div>'
 const stack=(s,c='')=>'<div class="stack '+c+'">'+s+'</div>'
 const hint=s=>'<div class="hint">'+s+'</div>'
 const panel=(s,b,x='',c='')=>'<section class="panel '+c+'">'+(s?'<div class="heading"><h2>'+s+'</h2>'+x+'</div>':'')+b+'</section>'
@@ -253,13 +257,43 @@ function head(){
  $('brand').classList.toggle('newRank',!!news)
  $('brand').title=name+' · 公司概况'
 
- $('turn').innerHTML='<div class="date"><small>'+D.calendar(g)+'</small>第 '+g.week+' 周</div>'+
- (inspecting?('<button data-do="resume" data-tip="还原窗口" class="returnDecision" aria-label="还原窗口">'+I('restore')+'<span></span></button>'):tool('auto',timer?'pause':'play',timer?'暂停':'自动推进','btn',!!g.end)+B('week','下一周 '+I('next'),'primary',!!g.end)+tool('menu','menu','游戏菜单','ghost'))
+ const turn=$('turn')
  if(inspecting){
-  const resume=$('turn').querySelector('.returnDecision')
+  turn.innerHTML='<div class="date"><small>'+D.calendar(g)+'</small>第 '+g.week+' 周</div>'+
+   '<button data-do="resume" data-tip="还原窗口" class="returnDecision" aria-label="还原窗口">'+I('restore')+'<span></span></button>'
+  const resume=turn.querySelector('.returnDecision')
   resume.querySelector('span').textContent=inspecting.view.name
   resume.setAttribute('aria-label','还原窗口 · '+inspecting.view.name)
+  return
  }
+ // Keep the playback buttons mounted across ticks, even at five turns per second.
+ if(!$('playClock')){
+  turn.innerHTML='<div class="date" id="weekDate"></div>'+
+   '<div class="timeDeck"><button id="playClock" data-do="auto" aria-keyshortcuts="Space"></button>'+
+   '<div class="pace" role="group" aria-label="时间速度">'+clock.periods.map((ms,j)=>
+    '<button data-do="speed '+(j+1)+'" aria-keyshortcuts="'+(j+1)+'" aria-label="'+(j+1)+' 档" data-tip="'+(j+1)+' 档 · 每周 '+ms/1000+' 秒"><i style="height:'+(7+4*j)+'px"></i></button>'
+   ).join('')+'</div><div class="weekTrack"><i id="elapsed"></i></div></div>'+
+   '<button data-do="week" aria-label="下一周" aria-keyshortcuts="ArrowRight" data-tip="暂停并推进一周 · →"><span>下一周</span>'+I('next')+'</button>'+
+   tool('menu','menu','游戏菜单','ghost')
+ }
+ $('weekDate').innerHTML='<small>'+D.calendar(g)+'</small>第 '+g.week+' 周'
+ const play=$('playClock'),live=clock.running&&!dialog.open
+ if(play.dataset.live!==String(live)){
+  play.dataset.live=live
+  play.innerHTML=I(live?'pause':'play')
+  play.setAttribute('aria-label',live?'暂停':'播放')
+  play.dataset.tip=(live?'暂停':'播放')+' · 空格'
+ }
+ for(const [j,button] of turn.querySelectorAll('.pace button').entries()){
+  button.classList.toggle('lit',j<clock.speed)
+  button.setAttribute('aria-pressed',j+1===clock.speed)
+ }
+ for(const button of turn.querySelectorAll('button:not([data-do=menu])'))button.disabled=!!g.end
+ paintClock()
+}
+function paintClock(){
+ const fill=$('elapsed')
+ if(fill)fill.style.transform='scaleX('+clock.fraction+')'
 }
 function resources(){
  const a=allocation(g),net=D.economic(g).net,auto=robots(g)
@@ -296,6 +330,15 @@ function render(){
  draw(document.body)
  painting=$('tower')?mountTower():$('sky')?observatory($('sky'),g.stage,g.skills[4]<60,happy,MindArt.signal(g)):null
  officeFrame=animateRooms($('view'))
+ gauges=Array.from($('view').querySelectorAll('[data-job]'),el=>{
+  const i=Number(el.dataset.job),t=project(g,i)
+  return {el,base:t.p*100,gain:t.run?100*D.speed(g,i)/D.duration(g,i):0}
+ })
+ if(!reducedMotion){
+  if(painting)painting(frame)
+  officeFrame(frame)
+  paintWork()
+ }
  readOnly($('view'))
 }
 const societyRows=()=>row(term('公众支持'),g.support+'%')+row(term('失业率'),round(g.unemployment)+'%')+row(term('监管强度'),g.reg+'/100')+socialImpact()
@@ -495,10 +538,12 @@ function popup(name,body,locked=false,minimizable=locked){
  dialog.dataset.layer=''
  dialog.dataset.project=''
  windowBar(locked,minimizable&&!inspecting)
- stop();$('heading').textContent=name;$('content').innerHTML=body
+ if(locked||g.end||g.queue.length)stop()
+ $('heading').textContent=name;$('content').innerHTML=body
  readOnly($('content'))
  draw($('content'));modalFrame=animateRooms($('content'))
  if(!dialog.open)dialog.showModal()
+ if(clock.running){clock.sample(performance.now(),true);head()}
  $('heading').focus({preventScroll:true})
  dialog.scrollTop=0
 }
@@ -882,7 +927,44 @@ function pending(){
  }
  popup(n,s,true)
 }
-function stop(){clearInterval(timer);timer=null;head()}
+function stop(reset=false){
+ clock.pause(reset)
+ cancelAnimationFrame(clockFrame)
+ clockFrame=0
+ head()
+}
+function runClock(now){
+ clockFrame=0
+ if(!clock.running)return
+ if(document.hidden||inspecting||g.queue.length||g.end)return stop()
+ if(dialog.open||pressed)clock.sample(now,true)
+ else if(clock.sample(now))next(true)
+ else{
+  paintClock()
+  if(!reducedMotion)paintWork()
+ }
+ if(clock.running)clockFrame=requestAnimationFrame(runClock)
+}
+function toggleClock(){
+ if(clock.running)return stop()
+ if(g.end||g.queue.length||inspecting||dialog.open||document.hidden)return
+ clock.play();head()
+ clockFrame=requestAnimationFrame(runClock)
+}
+function changeSpeed(n){
+ clock.set(n)
+ try{localStorage.setItem('singularity.speed',String(clock.speed))}catch{}
+ head()
+}
+// The simulation settles at week-end. Never draw a project as finished early.
+let gauges=[]
+function paintWork(){
+ for(const {el,base,gain} of gauges){
+  const value=Math.min(99.99,base+gain*clock.fraction)+'%'
+  if(el.classList.contains('current'))el.style.setProperty('--fill',value)
+  else el.style.width=value
+ }
+}
 // Rebuild the project after a staffing or stock change. Restoring the old
 // DOM would keep stale prices, portraits, success odds and disabled buttons.
 function returnToProject(i,msg){
@@ -902,10 +984,17 @@ function done(msg=''){
   g.offeredHandover=true;save();popup('让 AI 接管世界',goals())
  }
 }
-function next(){
- if(!D.tick(g))return pending()
+function next(automatic=false){
+ if(!D.tick(g)){stop();return pending()}
+ const final=(g.bulletins||[]).find(b=>b.week===g.week-1&&b.level===D.maxLevel)
+ const net=D.economic(g).net
+ const danger=net<0&&g.cash<=Math.max(40,-3*net)
+ const autoPause=automatic&&(final||danger&&!warned)
+ warned=danger
+ if(autoPause)stop()
  done()
  if(!g.queue.length&&!g.end){
+  if(autoPause)return toast((final?title(final.i)+' · 全线完成':'资金告急')+' · 已暂停')
   if(g.log.some(([w,k])=>w===g.week-1&&k==='企业'))return toast(g.company.news)
   const news=g.log.filter(([w,k])=>w===(k==='理念'?g.week:g.week-1)&&['组合','新品','首发','理念','主导','市场','议会','自主'].includes(k))
   const urgent=news.filter(([,k])=>k==='组合'||k==='新品'||k==='首发'||k==='理念'&&g.week===5)
@@ -938,7 +1027,9 @@ function reset(){
 function menu(){
  const toggle='<button class="modeSwitch" role="switch" aria-checked="'+devMode+'" data-do="devMode">'+
   '<span>开发模式<small>显示后续路线、组合、结局和详细数值</small></span><i></i></button>'
- popup('Singularity Simulator',stack(toggle+checkpointEntry()+B('manual',I('log')+' 概念速查')+
+ const shortcuts='<details class="oldGames"><summary>时间快捷键</summary>'+
+  row('播放 / 暂停','空格')+row('加速 / 减速','＋ / −')+row('选择速度','1 – 5')+row('单走一周','→')+'</details>'
+ popup('Singularity Simulator',stack(toggle+checkpointEntry()+shortcuts+B('manual',I('log')+' 概念速查')+
   '<details class="oldGames"><summary>旧版游戏</summary><a href="company.html">创业纪元 ›</a><a href="classic.html">经典模式 ›</a></details>'+
   B('reset',trial>0?'重置当前测试档':'重新开始','danger')+hint(storageOK?'进度自动保存在本机。':'无法保存，请检查浏览器设置。')))
 }
@@ -1026,8 +1117,9 @@ function respond(act,i,k){
   }
   case 'page':page=i;dialog.close();render();window.scrollTo(0,0);return
   case 'close':dialog.close();return
-  case 'auto':if(timer)return stop();timer=setInterval(next,1150);head();return
-  case 'week':stop();return next()
+  case 'auto':return toggleClock()
+  case 'speed':return changeSpeed(i)
+  case 'week':stop(true);return next()
   case 'manualProject':D.manualProject(g,i);return done(project(g,i).manual?'已排除该项目':'已允许星核调度')
   case 'plan':if(g.stage)return planPanel();return
   case 'clearPlan':dialog.querySelectorAll('[name=task]').forEach(el=>el.checked=false);return showPlan()
@@ -1038,7 +1130,7 @@ function respond(act,i,k){
   case 'manual':return manual()
   case 'menu':return menu()
   case 'reset':return reset()
-  case 'new':g=opening();selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();page=trial===4?3:trial===3||trial===8?2:0;window.scrollTo(0,0);break
+  case 'new':stop(true);warned=false;g=opening();selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();page=trial===4?3:trial===3||trial===8?2:0;window.scrollTo(0,0);break
   case 'company':return companyPanel()
   case 'firmName':
    popup('公司名称','<input class="wide" maxlength="12" aria-label="公司名称" id="firmInput">'+B('saveFirm','保存','primary wide'))
@@ -1121,7 +1213,11 @@ function respond(act,i,k){
  }
  D.checkEnd(g);done()
 }
-dialog.addEventListener('close',()=>{if(!dialog.open)trail=[]})
+dialog.addEventListener('close',()=>{
+ if(dialog.open)return
+ trail=[]
+ if(clock.running){clock.sample(performance.now(),true);head()}
+})
 dialog.addEventListener('cancel',e=>{
  if(trail.length){e.preventDefault();respond('back')}
  else if($('close').hidden){e.preventDefault();respond('inspect')}
@@ -1145,17 +1241,40 @@ document.addEventListener('input',e=>{
  if(e.target.closest('#delegation'))return showPlan()
  if(e.target.id==='edit'||e.target.id==='firmInput')e.target.setCustomValidity('')
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{
+// Hold the current view from pointer down through click so a weekly redraw
+// cannot remove the target halfway through a press.
+document.addEventListener('pointerdown',()=>{pressed=true},true)
+for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,()=>{pressed=false})
+document.addEventListener('visibilitychange',()=>{pressed=false;if(document.hidden)stop()})
+window.addEventListener('pagehide',()=>stop())
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.isComposing||e.altKey||e.metaKey||e.ctrlKey||dialog.open||inspecting||g.queue.length||g.end)return
+ if(e.target.isContentEditable||e.target.closest('input,textarea,select,[role=slider]'))return
+ if(e.key===' '&&e.target.closest('summary,[data-term]'))return
+ const key=e.key
+ if(![' ','ArrowRight','+','=','-'].includes(key)&&!(/^[1-5]$/.test(key)))return
+ e.preventDefault()
+ if(e.repeat)return
+ if(key===' ')toggleClock()
+ else if(key==='ArrowRight')respond('week')
+ else changeSpeed(key==='-'?clock.speed-1:key==='+'||key==='='?clock.speed+1:Number(key))
+})
+if(!reducedMotion)setInterval(()=>{
  if(document.hidden)return
- frame=(frame+1)%6000
+ // Keep a little ambient life while paused. Time acceleration affects motion
+ // less than the simulation so a fast week still leaves readable sprites.
+ const previous=frame
+ sceneTime=(sceneTime+(dialog.open?1:clock.running?[0,.75,1,1.25,1.75,2.5][clock.speed]:.5))%6000
+ frame=Math.floor(sceneTime)
+ if(previous===frame)return
+ const updateRooms=Math.floor(previous/3)!==Math.floor(frame/3)
  if(dialog.open){
   if(dialog.dataset.layer==='start'&&painting)painting(frame)
-  if(modalFrame&&frame%3===0)modalFrame(frame)
+  if(modalFrame&&updateRooms)modalFrame(frame)
   return
  }
  if(painting&&(!$('sky')||$('sky').getBoundingClientRect().bottom>0))painting(frame)
- if(officeFrame&&frame%3===0)officeFrame(frame)
+ if(officeFrame&&updateRooms)officeFrame(frame)
 },80)
 installHints()
 if(atFounding())page=0

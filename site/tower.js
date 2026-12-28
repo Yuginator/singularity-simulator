@@ -352,7 +352,7 @@ function drawTower(canvas,g,tier=g.company.tier){
  plots.sort((a,b)=>a.y-b.y)
  // The aisle stays clear for people moving between the two wings.
  const idle=Math.min(3,Math.max(0,staff.people))
- function draw(n){
+ function draw(n,fraction=0){
   p.c.clearRect(0,0,W,H);p.c.drawImage(base,0,0)
   for(const [x,y,j] of lights)p.r(x,y,2,1,(n+j*13)%29<10?gold:mint)
   for(const [x,y] of motion)p.r(x-6+Math.floor(n/3)%13,y,2,1,'#ffffff')
@@ -369,7 +369,7 @@ function drawTower(canvas,g,tier=g.company.tier){
    p.c.restore()
   }
   for(const plot of plots){
-   plot.draw(p,n)
+   plot.draw(p,n,fraction)
    // Crowded wings have no desks. Put the assigned person on their own pad.
    if(plot.compact&&plot.worker!==null){
     p.c.save()

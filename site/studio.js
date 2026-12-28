@@ -146,7 +146,7 @@ function mountTower(){
   if(Math.abs(x-272)<52&&y<225)return respond('pet')
   respond(u<v?'labDesk':'productDesk')
  })
- return n=>{city(n);tower.draw(n)}
+ return n=>{city(n);tower.draw(n,clock.fraction)}
 }
 // Both signs and vacant pads use the same picker, even with a single product.
 function chooseProject(lab){
@@ -187,7 +187,7 @@ function productStation(i,selected){
  const progress=steps.map((_,k)=>{
   const current=k===t.lv&&(t.run||t.interrupted)
   const fill=k<t.lv?100:current?Math.floor(t.p*100):0
-  return '<i class="'+(current?'current':'')+'" style="--fill:'+fill+'%"></i>'
+  return '<i class="'+(current?'current':'')+'" '+(current?'data-job="'+i+'" ':'')+'style="--fill:'+fill+'%"></i>'
  }).join('')
  return stationSlot(i,'<button class="station productTile '+(blocked?'waiting':done?'finished':t.run?'working':'')+
   '" data-do="selectWork '+i+'" aria-pressed="'+(selected===i)+'" aria-label="'+name+'，完成 '+t.lv+' 个阶段，'+status+'">'+
@@ -258,7 +258,7 @@ function productBench(i,line,single){
   pair(headBtn(i),B('ledger '+i,'周净利 '+shortProfit(line.net)+' ›','link'),'crew')+'</div>'+
   '<div class="workInfo">'+productPath(id)+productOrigin(id)+
   pair('<h3>'+stage+'</h3>',label(status+(duration?' · <b>'+duration+'</b>':''),t.run?'green':t.wait?'gold':'muted'),'stageHead')+
-  (t.run||t.interrupted?bar(t.p*100,t.wait?'gold':'green'):!done&&t.lv>=2?row('最低配置',l.h+' 岗 · '+l.c+' 卡 · '+money(D.cost(g,i))):'')+
+  (t.run||t.interrupted?bar(t.p*100,t.wait?'gold':'green',i):!done&&t.lv>=2?row('最低配置',l.h+' 岗 · '+l.c+' 卡 · '+money(D.cost(g,i))):'')+
   noteLine(story)+effects(unlockStats(id,j))+futureStatus(id)+
   (why||t.wait?'<div class="productBlock">'+(clue||why||'下周自动续研')+
     (t.wait?'<small>资源已归还，满足条件后自动复工。</small>':'')+'</div>':'')+
@@ -280,7 +280,7 @@ function workbench(lab){
   const tag=job.wait?'受阻':job.run?'余 '+D.eta(g,k)+' 周':g.skills[k]+(k===4?'%':' 点')
   return stationSlot(k,'<button class="station '+(job.wait?'waiting':'')+'" data-do="selectWork '+k+'" aria-pressed="'+(k===i)+'">'+
    projectIcon(k,26)+'<b>'+skills[k]+'</b><small>'+tag+'</small>'+
-   (job.run||job.interrupted?bar(job.p*100,job.wait?'gold':'green'):'')+'</button>')
+   (job.run||job.interrupted?bar(job.p*100,job.wait?'gold':'green',k):'')+'</button>')
  }).join('')
  const why=t.wait?stateText(i):!t.run?gate(g,i):''
  const current=t.run?(allocation(g).cards<0?'缺算力':'还需 '+D.eta(g,i)+' 周'):why||D.eta(g,i)+' 周'
@@ -289,7 +289,7 @@ function workbench(lab){
  return '<div class="stationPicker topics">'+choices+'</div><section class="bench"><div class="workScene">'+
   pair('<h2>'+title(i)+'</h2>',label(current,why?'gold':'muted'))+
   B('project '+i,roomView(i),'zoomRoom',false,'查看'+title(i)+'工位和资源')+
-  (t.run||t.interrupted?bar(t.p*100,why?'gold':'green'):'')+
+  (t.run||t.interrupted?bar(t.p*100,why?'gold':'green',i):'')+
   pair(headBtn(i),B('ledger '+i,'周投入 '+dollars(report.cost)+' ›','link'),'crew')+'</div>'+
   '<div class="workInfo"><h3>'+D.research[i][0]+'</h3>'+noteLine(D.research[i][2].replace('推理开销',term('推理费')))+
   effects([...researchEffects(i),info('成功率',D.odds(g,i)+'%')])+

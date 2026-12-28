@@ -126,6 +126,8 @@ function projector(g,lab,i,x,y,compact,shortage){
  const empty=i===null,t=empty?null:project(g,i)
  const blocked=t?.wait||t?.run&&shortage
  const progress=Math.max(0,Math.min(1,t?.p||0))
+ const gain=t?.run&&!blocked?D.speed(g,i)/D.duration(g,i):0
+ const length=compact?30:40
  const color=empty?lab?'#8cdaff':'#ffcd89':blocked?'#ffb151':projectColors[i]
  const tile=document.createElement('canvas')
  tile.width=64;tile.height=76
@@ -151,10 +153,9 @@ function projector(g,lab,i,x,y,compact,shortage){
   c.imageSmoothingEnabled=false
   c.drawImage(icon,32-size/2,bottom-size,size,size)
   // Keep a precise filling gauge independent of the five growth steps.
-  const length=compact?30:40
   r(30-length/2,60,length+4,8,ink)
   r(32-length/2,62,length,4,'#4c5373')
-  r(32-length/2,62,Math.round(length*progress),4,blocked?color:'#66ffe2')
+  r(32-length/2,62,Math.floor(length*progress),4,blocked?color:'#66ffe2')
   for(let j=1;j<5;j++)r(32-length/2+j*length/5,62,1,4,ink)
   if(blocked||t.stop){
    const bx=compact?45:49,by=bottom-size+4
@@ -163,7 +164,12 @@ function projector(g,lab,i,x,y,compact,shortage){
    else r(bx-3,by-3,6,6,ink)
   }
  }
- function draw(p,n){
+ function draw(p,n,fraction){
+  if(gain&&fraction){
+   const filled=Math.floor(length*Math.min(.999,progress+gain*fraction))
+   r(32-length/2,62,filled,4,'#66ffe2')
+   for(let j=1;j<5;j++)r(32-length/2+j*length/5,62,1,4,ink)
+  }
   p.c.drawImage(tile,x-32,y-61)
   if(empty||blocked)return
   for(let k=0;k<1+Math.floor(progress*5);k++){

@@ -836,3 +836,45 @@ dialog[data-layer="culture"]{width:min(980px,96%)}
  .ascension strong{animation:promote .6s ease-out}
  @keyframes promote{from{opacity:.88;transform:translateX(-9px)}to{opacity:1;transform:translateX(0)}}
 }
+
+/* Playback and the in-week clock share a fixed place in the upper rail. */
+#turn{gap:9px;white-space:nowrap}
+#turn .date{min-width:75px;font-size:14px;font-weight:700;text-align:center;line-height:1.45}
+#turn .date small{color:#c3c6e0;letter-spacing:.04em;font-size:12px;font-weight:500}
+.timeDeck,.pace,#turn [data-do=week]{display:flex;align-items:center}
+.timeDeck{position:relative;background:#10152b;border:1px solid #5b6081;border-radius:9px;box-shadow:0 2px #10132a,inset 0 2px 5px #04081780;padding:3px 5px 3px 3px;gap:5px}
+#playClock{display:grid;place-items:center;width:36px;height:35px;padding:0;color:#342141;background:#ffdc98;border-color:#fff1bd;box-shadow:inset 0 -3px #e8995c}
+#playClock[data-live=true]{background:#69edc8;border-color:#b4ffea;box-shadow:inset 0 -3px #39ad9f}
+#playClock:hover{filter:brightness(1.12)}
+#turn #playClock .icon{fill:currentColor;width:20px;height:20px;stroke-width:2.4}
+#turn .pace button{display:flex;align-items:end;justify-content:center;height:34px;width:19px;padding:0 0 7px;background:none;border:0;border-radius:3px;color:#414965}
+#turn .pace button.lit{color:var(--peach)}
+#playClock[data-live=true]+.pace button.lit{color:var(--mint)}
+#turn .pace button i{width:11px;background:currentColor;box-shadow:inset 0 -2px #03092840;border-radius:2px}
+#turn .pace button:hover,#turn .pace button:focus-visible{background:#54577570;color:white}
+.weekTrack{position:absolute;bottom:4px;left:47px;right:8px;height:3px;pointer-events:none;background:#333953;overflow:hidden;border-radius:2px}
+.weekTrack i{display:block;height:100%;background:var(--mint);transform-origin:left}
+#turn [data-do=week]{justify-content:center;gap:4px;background:#282e50;border-color:#565e83;padding:0 11px;height:40px;font-size:14px}
+#turn [data-do=week]:hover{background:#384365;border-color:#8d99ba}
+#turn [data-do=week] .icon{width:16px}
+@media(max-width:1160px){
+ #turn{gap:5px}
+ #turn .pace button{width:16px}
+ #turn .date{min-width:66px;font-size:13px}
+ #turn [data-do=week]{padding:0 7px}
+}
+@media(max-width:980px),(max-height:560px){
+ #turn [data-do=week] span{display:none}
+ #turn [data-do=week]{width:32px;padding:0}
+}
+@media(max-width:480px),(max-height:560px) and (max-width:720px){
+ #turn{gap:3px}
+ #turn .date{min-width:54px;font-size:11px}
+ #turn .date small{font-size:10px}
+ #turn .pace button{width:12px}
+ #turn .pace button i{width:8px}
+ #playClock{width:28px}
+ .timeDeck{gap:2px;padding-inline:2px}
+ .weekTrack{left:34px;right:4px}
+ #turn [data-do=week],#turn .tool{min-width:25px;width:25px}
+}
