@@ -189,14 +189,20 @@ function step(g,n=1){
  g.lines[1].p=.99;g.cards=9
  step(g)
  assert.ok(D.robots(g))
- assert.equal(D.allocation(g).bots,4)
- assert.equal(D.allocation(g).cards,-1)
+ assert.equal(D.allocation(g).bots,0)
+ assert.equal(D.allocation(g).cards,9)
+ assert.ok(g.labs[0].interrupted&&g.labs[0].wait&&!D.reserved(g.labs[0]))
+ assert.equal(D.block(g,0),'缺少 1 张算力卡')
+ assert.equal(D.operations(g).lines[0].dev,0)
+ const opening=g.books.lines[0].opening
  assert.equal(D.economic(g).wage,0)
  const p=g.labs[0].p
  step(g)
  assert.equal(g.labs[0].p,p)
  D.purchase(g,2);step(g)
  assert.ok(g.labs[0].p>p)
+ assert.equal(g.books.lines[0].opening,opening)
+ assert.equal(D.allocation(g).bots,4)
  assert.equal(D.purchase(g,0),false)
 }
 {
@@ -243,6 +249,75 @@ function step(g,n=1){
  const bad=D.fresh();bad.cash=0;bad.loan=3
  step(bad);assert.equal(bad.end,'broke')
 }
+// A blocked renewal gives its team back, without losing its setup or double billing.
+{
+ const g=game(),t=g.lines[0]
+ g.people=2;g.cards=4;g.data=2
+ assert.ok(D.assign(g,5,6))
+ assert.ok(D.start(g,5,2,4))
+ t.p=.99;step(g)
+ assert.equal(D.block(g,5),'需要 4 份数据')
+ assert.ok(t.wait&&!D.reserved(t))
+ assert.deepEqual([t.lead,t.h,t.c,t.humans],[6,2,4,null])
+ assert.deepEqual([D.allocation(g).people,D.allocation(g).cards],[2,4])
+ assert.equal(D.operations(g).lines[5].dev,0)
+ const old=structuredClone(g)
+ old.lines[0].humans=2
+ assert.deepEqual(D.restore(old),g)
+ assert.ok(D.purchase(g,1))
+ assert.ok(D.start(g,4,2,4))
+ assert.equal(D.block(g,5),'缺少人手')
+ step(g,2)
+ assert.ok(t.wait&&g.labs[4].run)
+ assert.equal(g.books.lines[5].opening,4)
+ g.labs[4].p=.99;step(g)
+ assert.ok(t.run&&!t.wait)
+ assert.equal(g.books.lines[5].opening,10)
+ assert.deepEqual([t.lead,t.h,t.c,t.humans],[6,2,4,2])
+ step(g);assert.equal(g.books.lines[5].opening,10)
+}
+// Only one of two pending renewals fits. Insufficient cash never reserves a team.
+{
+ const g=game()
+ for(const i of [5,6]){assert.ok(D.start(g,i,2,3));D.project(g,i).p=.99}
+ g.cash=12
+ step(g)
+ assert.equal(D.block(g,5),'资金不足')
+ assert.equal(D.allocation(g).cards,g.cards)
+ assert.equal(D.allocation(g).people,g.people)
+ g.cards=3;g.cash=50
+ step(g)
+ assert.ok(g.lines[0].run&&g.lines[1].wait)
+ assert.equal(D.block(g,6),'缺少 3 张算力卡')
+ assert.equal(D.allocation(g).cards,0)
+ assert.equal(D.allocation(g).people,6)
+ g.cards+=3;step(g)
+ assert.ok(g.lines[1].run)
+ assert.equal(D.allocation(g).cards,0)
+}
+// Old overloaded saves release only the necessary jobs and keep paid progress.
+{
+ const g=game()
+ g.stage=1;g.rights[1]=true
+ assert.ok(D.assign(g,0,-2))
+ assert.equal(D.allocation(g).cards,14)
+ assert.ok(D.start(g,0,3,5));assert.ok(D.start(g,1,2,4))
+ g.cards=6;g.labs[0].p=.44
+ const restored=D.restore(structuredClone(g))
+ const [a,b]=restored.labs
+ assert.ok(a.interrupted&&b.run)
+ assert.equal(D.allocation(restored).cards,2)
+ assert.equal(D.allocation(restored).people,6)
+ assert.equal(D.operations(restored).lines[0].cards,0)
+ assert.deepEqual(D.restore(structuredClone(restored)),restored)
+ step(restored)
+ assert.equal(a.p,.44);assert.ok(b.p>0)
+ restored.data=0;restored.cards=11
+ step(restored)
+ assert.ok(a.p>.44&&a.run&&!a.wait)
+ assert.equal(restored.books.lines[0].opening,10)
+ assert.equal(D.allocation(restored).cards,0)
+}
 function play(seed){
  const g=D.fresh(seed)
  assert.ok(D.assign(g,0,6))
@@ -265,7 +340,7 @@ function play(seed){
   for(let i of order){
    const t=D.project(g,i)
    if(!D.reserved(t)&&!D.gate(g,i))D.start(g,i,2,3)
-   if(t.wait&&D.gate(g,i))t.wait=false
+   if(t.wait&&D.block(g,i).includes('算力'))buy(2)
    if(t.lv&&!t.ad&&!D.owns(g,D.products[i-5][1])&&g.cash>100)D.campaign(g,i-5,0)
   }
   for(let i of [0,1,2,3].sort((a,b)=>g.skills[a]-g.skills[b]))if(g.skills[i]<90) D.start(g,i,3,5)

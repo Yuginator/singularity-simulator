@@ -10,10 +10,16 @@
 <link rel="stylesheet" href="operations.css">
 </head>
 <body>
-<header><div class="shell" id="hud"></div></header>
+<header>
+  <div class="shell" id="hud">
+    <div class="brand flex" id="brand"></div>
+    <div id="stock" role="group" aria-label="公司资源"></div>
+    <div id="turn" class="flex"></div>
+  </div>
+</header>
 <div class="shell layout">
 <aside><nav id="nav"></nav><div id="status"></div></aside>
-<main><div id="stock"></div><div id="view"></div></main>
+<main id="view"></main>
 </div>
 <dialog id="modal" aria-labelledby="heading"><div class="flex between dialogbar"><h2 id="heading" tabindex="-1"></h2><button data-do="close" aria-label="关闭" id="close">✕</button></div><div id="content"></div></dialog>
 <div id="toast" role="status"></div>

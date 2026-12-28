@@ -1,8 +1,8 @@
 // Presentation only. Previews run on disposable snapshots, never on the live save.
 const ideals=[
- ['重视研究','优先补强最弱的能力','自我改进时先补最弱的一项。获得预算后，优先购买训练数据。'],
- ['重视民生','优先照顾教育和医疗','先接手医疗和教育产品。获得预算后，优先帮助失业者转岗。'],
- ['重视市场','优先推广产品','先提升执行能力。获得预算后，优先办发布会，争取更多客户。']
+ ['重视研究','优先补强最弱的能力','自我改进时先补最弱的一项。调度时偏爱科研产品。'],
+ ['重视民生','优先照顾教育和医疗','先接手医疗和教育产品。公众支持较低时倾向公益试用。'],
+ ['重视市场','优先推广产品','先提升执行能力。调度时偏爱编程和工业产品。']
 ]
 const preferenceText=s=>motives.reduce((text,name,i)=>text.replaceAll(name,ideals[i][0]),s)
 const coin=(n,spend=false)=>'<span class="coin">'+art('cash',18)+(spend?'−':'')+n+' 万</span>'
@@ -52,7 +52,7 @@ function order(act,name,icon,story,stats,price=0,block='',active=false){
 const creedIcons=['test','heart','flag']
 const powerIcons=['star','people','scroll']
 const marketIcons=['launch','scroll','heart','chip','test','tower']
-const lockText='人手和算力锁定到本阶段结束。'
+const lockText='研发中锁定人手和算力，受阻时自动归还。'
 const adStats=[
  [good('新增市场份额','×2')],
  [good('公众支持','+1 / 周'),good('行业 AI 渗透','加快 ↑'),bad('行业收入','−30%')],
@@ -82,8 +82,8 @@ const charterStats=[
 function rightsStats(i){
  return [
   [good('自选能力','+'+(lv(g,4)>=4?7:5)+' / 4 周'),bad('占用算力','4 卡'),bad('对齐度',g.principle===0?'−3 / 次':'−2 / 次')],
-  [good('AI 负责人','可兼任'),bad('占用算力','2 卡 / 岗'),info('自动换人','每 8 周检查')],
-  [good('自主经营','每 6 周一次'),bad('动用资金','最多 12 万 / 次')]
+  [good('AI 负责人','可兼任'),bad('工作时占用','2 卡 / 岗'),info('自动换人','每 8 周检查')],
+  [good('自动营销','每 6 周最多一场'),bad('动用资金','最多 12 万 / 次')]
  ][i]
 }
 function unlockStats(id,j){
