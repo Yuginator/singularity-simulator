@@ -19,6 +19,21 @@ function industryPanel(){
   '<div class="industryBody">'+B('ranking','<span class="hqCaption">全球模型榜 <small>能力分 ›</small></span>'+rankRows,'hqRanks')+
   '<div class="hqCaption">市场份额 <small>周变化 · 百分点</small></div>'+shares+'</div></details>'
 }
+function boardSeats(){
+ const partners=D.founders(g),free=6-partners.length
+ const count=partners.length+1
+ const investors=g.capital.stakes.length
+ const title=B('boardDesk',I('team')+'董事会 '+count+'/7 <small>'+(free?'空缺 '+free:'满席')+
+  (investors?' · 外派 '+investors:'')+'</small>','teamPin')
+ const seats=B('boardDesk',art('face12',25),'seat founder',false,'你 · 创始人')+
+  partners.map(k=>{
+   const {value}=g.morale[k],chance=D.quitChance(g,k)
+   const caption=g.candidates[k][0]+' · 满意度 '+value+' · '+D.mood(value)[1]+(chance?' · 季末离职概率 '+chance+'%':'')
+   return B('profile '+k,portrait(k,25)+(chance?'<i>!</i>':'')+'<small>'+value+'</small>','seat '+moodClass(value)+(chance?' atRisk':''),false,caption)
+  }).join('')+
+  Array.from({length:free},(_,j)=>B('pool','＋','seat free',false,'招募合伙人 · 空位 '+(j+1))).join('')
+ return '<div class="boardDock">'+title+'<div class="seatRow">'+seats+'</div></div>'
+}
 function headquarters(){
  const {f}=D.operations(g)
  const target=[30,60,90,100][g.stage]
@@ -37,7 +52,6 @@ function headquarters(){
  const supplies=[['people',robots(g)?'AI 员工':'招聘人才'],['chip','扩建机房'],['data','购买数据']]
  const supplyBar='<div class="supplies" role="group" aria-label="公司资源">'+supplies.map(([icon,name],j)=>
   B('shop '+(j+1),art(icon,25)+'<i aria-hidden="true">+</i>','supply',false,name)).join('')+'</div>'
- const board=g.team.length?'董事会':'招募合伙人'
  const trialLink=!storageOK?'<span class="saveWarning" role="alert">无法保存进度，请检查浏览器存储权限</span>':trial>0?'<a class="trialTag" href="./">'+trialTitle+' · 返回正式局 ›</a>':''
  const story=g.log.find(([w,k])=>w>=g.week-2&&['授权','新品','首发','突破','失败','升级','上线','主导','市场','议会','自主','世界','融资','回购','教团','军团'].includes(k))
  const news=story?moneyInText(preferenceText(story[2]),dollars):''
@@ -46,7 +60,7 @@ function headquarters(){
   (g.stage?B('plan',I('mind')+(D.autonomous(g)?D.priorities[g.plan.focus]:'自主经营'),'skyLink'):'')+
   (alert?B(alert[0],alert[1],'skyLink risk'):'')+'</div>'+
   '<div class="tower"><canvas id="tower" aria-label="星核与创业团队的办公室"></canvas>'+
-   wing(true)+wing(false)+place('boardDesk','team',board,'','teamPin')+
+   wing(true)+wing(false)+boardSeats()+
    place('accounts','pulse','周净利',shortProfit(f.net),'financePin')+
    B('pet','<span>'+g.name+' · '+stages[g.stage]+'</span>','starTouch',false,'摸摸'+g.name)+
    supplyBar+

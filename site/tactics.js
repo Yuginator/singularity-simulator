@@ -48,9 +48,8 @@ function order(act,name,icon,story,stats,price=0,block='',active=false){
   '<span class="orderhead"><b>'+name+'</b>'+bill+'</span>'+noteLine(story)+effects(stats)+
   (block?'<small class="blocked">'+block+'</small>':'')+'</span>','order'+(active?' marked':''),!!block)
 }
-const creedIcons=['test','heart','flag']
 const powerIcons=['star','people','scroll']
-const lockText='研发中锁定人手和算力，受阻时自动归还。'
+const lockText='研发锁定资源，受阻自动释放。'
 const adStats=[
  [good('获客吸引力','×2')],
  [good('公众支持','+1 / 周'),good('行业 AI 渗透','加快 ↑'),good('性价比','+20'),bad('行业收入','−30%')],
@@ -72,14 +71,9 @@ const repealStats=[
  [good('获客吸引力','取消限制'),bad('监管强度','不再每周下降')],
  [good('节省缴费',money(1.5,true)+' / 周'),bad('失业率','失去培训效果')]
 ]
-const charterStats=[
- [good('实验成功率','+6 个百分点'),bad('递归改进 · 对齐度','额外 −1 / 次')],
- [good('失业率','−0.08 个百分点 / 周'),bad('全部产品收入','−8%')],
- [good('获客吸引力','+25%'),bad('监管强度','+0.35 / 周')]
-]
 function rightsStats(i){
  return [
-  [good('自选能力','+'+D.improvement(g)+' / '+D.cycle(g)+' 周'),bad('占用算力','4 卡'),bad('对齐度',g.principle===0?'−3 / 次':'−2 / 次')],
+  [good('自选能力','+'+D.improvement(g)+' / '+D.cycle(g)+' 周'),bad('占用算力','4 卡'),bad('对齐度',signed(D.tree.mod(g,'recurse')-2)+' / 次')],
   [good('AI 负责人','可兼任'),bad('工作时占用','2 卡 / 岗'),info('自动换人','每 8 周检查')],
   [good('自动营销','每 6 周最多一场'),bad('动用资金','最多 '+money(12)+' / 次')]
  ][i]

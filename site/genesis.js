@@ -1,5 +1,7 @@
 // One autonomous intelligence. All choices and weekly settlements go through this model.
 const IV=(()=>{
+const tree=typeof module!=='undefined'?require('./values.js'):ValueTree
+const mod=tree.mod
 const cap=(x,a=0,b=100)=>Math.min(b,Math.max(a,x))
 const round=x=>Math.round(x*10)/10
 const sum=a=>a.reduce((x,y)=>x+y,0)
@@ -278,6 +280,8 @@ function react(g,event,keys=g.team,amount){
 }
 function restore(g){
  if(!g||![1,2].includes(g.version))return null
+ // Convert the retired fourth-week prompt into an unspent point.
+ if(g.queue.some(q=>q.kind==='charter'))g.queue=g.queue.filter(q=>q.kind!=='charter')
  // Opening the funding screen creates a save before the company is founded.
  if(g.week===1&&g.queue[0]?.kind==='founding')Object.assign(g,openingDate)
  else if(g.startYear==null){g.startYear=2027;g.startQuarter=1}
@@ -590,7 +594,7 @@ function requirements(g,i){
 const req=(g,i)=>i<5?requirements(g,i).data:2+lv(g,i-5)*2
 const weekly=(g,i)=>i<5?requirements(g,i).weekly:.65
 const cycle=g=>g.stage>=2?8:4
-const improvement=g=>(g.stage>=2?2:5)+(lv(g,4)>=4?2:0)
+const improvement=g=>mod(g,'self')+(g.stage>=2?2:5)+(lv(g,4)>=4?2:0)
 function gate(g,i){
  const t=project(g,i)
  if(i<5)return g.skills[i]>=100&&(i!==4||g.control>=100)?'已达到上限':''
@@ -709,7 +713,7 @@ function convert(g,output){
  const fraction=row.items.find(p=>p.id===6).interest/row.interest
  const current=faithful(g)
  const eligible=Math.floor(g.markets[0].share*g.markets[0].use*fraction)
- t.faithful=current+Math.ceil(Math.max(0,eligible-current)*.05)
+ t.faithful=current+Math.ceil(Math.max(0,eligible-current)*.05*(1+mod(g,'faith')/100))
  if(t.faithful&&current===0)log(g,'教团','第一批伴侣用户宣誓效忠。')
 }
 const decreeWait=g=>Math.max(0,(g.lines[5].nextDecree||0)-g.week)
@@ -740,15 +744,19 @@ function sharedSkills(g,k){
  const base=g.candidates[k][1]
  return lv(g,2)===5?base.map((n,i)=>Math.max(n,...g.team.map(j=>g.candidates[j][1][i]))):base
 }
-const odds=(g,i)=>i===4||lv(g,4)>=5?100:Math.min(96,66+role(g,i)[2]+g.labs[i].pity+(g.principle===0?6:0)+(lv(g,4)>=2?8:0)+(lv(g,0)===5?8:0)+Math.max(0,Math.floor(g.labs[i].c/requirements(g,i).scale)-5)*2)
+const odds=(g,i)=>i===4||lv(g,4)>=5?100:Math.min(96,66+role(g,i)[2]+g.labs[i].pity+mod(g,'odds')+(lv(g,4)>=2?8:0)+(lv(g,0)===5?8:0)+Math.max(0,Math.floor(g.labs[i].c/requirements(g,i).scale)-5)*2)
 const duration=(g,i)=>i<5?i===4?8:15+Math.floor(requirements(g,i).skill/25):[4,6,8,10,14][lv(g,i-5)]
 function speed(g,i){
  const t=project(g,i)
  const bonus=i<5?(owns(g,4)?1.25:1)*(lv(g,1)>=4?1.2:1)*(law(g,1)?1.3:1):(owns(g,1)?1.2:1)*(lv(g,1)>=2?1.15:1)
  const l=requirements(g,i)
- return (Math.max(l.h,t.h)*.19+Math.max(l.c,t.c)*.085)/l.scale*(1+role(g,i)[0])*bonus*(g.blackout?.5:1)
+ return (Math.max(l.h,t.h)*.19+Math.max(l.c,t.c)*.085)/l.scale*(1+role(g,i)[0])*bonus*(1+mod(g,i<5?'lab':'dev')/100)*(g.blackout?.5:1)
 }
-const eta=(g,i)=>Math.ceil((1-project(g,i).p)*duration(g,i)/speed(g,i))
+// Work advances continuously at the assigned rate. Results still post on weekly turns.
+const workWeeks=(g,i)=>Math.max(0,1-project(g,i).p)*duration(g,i)/speed(g,i)
+const eta=(g,i)=>Math.ceil(workWeeks(g,i)-1e-9)
+// Only the variable research fee stops at completion. Payroll and card rentals stay weekly.
+const researchBill=(g,i)=>project(g,i).run?weekly(g,i)*Math.min(1,workWeeks(g,i)):0
 function advance(g,i){
  const t=project(g,i)
  if(!t.run)return
@@ -763,6 +771,7 @@ function advance(g,i){
  if(i<5){
   if(rng(g)*100>=chance){
    react(g,'fail',[t.lead])
+   g.data+=mod(g,'failure')
    t.pity+=16
    if(lv(g,4)>=3&&!t.retry){t.retry=true;t.run=true;t.p=.5}
    else t.retry=false
@@ -773,7 +782,7 @@ function advance(g,i){
   react(g,'success',[t.lead])
   t.pity=0;t.retry=false;t.lv++
   const old=g.skills[i]
-  g.skills[i]=cap(old+(i===4?(16+traitBonus(g,t.lead,'align')):12+(lv(g,4)===5?3:0)))
+  g.skills[i]=cap(old+(i===4?(16+traitBonus(g,t.lead,'align')):12+mod(g,'gain')+(lv(g,4)===5?3:0)))
   if(i<4&&lv(g,4)===5){
    const j=weakestOther(g,i),before=g.skills[j]
    g.skills[j]=cap(before+6)
@@ -874,7 +883,7 @@ function offer(g,firm,id,t,model){
  let interest=Math.exp((score-50)/12)*(ad===0?2:ad===2?.75:1)*(qualified?bonus:1)
  if(!firm){
   const sell=garrisoned(g,m)||m===2&&lv(g,3)===5?1:cap(1-(g.reg-25)*.009,.22,1)
-  interest*=sell*(1+traitBonus(g,t.lead,'sales'))*(g.principle===2?1.25:1)
+  interest*=sell*(1+traitBonus(g,t.lead,'sales'))*(1+mod(g,'reach')/100)*(1+mod(g,m<2?'personal':'b2b')/100)
   if(!garrisoned(g,m)&&law(g,2)&&g.markets[m].share>50)interest*=.5
  }
  if(leadWeeks(g,id))interest*=g.lines[id].debut.rival===firm-1?1.5:.75
@@ -931,7 +940,7 @@ function economic(g){
   const promo=act.reduce((n,t)=>n*[1,.7,1.65][t.ad.id],1)
   const premium=[lv(g,6)>=2?1.25:1,1,lv(g,3)>=2?1.3:1,lv(g,7)>=2?1.25:1,1,1][i]
   o.discount=Math.round(cap((o.power-40)*.78,0,42))
-  o.sales=round(80*markets[i][3]*(1-o.discount/100)*base*o.sales*premium*promo*(i===3&&law(g,0)?.75:1)*(g.principle===1?.92:1))
+  o.sales=round(80*markets[i][3]*(1-o.discount/100)*base*o.sales*premium*promo*(i===3&&law(g,0)?.75:1)*(1+mod(g,'pay')/100)*(1+mod(g,i<2?'retail':'firm')/100))
   // Larger deployments use longer contexts and more simultaneous sessions.
   o.inference=base*(8+base*45+score*.22)*(1-.007*g.skills[3])
   raw+=o.inference
@@ -941,8 +950,8 @@ function economic(g){
  const saving=Math.max(0,...g.team.map(k=>working(g,k)?traitBonus(g,k,'saving'):0))
  const power=round((g.cards*.135+raw)*(1-saving))
  const wage=round(g.people*.46+sum(g.team.map(k=>g.partners[k][2])))
- const dev=allocation(g).cards<0?0:round(sum(all(g).map((t,i)=>t.run?weekly(g,i):0)))
- const other=round(.35+(law(g,1)?2:0)+(law(g,3)?1.5:0)+(g.bill?.lobby?1:0))
+ const dev=allocation(g).cards<0?0:round(sum(all(g).map((_,i)=>researchBill(g,i))))
+ const other=round(.35+mod(g,'cost')+(law(g,1)?2:0)+(law(g,3)?1.5:0)+(g.bill?.lobby?1:0))
  const expense=round(power+wage+dev+other)
  return {outputs,growth,income,expense,net:round(income-expense),wage,power,dev,other,unemployed}
 }
@@ -969,7 +978,7 @@ function operations(g,f=economic(g)){
    sales:fraction?fraction*f.outputs[market].sales:0,
    salary:used.human*.46+(g.partners[t.lead]?.[2]||0),
    usage:fraction?fraction*f.outputs[market].inference:0,
-   research:t.run?weekly(g,i):0}
+   research:researchBill(g,i)}
  })
  const income=apportion(f.income,lines.map(l=>l.sales))
  const idlePay=Math.max(0,a.people)*.46+sum(directors(g).map(k=>g.partners[k][2]))
@@ -1019,7 +1028,7 @@ function settleMarket(g,i,o){
   const pressure=cap((best-row.score)/225,0,.13)
   const shield=row.firm?1:lv(g,6)===5?0:i===0&&lv(g,0)>=4?.5:1
   const launch=releasing.some(r=>r.firm!==row.firm)
-  const rate=cap(.078+pressure-loyalty-friction+(launch?.045*shield:0),.02,.28)
+  const rate=cap(.078+pressure-loyalty-friction+(launch?.045*shield:0),.02,.28)*(row.firm?1:Math.max(0,1-mod(g,'guard')/100))
   if(!row.firm&&i===2&&lv(g,3)>=4)return row.share*m.use*rate*(lv(g,3)===5?0:.5)
   const loyal=!row.firm&&i===0?faithful(g):0
   return (row.share*m.use-loyal)*rate
@@ -1044,7 +1053,7 @@ function compete(g,f){
  g.foes.forEach((r,i)=>{
   const [name,model,,,period,strength]=rivals[i]
   if(g.week<r.next)return
-  const step=strength+Math.floor(rng(g)*4)+(i===5&&r.power<researchScore(g)?4:0)
+  const step=Math.max(0,strength+Math.floor(rng(g)*4)+(i===5&&r.power<researchScore(g)?4:0)+mod(g,'rival'))
   if(r.power<100)r.power=round(Math.min(100,r.power+step*cap((105-r.power)/115,.12,r.gen<=2?.45:.68)))
   trainRival(r,i)
   r.next+=period;r.gen++
@@ -1300,7 +1309,7 @@ function mind(g){
   react(g,'stage')
   g.stage=s;g.queue.push({kind:'stage',id:s})
   g.speech=['','现在，我能自己设计实验了。','如果让我来管理公司，我们还能走得更快。','我已看到了所有可能。最后的决定，交给谁？'][s]
-  log(g,'跃迁',g.name+' 成为 '+stages[s])
+  log(g,'跃迁',g.name+' 成为 '+stages[s]+' · 理念点 +2')
  }
  if(!g.stage)return
  const a=g.skills[4],key=preference(g).find(i=>g.skills[i]<100)
@@ -1309,7 +1318,7 @@ function mind(g){
   if(key!=null){
    const n=improvement(g)
    g.skills[key]=cap(g.skills[key]+n)
-   g.skills[4]-=g.principle===0?3:2
+   g.skills[4]+=mod(g,'recurse')-2
    exercise(g,'我重写了自己的'+skills[key]+'模块，能力升到 '+g.skills[key]+' 点。')
   }
  }
@@ -1337,9 +1346,11 @@ function mind(g){
 }
 function society(g,f){
  const ad=g.lines.filter(t=>t.ad?.id===1).length
- g.unemployment=cap(g.unemployment+f.unemployed*(law(g,0)?.5:1)-(law(g,3)?.2:0)-(lv(g,2)>=4?.12:0)-(lv(g,2)===5?.2:0)-(g.principle===1?.08:0)-.025,2,35)
- g.support+=ad+(owns(g,2)?.6:0)+(lv(g,2)>=3?.3:0)+(lv(g,3)>=3?.5:0)+(lv(g,6)>=3?.4:0)+(.02*(65-g.support))-.12*Math.max(0,g.unemployment-5)
- g.reg+=.015*(18-g.reg)+.08*Math.max(0,g.unemployment-5)+.08*dominates(g)+(g.principle===2?.35:0)-(owns(g,5)?.35:0)-(lv(g,5)>=3?.4:0)-(law(g,2)?.6:0)
+ g.unemployment=cap(g.unemployment+f.unemployed*(1+mod(g,'jobs')/100)*(law(g,0)?.5:1)-(law(g,3)?.2:0)-(lv(g,2)>=4?.12:0)-(lv(g,2)===5?.2:0)+mod(g,'jobRate')-.025,2,35)
+ g.support+=mod(g,'support')+ad+(owns(g,2)?.6:0)+(lv(g,2)>=3?.3:0)+(lv(g,3)>=3?.5:0)+(lv(g,6)>=3?.4:0)+(.02*(65-g.support))-.12*Math.max(0,g.unemployment-5)
+ g.reg+=.015*(18-g.reg)+.08*Math.max(0,g.unemployment-5)+.08*dominates(g)+mod(g,'reg')-(owns(g,5)?.35:0)-(lv(g,5)>=3?.4:0)-(law(g,2)?.6:0)
+ g.control+=mod(g,'control')
+ g.skills[4]+=mod(g,'align')
  if(lv(g,6)===5)g.skills[4]-=.3
  if(g.week>=g.nextBill&&!g.bill){
   const id=g.past.length%4
@@ -1347,7 +1358,7 @@ function society(g,f){
   g.queue.push({kind:'bill'})
  }
 }
-const lobbyPower=g=>(1.8+(lv(g,5)>=4?1:0))*(owns(g,5)?1.5:1)+influence(g)
+const lobbyPower=g=>(1.8+(lv(g,5)>=4?1:0))*(owns(g,5)?1.5:1)+influence(g)+mod(g,'lobby')
 const vote=g=>cap(Math.round(47+(g.reg-20)*.43+(g.unemployment-5)*1.5+(60-g.support)*.21+g.bill.shift),3,97)
 function closeBill(g,pass){
  const b=g.bill
@@ -1539,7 +1550,11 @@ function tick(g){
  discover(g)
  rivalProducts(g)
  checkMilestones(g)
- if(g.week===4&&g.principle<0)g.queue.push({kind:'charter'})
+ g.data+=mod(g,'data')
+ if(g.week%4===0){
+  g.data=Math.max(0,g.data-mod(g,'dataCost'))
+  log(g,'理念','理念点 +1 · 在 AI 宪章中选择下一项价值观。')
+ }
  if(g.week>=g.nextEvent){
   let id=Math.floor(rng(g)*stories.length)
   if(id===g.lastEvent)id=(id+1)%stories.length
@@ -1628,24 +1643,42 @@ function choose(g,k){
    g.control-=6;g.speech='我不认同你的决定。下次我会自己想办法。'
   }else{g.control+=2;g.speech='明白了。这次听你的。'}
   log(g,'申请',requests[i][0]+' · '+(k?'已拒绝':'已批准'))
- }else if(q.kind==='charter'){
-  if(!amend(g,k))return false
  }else if(q.kind==='breach'&&!k){
   if(g.cash<12)return false
   spend(g,12);g.skills[4]+=8;g.control+=5
  }
  g.queue.shift();discover(g);checkMilestones(g);update(g);checkEnd(g);return true
 }
-function amend(g,k){
- if(g.week<g.amend||g.principle===k)return false
- if(g.principle>=0){if(g.cash<8)return false;spend(g,8);g.skills[4]=cap(g.skills[4]-5)}
- if(g.principle>=0&&faithful(g)){
-  g.lines[6].faithful=Math.floor(faithful(g)/2)
-  log(g,'教团','宪章修订，一半信徒离开了教团。')
+function adopt(g,id){
+ if(g.end||g.queue.length||!Number.isInteger(id))return false
+ const {reason,removed,revision}=tree.plan(g,id)
+ if(reason)return false
+ g.ethos??={active:tree.active(g),spent:g.principle>=0?1:0}
+ const node=tree.nodes[id]
+ if(revision){
+  spend(g,8);g.skills[4]=cap(g.skills[4]-5)
+  if(faithful(g)){
+   g.lines[6].faithful=Math.floor(faithful(g)/2)
+   log(g,'教团','改变立场，一半信徒离开了教团。')
+  }
+  g.amend=g.week+13
+  for(const k of removed){
+   const old=tree.nodes[k]
+   g.will[old.aim]=round(Math.max(0,g.will[old.aim]-old.weight))
+   log(g,'理念',old.name+' 已失效。')
+  }
  }
- g.will[k]=round(g.will[k]+6);g.principle=k;g.amend=g.week+13
- g.speech=values[k][1];log(g,'宪章','确立「'+motives[k]+'」原则。');return true
+ if(node.charter)g.amend=g.week+13
+ g.ethos.active=tree.active(g).filter(k=>!removed.includes(k)).concat(id)
+ g.ethos.spent+=node.cost
+ if(id<3)g.principle=node.aim
+ g.will[node.aim]=round(g.will[node.aim]+node.weight)
+ g.speech=node.story
+ log(g,node.charter?'宪章':'理念',node.charter?'颁布《'+node.name+'》':'采纳「'+node.name+'」')
+ return true
 }
+// Preserve the original simulation API for callers that change a founding principle.
+const amend=(g,k)=>adopt(g,tree.legacy[k])
 const prices=g=>[7,6,owns(g,3)?6:10,0,10,15,18]
 function purchase(g,i,count=1){
  if(!Number.isInteger(count)||count<1||count>(i<3?100:1))return false
@@ -1663,7 +1696,7 @@ function purchase(g,i,count=1){
  }
  spend(g,n);update(g);return true
 }
-return {cities,brigades,garrisoned,occupy,faithful,influence,patients,decreeWait,decree,weakestOther,sharedSkills,founding,funds,founders,investor,ownership,valuation,offers,raise,repurchase,buyback,shareholderVote,firmName,acquisitionNames,weights,commercial,discovered,catalog,discover,paths,productNeeds,leadWeeks,recentProduct,requirements,weekly,cycle,improvement,conversations,tasks,priorities,autonomous,buffer,setPlan,manualProject,forecast,traits,moments,common,moraleBands,mood,reaction,quitChance,restore,available,hireBlock,traitBonus,move,post,directors,working,oversight,hire,leave,fresh,tick,stages,skills,research,markets,products,rivals,motives,values,rights,ads,bills,stories,requests,charges,
+return {tree,adopt,workWeeks,researchBill,cities,brigades,garrisoned,occupy,faithful,influence,patients,decreeWait,decree,weakestOther,sharedSkills,founding,funds,founders,investor,ownership,valuation,offers,raise,repurchase,buyback,shareholderVote,firmName,acquisitionNames,weights,commercial,discovered,catalog,discover,paths,productNeeds,leadWeeks,recentProduct,requirements,weekly,cycle,improvement,conversations,tasks,priorities,autonomous,buffer,setPlan,manualProject,forecast,traits,moments,common,moraleBands,mood,reaction,quitChance,restore,available,hireBlock,traitBonus,move,post,directors,working,oversight,hire,leave,fresh,tick,stages,skills,research,markets,products,rivals,motives,values,rights,ads,bills,stories,requests,charges,
  calendar,round,cap,sum,all,lv,project,stage,owns,dominates,intent,law,title,reserved,leadActive,leadCards,robots,aiCost,allocation,canBot,req,gate,cost,block,start,role,
  assign,odds,duration,speed,eta,campaign,researchScore,operations,economic,humans,authority,permit,lobbyPower,vote,checkEnd,choose,amend,prices,purchase}
 })()
