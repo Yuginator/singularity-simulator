@@ -1,0 +1,282 @@
+// node tests/genesis.cjs — runs without the DOM, remote services or timers.
+const assert=require('node:assert/strict')
+const D=require('../site/genesis.js')
+function game(){
+ const g=D.fresh(42)
+ g.week=5;g.nextBill=g.nextEvent=g.request=999;g.cash=5000;g.data=24
+ return g
+}
+function step(g,n=1){
+ for(let j=0;j<n;j++){
+  while(g.queue.length)assert.ok(D.choose(g,0))
+  assert.ok(D.tick(g))
+ }
+}
+// Recruitment gates apply to direct appointments as well as the board.
+{
+ const g=D.fresh()
+ assert.deepEqual(g.team,[])
+ assert.equal(D.partners.length,12)
+ assert.equal(Object.keys(D.traits).length,12)
+ for(const [k,p] of D.partners.entries()){
+  assert.equal(D.candidates[k][1].length,5)
+  assert.ok(p[3].length>=1&&p[3].length<=3&&p[3].every(t=>D.traits[t]))
+ }
+ const count=()=>D.partners.filter((_,k)=>!D.unlock(g,k)).length
+ assert.equal(count(),4)
+ const before=structuredClone(g)
+ assert.equal(D.hire(g,0),false)
+ assert.equal(D.assign(g,1,0),false)
+ assert.deepEqual(g,before)
+ g.lines[1].lv=1;assert.equal(count(),7)
+ g.stage=1;assert.equal(count(),10)
+ g.stage=2;assert.equal(count(),12)
+ for(let k=0;k<6;k++){
+  const cash=g.cash
+  assert.ok(D.hire(g,k))
+  assert.equal(g.cash,cash-D.partners[k][1])
+  assert.equal(g.morale[k].value,75)
+  assert.equal(D.hire(g,k),false)
+ }
+ assert.equal(D.hire(g,6),false)
+ assert.equal(D.oversight(g),6)
+ assert.ok(D.assign(g,5,1))
+ assert.equal(D.assign(g,7,1),false)
+ assert.ok(D.start(g,5,2,3))
+ const speed=D.speed(g,5),salary=D.economic(g).wage,will=g.will[2]
+ step(g)
+ assert.ok(g.will[2]>will)
+ assert.ok(D.assign(g,5,-1))
+ assert.ok(D.speed(g,5)<speed)
+ assert.equal(D.economic(g).wage,salary)
+ assert.equal(D.oversight(g),6)
+ assert.equal(g.morale[1].value,65)
+ assert.ok(D.leave(g,1))
+ assert.ok(D.economic(g).wage<salary)
+ assert.equal(D.hire(g,1),false)
+ g.week+=13
+ assert.ok(D.hire(g,1));assert.equal(g.morale[1].value,75)
+}
+{
+ const g=game()
+ g.support=50;g.control=50;g.skills=[35,35,35,35,65];g.stage=1
+ const bare=structuredClone(g)
+ D.hire(g,1);step(g);step(bare)
+ assert.ok(g.support>bare.support&&g.control>bare.control)
+ // Disagreement itself never drains satisfaction, even on an active assignment.
+ g.principle=1
+ D.assign(g,6,1)
+ assert.ok(D.start(g,6,1,2))
+ step(g,5);assert.equal(g.morale[1].value,75)
+ D.permit(g,1)
+ step(g,6)
+ assert.equal(g.morale[1].value,45)
+ assert.equal(D.post(g,1),-1)
+ assert.equal(g.morale[1].history.length,1)
+}
+{
+ const g=game()
+ g.stage=1;g.skills=[32,32,32,32,80]
+ D.assign(g,1,0)
+ assert.ok(D.permit(g,0));assert.equal(g.morale[0].value,85)
+ step(g,4)
+ assert.equal(g.morale[0].history.length,1)
+ assert.ok(D.permit(g,0));assert.equal(g.morale[0].value,75)
+ assert.ok(D.move(g,2,0))
+ assert.equal(g.morale[0].value,75)
+ assert.equal(D.post(g,0),2)
+ assert.ok(!D.assign(g,2,-2));assert.equal(g.morale[0].value,75)
+ assert.ok(D.permit(g,1));assert.ok(D.assign(g,2,-2))
+ assert.equal(g.morale[0].value,55)
+ assert.ok(D.assign(g,2,-2));assert.equal(g.morale[0].value,55)
+ assert.deepEqual(D.restore(JSON.parse(JSON.stringify(g))),g)
+}
+{
+ const g=game()
+ g.stage=1;g.skills=[30,30,30,30,80]
+ assert.ok(D.hire(g,10))
+ g.unemployment=12
+ step(g,3);assert.equal(g.morale[10].value,60)
+ assert.ok(D.purchase(g,4));assert.equal(g.morale[10].value,66)
+ assert.ok(!D.purchase(g,4));assert.equal(g.morale[10].value,66)
+ g.lines[0].lv=1
+ D.assign(g,5,8)
+ g.markets[0].share=50
+ step(g,2)
+ assert.equal(g.morale[8].value,100)
+ assert.equal(g.morale[8].history.length,1)
+ assert.ok(D.campaign(g,0,0));assert.equal(g.lines[0].ad.left,12)
+ g.markets[0].share=49;step(g,2);assert.equal(g.morale[8].history.length,1)
+}
+{
+ const g=game()
+ D.hire(g,1);D.hire(g,3)
+ for(const [v,name,p] of [[100,'忠心耿耿',0],[90,'忠心耿耿',0],[89,'满意',0],[70,'满意',0],[69,'一般',0],[50,'一般',0],[49,'不满',4],[30,'不满',4],[29,'非常不满',20],[10,'非常不满',20],[9,'心灰意冷',50],[0,'心灰意冷',50]]){
+  g.morale[1].value=g.morale[3].value=v
+  assert.equal(D.mood(v)[1],name)
+  assert.equal(D.quitChance(g,1),p);assert.equal(D.quitChance(g,3),p/2)
+ }
+ g.morale[3].value=75
+ D.assign(g,1,1);step(g,8)
+ assert.equal(g.week,13);assert.equal(D.post(g,1),1)
+ g.seed=1
+ step(g)
+ assert.deepEqual(g.team,[3])
+ assert.equal(g.queue.at(-1).kind,'quit')
+ assert.equal(g.labs[1].lead,-1);assert.equal(g.morale[1],undefined)
+}
+{
+ const g=game()
+ g.stage=1;g.skills=[32,32,32,32,80]
+ assert.ok(D.assign(g,0,0))
+ assert.ok(Math.abs(D.role(g,0)[0]-.85)<1e-8)
+ assert.equal(D.odds(g,0),96)
+ g.skills=[60,60,60,60,80]
+ step(g)
+ assert.equal(g.morale[0].value,85)
+ g.lines[0].lv=1;assert.ok(D.assign(g,4,2))
+ assert.ok(D.start(g,4,2,4))
+ g.labs[4].p=.99;g.skills[4]=50;step(g)
+ assert.equal(g.skills[4],74)
+ D.permit(g,2);assert.equal(g.morale[2].value,63)
+ g.skills[4]=40
+ D.permit(g,2);assert.equal(g.morale[2].value,63)
+}
+{
+ const old=game()
+ old.version=1;old.team=[0,2];old.labs[0].lead=0
+ old.tension={0:11,2:7};old.warned={0:true,2:true}
+ old.queue=[{kind:'conflict',id:0},{kind:'event',id:0}]
+ delete old.morale;delete old.firstMarkets;delete old.jobCrisis
+ assert.ok(D.start(old,0,2,4));old.labs[0].p=.45
+ const g=D.restore(JSON.parse(JSON.stringify(old)))
+ assert.deepEqual(g.queue,[{kind:'event',id:0}])
+ assert.equal(g.morale[0].value,75);assert.equal(g.morale[2].value,75)
+ assert.equal(g.tension,undefined);assert.equal(g.warned,undefined)
+ assert.equal(g.labs[0].p,.45);assert.equal(g.labs[0].lead,0)
+ assert.deepEqual(D.restore(structuredClone(g)),g)
+ step(g);assert.ok(g.labs[0].p>.45)
+}
+{
+ const g=game()
+ assert.ok(D.assign(g,6,6))
+ assert.ok(D.start(g,6,2,3))
+ assert.ok(!D.start(g,6,4,4))
+ assert.ok(D.start(g,0,3,5))
+ assert.ok(!D.start(g,1,5,6))
+ const t=g.lines[1],h=t.humans
+ step(g,D.eta(g,6))
+ assert.equal(t.lv,1)
+ assert.equal(t.run,true)
+ assert.deepEqual([t.lead,t.h,t.c,t.humans],[6,2,3,h])
+ step(g,D.eta(g,6))
+ assert.ok(t.wait&&!t.run)
+ g.skills[0]=60
+ step(g)
+ assert.ok(t.run)
+ t.stop=true
+ step(g,D.eta(g,6))
+ assert.ok(!D.reserved(t))
+ assert.equal(t.lead,6)
+ assert.equal(t.lv,3)
+ const restored=JSON.parse(JSON.stringify(g))
+ step(g);step(restored);assert.deepEqual(g,restored)
+}
+{
+ const g=game()
+ g.skills=[60,60,60,60,80];g.stage=2;g.lines[1].lv=4
+ D.start(g,6,2,3);D.start(g,0,4,6)
+ g.lines[1].p=.99;g.cards=9
+ step(g)
+ assert.ok(D.robots(g))
+ assert.equal(D.allocation(g).bots,4)
+ assert.equal(D.allocation(g).cards,-1)
+ assert.equal(D.economic(g).wage,0)
+ const p=g.labs[0].p
+ step(g)
+ assert.equal(g.labs[0].p,p)
+ D.purchase(g,2);step(g)
+ assert.ok(g.labs[0].p>p)
+ assert.equal(D.purchase(g,0),false)
+}
+{
+ const g=game()
+ g.stage=1;g.skills=[31,37,32,33,87];g.people=2;g.cards=40
+ D.start(g,6,2,3);D.start(g,1,3,6)
+ assert.equal(D.allocation(g).used[6].human,2)
+ assert.equal(D.allocation(g).used[1].bots,3)
+ D.permit(g,0);D.permit(g,1);step(g,4)
+ assert.equal(g.skills[0],36)
+ assert.equal(g.lines[1].lead,-2)
+ assert.equal(g.skills[4],85)
+ assert.ok(D.permit(g,1));assert.equal(g.lines[1].lead,-1)
+ g.stage=2;g.skills=[75,67,78,68,40];g.control=40
+ D.permit(g,2);D.permit(g,2)
+ assert.ok(g.rights[2]);assert.equal(g.control,35)
+ g.control=1;step(g);assert.equal(g.end,'lost')
+}
+{
+ const g=game()
+ g.lines[0].lv=1;g.nextBill=g.week
+ const comparison=structuredClone(g)
+ D.campaign(g,0,0)
+ assert.ok(!D.campaign(g,0,1))
+ step(g);step(comparison)
+ assert.ok(g.markets[0].share>comparison.markets[0].share)
+ assert.ok(g.bill)
+ g.bill.lobby=1;assert.equal(g.bill.shift,0)
+ step(g);g.bill.lobby=0
+ const shift=g.bill.shift
+ assert.ok(shift>0);step(g);assert.equal(g.bill.shift,shift)
+ g.bill.lobby=-1;step(g,10)
+ assert.equal(g.bill,null)
+ assert.equal(g.lines[0].ad,null)
+}
+{
+ const g=game()
+ g.stage=3;g.skills=[95,98,99,94,59]
+ g.markets.slice(0,4).forEach(m=>m.share=51)
+ D.checkEnd(g);assert.ok(!g.end)
+ g.skills[4]=75;g.control=59;D.checkEnd(g);assert.ok(!g.end)
+ g.control=80;g.markets[0].share=50;D.checkEnd(g);assert.ok(!g.end)
+ g.markets[0].share=50.1;D.checkEnd(g);assert.equal(g.end,'won')
+ const bad=D.fresh();bad.cash=0;bad.loan=3
+ step(bad);assert.equal(bad.end,'broke')
+}
+function play(seed){
+ const g=D.fresh(seed)
+ assert.ok(D.assign(g,0,6))
+ const order=[5,6,7,8,9,10]
+ function buy(i){if(g.cash>D.prices(g)[i]+22)D.purchase(g,i)}
+ function act(){
+  while(g.queue.length){
+   const q=g.queue[0]
+   const k=q.kind==='ask'?+(q.id!==0||g.skills[4]<70):q.kind==='event'?[1,1,0,0,0,1][q.id]:0
+   if(!D.choose(g,k)&&!D.choose(g,1-k))throw Error('stuck')
+  }
+  if(g.end)return
+  if(D.allocation(g).cards<0)buy(2)
+  if(D.economic(g).net>10&&g.cash>200){
+   if(g.data<16)buy(1)
+   if(g.cards<50)buy(2)
+   if(g.people<15&&!g.stage)buy(0)
+  }
+  if(g.skills[4]<75)D.start(g,4,2,4)
+  for(let i of order){
+   const t=D.project(g,i)
+   if(!D.reserved(t)&&!D.gate(g,i))D.start(g,i,2,3)
+   if(t.wait&&D.gate(g,i))t.wait=false
+   if(t.lv&&!t.ad&&!D.owns(g,D.products[i-5][1])&&g.cash>100)D.campaign(g,i-5,0)
+  }
+  for(let i of [0,1,2,3].sort((a,b)=>g.skills[a]-g.skills[b]))if(g.skills[i]<90) D.start(g,i,3,5)
+ }
+ for(let j=0;j<260&&!g.end;j++){
+  act();D.tick(g)
+ }
+ return [g.week,g.end,g.stage,g.loan,g.skills,g.cash]
+}
+const runs=Array.from({length:100},(_,n)=>play(n+1))
+const wins=runs.filter(x=>x[1]==='won')
+console.log('Full runs:',runs.length,'wins:',wins.length,'win weeks:',Math.min(...wins.map(x=>x[0])),Math.max(...wins.map(x=>x[0])))
+assert.ok(wins.length>0)
+console.log('Genesis checks passed')

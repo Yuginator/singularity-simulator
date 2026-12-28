@@ -1,0 +1,27 @@
+.decision{display:block;text-align:left;font:400 14px/1.5 system-ui,sans-serif;letter-spacing:normal;overflow-wrap:anywhere}
+.decision .reason{display:block;color:var(--pale,var(--sub));margin:4px 0 7px}
+.outcome{display:block;position:relative;padding-left:21px;margin-top:4px;font-weight:550}
+.benefit{color:var(--mint,#106a51)}
+.cost{color:var(--red,#ae392c)}
+.outcome::before{position:absolute;left:0;top:.26em;width:14px;height:14px;border-radius:50%;background:currentColor;content:""}
+.outcome::after{position:absolute;left:0;top:.26em;width:14px;height:14px;text-align:center;color:var(--bg,#fff);font:bold 14px/14px system-ui;content:"+"}
+.cost::after{content:"−"}
+.srDecision{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+.decision + .decision{margin-top:10px}
+.choose:disabled:has(.decision),.pick:disabled:has(.decision){opacity:.8}
+.choose .blockedChoice{display:block;margin-top:5px;color:var(--rust);font-weight:650}
+.timeline .decision,.milestone .decision,.perk .decision{font-size:13px}
+.timeline .decision .reason{margin:3px 0}
+.timeline .between{flex-wrap:wrap;gap:2px 8px}
+.timeline>div{align-items:start}
+.timeline i{margin-top:1px}
+.milestone .decision{flex:1}
+.milestone .decision .outcome{margin:2px 0}
+.timeline .focus{box-shadow:inset 3px 0 #bd4922}
+.perk .decision{margin-top:4px}
+#estimate .decision{font-size:13px}
+@media(max-width:420px){
+ .decision{font-size:13px}
+ .timeline>div{padding:8px 6px}
+ .milestone .decision{font-size:12px}
+}

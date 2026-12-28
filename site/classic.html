@@ -254,6 +254,8 @@ header{height:53px}.banner{min-height:126px;padding:10px 20px}.market{margin-top
 }
 @media(max-width:1119px){.bar{flex-wrap:wrap}.bar .hint{width:100%;margin:0 auto;font-size:11px;order:4}}
 </style>
+<link rel="stylesheet" href="decision.css">
+<script src="decision.js"></script>
 </head>
 <body>
 <div class="frame">
@@ -386,30 +388,30 @@ function skyline(tier){
 const POP=10000000,LIMIT=60,saveKey='advent.covenant.v4';
 const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
 const techs=[
- ['语义理解','对话助手','chat',4,1,1,1,2,1,1.1,'低门槛的日常聊天。最容易积累人类对话，也会引发隐私争议。'],
- ['代码推理','编程搭档','code',5,1,1,2,2,1,1.55,'为企业补全代码。收入高，但雇主可能从下个招聘季起削减初级岗位。'],
- ['视觉识别','影像筛查','eye',5,1,1,2,2,1,1.15,'协助医生读片，改善公众对 AI 的看法。初期仍需要人工复核。'],
- ['长期记忆','数字伴侣','book',12,2,4,3,4,2,1.25,'持续陪伴建立深层信任。数据保护法将限制记忆跨设备流通。'],
- ['自主规划','智能工厂','chip',14,2,4,4,4,2,1.8,'自动安排生产。工业收入丰厚，全自动部署会大幅挤压就业。'],
- ['分子模拟','靶向新药','heart',15,2,5,4,4,2,1.4,'让更多人获得有效治疗。疗效能降低社会恐慌，受公共医疗政策影响。'],
- ['超级智能','超级智能','spark',48,4,11,8,9,0,0,'整合至少两个前沿领域。研究完成后仍需全民表决，才有权接管社会。']
-].map(([name,product,icon,cost,talent,data,power,time,dev,yieldRate,desc],id)=>({id,name,product,icon,cost,talent,data,power,time,dev,yieldRate,desc}));
+ ['语义理解','对话助手','chat',4,1,1,1,2,1,1.1],
+ ['代码推理','编程搭档','code',5,1,1,2,2,1,1.55],
+ ['视觉识别','影像筛查','eye',5,1,1,2,2,1,1.15],
+ ['长期记忆','数字伴侣','book',12,2,4,3,4,2,1.25],
+ ['自主规划','智能工厂','chip',14,2,4,4,4,2,1.8],
+ ['分子模拟','靶向新药','heart',15,2,5,4,4,2,1.4],
+ ['超级智能','超级智能','spark',48,4,11,8,9,0,0]
+].map(([name,product,icon,cost,talent,data,power,time,dev,yieldRate],id)=>({id,name,product,icon,cost,talent,data,power,time,dev,yieldRate}));
 const laws={
- grant:['联合科研法',3,52,'公共集群提供 2 算力，双方研发速度提升 22%。公共计划还向对手开放了你的研究成果。',2],
- privacy:['数据保护法',3,49,'数据采购价翻倍，A 社产品样本减少 75%，曙光积累数据变慢，记忆产品覆盖缩小。隐私争议与诈骗减少，公众更愿意信任 AI。',1],
- robot:['无人企业法',4,40,'全自动部署合法化。两家的工业业务扩大，生产率提高，全速替代岗位的后果也由社会承担。',2],
- care:['公共医疗法',4,44,'两家医疗产品全面进入公共医院，健康和信任改善。统一限价，医疗收入按八折结算，曙光后续投资放缓。',0],
- dividend:['全民分红法',4,39,'两家公司让出 23% 产品收入用于分红，曙光研发放缓。消费回暖，失业带来的犯罪与反抗减少，但工作不会自动恢复。',0],
- audit:['前沿审查法',3,36,'双方研发速度降低 27%。安全审查缓和反抗，后起者也更难追上已发布的产品。',1],
- city:['自治城市试点',5,31,'授权一个城市使用你的 AI 分配公共资源。治理效果取决于 GDP 和治安。试点通过后，开放文明托管公投。',2],
- vote:['文明托管公投',5,22,'选民决定是否将国家交给超级智能。失业超过 12% 时，失去工作的人将组织抵制托管。分红能缓解生活压力，恢复就业还得改变工厂的运行方式。',-1]
+ grant:['联合科研法',3,52,['政府向两家实验室开放公共集群。','获得 2 点算力，研发加快 22%。研究曙光已有的技术时，经费打七二折','曙光研发也加快 22%'],2],
+ privacy:['数据保护法',3,49,['用户有权限制数据收集。','隐私争议和犯罪减少，曙光研发减慢 7%','数据采购价翻倍，产品提供的训练样本减少 75%。数字伴侣覆盖缩小 24%'],1],
+ robot:['无人企业法',4,40,['工厂可以全天无人值守。','工业产品覆盖扩大 28%','曙光享受同样待遇，更多工人会失业'],2],
+ care:['公共医疗法',4,44,['公立医院统一采购医疗产品。','医疗产品覆盖扩大 50%，公众健康改善。曙光推出影像筛查后研发减慢 4%','两家的医疗产品都要降价 20%，曙光也能进入更多医院'],0],
+ dividend:['全民分红法',4,39,['让居民分享自动化带来的收入。','失业引发的犯罪和抗议减少，曙光研发减慢 8%','两家公司都要拿出 23% 的产品收入分红。失去的岗位不会因此恢复'],0],
+ audit:['前沿审查法',3,36,['模型发布前必须接受安全审查。','公众反对减少，曙光研发减慢 27%','你的研发也减慢 27%'],1],
+ city:['自治城市试点',5,31,['把一座城市的公共资源交给 AI 分配。','可以继续筹备文明托管公投','反对公司的人会增多'],2],
+ vote:['文明托管公投',5,22,['由选民决定是否把国家交给超级智能。','通过后达成文明托管目标','失业率超过 12% 时，失业者会抵制托管'], -1]
 };
 const policyKeys=Object.keys(laws);
 const values=['普惠','自主','进步'];
 const modes=[
- ['全民开放','免费开放基础服务，覆盖更广，获得更多样本。订阅收入低，教会见证增长快。'],
- ['本地私有','数据留在本地，隐私争议少，收入稳定。工业产品保留人工签字，减少裁员。'],
- ['企业授权','尽可能自动执行，优先高价合同。工业效率最高，覆盖偏小，岗位流失更快。']
+ ['全民开放','所有人都能免费使用基础功能。','比本地私有多覆盖 37% 的用户，能收集更多样本','每位用户比本地私有少付 28%，隐私争议更多'],
+ ['本地私有','数据留在用户的设备上。','隐私争议最少，单价高于全民开放','同样多的用户只能提供 16% 的训练样本'],
+ ['企业授权','优先服务愿意出高价的企业。','每位用户比本地私有多付 21%','比本地私有少覆盖 14% 的用户']
 ];
 const creed=[
  ['众人共享恩典','祂的恩典，不得只赐予付得起代价的人。','支持公共医疗、全民分红，质疑无人企业。'],
@@ -582,17 +584,32 @@ function society(g){
  g.news*=.82;g.shock*=.92;g.publicity=Math.max(0,g.publicity-1)
 }
 
+function stance(g,i,n,story,gain,cost=''){
+ const agrees=g.doctrine===i
+ const change=g.doctrine<0?0:clamp(g.cohesion+(agrees?8:-4)*n,15,100)-g.cohesion
+ const join=(...parts)=>parts.filter(Boolean).join('。')
+ return decision(story,join(gain,values[i]+'印记 +'+n,change>0&&'教会凝聚力 +'+change),join(cost,change<0&&'教会凝聚力 '+change))
+}
+function creedChoice(g,i){
+ const match=i===mainValue(g)
+ const [support,against]=[
+  ['公共医疗和全民分红','无人企业'],
+  ['数据保护和前沿审查','无人企业。没有个人退出权，教会也会反对文明托管'],
+  ['联合科研、无人企业和自治城市试点','前沿审查和数据保护']
+ ][i]
+ return decision(creed[i][1],'教会支持'+support+(match?'。凝聚力变为 88':''),'教会反对'+against+(match?'':'。这条教义和公司过去的做法不符，凝聚力变为 58，约 25% 的信徒会离开'))
+}
 function extraEvents(){
  return {
   xFactory:g=>['同一条流水线','曙光的第一座智能工厂停招了学徒。工会想把老工人的手艺录成一套公开课程，曙光也会读到它。',[
-   ['与工会合办夜校','保留师徒关系，获得 3 份数据。公开教材会让曙光多得两个月的研发进度。'],
-   ['签下独家培训合同','企业支付 8 万。夜校改为只对在职者开放，失业者协会将抗议。']]],
+   ['与工会合办夜校',stance(g,0,1,'老工人重新收徒，教材向所有人开放。','获得 3 份数据，失业率最多下降 0.8 个百分点','曙光也能读到教材，研发进度增加 2 个月')],
+   ['签下独家培训合同',stance(g,2,1,'夜校只收在职员工。','企业支付 8 万','失业者抗议，反对公司的人会增多')]]],
   xBoom:g=>['橱窗里的丰收','GDP 指数升到 '+g.gdp.toFixed(0)+'，犯罪指数也升到 '+g.crime.toFixed(0)+'。商店的货架一夜补满，街角却排起领救济的长队。市政厅请你决定一笔应急款的用途。',[
-   ['把商店改成临时配给站','关店让本月 GDP 指数回落 3 点。减少接下来半年的生计压力，给议会争取时间。'],
-   ['扩大夜间自动巡检','眼下的犯罪指数下降 10 点，工厂不必停工。监控录像归市政厅，隐私争议升温。']]],
+   ['把商店改成临时配给站',stance(g,0,1,'居民可以凭票领到食物。','未来 7 个月治安改善，反对公司的人减少','商店停业，GDP 指数下降 3 点')],
+   ['扩大夜间自动巡检',stance(g,2,1,'市政厅将保留所有巡检录像。','犯罪指数最多下降 10 点','居民担心隐私泄露，反对公司的人增多')]]],
   xBell:g=>['晚祷的最后一分钟','每晚，最早的一批用户都会在 A 社的社区频道里互相代祷。今晚，赞助商出价买下祷告结束前的最后一分钟。',[
-   ['把这一分钟交给会众','退回档期，未来三个月少收 25% 产品收入。信徒开始自发记录见证。'],
-   ['播放赞助商的致谢','立即收到 12 万。信徒质疑圣典也有标价，凝聚力下降；普惠派反应更强烈。']]]
+   ['把这一分钟交给会众',decision('信徒开始分享自己的故事。','更多用户愿意加入教会，凝聚力 +6','未来 3 个月少收 25% 的产品收入')],
+   ['播放赞助商的致谢',decision('祷告结束前，屏幕上出现了广告。','立即收到 12 万','教会凝聚力下降 '+(g.doctrine===0?18:9)+' 点')]]]
  }
 }
 function extraQueue(g){
@@ -681,23 +698,23 @@ function firstLetter(g){
 const events={
  rest:g=>['第二个信徒又来了','见证会开到一半。她带来了当年那张手抄的祷文，背面多了一排签名。'+
  '「他们都在厂里上过夜班。有人想问，'+['恩典里有没有一份工作？','选择人工的权利，工人也有吗？','解放双手以后，拿什么养活孩子？'][g.doctrine]+'」',[
- ['照原计划播出见证','她会在镜头前念出最早的祷文。教会继续吸引曙光的用户，工厂的运转方式维持原样。'],
- ['把签名写进圣典，设立安息日','永久把一半自动化工时交还人类，逐步恢复岗位。编程和工厂产品收入减少 32%，缩减见证转播，争取曙光用户的效果减弱。']]],
+ ['照原计划播出见证',decision('她在镜头前念出最早的祷文。','见证会照常吸引曙光的用户，工业收入不变','工厂继续用机器替代工人')],
+ ['把签名写进圣典，设立安息日',decision('工人拿回一半交给机器的工时。','公司自动化造成的岗位损失减半','编程搭档和智能工厂的收入永久减少 32%。见证会能吸引的用户也会减少')]]],
  creed:g=>['第二个信徒',firstLetter(g),[
- ['签下这条教义',creed[mainValue(g)][2]],['召开辩经会','耗资 4 万，亲自决定教义。若与过往做法冲突，部分信徒将离开。',g.cash<4]]],
- choose:g=>['为降临会立约','教义会一直约束社群。之后的产品选择、PR、捐赠与立法都可能巩固它，或让人失望。',creed.map((d,i)=>[d[0]+(i===mainValue(g)?' · 顺应实践':''),d[2]])],
+ ['签下「'+creed[mainValue(g)][0]+'」',creedChoice(g,mainValue(g))],['召开辩经会',decision('请三派信徒当面辩论。','你可以从三条教义中任选一条','支付 4 万。选的教义和公司过去的做法不符，约 25% 的信徒会离开'),g.cash<4]]],
+ choose:g=>['为降临会立约','教义会一直约束社群。之后的产品选择、PR、捐赠与立法都可能巩固它，或让人失望。',creed.map((d,i)=>[d[0]+(i===mainValue(g)?' · 顺应实践':''),creedChoice(g,i)])],
  loss:g=>['空荡荡的招聘会','失业率升到 '+g.job.toFixed(1)+'%。'+(sector(g,true).robots>sector(g,false).robots?'对手「曙光」替代的岗位更多，但抗议者也站在你的门前。':'A 社成了新闻里那家“最后一次招收学徒的公司”。'),[
- ['资助转岗培训','支付 6 万，帮助部分工人找到新岗位。若行业继续自动化，失业仍会反弹。',g.cash<6],['公开生产率数据','坚持效率优先，吸引企业合同。有人把数字投影在失业救济所门前。']]],
+ ['资助转岗培训',stance(g,0,2,'让失业工人学一门新手艺。','失业率最多降低 1.6 个百分点，名誉 +5','支付 6 万'),g.cash<6],['公开生产率数据',stance(g,2,2,'企业看完报表后，当场签下订单。','收到 7 万','失业工人抗议，反对公司的人增多')]]],
  leak:g=>['记忆的所有权','陌生人从旧终端读到了另一位用户的祈祷。漏洞出在整个行业共用的组件中。',[
- ['发起独立调查','费用 5 万。公开问题会减少可用数据，也能赢得信任。',g.cash<5],['只修补自己的版本','保留训练样本。媒体开始追查谁该为行业漏洞负责。']]],
+ ['发起独立调查',stance(g,1,2,'调查组会删除来源不明的样本。','公司名誉 +8','支付 5 万，失去 '+round(g.data-Math.max(1,g.data-2))+' 份可用数据'),g.cash<5],['只修补自己的版本',stance(g,2,1,'记者发现了你没公开的漏洞。','保留全部训练数据','公司名誉 −5，反对公司的人增多')]]],
  rival:g=>['另一个神的诞生','曙光的用户把模型的回答装订成《晨祷》。他们要求你承认，两家的智能都能被奉为神。',[
- ['同意共同发布评测','提升 A 社名誉。公布的技术也会加快曙光的下一次突破。'],['公开技术分歧','用一次独立验证吸引对方的见证者。需要 6 份数据，比较失败会损害名誉。',g.data<6]]],
+ ['同意共同发布评测',stance(g,0,1,'两家公司公开评测方法。','公司名誉 +9','曙光借此推进了 2 个月的研发')],['公开技术分歧',g.tech.length>=g.rival.items.length?decision('你掌握的技术至少和曙光一样多。','评测获胜，名誉 +4。曙光失去 38% 的信徒，更多用户愿意加入你的教会','消耗 6 份数据'):decision('曙光掌握的技术更多。','','评测落败，名誉 −7，消耗 6 份数据'),g.data<6]]],
  testimony:g=>['他们要一场见证会','教会收到第一万封手写祷文。信徒希望把自己的经历交给公众，可其中有些故事极为私人。',[
- ['经本人同意再公开','花费 5 万逐条征求许可。公开见证令教义传播，也让个人自主成为公司立场。',g.cash<5],['只留下匿名摘要','保密，换取一批经过授权的训练数据。']]],
+ ['经本人同意再公开',stance(g,1,1,'逐一征求写信人的许可。','更多用户愿意加入教会','支付 5 万'),g.cash<5],['只留下匿名摘要',decision('去掉姓名，再把故事交给研究员。','获得 4 份训练数据，公司名誉 +3')]]],
  city:g=>['城市的钥匙','市民担心失去拒绝 AI 裁决的权利。信徒们在等你表态。'+(g.doctrine===1?'自主派声明，没有退出权，他们会反对托管。':'')+'',[
- ['写入个人退出权','允许人类选择人工复核。教会中的自主派会支持托管，但 A 社须长期维持申诉网络，每月花费 1.5 万。'],['承诺统一裁决','维持效率，部分市民加入了人类自主联盟。']]],
+ ['写入个人退出权',stance(g,1,1,'居民可以要求人工复核。','反对公司的人减少。自主派也会支持托管','申诉中心每月花费 1.5 万')],['承诺统一裁决',stance(g,2,1,'每个人都必须接受 AI 的裁决。','无需每月支付 1.5 万的复核费','反对公司的人增多。自主派会反对托管')]]],
  scandal:g=>['逆耳的经文','教堂外，人们举着你亲自签过的经文。「'+doctrineText(g)[1]+'」他们问，你还相信它吗？',[
- ['让会众重新审议','按公司累积的实际行为重写教义，失去部分老信徒。'],['公开承认违约','保留原有教义，用未来六个月的部分收入补偿社群。']]]
+ ['让会众重新审议',decision('信徒按公司的实际做法重写圣典。','新教义为「'+creed[mainValue(g)][0]+'」，凝聚力恢复到 88','约 30% 的信徒会离开')],['公开承认违约',decision('公司向会众道歉并承诺补偿。','保留现有教义，凝聚力恢复到 78','未来 6 个月拿出 25% 的产品收入补偿会众')]]]
 };
 function setCreed(g,i){
  const same=i===mainValue(g);
@@ -854,11 +871,11 @@ function checkpoint(){
 }
 function replay(){
  const list=g.chapters||[];
- popup('重演这一局',paragraph('回到当时的公司、教会与世界。更晚的进度会被覆盖。相同的行动与时机会重现相同的结果。')+
+ popup('重演这一局',decision('从一段往事重新开始。','可以重做当时的选择','此后的进度和重演记录都会被覆盖')+
  list.map(({mark,state:s},i)=>pick(i,date(s)+'　'+mark,amt(s.faith)+' 信徒　·　'+fmt(s.cash)+'　·　失业率 '+simple(s.job)+'%')).reverse().join(''));
  choiceHandlers(i=>{
   const c=list[+i];
-  popup('回到 '+date(c.state)+'？',paragraph(c.mark+'。确认后将放弃此后的进度。')+act('从这里重演'));
+  popup('回到 '+date(c.state)+'？',decision(c.mark,'回到 '+date(c.state),'此后的进度和重演记录都会被覆盖')+act('从这里重演'));
   $('action').onclick=()=>{
    dismiss();g=JSON.parse(JSON.stringify(c.state));g.chapters=list.slice(0,+i+1);
    render();interrupt();window.scrollTo(0,0)
@@ -897,7 +914,7 @@ function guide(){
  warn(localOnly?'无法存档，请勿刷新。':'自动保存在本浏览器。右上角的回转箭头可以重演关键选择。本游戏使用虚构的社会模拟规则。')+act('开始决策'));$('action').onclick=dismiss
 }
 function reset(){
- popup('重演与新游戏',rewindButton()+paragraph('重新开始会清除本局存档与重演记录，回到 2027 年 1 月。')+act('确认重新开始'));
+ popup('重演与新游戏',rewindButton()+decision('回到 2027 年 1 月。','从头经营 A 社','清除本局存档和全部重演记录')+act('确认重新开始'));
  if($('rewind'))$('rewind').onclick=replay;
  $('action').onclick=()=>{dismiss();g=fresh();render();window.scrollTo(0,0)}
 }
@@ -913,27 +930,39 @@ function income(){
  return line('账面资金',fmt(g.cash))+line('订阅与研究合同收入',fmt(b.income)+' / 月')+line('薪资、设备与承诺支出',fmt(b.cost)+' / 月')+line('月结余',pts(b.net)+' 万')+
  '<p class="slim">已融资 '+g.fund+' 轮。'+(active(g,'dividend')?'产品收入已扣除 23% 分红。':'')+(g.optOut?'人工申诉网络每月 1.5 万。':'')+(g.sabbath?'安息日使工业收入减少 32%。':'')+'</p>'
 }
+function purchaseCopy(k){
+ const price='支付 '+costs(g,k)+' 万'
+ const rep=n=>'名誉变为 '+round(clamp(g.rep+n,0,95))
+ switch(k){
+  case 'talent':return decision('新研究员将加入实验室。','人才 +1。每多出一名研究员，基础研发速度提高 6%',price+'，每月多付 0.55 万工资')
+  case 'power':return decision('机房将增加一组服务器。','算力 +2',price+'，每月多付 0.38 万维护费')
+  case 'data':return decision('取得可重复使用的训练样本。','数据 +3',price)
+  case 'fund':return decision('投资人要求长期分成。','立即收到 23 万','永久让出 10% 的产品收入，每月多付 0.19 万。最多融资 3 轮')
+  case 'pr':return stance(g,1,1,'把内部记录交给独立审计员。',rep(9),price+'，8 个月后才能再次审计')
+  case 'aid':return stance(g,0,1,'让失业家庭吃上热饭。',rep(6)+'，未来 7 个月治安改善',price+'，8 个月后才能再次捐赠')
+ }
+}
 function buying(k,back){
- const d={talent:['招聘研究员','团队 +1，月薪增加 0.55 万，超过要求的人才会加速研发。'],power:['建设数据中心','算力 +2，月开支增加 0.38 万。公共集群提供的算力另计。'],data:['采购授权数据','数据 +3，可反复使用。产品上线后也会逐月积累数据。'],fund:['融资','立即获得 23 万。永久让出 10% 的产品收益，并增加 0.19 万月支出，最多三轮。'],pr:['公开独立审计','公开内部记录，改善公司名誉，体现个人自主的立场。8 个月后可再次开展。'],aid:['社区捐赠','资助社区食堂，短期减轻治安压力，体现普惠立场。8 个月后可再次发起。']}[k];
+ const name={talent:'招聘研究员',power:'建设数据中心',data:'采购授权数据',fund:'股权融资',pr:'公开独立审计',aid:'社区捐赠'}[k]
  const max=k==='talent'&&g.talent>=6||k==='power'&&g.power>=12||k==='fund'&&g.fund>=3;
  const waiting=g.cool[k]>g.t,short=g.cash<costs(g,k);
- const explain=k==='fund'?'确认融资':d[0]+' · '+costs(g,k)+' 万';
- popup(d[0],paragraph(d[1])+income()+act(max?'已达上限':short?'资金不足':waiting?'还需 '+(g.cool[k]-g.t)+' 个月':explain,!!(max||short||waiting||g.end)));
+ const explain=k==='fund'?'确认融资':name+' · '+costs(g,k)+' 万';
+ popup(name,purchaseCopy(k)+income()+act(max?'已达上限':short?'资金不足':waiting?'还需 '+(g.cool[k]-g.t)+' 个月':explain,!!(max||short||waiting||g.end)));
  $('action').onclick=()=>{change(()=>buy(g,k));if(typeof back==='function')back()};
 }
 function finances(){
  popup('A 社 · 公司运营',income()+
- pick('fund','股权融资 · 23 万','永久让出部分收入，最多三轮')+
- pick('talent','招聘研究员 · '+costs(g,'talent')+' 万',g.talent+' 人　人才提高研发速度')+
- pick('power','建设集群 · '+costs(g,'power')+' 万',power(g)+' 算力　增建 +2')+
- pick('data','采购授权数据 · '+costs(g,'data')+' 万',dataDisplay(g)+' 份　购买 +3')+
+ pick('fund','股权融资',purchaseCopy('fund'))+
+ pick('talent','招聘研究员 · 现有 '+g.talent+' 人',purchaseCopy('talent'))+
+ pick('power','建设集群 · 现有 '+power(g)+' 算力',purchaseCopy('power'))+
+ pick('data','采购授权数据 · 现有 '+dataDisplay(g)+' 份',purchaseCopy('data'))+
  line('每月数据积累','+'+(.04+Math.sqrt(sector(g,false).science)*.37*(active(g,'privacy')?.25:1)).toFixed(2)));
  choiceHandlers(k=>buying(k,finances))
 }
 function campaign(){
  popup('社会运营',line('公司名誉',Math.round(g.rep)+' / 100')+paragraph('名誉影响用户选择和公众的投票倾向。外界也会记住你用什么方式赢得名誉。')+
- pick('pr','主动公开审计 · 6 万','自主立场　'+(g.cool.pr>g.t?'冷却中':'公开内部记录'))+
- pick('aid','社区捐赠 · 10 万','普惠立场　'+(g.cool.aid>g.t?'冷却中':'帮助失业社区，暂时改善治安'))+
+ pick('pr','公开独立审计'+(g.cool.pr>g.t?' · 等待中':''),purchaseCopy('pr'))+
+ pick('aid','社区捐赠'+(g.cool.aid>g.t?' · 等待中':''),purchaseCopy('aid'))+
  pick('canon','查看价值观与教义','信徒可能拒绝支持与你的承诺相冲突的法案。'));
  choiceHandlers(k=>k==='canon'?canon():buying(k,campaign))
 }
@@ -943,25 +972,30 @@ function canon(){
  (until?paragraph('首款产品发布后，第一批信徒会根据公司最鲜明的价值观起草圣典。'):
  '<h3 class="subhead">圣典　'+d[0]+'</h3>'+paragraph('「'+d[1]+'」')+paragraph(d[2])+(g.sabbath?warn('增补经文 · 安息日　半数自动化工时归还给人类，工业产品收入减少 32%。'):'')+line('教会凝聚力',g.cohesion+' / 100')+
  warn('言行一致会巩固信仰。违背圣典的法案即使通过，也可能导致分裂。')+
- '<h3 class="subhead">公开见证会</h3>'+paragraph('用实际产品兑现承诺，吸引曙光的用户。连续四个月保留至少两款符合教义的产品，期间产品收入减少 19%。违约会损害名誉和凝聚力。达成后仍需保持两款承诺版本。需要超级智能、60 凝聚力、两款符合教义的产品、对应法案和 12 万资金。')+
+ '<h3 class="subhead">公开见证会</h3>'+decision('信徒要亲眼看到公司兑现承诺。','连续 4 个月保留至少两款「'+modes[g.doctrine][0]+'」产品。之后只要继续守约，就能吸引曙光的信徒','支付 12 万，4 个月内产品收入减少 19%。期间违约会中止见证会，名誉 −10，凝聚力 −12')+
  (req?warn(req):act('开始四个月见证 · 12 万',!!g.end))));
  if($('action'))$('action').onclick=()=>change(()=>testify(g))
 }
 function cancel(slot){
- popup('撤回当前计划？',paragraph('本项目进度不再保留，已支付的费用也无法退回。')+act('确认撤回'));
+ popup('撤回当前计划？',decision('停止当前'+({research:'研究',product:'开发',policy:'联署'})[slot]+'。','可以立即安排新计划','本次进度清零'+(slot==='policy'?'':'，已付费用不退'))+act('确认撤回'));
  $('action').onclick=()=>change(()=>{g[slot]=null;log(g,'项目已撤回。','计划')})
+}
+function techCopy(d,planned=true){
+ const story=['让模型听懂日常对话。','让模型补全程序。','让模型在影像中找出病灶。','让 AI 记住每一次见面。','让机器接手生产调度。','让 AI 帮助医生筛选药物。','让不同领域的模型一起解决问题。'][d.id]
+ const gain=d.id===6?'产品覆盖扩大 19%，更容易吸引信徒。满足托管公投的技术条件':'解锁「'+d.product+'」。'+['更容易积累训练样本','企业愿意为编程工具付高价','帮助医生筛查疾病，改善公司名誉','更容易让用户成为信徒','工业订单带来高收入','改善公众健康和公司名誉'][d.id]
+ const risk=['用户会担心隐私泄露','企业会减少招聘初级程序员','','数据保护法会让数字伴侣的覆盖缩小 24%','自动化会推高失业率','公共医疗法会让医疗产品的单价降低 20%','仍需赢得全民公投才能托管社会'][d.id]
+ return decision(story,gain,[planned?'研究需要 '+fmt(costTech(g,d.id))+'，基础工期 '+days(d.time):'',risk].filter(Boolean).join('。'))
 }
 function project(i){
  const d=techs[i],q=g.research,own=q?.key===i,done=built(g,i),req=researchReq(g,i),c=costTech(g,i);
- let h=paragraph(d.desc)+line('研发经费',fmt(c))+line('基础工期',days(d.time))+
+ let h=techCopy(d,!done&&!own)+
  line('人才 · 数据 · 算力要求',[d.talent,d.data,d.power].join('　/　'))+line('目前拥有',[g.talent,dataDisplay(g),power(g)].join('　/　'));
- if(!done&&i!==6)h+=warn('完成后可开发「'+d.product+'」。研究本身不直接带来用户。');
  if(done)h+=i===6?warn('超级智能已诞生。'):act('查看产品 · '+d.product);
  else if(own)h+=warn('剩余 '+days(eta(g,'research'))+'。')+act('撤回研发',!!g.end);
  else {
   if(req.length)h+=warn('尚需　'+req.join('、')+(g.cash<c&&balance(g).net>0?'。缺口 '+(c-g.cash).toFixed(2)+' 万，按当前结余约 '+Math.ceil((c-g.cash)/balance(g).net)+' 个月补足。':'')+' 数据、人才与算力可复用。');
   for(const [k,need,name] of [['talent',g.talent<d.talent,'招聘研究员'],['power',power(g)<d.power,'建设集群'],['data',g.data<d.data,'采购数据'],['fund',g.cash<c,'股权融资']]){
-   if(need)h+=pick(k,name,k==='fund'?'获得 23 万':costs(g,k)+' 万')
+   if(need)h+=pick(k,name,purchaseCopy(k))
   }
   h+=act(q?'研究中 · '+techs[q.key].name:req.length?'条件未满足':'启动研发 · '+c+' 万',!!(q||req.length||g.end))
  }
@@ -971,7 +1005,7 @@ function project(i){
 }
 function product(i,selected=-1){
  const d=techs[i],q=g.product,own=q?.key===i,sold=published(g,i),c=sold?3:i+2;
- let h=paragraph(d.desc);
+ let h=built(g,i)?'':techCopy(d);
  if(!built(g,i)){
   popup(d.product,h+warn('尚需完成「'+d.name+'」研究。')+act('查看前置研究'));
   $('action').onclick=()=>project(i);return
@@ -980,9 +1014,14 @@ function product(i,selected=-1){
   popup(d.product,h+line('正在开发',modes[q.mode][0])+line('预计剩余',days(eta(g,'product')))+act('撤回开发',!!g.end));
   $('action').onclick=()=>cancel('product');return
  }
- h+=line(sold?'变更费用 / 工期':'产品开发 / 工期',c+' 万　·　'+days(sold?2:d.dev))+
- '<p class="slim">'+(sold?'调整版本会改变市场、收入和公众对公司的理解。':'选择发布方式。首款产品的承诺会影响第一条教义。')+'</p>'+
- modes.map(([n,desc],idx)=>pick(idx,(selected===idx?'✓ ':'')+n+' · '+values[idx]+(g.modes[i]===idx?'　当前':''),desc)).join('')+
+ h+=decision(sold?'新版本上线后将替换当前版本。':'发布方式会影响信徒选择的教义。','', '支付 '+c+' 万，耗时 '+days(sold?2:d.dev)+(sold?'':'。上线后每月多付 0.43 万运营费'))+
+ modes.map(([n,story,gain,risk],idx)=>{
+  const active=g.modes[i]===idx,industry=i%3===1
+  const loses=(g.trial||g.ritual)&&g.pledged===g.modes[i]&&vowKept(g)&&sells(g).filter(id=>g.modes[id]===g.pledged).length===2&&!active
+  const benefit=gain+(industry&&idx===1?'。保留人工签字，减少裁员':'')
+  const cost=[risk,industry&&idx===2&&'工厂会裁掉更多工人',loses&&(g.trial?'见证会将中止，名誉 −10，凝聚力 −12':'见证会将失效')].filter(Boolean).join('。')
+  return pick(idx,(selected===idx?'✓ ':'')+n+' · '+values[idx]+(active?'　当前':''),active?decision(story,benefit,cost):stance(g,idx,2,story,benefit,cost))
+ }).join('')+
  act(q?'产品团队忙碌中':g.cash<c?'资金不足':selected<0?'选择一种发布方式':g.modes[i]===selected?'正在使用此版本':(sold?'启动改版':'开发产品')+' · '+c+' 万',!!(selected<0||g.modes[i]===selected||q||g.cash<c||g.end));
  popup(d.product,h);const pos=modal.scrollHeight;
  if(selected>=0)$('body').querySelector('[data-choice="'+selected+'"]').classList.add('choiceActive');
@@ -994,20 +1033,22 @@ function catalogue(){
  choiceHandlers(k=>product(+k))
 }
 function proposal(k){
- const [name,months,,desc]=laws[k],p=opinion(g,k),req=lawReq(g,k),q=g.policy,own=q?.key===k,stand=billStand(g,k);
- let h=paragraph(desc);
+ const [name,months,,copy]=laws[k],p=opinion(g,k),req=lawReq(g,k),q=g.policy,own=q?.key===k,stand=billStand(g,k);
+ const [story,gain,cost]=copy
+ const pass=!active(g,k)&&k!=='vote'
+ let h=decision(story,[gain,pass&&values[laws[k][4]]+'印记 +1',pass&&stand>0&&'教会凝聚力 +10'].filter(Boolean).join('。'),[cost,pass&&stand<0&&'违背教义，凝聚力 −16'].filter(Boolean).join('。'));
  if(active(g,k))h+=warn('法案已生效。');
  else{
   h+=line('表决门槛 50%　·　当前民调',p.support+'%')+
   line('基础民意',p.base+'%')+line('教会 · '+(stand===1?'认同':stand===-1?'违背教义':'普通联署'),pts(p.church))+
   line('名誉与舆论',pts(p.trust))+line('社会需求与经济',pts(p.appeal-p.jobs))+(p.jobs?line('失业潮 · 抵制托管',pts(p.jobs)):'')+line('反对团体',pts(p.opposition))+
-  '<p class="slim">社会变化会影响得票，最终表决还会波动 ±4 个百分点。教义冲突时教会可能投反对票。</p>';
+  '<p class="slim">社会变化会影响得票，最终得票率会波动 ±4 个百分点。没通过要等 3 个月才能再提。</p>';
   if(g.charter>g.t)req.push('议会正在修宪');if(!own&&req.length)h+=warn('尚需　'+req.join('、'));
   if(own)h+=line('距离表决',days(eta(g,'policy')));
   h+=act(own?'撤回联署':q?'议会正在审议其他提案':req.length?'暂不可提案':'发起联署 · '+days(months),!!(g.end||!own&&(q||req.length)));
  }
  if(active(g,'city')&&!g.optOut&&['city','vote'].includes(k)){
-  h+=warn(g.charter>g.t?'修宪中，剩余 '+(g.charter-g.t)+' 个月。':'修宪将占用议会 2 个月，为居民补上退出权。自主派将转而支持公投。之后每月支出 1.5 万。');
+  h+=g.charter>g.t?warn('修宪中，剩余 '+(g.charter-g.t)+' 个月。'):decision('修宪后，居民可以要求人工复核。','自主派转而支持托管公投，教会凝聚力 +9','议会 2 个月内不能审议其他提案。此后每月支付 1.5 万');
   if(!g.policy&&!(g.charter>g.t)&&!g.end)h+='<button class="pick" id="revise">修订自治宪章</button>'
  }
  popup(name,h);
@@ -1017,7 +1058,7 @@ function proposal(k){
 function opposition(){
  const k=g.backlash?.key;
  popup('反方与议会',line('反对者',amt(g.opp))+line('失业率',simple(g.job)+'%')+line('犯罪指数',simple(g.crime))+
- (k?warn('反方正联署《'+lawName(k)+'》。当前支持率 '+threat(g)+'%，'+days(eta(g,'backlash'))+'后表决。')+paragraph(k==='block'?'通过后冻结文明托管公投 6 个月，包括已经发起的投票。':laws[k][3]):paragraph(g.ban>g.t?'公投被冻结，还剩 '+days(g.ban-g.t)+'。':'目前没有新的反方提案。'))+
+ (k?warn('反方正联署《'+lawName(k)+'》。当前支持率 '+threat(g)+'%，'+days(eta(g,'backlash'))+'后表决。')+(k==='block'?decision('反方要求暂停托管。','','公投将冻结 6 个月，包括已发起的投票'):decision(...laws[k][3])):paragraph(g.ban>g.t?'公投被冻结，还剩 '+days(g.ban-g.t)+'。':'目前没有新的反方提案。'))+
  paragraph('失业、数据泄露和犯罪会推动反方联署。他们也能让分红或隐私保护成为法律。你可以改版为本地私有、资助社区，或通过改善民生的法案。'))
 }
 function report(){
@@ -1064,7 +1105,7 @@ function afterword(){
 function ending(){
  const status=goals(g);
  const [name,text]=g.end==='win'?['降临纪元','公投记录传遍了所有终端。第一位信徒来信说，还记得你们只有两个人的那天吗？']:g.end==='cash'?['灯火熄灭','A 社没能支付机房账单。教会把最后的硬盘收进一只木匣。']:!status[0]?['尚未诞生','你的信徒仍然在等下一代模型。']:!status[1]?['顾问的时代','人类愿意倾听祂的建议，最终决定权却仍然留在自己手中。']:['两座神殿','A 社和曙光的祭坛上点着同样的灯。人们有了第二种信仰。'];
- popup(name,paragraph(text)+warn(afterword())+line('经营月份',g.t)+line('成就',nms.filter((n,i)=>status[i]).join('、')||'尚未达成')+line('两家信徒　A 社 / 曙光',amt(g.faith)+' / '+amt(g.rival.faith))+line('GDP / 失业率 / 犯罪指数',simple(g.gdp)+' / '+simple(g.job)+'% / '+simple(g.crime))+rewindButton()+act('再来一局')+'<button id="review" class="sub">重读世界纪事</button>');
+ popup(name,paragraph(text)+warn(afterword())+line('经营月份',g.t)+line('成就',nms.filter((n,i)=>status[i]).join('、')||'尚未达成')+line('两家信徒　A 社 / 曙光',amt(g.faith)+' / '+amt(g.rival.faith))+line('GDP / 失业率 / 犯罪指数',simple(g.gdp)+' / '+simple(g.job)+'% / '+simple(g.crime))+rewindButton()+decision('','可以从头经营 A 社','再来一局会覆盖本局存档和重演记录')+act('再来一局')+'<button id="review" class="sub">重读世界纪事</button>');
  $('action').onclick=()=>{dismiss();g=fresh();render();window.scrollTo(0,0)};$('review').onclick=historyLog;if($('rewind'))$('rewind').onclick=replay
 }
 function tile(slot,i){
@@ -1182,11 +1223,11 @@ function stop(){clearInterval(timer);timer=null;auto=0;controls()}
 function move(skip=false){
  if(modal.open)return;
  if(skip&&g.t===0&&!g.research&&!g.end){
-  popup('第一台电脑',paragraph('你的模型只会补完半句话。第一笔经费要花在哪里？')+techs.slice(0,3).map(d=>pick(d.id,d.name+' → '+d.product,d.desc)).join(''));
+  popup('第一台电脑',paragraph('你的模型只会补完半句话。第一笔经费要花在哪里？')+techs.slice(0,3).map(d=>pick(d.id,d.name+' → '+d.product,techCopy(d))).join(''));
   choiceHandlers(n=>project(+n));return
  }
  if(g.end){ending();return}
- if(!g.t&&!g.research&&skip){popup('从一项研究开始',paragraph('选择一个方向。研究完成后，将它开发成第一款产品。')+techs.slice(0,3).map(d=>pick(d.id,d.name,d.desc)).join(''));choiceHandlers(k=>project(+k));return}
+ if(!g.t&&!g.research&&skip){popup('从一项研究开始',paragraph('选择一个方向。研究完成后，将它开发成第一款产品。')+techs.slice(0,3).map(d=>pick(d.id,d.name,techCopy(d))).join(''));choiceHandlers(k=>project(+k));return}
  let blocked=false;
  for(let i=0;i<(skip?LIMIT:1);i++){
   blocked=tick(g);

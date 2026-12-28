@@ -6,9 +6,6 @@ migrateProjects()
 migratePrinciples()
 g.civic??=civicState()
 expandCompany()
-// Older saves stored the job implicitly in the seat index.
-g.jobs??=g.team.map((k,j)=>k<0?-1:j)
-g.titles??=Array(6).fill('')
 const names=['人才','数据','算力'],units=['人','份','卡']
 const icons={
  lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
@@ -32,6 +29,12 @@ const row=(a,b)=>'<div class="line"><span class="dim">'+a+'</span><b>'+b+'</b></
 const block=(title,body,action='')=>'<section class="panel"><div class="between"><h3>'+title+'</h3>'+action+'</div><div class="gap">'+body+'</div></section>'
 const bar=(ratio,cls='')=>'<div class="bar '+cls+'"><i style="width:'+clamp(ratio*100,0,100)+'%"></i></div>'
 const note=s=>'<div class="note">'+s+'</div>'
+function option(action,title,story,gain,cost,blocked='',cls=''){
+ return B(action,'<b>'+title+'</b>'+decision(story,gain,cost)+(blocked?'<span class="blockedChoice">'+blocked+'</span>':''),'choose wide '+cls,!!blocked)
+}
+const combine=(...parts)=>parts.filter(Boolean).join('。')
+const payment=n=>n?'支付 '+wan(n):''
+const shortCash=n=>g.cash<n?'资金不足':''
 const choose=(a,t,d,off=false,cls='')=>B(a,t+'<span class="consequences">'+d+'</span>','choose wide '+cls,off)
 const fmt=n=>Math.round(n).toLocaleString('en-US')
 const sign=n=>(round(n)>0?'+':'')+round(n)
@@ -42,9 +45,10 @@ const model=f=>(f.id?opponents[f.id-1][1]:'星核')+' '+f.gen+'.0'
 const date=w=>(2027+Math.floor((w-1)/52))+' Q'+(Math.floor((w-1)/13)%4+1)
 const staff=i=>g.team.flatMap((k,j)=>k>=0&&g.jobs[j]===i?[candidates[k][0]]:[])
 const slotName=i=>g.team[i]<0?'空缺':candidates[g.team[i]][0]
-const lineName=(i,id)=>id<0?'暂未立项':i%2?catalog[id][0]+' v'+((app(id)?.lv||0)+1):g.lines[i].target<=g.gen?'星核 · 优化实验':'星核 '+(g.gen+1)+'.0'
-const productPitch=['帮助人们起草文字、回答问题。','读懂代码库，协助工程师排查故障。','为小团队制作插画与广告素材。','替工厂在流水线上找出瑕疵。','接管夜班仓库的搬运与分拣。','让家务机器人学会整理房间。']
-const tabs=['总部','团队','理念','模型榜','季报','动态','议会']
+const lineName=(i,id)=>isProduct(i)?catalog[id][0]:modelLabel(i,g.lines[i].target)
+const productOrder=[0,1,6,2,3,4,5]
+const productShort=['助手','编程','影像','质检','仓储','家务','伴侣']
+const tabs=['总部','团队','理念','模型榜','季报','动态','议会','产品']
 function save(){
  try{localStorage.setItem(key,JSON.stringify(g));$('saved').textContent='✓ 本地已保存'}
  catch{$('saved').textContent='无法存档，关闭页面将丢失进度'}
@@ -62,7 +66,7 @@ Object.assign(icons,{
 function render(){
  const f=finance(),w=g.week
  $('head').innerHTML='<div class="brand flex">'+emblem+'造神物语 <i>IV</i></div><nav id="nav">'+
- (g.civic.open?[0,1,2,6,3,4,5]:[0,1,2,3,4,5]).map(i=>B('tab '+i,tabs[i]+(i===6&&g.civic.bill||i===2&&!g.programs[0]&&policies.some((_,k)=>!has(k)&&!brief('idea',k).reason)?'<i class="dot"></i>':''),page===i?'active':'')).join('')+
+ (g.civic.open?[0,7,1,2,6,3,4,5]:[0,7,1,2,3,4,5]).map(i=>B('tab '+i,tabs[i]+(i===6&&g.civic.bill||i===2&&!g.programs[0]&&policies.some((_,k)=>!has(k)&&!brief('idea',k).reason)?'<i class="dot"></i>':''),page===i?'active':'')).join('')+
  '</nav><div class="clock flex"><div class="date">'+date(w)+'<b>第 '+((w-1)%52+1)+' 周</b></div>'+
  B(timer?'auto':'autoStart',I(timer?'pause':'play'),'square',g.ended,timer?'暂停':'自动推进')+
  B('tick',g.ended?'已清算':'下一周 '+I('next'),'primary next',g.ended)+B('help',I('help'),'flat',false,'游戏菜单')+'</div>'
@@ -77,10 +81,11 @@ function render(){
   [['模型智力',g.iq],['活跃用户',fmt(users())],['声誉',round(g.rep)]].map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div></div>'
  }
  $('resourceBar').innerHTML=supply();paint($('resourceBar'))
- $('body').innerHTML=[overview,team,ideas,ranking,reports,news,publicPage][page]()
+ $('body').innerHTML=[overview,team,ideas,ranking,reports,news,publicPage,productFloor][page]()
  paint($('body'));save()
 }
-let bays=[0,1],held='',dragUnit=''
+const firstBusy=(start,end)=>g.lines.findIndex((l,i)=>i>=start&&i<end&&(l.staged||l.id>=0))
+let bays=[Math.max(0,firstBusy(0,3)),Math.max(3,firstBusy(3,officeBay))],held='',dragUnit=''
 const tokens=['people','data','chip']
 const unitIcon=j=>art(tokens[j])
 function budget(){
@@ -91,13 +96,14 @@ function budget(){
 function supply(){
  const free=available(),f=budget()
  return '<div class="supply">'+B('ops',art('cash')+'<span>'+wan(g.cash)+'<small>'+delta(f.net)+'/周</small></span>','funds flat')+
- free.map((v,j)=>'<button class="stock '+(held===String(j)?'picked':'')+'" data-a="grab '+j+'" draggable="'+(v>0)+'" data-unit="'+j+'" aria-label="'+names[j]+'剩余'+v+'">'+unitIcon(j)+'<span>'+names[j]+' <b>'+v+'</b><small> / '+g.res[j]+'</small><span class="meter" style="--used:'+100*v/g.res[j]+'%"></span></span></button>').join('')+
+ free.map((v,j)=>!j&&autonomous()?'<div class="stock autoStaff">'+art('app1')+'<span>无人研发<small>免普通员工薪资</small></span></div>':'<button class="stock '+(held===String(j)?'picked':'')+'" data-a="grab '+j+'" draggable="'+(v>0)+'" data-unit="'+j+'" aria-label="'+names[j]+'剩余'+v+'">'+unitIcon(j)+'<span>'+names[j]+' <b>'+v+'</b><small> / '+g.res[j]+'</small><span class="meter" style="--used:'+100*v/Math.max(1,g.res[j])+'%"></span></span></button>').join('')+
  B('ops',I('plus')+' 扩充','ops')+'</div>'
 }
 function socketRow(i,j){
- const office=i>=6,l=g.lines[i],a=office?g.benches[i-6]:l.resources,v=a[j]
+ const office=i>=officeBay,l=g.lines[i],a=office?g.benches[i-officeBay]:l.resources,v=a[j]
+ if(!j&&autonomous()&&!v)return '<div class="socketLine u0"><span class="unitName">人才</span><small class="blue">'+I('chip')+' 智能体接管</small></div>'
  const needed=office?2:minimum(i,choiceId(i))[j]
- const locked=office?!!g.programs[i-6]:l.id>=0&&j!==1
+ const locked=office?!!g.programs[i-officeBay]:l.id>=0&&j!==1
  const count=Math.min(6,Math.max(needed,v)),total=Math.max(needed,v)
  let slots=''
  for(let k=0;k<count;k++){
@@ -109,29 +115,117 @@ function socketRow(i,j){
  '<span class="tally">'+v+(office||v<needed?'/'+needed:'')+'</span>'+
  (locked?'<span class="padlock">'+I('lock')+'</span>':B('more '+(i*3+j),I('plus'),'flat more',!available()[j]||office&&v>=2,'增加'+names[j]))+'</div>'
 }
+function boss(job){
+ const crew=staff(job)
+ return '<button data-a="staff '+job+'" class="boss" data-lead="'+job+'">'+(crew.length?art('face'+(g.team[g.jobs.indexOf(job)]+1))+crew[0]+(crew.length>1?' +'+(crew.length-1):''):I('plus')+' 负责人')+'</button>'
+}
+function laneSwitch(product){
+ const i=bays[+product],buttons=product?productOrder.slice(0,3).map(productBay):[0,1,2]
+ if(product&&!buttons.includes(i))buttons[2]=i
+ return '<div class="switches">'+buttons.map(b=>{
+  const l=g.lines[b],value=product?productShort[choiceId(b)]:series[b][1]
+  const gen=product?0:modelState(b).gen
+  const status=l.id>=0?eta(b):l.staged?waitingFor(b)?'等待':'就绪':product?level(choiceId(b))+'/5':gen?gen+'.0':'未发布'
+  return B('lane '+b,value+'<small>'+status+'</small>',(b===i?'selected ':'')+(l.id>=0?'working':''))
+ }).join('')+(product?B('tab 7','全部 ›','flat link'):'')+'</div>'
+}
+function pathNodes(id){
+ const i=productBay(id),l=g.lines[i],step=level(id)
+ return '<div class="route">'+routes[id].map(([name,effect,story,risk],k)=>{
+  const cls=k<step?'lit':k===step?l.id>=0?'current':gate(id)||waitingFor(i)?'blocked':'nextStep':''
+  return B('stage '+(id*10+k),'<i>'+(k<step?'✓':k===4?'◆':k+1)+'</i><small>'+name+'</small>',cls+(k===4?' ultimate':''),false,name+' · '+combine(effect,risk))
+ }).join('')+'</div>'
+}
+function productBench(id){
+ const i=productBay(id),l=g.lines[i],a=app(id),active=l.id>=0,end=complete(id)
+ const step=level(id),action='project '+i,ready=prepared(i)
+ const reason=end||active?'':gate(id)||waitingFor(i)
+ const finalStage=step===routes[id].length-1
+ const status=end?'已完成':active?'研发中':reason||(ready?'下周开工':l.saved&&!l.staged?'已暂停':'待分配')
+ const pace=projectSpeed(i,proposal(i).resources)
+ const duration=active?eta(i):end||reason?'':pace?Math.ceil(need(i,id)/pace)+' 周':'资源不足'
+ let detail=a?fmt(a.users)+' 用户':catalog[id][4]+' 元 / 人 / 周'
+ if(l.staged&&reason)detail=step?'保留资源，满足条件后自动继续':'待补齐资源'
+ else if(active||ready)detail=finalStage?'完成后归还资源':l.stopAfter?'本阶段完成后暂停':'自动续研'
+ else if(l.saved)detail='已暂停 · 配置已保存'
+ if(reason&&gate(id)&&!l.staged&&!l.saved)detail='当前能力 '+visualIQ(id)
+ return '<div class="workbench">'+
+ '<div class="between">'+B('route '+id,art('app'+id)+'<span>'+catalog[id][0]+' ›<small>'+detail+'</small></span>','flat productName')+
+ '<div class="endText"><b class="'+(reason?'gold':'blue')+'">'+status+'</b><small>'+duration+'</small></div></div>'+
+ pathNodes(id)+(active?bar(l.done/need(i),'gold'):'')+
+ (end?'<div class="perk"><b>'+I('flag')+' '+routes[id].at(-1)[0]+'</b>'+stageCopy(id,step-1)+'</div>':
+ '<div class="between milestone">'+stageCopy(id,step,false)+(gate(id)&&!active?B('project '+(visualProduct(id)?2:0),'研究院 ›','flat link'):active||l.staged||l.saved?B(action,active?'调配 ›':l.saved&&!l.staged?'重配 ›':'配置 ›','flat link'):B('route '+id,'路线 ›','flat link'))+'</div>'+
+ ((!reason||l.staged||active)?'<div class="sockets">'+[0,1,2].map(j=>socketRow(i,j)).join('')+'</div>':''))+
+ '<div class="between controls">'+(end?B('route '+id,'全部能力 ›','flat link'):
+ active?finalStage?'<small>最终阶段</small>':B('stopAfter '+i,l.stopAfter?'取消暂停计划':'本阶段完成后暂停',l.stopAfter?'selected':''):
+ l.staged?B('pauseLine '+i,step?'暂停并归还资源':'撤回资源','flat dim'):
+ reason?B('route '+id,'查看路线 ›','flat link'):
+ l.saved?B('resumeLine '+i,'按原分配继续','launch primary'):B(action,'开始研发','launch primary'))+
+ (a?B('channel '+id,wan(sales(a))+'/周 ›','flat link'):'<small>'+wan(fee(i,id))+' / 周</small>')+'</div></div>'
+}
+function productFloor(){
+ const busy=g.lines.filter((l,i)=>isProduct(i)&&(l.id>=0||l.staged)).length
+ return '<div class="between"><h2>产品工坊</h2><small>'+busy+' 条已分配 · '+g.apps.length+' 款上线</small></div>'+
+ '<div class="portfolio gap">'+productOrder.map(id=>{
+  const l=g.lines[productBay(id)]
+  return '<section class="room productCard"><div class="roomTitle between"><h3>'+I('product')+' '+(complete(id)?'运营中':l.id>=0?'第 '+(level(id)+1)+' 阶段':level(id)+'/5')+'</h3>'+boss(lineJob(id))+'</div>'+productBench(id)+'</section>'
+ }).join('')+'</div>'
+}
+function stageCopy(id,step,full=true){
+ const [,gain,story,risk]=routes[id][step]
+ return decision(full?story:'',id===6&&step===4?'所有产品都生效。'+gain:gain,risk)
+}
+function routeDetails(id,focus=Math.min(level(id),routes[id].length-1)){
+ const i=productBay(id),l=g.lines[i],a=app(id)
+ const {speed,reach}=leaderBoost(id)
+ const info=staff(lineJob(id)).length?'研发 +'+speed+'% · 获客 +'+reach+'%':'可不设负责人'
+ const visual=visualProduct(id)
+ show(catalog[id][0],'<div class="between">'+boss(lineJob(id))+'<small>'+info+'</small></div>'+
+ '<div class="timeline gap">'+routes[id].map(([name],k)=>{
+  const state=k<level(id)?'已完成':level(id)===k&&l.id>=0?'研发中':gate(id,k)||(k===level(id)&&waitingFor(i))||'第 '+(k+1)+' 阶段'
+  return '<div class="'+(k===focus?'focus ':'')+(k<level(id)?'lit':'')+'"><i>'+(k===4?'◆':k+1)+'</i><div class="grow"><div class="between"><b>'+name+'</b><small>'+state+'</small></div>'+stageCopy(id,k)+'</div></div>'
+ }).join('')+'</div>'+
+ row(visual?'旗舰智力 + 视觉':'旗舰智力',visual?g.iq+' + '+modelState(2).score+' = '+visualIQ(id):g.iq)+
+ (a?row('活跃用户',fmt(a.users))+row('认同者 / 信徒',fmt(a.sym||0)+' / '+fmt(a.loyal||0))+row('周收入',wan(sales(a)))+row('当前市场',commercial(id,a.channel)):'')+
+ (complete(id)?B('channel '+id,'发行方案','wide gap'):B('project '+i,'配置工位 ›','wide primary gap')))
+}
+function payoff(i,id,bonus=0){
+ const gain=modelGain(i,id,bonus)
+ if(i===0)return '旗舰智力 '+g.iq+' → '+(g.iq+gain)
+ if(i===1)return '推理成本 '+Math.round(100*inferenceRate())+'% → '+Math.round(10000/(100+modelState(1).score+gain))+'%'
+ return '视觉 '+modelState(2).score+' → '+(modelState(2).score+gain)
+}
+function modelEffect(i){
+ return ['旗舰智力 '+g.iq,'推理成本 −'+round(100*(1-inferenceRate()))+'%','视觉 +'+g.models[1].score][i]
+}
+function labBench(i){
+ const l=g.lines[i],id=choiceId(i),active=l.id>=0,ready=prepared(i),rate=active?l.done/need(i):0
+ const a=proposal(i),action='project '+i,pace=projectSpeed(i,a.resources)
+ const duration=active?eta(i):blockReason(i,a)||(!pace?'资源不足':Math.ceil(need(i,id)/pace)+' 周')
+ const phase=active?stepsLab[labStage(rate)]:waitingFor(i)||(ready?'下周开工':'待分配')
+ const off=!active&&has(40)
+ return '<div class="workbench"><div class="between">'+B(action,lineName(i,id)+' ›','flat jobName')+'<b class="duration">'+duration+'</b></div>'+
+ '<div class="between signals"><small>'+payoff(i,id,l.bonus)+'</small><small>突破率 '+(active?odds(l):chance(id,skill(0),i,a.resources))+'%</small></div>'+
+ '<div class="stages">'+stepsLab.map((s,j)=>'<span class="'+(active&&j<=labStage(rate)?'done':'')+'">'+s+'</span>').join('')+'</div>'+bar(rate)+
+ '<div class="sockets">'+[0,1,2].map(j=>socketRow(i,j)).join('')+'</div>'+
+ '<div class="between controls">'+(off?B('unseal','封存中 · 修订条款','flat link'):B(action,active?'调配数据':ready?'调整分配':'配置实验',active||ready?'':'primary'))+
+ (l.staged?'<small>'+phase+'</small>'+B('clearBay '+i,'撤回资源','flat link'):'<small>'+(active?phase+' · ':'')+wan(fee(i,id))+'/周</small>')+'</div></div>'
+}
 function room(k){
- const office=k>=2,i=office?k+4:bays[k],l=g.lines[i],slot=k-2,t=g.programs[slot],job=[0,1,2,4][k]
+ const office=k>=2,slot=k-2,i=office?officeBay+slot:bays[k],l=g.lines[i],t=g.programs[slot]
+ const job=k===1?lineJob(choiceId(i)):[0,1,2,4][k]
  const a=office?g.benches[slot]:l.resources
- const active=office?!!t:l.id>=0,ready=!office&&prepared(i)
- const crew=staff(job),n=a[0]+crew.length,id=office?0:choiceId(i)
- const rate=active?(office?t.done/t.weeks:l.done/need(i)):0
- const caption=office?t?.name||(slot?'宣传活动':'理念树'):id<0?'暂无可开发产品':lineName(i,id)
- const phase=office?(active?t.type==='contest'?'等候发布':'筹备中':'增援可选'):active?(k?'开发中':stepsLab[labStage(rate)]):ready?'下周开工':'待分配'
- const tabs=office?'':'<div class="lanes">'+[k,k+2,k+4].map((b,j)=>B('lane '+b,['Ⅰ','Ⅱ','Ⅲ'][j]+(g.lines[b].id>=0||g.lines[b].staged?' •':''),i===b?'selected':'',false,'项目 '+(j+1))).join('')+'</div>'
- const action=office?(slot?'campaigns':'tab 2'):'project '+i
- const min=office?[]:minimum(i,id),estimate=office?(active?officeETA(t)+' 周':''):active?eta(i):id<0?'':Math.ceil(need(i,id)/projectSpeed(i,a.map((x,j)=>Math.max(x,min[j])))-1e-8)+' 周'
- const detail=office?(t?.type==='contest'?'锁定至发布':'效率 '+Math.round(officeSpeed(slot)*100)+'%'):id<0?'':k?'周费 '+catalog[id][4]+' 元':'突破率 '+(active?odds(l):chance(id))+'%'
- const unavailable=!office&&!active&&(!k&&has(40)||id<0)
- const leader='<button data-a="staff '+job+'" class="boss" data-lead="'+job+'">'+(crew.length?art('face'+(g.team[g.jobs.indexOf(job)]+1))+crew[0]+(crew.length>1?' +'+(crew.length-1):''):I('plus')+' 负责人')+'</button>'
- return '<section class="room room'+k+(active?' running':'')+'"><div class="roomTitle between"><h3>'+I(['lab','product','idea','flag'][k])+' '+['研究院','产品工坊','文化部','公关部'][k]+'</h3>'+tabs+leader+'</div>'+
- '<div class="scene"><canvas aria-hidden="true" width="240" height="84" data-art="scene" data-shop="'+k+'" data-count="'+n+'" data-live="'+(+active)+'"></canvas><i></i></div>'+
- '<div class="workbench">'+(unavailable?B(!k?'unseal':'project 0',!k?'封存中 · 修订条款':'提升智力，解锁新品','wide gap')+(l.staged?B('clearBay '+i,'撤回资源','wide gap'):''):
- '<div class="between">'+B(action,caption+' ›','flat jobName')+'<b class="duration">'+estimate+'</b></div>'+
- '<div class="between signals"><small class="'+(active||ready?'blue':'')+'">'+phase+'</small>'+ (active?'<span class="grow">'+bar(rate)+'</span>':'')+'<small>'+detail+'</small></div>'+
- (k===0&&active?'<div class="stages">'+stepsLab.map((s,j)=>'<span class="'+(j<=labStage(rate)?'done':'')+'">'+s+'</span>').join('')+'</div>':'')+
- '<div class="sockets">'+(office?[0,1]:[0,1,2]).map(j=>socketRow(i,j)).join('')+'</div>'+
- (office?'<div class="between"><small>'+(slot?['shield','roadshow','bundle','discount'].flatMap((key,j)=>liveCampaign(key)?[['回访','路演','预装','折扣'][j]+' '+(g.market[key]-g.week+1)+' 周']:[]).join(' · ')||'拉新 +'+Math.round(skill(4)*35)+'%':g.points+' 点 · 每周 +'+(2+Math.round(skill(2)*2)))+'</small>'+B(action,slot?'策划 ›':'起草 ›','flat link')+'</div>':
- '<div class="between"><small>'+ (active?I('lock')+' 人才与算力':ready?'推进时间即锁定':'拖入资源或点空槽')+'</small>'+B(active?'project '+i:l.staged?'clearBay '+i:'project '+i,active?'详情 ›':l.staged?'撤回':'调配 ›','flat link')+'</div>'))+'</div></section>'
+ const active=office?!!t:l.id>=0,n=a[0]+staff(job).length
+ const action=slot?'campaigns':'tab 2'
+ const title='<div class="roomTitle between"><h3>'+I(['lab','product','idea','flag'][k])+' '+['研究院','产品工坊','文化部','公关部'][k]+'</h3>'+boss(job)+'</div>'
+ const scene='<div class="scene"><canvas aria-hidden="true" width="240" height="84" data-art="scene" data-shop="'+k+'" data-count="'+n+'" data-live="'+(+active)+'"></canvas><i></i></div>'
+ let bench
+ if(!office)bench=laneSwitch(k)+(k?productBench(choiceId(i)):labBench(i))
+ else bench='<div class="workbench"><div class="between">'+B(action,(t?.name||(slot?'宣传活动':'理念树'))+' ›','flat jobName')+'<b class="duration">'+(active?officeETA(t)+' 周':'')+'</b></div>'+
+ '<div class="between signals"><small>'+(active?t.type==='contest'?'等候发布':'筹备中':'增援可选')+'</small>'+(active?'<span class="grow">'+bar(t.done/t.weeks)+'</span>':'')+'<small>'+(t?.type==='contest'?'锁定至发布':'效率 '+Math.round(officeSpeed(slot)*100)+'%')+'</small></div>'+
+ '<div class="sockets">'+[0,1].map(j=>socketRow(i,j)).join('')+'</div>'+
+ '<div class="between"><small>'+(slot?['shield','roadshow','bundle','discount'].flatMap((key,j)=>liveCampaign(key)?[['回访','路演','预装','折扣'][j]+' '+(g.market[key]-g.week+1)+' 周']:[]).join(' · ')||'拉新 +'+Math.round(skill(4)*35)+'%':g.points+' 点 · 每周 +'+(2+Math.round(skill(2)*2)))+'</small>'+B(action,slot?'策划 ›':'起草 ›','flat link')+'</div></div>'
+ return '<section class="room room'+k+(active?' running':'')+'">'+title+scene+bench+'</section>'
 }
 function workFloor(){
  return '<div class="roster">'+B('tab 1',I('team')+' 合伙人','flat link')+g.team.map((k,j)=>k<0?B('seat '+j,I('plus'),'vacant',false,'招募合伙人'):'<button class="member" data-unit="p'+j+'" draggable="true" data-a="seat '+j+'" title="'+slotName(j)+'">'+art('face'+(k+1))+'<small>'+(roles[g.jobs[j]]||'待定')+'</small></button>').join('')+B('ledger','贡献 ›','flat dim')+'</div>'+
@@ -146,6 +240,7 @@ function dropUnit(el,key){
  const leader=el.closest('[data-lead]'),target=el.closest('[data-bay]')
  if(key.startsWith('p')&&leader){
   const j=+key.slice(1)
+  if(occupied(+leader.dataset.lead,j))return toast('该产品已有负责人，请先调岗')
   if(g.team[j]>=0){appoint(j,g.team[j],+leader.dataset.lead,g.titles[j]);render()}
  }else if(target&&target.dataset.j===key)put(+target.dataset.bay,+key,1)
  else toast('请放入对应的槽位')
@@ -154,7 +249,7 @@ function dropUnit(el,key){
 let finger
 document.addEventListener('touchstart',e=>{
  const el=e.target.closest('[data-unit][draggable="true"]')
- if(!el||page||g.ended||modal.open||e.touches.length!==1)return
+ if(!el||(page&&page!==7)||g.ended||modal.open||e.touches.length!==1)return
  const {clientX:x,clientY:y}=e.touches[0]
  finger={key:el.dataset.unit,x,y}
 },{passive:true})
@@ -186,7 +281,7 @@ document.addEventListener('touchcancel',endTouch)
 document.addEventListener('dragstart',e=>{
  const item=e.target.closest('[data-unit]')
  if(finger){e.preventDefault();return}
- if(!item||item.draggable===false||g.ended||page!==0)return
+ if(!item||item.draggable===false||g.ended||page!==0&&page!==7)return
  stop();dragUnit=item.dataset.unit;e.dataTransfer.setData('text/plain',dragUnit)
  document.querySelectorAll(dragUnit.startsWith('p')?'[data-lead]':'[data-bay][data-j="'+dragUnit+'"]').forEach(n=>n.classList.add('target'))
 })
@@ -224,21 +319,24 @@ function miniTrend(values){
 }
 function following(){
  const c=g.civic,all=users(),loyal=believers(),sym=sympathizers(),boost=c.trustUntil>=g.week
- const signals=[c.doubt>=g.week?'路线动摇 · '+(c.doubt-g.week+1)+' 周':'',boost?(c.trust>1?'履约口碑':'失信影响')+' · '+(c.trustUntil-g.week+1)+' 周':'',c.campaign?'巡讲 · '+c.campaign+' 周':''].filter(Boolean)
+ const signals=[c.doubt>=g.week?'每周约 1.5% 的信徒会变回普通用户，还剩 '+(c.doubt-g.week+1)+' 周':'',boost?(c.trust>1?'履约口碑':'失信影响')+' · '+(c.trustUntil-g.week+1)+' 周':'',c.campaign?'巡讲 · '+c.campaign+' 周':''].filter(Boolean)
  return '<div class="community gap"><div><small>普通用户</small><b>'+fmt(all-sym-loyal)+'</b></div>'+I('arrow')+
  '<div><small>认同者</small><b>'+fmt(sym)+'</b></div>'+I('arrow')+
  '<div><small>信徒　'+sign(c.lastFaith||0)+'</small><b>'+fmt(loyal)+'</b></div>'+miniTrend(c.faithHistory||[])+'</div>'+
  (signals.length?'<small class="gold">'+signals.join('　')+'</small>':'')+
- (c.charter<0?'':'<div class="between gap wraprow">'+B('charter '+c.charter,'▤ '+charters[c.charter][2]+' ›','flat link')+B('promote',c.campaign?'巡讲中':'巡讲 4 周 · 6 万','',c.campaign>0||g.cash<6)+'</div>')
+ (c.charter<0?'':'<div class="gap">'+decision('巡讲团到各地解释宪章。','4 周内，认同者成为信徒的速度提高 45%','每次巡讲花费 6 万')+'</div><div class="between gap wraprow">'+B('charter '+c.charter,'▤ '+charters[c.charter][2]+' ›','flat link')+B('promote',c.campaign?'巡讲中':'巡讲 4 周 · 6 万','',c.campaign>0||g.cash<6)+'</div>')
 }
+const faithLoss='接下来 4 周，每周约 1.5% 的信徒变回普通用户'
 function constitution(id){
  const c=g.civic,[anchor,kind,name,motto]=charters[id],t=brief('charter',id)
  const path=lineage(anchor),current=c.charter===id
- const extra=!current&&c.charter>=0?'将取代《'+charters[c.charter][2]+'》。四周内部分信徒会离开。'+(has(46)?'异端裁决失效。':''):''
+ const extra=!current&&c.charter>=0?combine('取代《'+charters[c.charter][2]+'》',faithLoss,has(46)&&'异端裁决失效'):''
  const origin=current&&!has(anchor)?'<small>旧版存档 · 沿用原宪章</small>':path.map((k,j)=>'<p><small>第'+['一','二','三'][j]+'条　'+policies[k][0]+'</small><br>'+policies[k][1]+'</p>').join('')
- show(name,'<article class="document"><b>'+motto+'</b>'+origin+'</article>'+effects(...charterBenefits[kind])+
+ const [gain,cost]=charterBenefits[kind]
+ show(name,decision(motto,gain,combine(cost,!current&&'起草消耗 30 点理念',extra))+
+ '<details class="gap"><summary>查看宪章条文</summary><article class="document">'+origin+'</article></details>'+
  (current?'':row(policies[anchor][0],has(anchor)?'✓ 已通过':'未通过')+row('信徒',fmt(believers())+' / 100')+row('文化部',officeETA(t)+' 周')+
- (extra?'<small>'+extra+'</small>':'')+B('ordercharter '+id,t.reason||'起草宪章 · 30 点','wide primary gap',!!t.reason))+
+ B('ordercharter '+id,t.reason||'起草宪章 · 30 点','wide primary gap',!!t.reason))+
  (!has(anchor)&&!current?B('idea '+anchor,'查看前置理念 ›','wide gap'):''))
 }
 function scrollLeaf(anchor){
@@ -250,7 +348,7 @@ function scrollLeaf(anchor){
 function coalition(b,f){
  const active=activeTalks(b).length,limit=outreachCapacity()
  return '<div class="between gap"><h3>各方支持率</h3>'+B('staff 3','政务 '+active+' / '+limit+' ›','flat link')+'</div>'+
- '<small>每方 0.5 万 / 周 · 最多 8 周 · 可暂停</small>'+
+ decision('政务团队会逐一拜访你选的团体。','每周争取更多'+(b.dir>0?'赞成票':'反对票')+'，暂停后保留进度','每个团体每周花费 0.5 万，最多 8 周')+
  constituencies.map((v,j)=>{
   const t=b.talks?.[j],w=t?.weeks||0,reason=lobbyReason(j)
   const swing=b.lastSwing?.[j]||0,ours=b.lastDelta?.[j]||0
@@ -279,7 +377,7 @@ function hearing(){
   row('多数党',c.party?'创新党':'劳动党')+row('生效法规',c.laws.length+' 条')+row('政策与宪章支出',wan(civicCost())+'/周'))
  const f=voteForecast(b)
  return block((b.government?'政府提案':'我方动议')+' · '+b.left+' 周后表决',
- bar(1-b.left/12)+'<h2 class="gap">'+motionName(b)+'</h2>'+(b.repeal?'若通过将撤销以下条款。':'')+lawDetail(b.id)+chamber(f.probability)+
+ bar(1-b.left/12)+'<h2 class="gap">'+motionName(b)+'</h2>'+lawDetail(b.id,b.repeal)+chamber(f.probability)+
  note('我方立场　<b class="'+(b.dir===1?'blue':'gold')+'">'+(b.dir===1?'推动通过':'争取否决')+'</b>　·　'+(c.party?'创新党':'劳动党')+'占多数')+
  row('信徒动员',sign(f.loyal*b.dir)+' 个百分点')+row('反对者动员',sign(-f.resistance*b.dir)+' 个百分点')+row('政务团队',sign(f.administration)+' 个百分点')+
  coalition(b,f))
@@ -290,40 +388,26 @@ function publicPage(){
  block('议会记录',c.history.slice(0,10).map(v=>row('W'+v.week+' · '+v.result,v.dice+' / '+v.probability)).join('')||note('暂无表决记录'))+
  '</div><div class="grid" style="align-content:start">'+block('就业与民意',
  row('失业率',round(g.job)+'%')+row('反对度',c.opposition+'%')+row('信徒 / 活跃用户',fmt(believers())+' / '+fmt(users()))+
- '<p class="dim gap">转岗培训　失业率 −1.2 个百分点，反对度 −6</p>'+
+ '<h3 class="gap">转岗培训</h3>'+decision('帮失业工人学一门新手艺。','失业率最多降低 1.2 个百分点，反对度降低 6 点','支付 10 万，5 周后才能再次培训')+
  '<div class="flex gap wraprow">'+B('retrain',g.week<c.training?'再等 '+(c.training-g.week)+' 周':'转岗培训 · 10 万','',g.cash<10||g.week<c.training)+B('tab 2','理念树 ›','flat purple')+'</div>')+
- block('销售限制',catalog.map(([name],i)=>row(name+(automation[i]>=.8?' · 高自动化':''),commercial(i,app(i)?.channel))).join('')+
+ block('销售限制',catalog.map(([name],i)=>row(name+(displacement(i)>=.8?' · 高自动化':''),commercial(i,app(i)?.channel))).join('')+
  '<small>新品按个人订阅估算。停售后仍可续费。</small>')+'</div></div>'+
  '<h2 class="gap">法规与提案</h2><div class="grid three gap">'+laws.map(([name,desc],i)=>{
   if(i===6&&!has(28)&&!enacted(6))return ''
   const active=enacted(i),ready=active||i>=3,inVote=c.bill?.id===i
-  return block(name,effects(desc)+B('bill '+i,inVote?'审议中':!ready?'由政府提出':c.bill?'等待表决':reservedSession()?'政府优先排期':(active?'申请废止':'提出法案')+' · 5 万','gap wide',!ready||!!c.bill||reservedSession()||g.cash<5),
+  return block(name,lawDetail(i)+B('bill '+i,inVote?'审议中':!ready?'由政府提出':c.bill?'等待表决':reservedSession()?'政府优先排期':(active?'申请废止':'提出法案')+' · 5 万','gap wide',!ready||!!c.bill||reservedSession()||g.cash<5),
   '<span class="pill '+(active?'gold':'dim')+'">'+(active?'已生效':'未生效')+'</span>')
  }).join('')+'</div>'
 }
 
-const newsOutlook=[
- ['获得 3 份数据','维护用户信任'],
- ['保持研发进度','研发暂时放缓'],
- ['帮助失业者重返岗位','可能遭遇舆论反弹'],
- ['两位工程师入职','分享创业经验'],
- [],['尝试缩短研发周期','提高声誉'],
- ['预付 16 万，公众可能不满','维护公众信任'],[],
- ['帮助试点地区转岗','了解监管方向'],
- ['预收 24 万，可能引发抵制','维护公众信任','公布审查结果']
-]
 function eventOption(id,j,action,price){
- if(refused(id,j+2))return choose('respond '+(j+2),action,has(45)?'客户在拒绝名单上':'独立伦理庭已否决',true)
- const cost=price?'支出 '+price+' 万'+(g.cash<price?' · 资金不足':''):''
- return B('respond '+(j+2),action+effects(newsOutlook[id][j],cost),'choose wide',price>g.cash)
+ const [story,gain,risk]=events[id][j+2][1]()
+ const blocked=refused(id,j+2)?has(45)?'客户在拒绝名单上':'独立伦理庭已否决':shortCash(price)
+ return option('respond '+(j+2),action,story,gain,combine(payment(price),risk),blocked)
 }
-const lawStory=[
- '涉及雇佣与生产的关键决定，必须由人签字。','从机器替代人力带来的利润中提取一笔转型基金。',
- '大型平台必须重新证明自动化产品的安全性。','让受影响的劳动者有机会重新进入就业市场。',
- '向接受外部审计的企业发放限期试点许可。','为个人用户购买智能服务提供补贴。','由一家实验室持有全行业唯一的训练许可。'
-]
-function lawDetail(i){return '<span class="story">'+lawStory[i]+'</span>'+effects(laws[i][1])}
-const effects=(gain,cost='')=>'<span class="consequences"><span>'+gain+'</span>'+(cost?'<span class="gold">'+cost+'</span>':'')+'</span>'
+function lawDetail(i,repeal=false){
+ return decision(...lawTerms(i,repeal))
+}
 function lead(j){return B('staff '+j,staff(j).join('、')||'＋ 指派','flat link')}
 function office(slot,inline=false){
  const t=g.programs[slot],j=slot?4:2
@@ -333,11 +417,14 @@ function office(slot,inline=false){
  (t?'<div class="between gap"><b>'+t.name+'</b><em>'+officeETA(t)+' 周</em></div>'+bar(t.done/t.weeks):'')+
  (inline?'':'<div class="between gap wraprow"><span class="dim">'+summary+'</span>'+B(slot?'campaigns':'tab 2',slot?'宣传活动 ›':'公司理念 ›','flat link')+'</div>')+'</div>'
 }
+function campaignCopy(id){
+ const [, ,price,story]=campaigns[id]
+ return decision(story,campaignText(id),payment(price)+'，公关部需筹备 '+officeETA(brief('pr',id))+' 周')
+}
 function campaignForm(id){
  const t=brief('pr',id)
- show(t.name,campaigns[id][1]+(id<2?row('生效期','第 '+(g.week+officeETA(t))+'–'+(g.week+officeETA(t)+3)+' 周'):'')+
- row('公关部',staff(4).join('、')||'暂无负责人')+row('预计用时',officeETA(t)+' 周')+
- B('orderpr '+id,t.reason||'筹备 · '+t.cost+' 万','wide primary gap',!!t.reason))
+ show(t.name,campaignCopy(id)+(id<2?row('生效期','第 '+(g.week+officeETA(t))+'–'+(g.week+officeETA(t)+3)+' 周'):'')+
+ row('公关部',staff(4).join('、')||'暂无负责人')+B('orderpr '+id,t.reason||'筹备 · '+t.cost+' 万','wide primary gap',!!t.reason))
 }
 function impactRows(hits){
  const sum=k=>hits.reduce((n,x)=>n+(x[k]||0),0)
@@ -358,22 +445,28 @@ function teamLedger(){
  const gross=f.payroll+f.infra+f.dev+f.extra
  const salesLift=g.apps.reduce((n,a)=>n+sales(a),0)*(1-1/(1+.25*skill(6)))
  const detail=[
-  '突破率 +'+Math.round(20*skill(0))+' 个百分点','开发速度 +'+Math.round(40*skill(1))+'%',
+  '突破率 +'+Math.round(20*skill(0))+' 个百分点',null,
   '起草速度 +'+Math.round(115*skill(2))+'% · 每周 +'+Math.round(2*skill(2))+' 点',
   '订单 +'+wan(1.5*skill(3))+'/周 · 表决优势 '+round(skill(3)*6)+' 个百分点',
   '拉新 +'+Math.round(35*skill(4))+'% · 筹备速度 +'+Math.round(115*skill(4))+'%',
   '节省 '+wan(gross*.18*skill(5))+'/周','增收 '+wan(salesLift)+'/周 · 客户流失减少 '+Math.round(22*skill(6))+'%'
  ]
+ catalog.forEach((_,id)=>{
+  const {speed,reach}=leaderBoost(id)
+  detail[lineJob(id)]='研发 +'+speed+'% · 获客 +'+reach+'%'
+ })
  return '<div class="departments">'+roles.map((r,j)=>B('staff '+j,'<span class="between">'+r+'<em>'+(staff(j).join('、')||'＋ 指派')+'</em></span><small>'+detail[j]+'</small>','choose')).join('')+'</div>'+
  (last?note('上周公关多带来 '+fmt(last.extra)+' 名新客，公关与商业化合计守住 '+fmt(last.saved)+' 名客户。'):'')
 }
 function overview(){
  const notices=[]
  if(g.pledge)notices.push(B('tab 2',pledges[g.pledge.id][0]+' · 还剩 '+(g.pledge.due-g.week+1)+' 周 ›','flat link'))
- if(g.crisis)notices.push('机房抢修 · 还剩 '+g.crisis+' 周')
+ if(g.crisis&&level(3)<4)notices.push('机房抢修 · 还剩 '+g.crisis+' 周')
  if(g.boost)notices.push('研发加速 · 还剩 '+g.boost+' 周')
  if(g.cash+budget().net*3<0)notices.push(B('ops','现金告急　融资 ›','flat bad'))
  if(g.ended)notices.push(B('reset','重新创业 ›','flat bad'))
+ const waiting=productOrder.filter(id=>waitingFor(productBay(id)))
+ if(waiting.length)notices.push(B('tab 7',waiting.map(id=>productShort[id]+' · '+waitingFor(productBay(id))).join('　')+' ›','flat gold'))
  const goal=[position()===1,users()>=50000,g.income>g.cost].filter(Boolean).length
  return civicStrip()+(notices.length?'<div class="note alert flex wraprow">'+notices.join('　')+'</div>':'')+
  '<div class="grid factory"><div class="grid">'+
@@ -415,16 +508,21 @@ function team(){
  '<div class="flex wraprow">'+['默认顺序',...traits].map((v,i)=>B('sort '+(i-1),v+(i&&sortBy===i-1?' ↓':''),sortBy===i-1?'selected':'')).join('')+'</div>'+
  '<div class="grid three">'+talentOrder().map(k=>'<section class="panel dossier">'+profile(k)+B('join '+k,empty<0?'席位已满':'洽谈 ›','wide gap',empty<0)+'</section>').join('')+'</div></div>'
 }
+function promiseTerms(id,accepted=false){
+ const [,goal,,,reward]=pledges[id]
+ return decision('你向公众承诺，8 周内'+goal+'。','兑现后'+reward+'。接下来 6 周，用户更快认同理念，认同者也更快成为信徒',
+  combine(!accepted&&'消耗 12 点理念','未达标或撤销理念，声誉降低 8 点，两种转化都会放慢 6 周'))
+}
 function promisePanel(){
  const t=g.pledge
  if(t){
   const [name,goal,target,,reward]=pledges[t.id]
-  return block(name,row(goal,(t.id===8?pledgeValue()+'%':fmt(pledgeValue())+' / '+fmt(target)))+effects('兑现　'+reward,'到期未达标或撤换理念　声誉 −8'),'<small>还剩 '+(t.due-g.week+1)+' 周</small>')
+  return block(name,row(goal,(t.id===8?pledgeValue()+'%':fmt(pledgeValue())+' / '+fmt(target)))+promiseTerms(t.id,true),'<small>还剩 '+(t.due-g.week+1)+' 周</small>')
  }
  if(!g.ideas.length)return ''
  return block('公开承诺','<div class="grid three">'+g.ideas.map(id=>{
   const [name,goal,,,reward]=pledges[id]
-  return choose('pledge '+id,name+'<span class="story">'+goal+'</span>',reward)
+  return B('pledge '+id,name+decision('8 周内'+goal+'。',reward,'没做到或撤销理念，声誉降低 8 点'),'choose wide')
  }).join('')+'</div>','<small>8 周 · 12 点</small>')
 }
 const treeOrder=[[4,3,5],[7,8,6],[0,1,2]]
@@ -443,14 +541,15 @@ function treeDetail(id){
  const path=lineage(id),gate=doctrineGate(id)
  const label=active?'回退至本层':removed.length?'改订':'起草'
  const retire=removed.includes(charters[g.civic.charter]?.[0])
- const risk=removed.length?'<p class="note gap">将撤销　'+removed.map(k=>policies[k][0]).join('、')+(retire?'<br>现行宪章失效。':'')+'<br>四周内部分信徒会离开。'+(g.pledge&&removed.includes(g.pledge.id)?'<br>公开承诺失效，声誉 −8。':'')+'</p>':''
+ const risk=removed.length?combine('撤销「'+removed.map(k=>policies[k][0]).join('、')+'」',retire&&'现行宪章失效',faithLoss,g.pledge&&removed.includes(g.pledge.id)&&'公开承诺失效，声誉降低 8 点'):''
+ const gain=combine(policies[id][3],id===5&&!active&&!removed.length&&'首次采用时声誉立即提高 15 点')
  let related=''
  if(id===28&&has(28)||id===46&&has(28)&&!monopoly())related=B('tab 6','独家训练法 · 前往议会 ›','wide gap')
  if(id===46&&monopoly()&&g.civic.charter!==2)related=B('charter 2','查看星核启示录 ›','wide gap')
  if(id>=9&&!has(parentOf(id)))related=B('idea '+parentOf(id),'查看前置理念 ›','wide gap')
  show(policies[id][0],'<small>'+[groups[policies[id][2]],...path.slice(0,-1).map(k=>policies[k][0])].join(' › ')+'</small>'+
- '<p class="gap">'+policies[id][1]+'</p>'+effects(policies[id][3],policies[id][4])+
- (gate?note(gate):risk+row('文化部',staff(2).join('、')||'暂无负责人')+row('预计用时',officeETA(t)+' 周')+
+ decision(policies[id][1],gain,combine(policies[id][4],!gate&&'消耗 '+t.cost+' 点理念',risk))+
+ (gate?note(gate):row('文化部',staff(2).join('、')||'暂无负责人')+row('预计用时',officeETA(t)+' 周')+
  B('orderidea '+id,t.reason||(label+' · '+t.cost+' 点'),'wide primary gap',!!t.reason))+related)
 }
 function ideas(){
@@ -469,6 +568,7 @@ function ideas(){
 function ranking(){
  return '<div class="grid two">'+block('全球模型榜 · 第 '+position()+' 名',ranks(board(),true))+
  '<div class="grid">'+block('前沿差距 · '+gap()+' 分',trend()+row('失业率',round(g.job)+'%')+row('用户总数',fmt(board().reduce((s,f)=>s+f.users,0))))+
+ block('自研模型',series.map(([name],i)=>row(modelState(i).gen?modelLabel(i,modelState(i).gen):name+' · 未发布',modelEffect(i))).join(''))+
  block('竞品动态',journal(g.log.filter(x=>x[1]==='竞品').slice(0,5)))+'</div></div>'
 }
 function trend(){
@@ -491,89 +591,124 @@ function journal(list){
  return list.map(([w,t,s])=>'<div class="line journal"><small>W'+w+'</small><span class="pill gold">'+t+'</span><span class="grow">'+s+'</span></div>').join('')||note('暂无新消息。')
 }
 function news(){return block('动态',journal(g.log),' <small>最近 120 条</small>')}
+function purchase(i){
+ const [title,story,gain,cost]=[
+  ['招募工程师','新工程师可以加入研究院或产品团队。','人才增加 1 人','每周多付 0.52 万工资'],
+  ['采购授权语料','作者同意把作品用于训练。','获得 3 份可重复使用的数据','每周多付 0.15 万存储费'],
+  ['扩建集群','新服务器接入机房。','增加 2 张算力卡','每周多付 0.32 万维护费'],
+  ['股权融资','投资人愿意出钱换取分成。','立即获得 80 万','永久让出产品收入的 10%，最多融资 3 次']
+ ][i]
+ if(i===0&&autonomous())return note('智能体已接管研发，无需招聘。')
+ return option('buy '+i,title,story,gain,combine(payment(price(i)),cost),i===3&&g.fund>=3?'已融资 3 次':shortCash(price(i)))
+}
 function ops(){
  const f=budget()
  return note('可用资金 <b class="gold">'+wan(g.cash)+'</b>　'+(f.net<0?'可维持 '+Math.floor(g.cash/-f.net)+' 周':'收支平衡或有结余'))+
  row('产品与其他收入',wan(f.income))+row('薪资 / 基建与推理',wan(f.payroll)+' / '+wan(f.infra))+row('研发 / 理念与政策',wan(f.dev)+' / '+wan(f.extra))+row('游说预算 / 周',wan(g.civic.bill?activeTalks(g.civic.bill).length*.5:0))+row('每周净收益',delta(f.net))+
- '<div class="stack gap">'+['招募工程师　人才 +1','采购授权语料　数据 +3','扩建集群　算力 +2','股权融资　资金 +80 万'].map((t,i)=>choose('buy '+i,t+'<em>'+(i<3?wan(price(i)):g.fund+'/3 轮')+'</em>',i<3?'现有 '+g.res[i]+units[i]+' · 空闲 '+available()[i]+units[i]:'每轮永久分出 10% 产品收入，透支时自动融资。',i<3?g.cash<price(i):g.fund>=3)).join('')+
+ row('已融资',g.fund+' / 3 轮')+'<small>现金为负时自动融资，三轮用完再透支就会清算。</small>'+
+ '<div class="stack gap">'+[0,1,2,3].map(purchase).join('')+
  B('tab 0','项目管理 ›')+B('ledger','部门贡献 ›')+'</div><div class="gap">'+apps()+'</div>'
 }
 let draft
 function preview(){
- const current=g.lines[arg],ok=validProject(arg,draft)
- $('title').textContent=lineName(arg,draft.id)
- $('content').querySelector('[data-a="apply"]').disabled=!ok
- if(!ok){
-  $('estimate').innerHTML=note(!(arg%2)&&has(40)?'封存前沿生效中':'最低投入　'+minimum(arg,draft.id).map((n,j)=>n+units[j]).join(' · '))+B('ops','扩充资源 ›','flat link')
+ const i=arg,l=g.lines[i],id=draft.id,reason=blockReason(i,draft)
+ $('title').textContent=lineName(i,id)
+ $('content').querySelectorAll('[data-chance]').forEach(el=>el.textContent=chance(+el.dataset.chance,skill(0),i,draft.resources))
+ $('content').querySelector('[data-a="apply"]').disabled=!!reason
+ if(reason){
+  $('estimate').innerHTML=note('<b class="gold">'+reason+'</b> · 最低投入 '+minimum(i,id).map((n,j)=>n+units[j]).join(' '))+
+   (isProduct(i)&&gate(id)?B('project '+(visualProduct(id)?2:0),'前往研究院 ›','flat link'):B('ops','扩充资源 ›','flat link'))
   return
  }
- g.lines[arg]=draft
- try{
-  const expected=arg%2?'周费 '+catalog[draft.id][4]+' 元 / 人':'突破率 '+odds(draft)+'%　智力 +'+Math.ceil((gain(draft.id)+(draft.bonus||0))/(draft.target<=g.gen?2:1))
-  $('estimate').innerHTML=note('<div class="between"><b>'+eta(arg)+'</b><em>'+expected+'</em></div>'+row('研发费用',wan(fee(arg))+' / 周')+'<small>剩余资源　'+available().map((n,j)=>n+units[j]).join('　')+'</small>')
- }finally{g.lines[arg]=current}
+ const left=available().map((n,j)=>(n+alloc(i)[j]-draft.resources[j])+units[j])
+ const expected=isProduct(i)?'研发费 '+wan(fee(i,id))+'/周':'突破率 '+odds(draft,i)+'% · '+gainText(i,modelGain(i,id,draft.bonus))
+ const weeks=Math.ceil((need(i,id)-l.done)/projectSpeed(i,draft.resources)-1e-8)
+ $('estimate').innerHTML=note('<div class="between"><b>'+weeks+' 周</b><em>'+expected+'</em></div>'+
+ (isProduct(i)?'':row(payoff(i,id,draft.bonus),wan(fee(i,id))+' / 周'))+'<small>剩余资源　'+left.join('　')+'</small>')
 }
 function projectForm(i){
  const l=g.lines[i],active=l.id>=0,free=available()
  draft=proposal(i)
- const product=i%2,canChoose=!active&&(product?g.iq>=catalog[1][1]:researchChoices())
- return note((active?'人才和算力已锁定，可调整数据。':'人才和算力锁定至结项。')+(!product&&g.lines.some((l,j)=>j!==i&&j%2===0&&l.target===g.gen+1)?'<br>同代实验首个突破发布新模型，其余成果折半计入智力。':''))+
-
- names.map((n,j)=>{
-  const max=free[j]+alloc(i)[j],locked=active&&j!==1&&alloc(i)[j]>0
-  return '<div class="flex gap">'+I(['team','data','chip'][j])+'<b>'+n+'</b><input aria-label="'+n+'" class="grow" type="range" min="'+Math.min(minimum(i,draft.id)[j],max)+'" max="'+max+'" value="'+draft.resources[j]+'" data-index="'+j+'" '+(locked||!max?'disabled':'')+'><b id="left'+j+'">'+draft.resources[j]+'</b><small>'+(locked?'已锁定':'/ '+max+units[j])+'</small></div>'
+ const product=isProduct(i),id=draft.id,step=product?level(id):0
+ const intro=product?pathNodes(id)+'<div class="milestone"><b>'+routes[id][step][0]+'</b>'+stageCopy(id,step)+'</div>'+
+ row('负责人',lead(lineJob(id)))+row('阶段结束',step===4?'归还资源':l.stopAfter?'暂停并归还资源':'用同样的资源继续研发'):
+ decision(['研究院要挑战全球模型榜首。','让同一张卡能同时回答更多人的问题。','让模型看懂图像，指挥机器。'][i],
+  combine(['旗舰智力提高后，能开发更高级的产品','降低所有产品的推理成本','视觉分和智力分相加，能更早开发影像、质检和机器人产品'][i],
+   labBoost(i)&&'借用旗舰成果，训练加快 '+Math.round(labBoost(i)*100)+'%',
+   complete(3)&&!l.retried&&'首次失败会保留一半进度，自动重试一次'),
+  '训练可能失败。已付的研发费不退'+(complete(3)&&!l.retried?'，重试也要付费':''))+
+  '<small>每失败一次，本系列下次成功率提高 12 个百分点，最多累计提高 40 个百分点。</small><br>'+
+  '<small>每多投 1 人、1 份数据或 1 张卡，成功率提高 2 个百分点，最多提高 10 个百分点。</small>'
+ return intro+names.map((n,j)=>{
+  const max=free[j]+alloc(i)[j],locked=active&&j!==1
+  if(j===0&&autonomous()&&!alloc(i)[j])return row('人才','智能体接管')
+  return '<div class="flex gap">'+I(['team','data','chip'][j])+'<b>'+n+'</b><input aria-label="'+n+'" class="grow" type="range" min="'+Math.min(minimum(i,id)[j],max)+'" max="'+max+'" value="'+draft.resources[j]+'" data-index="'+j+'" '+(locked||!max?'disabled':'')+'><b id="left'+j+'">'+draft.resources[j]+'</b><small>'+(locked?'已锁定':'/ '+max+units[j])+'</small></div>'
  }).join('')+
- (!canChoose?'':'<h3 class="gap">选择'+(product?'产品':'科研方向')+'</h3><div class="stack gap">'+
- (product?catalog:plans).map((p,k)=>{
-  const busy=product&&productBusy(i,k),off=busy||product&&g.iq<p[1]
-  return choose('pick '+k,(product?lineName(i,k):p[0])+'<em>'+(busy?'开发中':off?'需智力 '+p[1]:product?p[4]+' 元 / 人':chance(k)+'% 成功')+'</em><span class="story">'+(product?productPitch[k]:['在现有架构上逐步验证。','扩大训练规模，继续探索。','从头设计新的架构。'][k])+'</span>',
-   (product?(automation[k]>=.8?'高自动化 · ':''):'智力 +'+gain(k)+' · ')+wan(fee(i,k))+'/周'+(product&&g.civic.open?'<br>'+commercial(k,app(k)?.channel):''),off,k===draft.id?'selected':'')
- }).join('')+'</div>')+
- '<div style="position:sticky;bottom:0;background:var(--paper);padding:10px 0"><div id="estimate"></div>'+B('apply',active?'保存分配':'填入工位 · 下周开工','wide primary gap')+'</div>'
+ decision('','','开工后，'+(autonomous()&&!alloc(i)[0]?'算力':'人才和算力')+'要等'+(product?'本阶段':'实验')+'结束才能调走')+
+ (active||product||!researchChoices()?'':'<h3 class="gap">研究策略</h3><div class="stack gap">'+
+ plans.map((p,k)=>option('pick '+k,p[0],['小步改进现有架构。','沿用团队熟悉的训练流程。','从头设计模型架构。'][k],
+  '<span data-chance="'+k+'">'+chance(k,skill(0),i,draft.resources)+'</span>% 成功，'+gainText(i,modelGain(i,k)),
+  '每周花费 '+wan(fee(i,k))+'，基础工期 '+need(i,k)+' 周','',k===id?'selected':'')).join('')+'</div>')+
+ '<div style="position:sticky;bottom:0;background:var(--paper);padding:10px 0"><div id="estimate"></div>'+B('apply',active?'保存分配':'确认分配，下周开工','wide primary gap')+'</div>'
 }
 let selectedSeat,selectedJob,selectedCandidate
 function pool(){
  return '<p class="dim">签约 10 万 · 周薪 0.55 万</p><div class="stack gap">'+talentOrder().map(k=>B('candidate '+k,person(k)+statBars(k),'choose wide')).join('')+'</div>'
 }
-const metricNames=['本轮突破率','开发速度','理念点 / 周','公共订单 / 周','获客效率','开支减免','产品收入']
+const metricNames=['旗舰突破率',null,'每周理念点','每周公共订单','新用户人数','每周节省的开支','产品收入']
 function impact(j,value){
- const id=g.lines[0].id<0?proposal(0).id:g.lines[0].id
- return [chance(id,value)+'%',round(100+value*40)+'%',2+Math.round(value*2)+' 点',round(value*1.5)+' 万',round(100+value*35)+'%',round(value*18)+'%',round(100+value*25)+'%'][j]
+ const l=proposal(0)
+ const probability=clamp(chance(l.id,value,0,l.resources)+(l.adjust||0)+(l.paper||0),5,98)
+ return [probability+'%',null,2+Math.round(value*2)+' 点',round(value*1.5)+' 万',round(100+value*35)+'%',round(value*18)+'%',round(100+value*25)+'%'][j]
 }
 function updateContribution(k){
  const j=selectedJob
- const old=g.jobs[selectedSeat],lines=[]
+ const old=g.jobs[selectedSeat],gains=[],losses=[],unchanged=[]
  const team=g.team.map((x,i)=>i===selectedSeat?k:x)
  const jobs=g.jobs.map((x,i)=>i===selectedSeat?j:x)
  const projected=role=>teamEffect(role,team,jobs)
- function compare(name,before,after){
-  lines.push(row(name,(before===after?'':before+' → ')+'<em>'+after+'</em>'))
+ function compare(name,before,after,lowerBetter=false){
+  if(before===after){unchanged.push(row(name,after+'（不变）'));return}
+  const improves=lowerBetter?parseFloat(after)<parseFloat(before):parseFloat(after)>parseFloat(before)
+  const list=improves?gains:losses
+  list.push(name+' '+before+' → '+after)
  }
  for(const role of new Set([old,j])){
   if(role<0)continue
+  if(productJob(role)){
+   const id=catalog.findIndex((_,k)=>lineJob(k)===role)
+   const from=leaderBoost(id),to=leaderBoost(id,team[jobs.indexOf(role)]??-1)
+   compare(roles[role]+' · 研发加成',from.speed+'%',to.speed+'%')
+   compare(roles[role]+' · 新用户加成',from.reach+'%',to.reach+'%')
+   continue
+  }
   const before=skill(role),after=projected(role)
   compare(metricNames[role],impact(role,before),impact(role,after))
   if(role===2||role===4){
    const slot=role===4?1:0,t=g.programs[slot]
    const measure=x=>t?.type==='contest'?'发布日':t?Math.ceil((t.weeks-t.done)/(officeSpeed(slot)+1.15*(x-before)))+' 周':Math.round(100+115*x)+'%'
-   compare(t?t.name:slot?'筹备速度':'起草速度',measure(before),measure(after))
+   compare(t?t.name:slot?'筹备速度':'起草速度',measure(before),measure(after),t&&t.type!=='contest')
   }
   if(role===3)compare('表决优势',round(before*6)+' 个百分点',round(after*6)+' 个百分点')
  }
  if([old,j].some(v=>v===4||v===6)){
   const protection=fn=>Math.round(100*marketDefense(fn))+'%'
-  compare('竞品分流减免',protection(skill),protection(projected))
+  compare('对手抢客时能留住的比例',protection(skill),protection(projected))
  }
- $('contribution').innerHTML=(j<0?'<div class="story">保留薪酬，暂不分工。</div>':'')+lines.join('')
+ const signed=g.team[selectedSeat]>=0
+ if(!signed)losses.push('签约支付 10 万，此后每周支付 0.55 万工资')
+ const story=candidates[k][0]+(j<0?'暂不分工，照常领薪。':'将负责'+roles[j]+'。')
+ $('contribution').innerHTML=decision(story,combine(...gains),combine(...losses))+unchanged.join('')
 }
 function member(i,k,job){
+ if(occupied(job,i))job=-1
  selectedSeat=i;selectedJob=job;selectedCandidate=k
  const signed=g.team[i]>=0
  show(signed?'调整分工':'邀请联合创始人',profile(k)+
  '<div class="between gap"><b>分工</b><small>可随时调岗</small></div><div class="jobgrid">'+
  [...roles,'待定'].map((name,j)=>{
   const task=j===roles.length?-1:j
-  return B('job '+task,name,task===job?'selected':'')
+  return B('job '+task,name+(occupied(task,i)?' · 已任命':''),task===job?'selected':'',occupied(task,i))
  }).join('')+'</div><div id="contribution" class="note gap"></div>'+
  '<label class="flex gap"><small>自定头衔</small><input class="grow" id="jobTitle" maxlength="6" placeholder="选填，例如首席科学家"></label>'+
  '<div class="confirm">'+B('hire '+k,signed?'保存分工':g.cash<10?'资金不足':'邀请加入 · 10 万 / 周薪 0.55 万','primary wide',!signed&&g.cash<10)+'</div>'+
@@ -582,6 +717,10 @@ function member(i,k,job){
 }
 function assignment(j){
  const empty=g.team.indexOf(-1)
+ if(productJob(j)&&g.jobs.includes(j)){
+  const i=g.jobs.indexOf(j)
+  return profile(g.team[i])+B('move '+i,'调整分工 ›','wide gap')+option('unassign '+i,'卸任','合伙人保留席位，产品项目照常进行。','可以换一位负责人','失去这位负责人的加成，仍要支付周薪','','gap')
+ }
  const sorted=candidates.map((_,k)=>k).filter(k=>g.team.includes(k)||empty>=0).sort((a,b)=>fit(b,j)-fit(a,j))
  return '<div class="stack">'+sorted.map(k=>{
   const i=g.team.indexOf(k)
@@ -607,6 +746,14 @@ function show(t,s,lock=false){
  paint($('content'));if(!modal.open)modal.showModal()
  modal.scrollTop=0
 }
+function responseOptions(q){
+ const start=(q.duel-1)*2
+ return [start,start+1].map(k=>{
+  const [name,gain,price,action,,story,risk]=countermoves[k]
+  const benefit=action==='price'&&returnOffer(q)?'挽回 '+fmt(offers(q,.8).reduce((n,x)=>n+x[1],0))+' 名老用户':gain
+  return option('counter '+k,name,story,benefit,combine(payment(price),risk,action==='hire'&&!autonomous()&&'每周多付 1.04 万工资'),counterReason(k))
+ }).join('')
+}
 function pending(){
  const q=g.queue[0]
  if(!q)return
@@ -615,19 +762,20 @@ function pending(){
  if(q.end)show('公司清算',note('三轮融资已用完。你经营了 '+g.week+' 周，发布 '+g.gen+' 代模型，服务 '+fmt(users())+' 位用户。')+B('reset','重新创业','primary wide gap')+B('ok','查看经营记录','wide gap'),true)
  else if(q.review!=null){
   const l=g.lines[q.review],p=odds(l)
-  show('中期评审 · '+['甲','乙','丙'][q.review/2]+'组','<div class="stack">'+note(lineName(q.review,l.id)+'　'+eta(q.review)+' · 突破率 '+p+'%')+
-   choose('review 0','继续训练','维持进度')+
-   choose('review 1','补做验证','突破率 '+Math.min(98,p+14)+'% · 追加 '+Math.ceil(3/speed(q.review))+' 周左右 · 8 万',g.cash<8)+
-   choose('review 2','扩大参数','突破率 '+Math.max(5,p-10)+'% · 成功时额外 +5 智力')+'</div>',true)
+  show('中期评审 · '+series[q.review][1],'<div class="stack">'+note(lineName(q.review,l.id)+'　'+eta(q.review)+' · 突破率 '+p+'%')+
+   option('review 0','继续训练','按原计划完成实验。','无需追加预算，成功率维持在 '+p+'%')+
+   option('review 1','补做验证','用另一批数据核对结果。','成功率 '+p+'% → '+odds({...l,adjust:14},q.review)+'%','支付 8 万，预计多花 '+(Math.ceil((need(q.review)-l.done+3)/speed(q.review))-Math.ceil((need(q.review)-l.done)/speed(q.review)))+' 周',shortCash(8))+
+   option('review 2','扩大参数','试试更大的模型。','成功时额外获得 '+gainText(q.review,5*series[q.review][6]),'成功率 '+p+'% → '+odds({...l,adjust:-10},q.review)+'%')+'</div>',true)
  }
  else if(q.duel){
   const o=opponents[q.duel-1],rec=returnOffer(q)
   show(o[0]+' · '+o[1]+' '+q.gen+'.0 · 智力 '+q.iq,'<p>'+tactics[q.duel-1][1]+'</p>'+
    (q.plan?note('已执行 · '+preparations[q.plan-1][0]):'')+(q.hit?impactRows([q.hit]):note('现有客户未受影响。'))+
-   '<div class="stack gap">'+countermoves.map(([name,desc,cost],k)=>Math.floor(k/2)!==q.duel-1?'':choose('counter '+k,name+'<em>'+(counterReason(k)||(cost?wan(cost):'免费'))+'</em>',desc,!!counterReason(k))).join('')+'</div>'+
-   (rec?B('recover','挽回 '+fmt(rec)+' 名老用户 · 3 万','wide primary gap',g.cash<3)+B('ok','放弃挽留','wide gap'):ok),true)
+   '<div class="stack gap">'+responseOptions(q)+
+   (rec?option('recover','挽回老客户','派客服逐一联系离开的用户。','挽回 '+fmt(rec)+' 名老用户','支付 3 万',shortCash(3)):'')+
+   option('ok','不跟进','让团队继续手上的工作。','不花钱',rec?'放弃这次挽回用户的机会':'')+'</div>',true)
  }
- else if(q.idea)show('可选新理念',note(effects('可用 '+g.points+' 点','起草需 20 点'))+B('readIdeas','选择理念','primary wide gap')+B('ok','稍后决定','wide gap'),true)
+ else if(q.idea)show('可选新理念',decision('团队在等你定下公司的方向。','现在有 '+g.points+' 点理念，可以选择长期加成','起草一项新理念需要 20 点')+B('readIdeas','选择理念','primary wide gap')+B('ok','稍后决定','wide gap'),true)
  else if(q.report)show(date(g.reports[0].week)+' 季度报告',summary(g.reports[0])+ok,true)
  else if(q.event!=null){
   const e=events[q.event]
@@ -638,7 +786,9 @@ function pending(){
 function finish(){modal.close();view='';render();pending()}
 function advance(){
  held=''
+ const before=g.apps.reduce((n,a)=>n+a.lv,0)
  tick()
+ if(before!==g.apps.reduce((n,a)=>n+a.lv,0))toast(g.log.filter(([w,t])=>w===g.week-1&&['上线','全线完成'].includes(t)).map(([,t,s])=>t+' · '+s.split('。')[0]).join('　'))
  if(g.queue.length)stop()
  render();pending()
 }
@@ -646,15 +796,25 @@ function openPanel(a,i){
  view=a;arg=i
  switch(a){
  case 'ops':show('公司运营',ops());break
- case 'project':show(i%2?'产品研发':'训练星核 '+(g.gen+1)+'.0',projectForm(i));preview();break
+ case 'project':
+  if(isProduct(i)&&complete(choiceId(i)))return routeDetails(choiceId(i))
+  show('项目配置',projectForm(i));preview();break
+ case 'route':routeDetails(i);break
+ case 'stage':routeDetails(Math.floor(i/10),i%10);break
  case 'channel':{
   const current=app(i)
-  show(catalog[i][0]+' · 发行方案',note('更换渠道需 3 万，至少流失 5% 用户。')+
+  show(catalog[i][0]+' · 发行方案',note('下方收入按更换后留下的用户估算。')+
    '<div class="stack gap">'+channels.map(([name,reach,price,text],k)=>{
     const same=k===current.channel
     const remaining=same?current.users:Math.round(current.users*Math.min(.95,reach/channels[current.channel][1]))
-    return choose('distribute '+k,name+'<em>'+wan(sales({...current,users:remaining,channel:k}))+'/周</em><span class="story">'+text+'</span>',
-     (same?'当前方案':'留存 '+fmt(remaining)+' 人')+(g.civic.open?' · '+commercial(i,k):''),same||g.cash<3,same?'selected':'')
+    const income=sales({...current,users:remaining,channel:k})
+    const policy=policyEffect(i,k)
+    const benefits=[k===1?'同等条件下，比个人订阅多吸引 65% 的新用户':k===2?'基础单价是个人订阅的 2.1 倍':'每周向个人用户收费']
+    const costs=[k===1?'基础单价比个人订阅低 52%':k===2?'同等条件下，比个人订阅少吸引 46% 的新用户':'']
+    if(!same)costs.push('支付 3 万'+(remaining<current.users?'，失去 '+fmt(current.users-remaining)+' 名用户':''))
+    if(!policy.reach)costs.push('法规禁止新增销售')
+    const title=name+'<em>'+wan(income)+'/周</em>'
+    return option('distribute '+k,title,text,combine(...benefits),combine(...costs),same?'当前方案':shortCash(3),same?'selected':'')
    }).join('')+'</div>');break
  }
  case 'seat':
@@ -670,11 +830,11 @@ function openPanel(a,i){
  case 'market':show('近 13 周 · 客户争夺',g.market.history.flatMap(h=>h.hits.map(r=>'<div class="gap"><b>第 '+h.week+' 周　'+opponents[r.id-1][0]+'</b>'+impactRows([r])+'</div>')).join('')||note('暂无客户争夺记录'));break
  case 'preempt':{
   const m=g.market,[name,desc,cost]=preparations[m.id-1]
-  show(name,note(tactics[m.id-1][1])+effects(desc)+row('公关部锁定至发布日','第 '+m.due+' 周')+
-  '<div class="sockets">'+socketRow(7,0)+socketRow(7,1)+'</div>'+B('prepare',planBlock()||'提前部署 · '+cost+' 万','wide primary gap',!!planBlock()))
+  show(name,decision(tactics[m.id-1][1],desc,payment(cost)+'，到第 '+m.due+' 周发布前，公关部不能做其他工作')+
+  '<div class="sockets">'+socketRow(officeBay+1,0)+socketRow(officeBay+1,1)+'</div>'+B('prepare',planBlock()||'提前部署 · '+cost+' 万','wide primary gap',!!planBlock()))
   break
  }
- case 'campaigns':show('宣传活动',office(1,true)+'<div class="stack gap">'+campaigns.map(([name,text,cost],k)=>choose('pr '+k,name+'<em>'+cost+' 万</em>',text,!!g.programs[1])).join('')+'</div>');break
+ case 'campaigns':show('宣传活动',office(1,true)+'<div class="stack gap">'+campaigns.map(([name],k)=>B('pr '+k,name+campaignCopy(k),'choose wide',!!g.programs[1])).join('')+'</div>');break
  case 'pr':campaignForm(i);break
  case 'rival':{
   const f=board().find(v=>v.id===i),o=opponents[i-1]
@@ -682,13 +842,13 @@ function openPanel(a,i){
  }
  case 'report':show(date(g.reports[i].week)+' 季报',summary(g.reports[i]));break
  case 'rename':show('为公司命名','<input class="wide" id="company" maxlength="8" aria-label="公司名">'+B('name','确认名称','wide primary gap')+'<small>限 1–8 个汉字、字母或数字</small>');$('company').value=g.name;break
- case 'reset':show('重新创业',note('当前进度将被覆盖，经典模式存档保留。')+B('restart','确认重新开始','wide gap')+B('close','返回','wide primary gap'),!!g.queue.length);break
+ case 'reset':show('重新创业',decision('你将回到公司成立的第一周。','可以重新选择团队和路线，经典模式存档保留','当前公司的全部进度会被覆盖')+B('restart','确认重新开始','wide gap')+B('close','返回','wide primary gap'),!!g.queue.length);break
  case 'help':show('游戏菜单','<div class="stack">'+B('goals','季末目标')+
  [['开局','拖动上方资源到同色槽，或点空槽。填满后下周开工，点实心槽可撤回。合伙人可拖到负责人位置。按「下一周」推进，播放键可自动推进。'],
- ['项目','科研和产品各可并行三项。初代科研至少 3 人、4 份数据、5 卡。产品至少各 1。人才和算力锁定到结项。产品上线后，次周收款。'],
- ['科研','掷点不超过突破率即成功。中期评审决定是否追加验证。每次失败累积 12 个百分点，最多 40。星核 4.0 解锁研究路线。'],
- ['团队','六名合伙人可自由分工。多人负责同一项工作，额外收益递减。'],
- ['理念','用户先认同理念，之后逐周成为信徒。三级理念通向宪章，第二季度起，满 100 名信徒可起草。改换路线会动摇信心。'],
+ ['项目','每个模型系列、每款产品各有一个工位。人才与算力锁定到阶段结束。产品逐级续研，条件不足时保留资源，满足后自动开工。暂停可归还资源，已上线版本继续收款。'],
+ ['科研','掷点不超过突破率即成功。中期评审决定是否追加验证。每次失败为本系列累积 12 个百分点，最多 40。星核 4.0 解锁研究策略。'],
+ ['团队','六名合伙人可自由分工。每条产品线限一位负责人，调岗后项目继续。其他部门可由多人负责。'],
+ ['理念','用户先认同理念，之后逐周成为信徒。三级理念通向宪章，第二季度起，满 100 名信徒可起草。撤销理念或更换宪章后，部分信徒会变回普通用户。'],
  ['模型榜','先比智力，同分比用户数。竞品会争抢新老用户，信徒不受影响。提前安排回访可减少损失。'],
  ['议会','法案审议 12 周。接洽、磋商和听证逐周改变支持率。派合伙人负责政务可同时接洽两方。'],
  ['财务','每 13 周结算一次。采购与签约计入成本，融资不计利润。现金为负时自动融资，三轮用尽后再透支就会清算。']].map(([k,v])=>'<details><summary>'+k+'</summary><p>'+v+'</p></details>').join('')+
@@ -710,9 +870,19 @@ document.addEventListener('click',e=>{
  case 'prepare':planLaunch();break
  case 'counter':counter(i);break
  case 'review':reviewLab(i);break
- case 'lane':bays[i%2]=i;render();return
+ case 'lane':bays[+isProduct(i)]=i;render();return
+ case 'stopAfter':{
+  const l=g.lines[i]
+  if(isProduct(i)&&l.id>=0)l.stopAfter=!l.stopAfter
+  render();return
+ }
+ case 'pauseLine':pauseLine(i);render();return
+ case 'resumeLine':
+  if(!resumeLine(i))return toast('空闲资源不足，可重新配置')
+  bays[1]=i;render();return
+ case 'unassign':appoint(i,g.team[i],-1,g.titles[i]);break
  case 'clearBay':if(g.lines[i].id<0)g.lines[i]=idle(g.lines[i].next);render();return
- case 'grab':if(page!==0){openPanel('ops');return}stop();held=held===n?'':n;render();return
+ case 'grab':if(page!==0&&page!==7){openPanel('ops');return}stop();held=held===n?'':n;render();return
  case 'unit':case 'more':{
   stop()
   const bay=a==='unit'?i:Math.floor(i/3),j=a==='unit'?+btn.dataset.j:i%3
@@ -721,7 +891,7 @@ document.addEventListener('click',e=>{
  }
  case 'pledge':{
   const [name,goal,,,reward]=pledges[i]
-  show(name,row('依据',policies[i][0])+row('第 8 周结算',goal)+effects('兑现　'+reward,'未达标或撤换理念　声誉 −8')+B('accept '+i,g.points>=12?'公开承诺 · 12 点':'理念点不足','wide primary gap',g.points<12))
+  show(name,row('依据',policies[i][0])+promiseTerms(i)+B('accept '+i,g.points>=12?'公开承诺 · 12 点':'理念点不足','wide primary gap',g.points<12))
   return
  }
  case 'accept':pledge(i);break
@@ -735,7 +905,7 @@ document.addEventListener('click',e=>{
  case 'retrain':retrain();break
  case 'bill':{
   const b=motion(i)
-  show(motionName(b),note(lawDetail(i))+'<p class="gap">预计通过率 '+voteForecast(b).probability+'%。'+(b.repeal?'通过将移除这项规定。':'')+'</p>'+B('file '+i,'提交议会 · 5 万','primary wide gap'));return
+  show(motionName(b),lawDetail(i,b.repeal)+decision('','','提交花费 5 万，未通过也不退款')+row('12 周后表决 · 预计通过率',voteForecast(b).probability+'%')+B('file '+i,'提交议会 · 5 万','primary wide gap'));return
  }
  case 'file':fileBill(i);finish();window.scrollTo(0,0);return
  case 'sort':sortBy=i;render();return
@@ -745,7 +915,7 @@ document.addEventListener('click',e=>{
   render();return
  case 'tick':case 'autoStart':
   if(!g.apps.length&&g.lines.every((l,i)=>l.id<0&&!prepared(i))&&!g.programs.some(Boolean)&&!g.hideGuide){
-   show('尚未立项',note('空闲期间照付工资和机房费。')+B('project 1','开发对话助手','wide primary gap')+B('skipWeek','直接过周','wide gap'));return
+   show('尚未立项',decision('目前没有项目能开工。','可以先开发对话助手，开始赚取订阅费','直接过周仍要付工资和机房费')+B('project 3','开发对话助手','wide primary gap')+B('skipWeek','直接过周','wide gap'));return
   }
   if(a==='autoStart'){timer=setInterval(advance,1500);render();return}
   stop();advance();return
@@ -764,10 +934,11 @@ document.addEventListener('click',e=>{
   const title=$('jobTitle').value.trim().replace(/[^a-zA-Z0-9\u3400-\u9fff ]/g,'').slice(0,6)
   appoint(selectedSeat,i,selectedJob,title);break
  }
- case 'leave':show('确认离任',note(slotName(i)+' 将离任。签约费不退，回聘需重新付费。')+B('release '+i,'确认离任','wide gap bad'));return
+ case 'leave':show('确认离任',decision(slotName(i)+' 将离开创始团队。','空出一个席位，每周少付 0.55 万工资','失去这位合伙人的加成。签约费不退，回聘还要花 10 万')+B('release '+i,'确认离任','wide gap bad'));return
  case 'release':release(i);break
  case 'pick':draft.id=i;
-  if(arg%2===0)document.querySelectorAll('#content [data-index]').forEach((el,j)=>{
+  document.querySelectorAll('#content [data-index]').forEach(el=>{
+   const j=+el.dataset.index
    el.min=Math.min(+el.max,minimum(arg,i)[j]);draft.resources[j]=+el.value;$('left'+j).textContent=el.value
   })
   $('content').querySelectorAll('[data-a^="pick "]').forEach(b=>b.classList.toggle('selected',b===btn));preview();return
@@ -775,22 +946,22 @@ document.addEventListener('click',e=>{
   if(!validProject(arg,draft))return
   const line=g.lines[arg]
   if(line.id>=0)commitProject(arg,draft)
-  else{line.next=draft.id;line.resources=[...draft.resources];line.staged=true;bays[arg%2]=arg}
-  toast(line.id>=0?'已保存项目分配':'工位已就绪，下一周开工');if(page===0&&window.scrollY>150)window.scrollTo(0,0);break
+  else{line.next=draft.id;line.resources=[...draft.resources];line.staged=true;bays[+isProduct(arg)]=arg}
+  toast(line.id>=0?'已保存项目分配':waitingFor(arg)||'工位已就绪，下一周开工');break
  case 'readIdeas':page=2;g.queue.shift();finish();window.scrollTo(0,0);return
  case 'recover':recover();break
  case 'ok':g.queue.shift();break
  case 'respond':{
   const id=g.queue[0].event
   if(!resolveEvent(id,i))return
-  g.queue.shift();toast(events[id][i][1]);break
+  g.queue.shift();toast(eventResult(events[id][i]));break
  }
  case 'name':{
   const v=$('company').value.trim()
   if(!/^[a-zA-Z0-9\u3400-\u9fff]{1,8}$/.test(v)){$('company').value='';$('company').placeholder='请输入 1–8 个汉字、字母或数字';return}
   g.name=v;log('公司','更名为「'+v+'」。');break
  }
- case 'restart':g=fresh();bays=[0,1];held='';sortBy=-1;page=0;break
+ case 'restart':g=fresh();bays=[0,3];held='';sortBy=-1;page=0;break
  case 'classic':openClassic();return
  default:openPanel(a,i);return
  }

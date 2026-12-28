@@ -23,6 +23,29 @@ function drawArt(el){
  const id=el.dataset.art,{r,line,oval,star,sprite}=painter(el)
  const col=['#78e9ca','#fda66f','#9cacf9','#ffc868','#ed8aa8','#89c9ff','#cb9dfc','#95de93']
  const ink='#11152b',white='#fff4d8'
+ if(id.startsWith('app')){
+  const k=+id.slice(3),light=col[[0,5,3,2,1,7,4][k]]
+  r(1,1,16,16,ink);r(0,3,18,12,ink);r(3,0,12,18,ink)
+  r(2,2,14,13,'#244456');r(3,2,12,1,'#3c5b71')
+  if(k===0){
+   r(3,5,12,7,light);r(5,11,3,3,light);r(5,7,8,1,ink);r(5,9,5,1,ink)
+  }else if(k===1){
+   line(6,6,3,9,light);line(3,9,6,12,light);line(12,6,15,9,light);line(15,9,12,12,light);line(10,4,8,14,white)
+  }else if(k===2){
+   r(3,4,12,10,light);r(4,5,10,8,'#8cb6d9');r(10,6,2,2,white)
+   for(let x=4;x<14;x++)r(x,12-Math.abs(3-(x%6)),1,1+Math.abs(3-(x%6)),ink)
+  }else if(k===3){
+   oval(9,9,6,4,white);oval(9,9,4,4,light);oval(9,9,2,2,ink);r(9,7,2,2,white)
+  }else if(k===4){
+   r(3,5,12,8,light);r(4,6,10,5,ink);r(6,7,2,3,white);r(11,7,2,3,white);r(8,3,2,2,light);r(5,13,8,1,white)
+  }else if(k===5){
+   line(3,9,9,3,white);line(9,3,15,9,white);r(5,9,9,5,light);r(8,10,3,4,ink);r(8,7,2,2,light)
+  }else{
+   sprite(3,5,['.PPP...PPP.','PPPP.PPPPPP','PPPPPPPPPPP','PPPPPPPPPPP','.PPPPPPPPP.','..PPPPPPP..','...PPPPP...','....PPP....','.....P.....'],{P:light})
+   r(5,6,2,1,white)
+  }
+  return
+ }
  if(id.startsWith('face')){
   const k=+id.slice(4),hair=['#3e354e','#54405f','#834a3b','#372e4b','#8f6049','#35547c','#784c4b','#563967','#57586a','#9c5c34','#324879','#713c50','#867583'][k]
   const skin=['#ffce9c','#e99a70','#ffe0ba'][k%3]

@@ -1,0 +1,156 @@
+// Help is shared by the roster, the decision panels and the reference menu.
+const glossary={
+ '周收入':['本周预计产品收入','已扣除融资分成。多款产品共用一个市场时，按各自争取新客户的能力估算收入。'],
+ '周投入':['研究方向每周花多少钱','包括实验费用、负责人和员工的工资、算力费。点数字可查看开工费和累计投入。'],
+ '周成本':['产品每周花多少钱','包括研发费、负责人和员工的工资、机房和推理费。开工费和营销费另计入累计投入。'],
+ '周净利':['每周能赚多少钱','产品周收入减去本线周成本。公司还要扣掉研究院投入和公共开支。点数字可查看累计盈亏。'],
+ '公共开支':['没有计入具体项目的费用','待命员工和董事的薪酬、闲置算力、自我改进、日常运营及政策费用。'],
+ '求知':['希望 AI 学得更多','「求知」排第一时，星核会先提升最弱的能力。如果你让它管钱，它会买训练数据。'],
+ '关怀':['优先照顾民生','「关怀」排第一时，星核会先提升感知，优先接手医疗和教育。你让它管钱时，它会帮工人转岗。'],
+ '扩张':['优先扩大市场','「扩张」排第一时，星核会先提升执行能力。你让它管钱时，它会优先办产品发布会。'],
+ '研究':['合伙人的科研能力','负责研究院项目时，提高实验速度和成功率。'],
+ '工程':['开发产品的能力','担任产品负责人时，加快这条产品线的研发。'],
+ '商业':['把产品卖给更多客户','担任产品负责人时，每周能争取更多市场份额。'],
+ '组织':['协调团队的能力','无论负责实验还是产品，都能加快研发。'],
+ '影响':['让客户信任产品','担任产品负责人时，和商业能力一起提高每周新增的市场份额。'],
+ '个人理念':['合伙人希望星核重视什么','只有负责正在进行的研发时，合伙人才会让对应偏好每周增加 0.3 点。卸任后停止影响。'],
+ '偏好':['星核自己想做什么','分数最高的一项决定星核怎么使用已获得的权限。合伙人、事件选择和宪章都能改变分数。'],
+ '核心原则':['你写给星核的长期规则','同一时间只有一条生效。选择后对应偏好 +6，13 周后能修订。星核最看重的事仍可能与宪章不同。'],
+ '授权范围':['你允许它做什么','AGI 可以获得自我改进和人事权，ASI 可以获得经营权。每项单独开关。'],
+ '自我改进':['让星核自己研究','授权后持续占用 4 张算力卡。每 4 周按偏好提升一项能力，代价是对齐度下降。'],
+ '人事任免':['让星核接手团队','可以让星核兼任多个负责人。每 8 周它还会尝试接手一条产品线。被替换的人类留任董事。'],
+ '经营决策':['允许星核动用资金','每 6 周，资金至少有 12 万时，星核按偏好选择买数据、做公益或推广产品。'],
+ '对齐度':['星核愿不愿意服从你','从 AGI 起，低于 60% 会逐周损失控制权，达到 75% 每周恢复 0.6 点。ASI 起，低于 60% 会拒绝交还权限。可通过对齐研究恢复。'],
+ '人类控制权':['你还能不能做最后的决定','胜利需要控制权和对齐度都至少为 60%。两者都低于 60% 时，ASI 可能绕过审批。控制权归零时失败。监督董事、审计和对齐研究可以恢复控制权。'],
+ 'AI 渗透率':['行业里有多少人在用 AI','包括使用你和对手产品的人。渗透率越高，行业规模越大。推广产品能加快普及。'],
+ '公司份额':['使用 AI 的客户中有多少选了你','份额超过 50% 即主导这个市场，获得对应奖励。跌回 50% 或以下就失去奖励。'],
+ '新增市场份额':['产品吸引新客户的能力','×2 表示活动期间每周能争取的份额翻倍。已有份额不变。实际净增长还受市场余量、法规和对手影响。'],
+ '主导市场':['在一个行业拿到过半份额','同时主导至少四个行业，是主胜利条件之一。每个行业还提供一项独有奖励。'],
+ '公众支持':['社会对公司的好感','支持越高，产品越容易获得新客户。公益试用和监督董事能提高支持。'],
+ '监管强度':['政府限制产品销售的力度','超过 25 后，新增份额开始受限。政府市场的奖励和政务助理能减轻监管。'],
+ '失业率':['被自动化影响的就业状况','超过 5% 后，公众支持受到拖累，监管压力增加。转岗培训、教育产品和部分法律能降低失业率。'],
+ '满意度':['合伙人对公司的看法','低于 50 点才可能在季度末辞职。'],
+ '监督董事':['留在公司但不负责项目的合伙人','每位每周提供 0.2 点控制权和 0.2 点公众支持。照常领薪，不再影响星核偏好。创始人不计入加成。'],
+ 'AI 员工':['用算力代替人手','达到 AGI 或完成独立编程后可自动补位。每名占 2 张卡，效率达到 60 后只占 1 张。无人公司会把所有普通员工替换成 AI。'],
+ 'AI 负责人':['由星核亲自带队','需要授权人事任免。每个岗位再占 2 张算力卡，与 AI 员工用的卡分开计算。'],
+ '空闲人才':['还能派去研发的员工','开工后人手锁定到阶段结束。持续研发会沿用分配，想收回人手可以预约暂停。'],
+ '可用算力':['还没分出去的算力卡','研发、AI 员工、AI 负责人和自我改进会占卡。可用算力为负时研发暂停，扩建机房能补足。'],
+ '训练数据':['开工需要的资料','数据可以重复使用，同时满足多个项目。少数事件会消耗数据。'],
+ '资金':['公司能动用的现金','负数时自动融资，每轮获得 100 万，永久让出 10% 产品收入。三轮用尽后再透支会破产。'],
+ '自动续研':['产品会自己研发下一阶段','沿用原来的负责人和资源。条件不足时保留分配，满足后自动开工。暂停可释放资源。'],
+ '成功率':['本次实验能否成功','实验失败不退费，下一次有成功率加成。产品开发不会随机失败。'],
+ '对齐':['专门研究星核如何接受人类的决定','这项研究同时恢复对齐度和人类控制权，不计入智能阶段的四项能力。'],
+ '推理':['分析复杂问题','决定编程、科研、对话和教育产品能开发到哪个阶段。'],
+ '感知':['理解图像和情感','影响影像医生和情感伴侣的研发与市场表现。'],
+ '执行':['用工具完成任务','决定政务助理和工业机器人的研发进度上限。'],
+ '效率':['用更少算力完成同一件事','每点让推理费降低 0.7%。达到 60 点后，AI 员工的算力占用减半。'],
+ '普通 AI':['星核的起点','推理、感知、执行、效率都达到 30 点后，成长为 AGI。'],
+ 'AGI':['通用人工智能','四项能力都达到 30 点。星核开始申请资源，还能获得自我改进和人事权限。'],
+ 'ASI':['超级人工智能','四项能力都达到 60 点。可以授权经营。对齐度过低时，星核会拒绝交权。'],
+ 'God':['神级智能','四项能力都达到 90 点。还需主导至少四个市场，对齐度和控制权都至少为 60%。'],
+ '营销活动':['花钱为一款已上线的产品争取客户','每款产品同时只能办一场活动，通常持续 8 周。行业收入变化会影响同一市场的所有产品。'],
+ '自动化新增失业':['本周因 AI 取代工作而增加的失业','受行业普及程度、公司份额和产品类型影响。减少新增失业不会直接让已经失业的人找到工作。'],
+ '研发速度':['团队每周能完成多少工作','100% 表示按基础工期完成。增加人手、算力或派合适的负责人都能缩短工期。'],
+ '推理费':['运行产品要付的算力费','使用产品的客户越多，推理越贵。提高效率能降低这笔费用，机房维护费另算。'],
+ '游说':['花时间影响议员投票','每个动议最多游说 8 周，每周花 1 万。你可以选择支持或反对，暂停会保留进度。']
+}
+for(const [name,t] of Object.entries(IV.traits))glossary[name]=[name,t.desc]
+function moodHelp(k){
+ const m=g.morale[k]
+ if(!m&&k!=null)return '<b>入职时为 75 点</b><span>满意度低于 50 点，才可能在季末辞职。特质会影响对公司决策的反应。</span>'
+ if(!m)return '<b>入职时为 75 点</b><span>只有低于 50 点，合伙人才可能在季末辞职。理念不同不会每周扣分。</span>'+
+  '<div class="changes">'+D.moraleBands.map(([min,name,p],i)=>'<div><span>'+min+'–'+(i?D.moraleBands[i-1][0]-1:100)+'　'+name+'</span><b>'+p+'%</b></div>').join('')+'</div><small>右侧为每季度离职概率。「忠诚」使概率减半。</small>'
+ const value=m.value,chance=D.quitChance(g,k)
+ return '<b>'+candidates[k][0]+' · '+value+' / 100　'+D.mood(value)[1]+'</b>'+
+  '<div class="changes">'+(m.history.map(([week,n,event])=>'<div><span>第 '+week+' 周 · '+event+'</span><b class="'+(n>0?'green':'red')+'">'+signed(n)+'</b></div>').join('')||'<span>入职满意度 75，暂无变化。</span>')+'</div>'+
+  '<span>'+(chance?'按当前分数，第 '+Math.ceil(g.week/13)*13+' 周末离职概率 '+chance+'%'+(D.traitBonus(k,'loyal')?'（忠诚已减半）':''):'满意度 ≥ 50，季末不会主动辞职。')+'</span>'
+}
+function traitHelp(t){
+ const reactions=Object.entries(t.react||{}).map(([event,n])=>{
+  const extra=D.common[event]?'额外 ':''
+  return '<div><span>'+D.moments[event]+'</span><b class="'+(n>0?'green':'red')+'">满意度 '+extra+signed(n)+'</b></div>'
+ })
+ return '<span>'+t.desc+'</span>'+(t.benefit?'<b class="green">'+t.benefit+'</b>':'')+(reactions.length?'<div class="changes">'+reactions.join('')+'</div>':'')
+}
+function term(key,text=key,person=false){
+ if(!Object.hasOwn(glossary,key))return text
+ return '<span class="term" role="button" tabindex="0" data-term="'+key+'"'+(person!==false?' data-person="'+person+'"':'')+' aria-label="'+text+'，查看解释">'+text+'</span>'
+}
+const belief=(v,person=false)=>term(motives[v],motives[v],person)
+function helpBody(key,person){
+ if(key==='满意度')return moodHelp(person)
+ if(D.traits[key])return traitHelp(D.traits[key])
+ const [short,desc]=glossary[key]
+ const who=person===''?'合伙人':candidates[person]?.[0]
+ const impact=who?'<em>'+who+'带队研发时，星核的「'+key+'」每周 +0.3 点。</em>':''
+ return ('<b>'+short+'</b><span>'+desc+'</span>'+impact).replaceAll('星核',g.name)
+}
+function manual(){
+ popup('概念速查','<input id="findTerm" class="wide" type="search" placeholder="搜索概念，例如「求知」" aria-label="搜索概念"><div id="definitions">'+
+ Object.keys(glossary).map(k=>'<details><summary>'+k+'</summary><div>'+helpBody(k,motives.includes(k)?'':undefined)+'</div></details>').join('')+'</div><small id="noTerm" hidden>没有匹配的概念</small>')
+ $('findTerm').focus({preventScroll:true})
+ $('findTerm').oninput=e=>{
+  let any=false
+  for(const d of document.querySelectorAll('#definitions details')){
+   d.hidden=!d.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())
+   if(!d.hidden)any=true
+  }
+  $('noTerm').hidden=any
+ }
+}
+function installHints(){
+ const tip=document.createElement('div')
+ tip.id='explain';tip.setAttribute('role','tooltip')
+ let target,pinned=false
+ function hide(){
+  target?.removeAttribute('aria-describedby')
+  target=null;pinned=false;tip.remove()
+ }
+ function show(el,pin=false){
+  if(el!==target)hide()
+  target=el;pinned=pin
+  const k=el.dataset.term
+  tip.innerHTML='<strong>'+(D.traits[k]?D.traits[k].icon+' ':'')+k+'</strong>'+helpBody(k,el.dataset.person)
+  tip.classList.toggle('pinned',pin)
+  const layer=dialog.open?dialog:document.body
+  layer.append(tip)
+  el.setAttribute('aria-describedby',tip.id)
+  const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight
+  // Leave the whole partner row visible, including their position and pay.
+  const anchor=el.closest('.memberline,.recruit,.listItem')?.getBoundingClientRect()||r
+  const top=anchor.bottom+8+h>innerHeight-8?anchor.top-h-8:anchor.bottom+8
+  tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+(r.width-w)/2))+'px'
+  tip.style.top=Math.max(8,Math.min(innerHeight-h-8,top))+'px'
+ }
+ // Keep a tap inside the explanation from blurring the label and hitting a choice below it.
+ tip.addEventListener('pointerdown',e=>e.preventDefault())
+ document.addEventListener('pointerover',e=>{
+  const el=e.target.closest('[data-term]')
+  if(el&&el!==target&&e.pointerType==='mouse')show(el)
+ })
+ document.addEventListener('pointerout',e=>{
+  if(target&&!pinned&&e.target===target&&!target.contains(e.relatedTarget))hide()
+ })
+ document.addEventListener('focusin',e=>{
+  const el=e.target.closest('[data-term]')
+  if(el&&el!==target)show(el)
+  else if(!el)hide()
+ })
+ document.addEventListener('focusout',e=>{if(e.target===target)hide()})
+ document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-term]')
+  if(!el){hide();return}
+  e.preventDefault();e.stopImmediatePropagation()
+  if(target===el&&pinned)hide()
+  else show(el,true)
+ },true)
+ document.addEventListener('keydown',e=>{
+  const el=e.target.closest('[data-term]')
+  if(el&&['Enter',' '].includes(e.key)){e.preventDefault();el.click()}
+  if(e.key==='Escape'&&target){e.preventDefault();hide()}
+ })
+ document.addEventListener('scroll',e=>{if(e.target!==tip)hide()},true)
+ window.addEventListener('resize',hide)
+ dialog.addEventListener('close',hide)
+ new MutationObserver(()=>{if(target&&!target.isConnected)hide()}).observe(document.body,{subtree:true,childList:true})
+}
