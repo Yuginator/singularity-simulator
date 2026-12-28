@@ -7,7 +7,7 @@ function drawTower(canvas,g,tier=g.company.tier){
  canvas.width=base.width=W;canvas.height=base.height=H
  const {c,r,line,oval,star,sprite}=painter(base),p=painter(canvas)
  const ink='#191a3b',rim='#393858',cream='#fff0c3',ice='#9df5ff',mint='#61ffe1',gold='#ffc178'
- const night=robots(g),level=g.stage,accent=['#63fff2','#90d7ff','#e8b0ff','#ffdf86'][level]
+ const night=robots(g),level=g.stage,accent=MindArt.colors[level],steps=MindArt.signal(g)
  const at=(u,v,z=0)=>[C+2*(u-v),top+u+v-z]
  let seed=34
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -150,29 +150,32 @@ function drawTower(canvas,g,tier=g.company.tier){
   if(racks<4)plant(u,v,1.38)
  }
  OfficeArt.furnish(tier,{slab,wall,at,r,oval,line,plant,star})
- // Central platform and the flying intelligence.
+ // The projection platform only arrives at AGI.
  const cy=top+119
- if(tier>=2){
-  for(let j=0;j<3;j++)oval(C,cy+5-j*3,61-j*3,30-j, j===1?kit.trim:kit.wall)
-  for(let j=0;j<16;j++){
-   const a=j*Math.PI/8
-   r(C+54*Math.cos(a)-2,cy-2+26*Math.sin(a),5,2,kit.trim)
+ const mind=MindArt.mount(p.c,C,level?cy:cy-13,level,steps,g.skills[4]<60,level?1:.76)
+ if(level){
+  if(tier>=2){
+   for(let j=0;j<3;j++)oval(C,cy+5-j*3,61-j*3,30-j, j===1?kit.trim:kit.wall)
+   for(let j=0;j<16;j++){
+    const a=j*Math.PI/8
+    r(C+54*Math.cos(a)-2,cy-2+26*Math.sin(a),5,2,kit.trim)
+   }
   }
- }
- if(tier===4){
-  for(let j=0;j<160;j++){
-   const a=j*Math.PI/80
-   r(C+50*Math.cos(a),cy-60+50*Math.sin(a),3,3,j%5===0?cream:kit.trim)
-   if(j%10===0)star(C+57*Math.cos(a),cy-60+57*Math.sin(a),4,cream)
+  if(tier===4){
+   for(let j=0;j<160;j++){
+    const a=j*Math.PI/80
+    r(C+50*Math.cos(a),cy-60+50*Math.sin(a),3,3,j%5===0?cream:kit.trim)
+    if(j%10===0)star(C+57*Math.cos(a),cy-60+57*Math.sin(a),4,cream)
+   }
   }
+  for(const [w,h,y,col] of [[54,26,5,'#372d5277'],[49,23,2,ink],[48,23,-2,'#514e7c'],[47,22,-6,accent],[47,22,-8,'#373967'],[40,19,-9,'#161e44'],[37,17,-9,'#41718c'],[35,16,-9,'#203459'],[23,10,-10,accent],[21,9,-11,'#204572']])oval(C,cy+y,w,h,col)
+  for(let i=0;i<14;i++){
+   const a=i*Math.PI/7
+   r(C+42*Math.cos(a)-1,cy-8+20*Math.sin(a),3,2,accent)
+  }
+  glow(c,C,cy-15,68,accent+'66')
+  for(let i=0;i<38;i++)r(C+rand()*52-26,cy-62+rand()*15,1,40,accent+'30')
  }
- for(const [w,h,y,col] of [[54,26,5,'#372d5277'],[49,23,2,ink],[48,23,-2,'#514e7c'],[47,22,-6,accent],[47,22,-8,'#373967'],[40,19,-9,'#161e44'],[37,17,-9,'#41718c'],[35,16,-9,'#203459'],[23,10,-10,accent],[21,9,-11,'#204572']])oval(C,cy+y,w,h,col)
- for(let i=0;i<14;i++){
-  const a=i*Math.PI/7
-  r(C+42*Math.cos(a)-1,cy-8+20*Math.sin(a),3,2,accent)
- }
- glow(c,C,cy-15,68,accent+'66')
- for(let i=0;i<38;i++)r(C+rand()*52-26,cy-62+rand()*15,1,40,accent+'30')
  // The lab has a live oscilloscope. The product room has a launch board.
  function board(s){
   const part=(i,z,w,h,col)=>wall(s>0?i:2,s<0?i:2,z,w,h,s,col)
@@ -354,6 +357,7 @@ function drawTower(canvas,g,tier=g.company.tier){
   for(const [x,y,j] of lights)p.r(x,y,2,1,(n+j*13)%29<10?gold:mint)
   for(const [x,y] of motion)p.r(x-6+Math.floor(n/3)%13,y,2,1,'#ffffff')
   for(const worker of people)character(worker.x,worker.y,worker.id,worker.busy,worker.sit,n)
+  if(!level)mind(n,performance.now()<happy)
   for(let j=0;j<idle;j++){
    const d=(n*.18+40*j)%112
    const a=Math.min(d,112-d)
@@ -380,16 +384,7 @@ function drawTower(canvas,g,tier=g.company.tier){
    p.star(C+Math.cos(phase)*48,cy-55+Math.sin(phase)*15,1+(j%3===0),'#ffb8e3')
   }
   if(army)flypast(n)
-  const joy=performance.now()<happy
-  const botY=cy-51+Math.round(Math.sin(n*.09)*(joy?5:3))
-  for(let i=0;i<23;i++){
-   const x=C+Math.sin(i*48+n*.018)*35,y=cy-10-(n*.5+i*13)%76
-   if(i%6)p.r(x,y,1,2,accent+'aa');else p.star(x,y,2,cream)
-  }
-  glow(p.c,C,botY,45,accent+'80')
-  p.c.save();p.c.translate(C,botY);p.c.scale(.76,.76)
-  drawStarChild(p,0,0,n,level,g.skills[4]<60,joy,accent)
-  p.c.restore()
+  if(level)mind(n,performance.now()<happy)
  }
  draw(0)
  return {draw,plots}

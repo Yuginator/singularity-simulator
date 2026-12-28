@@ -70,17 +70,17 @@ function headquarters(){
   '<div class="worldTools">'+B('goal',I('goal')+objective,'skyLink')+
   (g.stage?B('plan',I('mind')+(D.autonomous(g)?D.priorities[g.plan.focus]:'自主经营'),'skyLink'):'')+
   (alert?B(alert[0],alert[1],'skyLink risk'):'')+'</div>'+
-  '<div class="tower"><canvas id="tower" aria-label="星核与创业团队的办公室"></canvas>'+
+  '<div class="tower"><canvas id="tower" aria-label="公司办公室"></canvas>'+
    wing(true)+wing(false)+boardSeats()+culturePin()+
    place('accounts','pulse','周净利',shortProfit(f.net),'financePin')+
-   B('pet','<span>'+g.name+' · '+stages[g.stage]+'</span>','starTouch',false,'摸摸'+g.name)+
+   B('pet','<span>'+MindArt.label(g)+'</span>','starTouch',false,g.stage?'与'+g.name+'交谈':MindArt.signal(g)?'发送信号':'打开研究院')+
    supplyBar+
    '<span class="stationHint" hidden></span>'+
   '</div>'+
   '<div class="worldTools rightTools">'+B('report',I('log')+'项目一览','skyLink')+
   B('page 5',term('对齐度')+' '+g.skills[4]+'%　'+term('人类控制权','控制权')+' '+g.control+'%','skyLink trust')+'</div>'+
   industryPanel(lines)+
-  '<div class="hello">'+B('pet','<b>'+g.name+'</b><span>'+moneyInText(g.speech,dollars)+'</span>','speech')+'</div>'+
+  (g.stage?'<div class="hello">'+B('pet','<b>'+g.name+'</b><span>'+moneyInText(g.speech,dollars)+'</span>','speech')+'</div>':'')+
   (news?B('page 7',I('pulse')+news,'dispatchNews'):'')+trialLink+'</section>'
 }
 function mountTower(){
@@ -244,6 +244,7 @@ function productBench(i,line,single){
  const market=B('sector '+m,markets[m][0]+'市场 · 公司份额 '+g.markets[m].share+'% ›','link')
  const status=done?'终极能力':t.run?'研发中':t.wait?t.interrupted?'暂停中':'待续研':'下一阶段'
  const why=done||t.run?'':t.wait?shortfall(D.launchCheck(g,i)):gate(g,i)
+ const l=D.requirements(g,i)
  const duration=done?'':t.run||t.interrupted?'还需 '+D.eta(g,i)+' 周':why?'':'工期 '+workTime(D.workWeeks(g,i))
  const caption=t.wait?why?'查看原因':'项目配置':t.run?'管理项目':why?'查看条件':t.lv?'继续研发':'开发产品'
  const primary=done?commandButton(id)||B('route '+id,'研发进度 ›','primary grow'):B('project '+i,caption+' ›','primary grow')
@@ -257,7 +258,7 @@ function productBench(i,line,single){
   pair(headBtn(i),B('ledger '+i,'周净利 '+shortProfit(line.net)+' ›','link'),'crew')+'</div>'+
   '<div class="workInfo">'+productPath(id)+productOrigin(id)+
   pair('<h3>'+stage+'</h3>',label(status+(duration?' · <b>'+duration+'</b>':''),t.run?'green':t.wait?'gold':'muted'),'stageHead')+
-  (t.run||t.interrupted?bar(t.p*100,t.wait?'gold':'green'):'')+
+  (t.run||t.interrupted?bar(t.p*100,t.wait?'gold':'green'):!done&&t.lv>=2?row('最低配置',l.h+' 岗 · '+l.c+' 卡 · '+money(D.cost(g,i))):'')+
   noteLine(story)+effects(unlockStats(id,j))+futureStatus(id)+
   (why||t.wait?'<div class="productBlock">'+(clue||why||'下周自动续研')+
     (t.wait?'<small>资源已归还，满足条件后自动复工。</small>':'')+'</div>':'')+

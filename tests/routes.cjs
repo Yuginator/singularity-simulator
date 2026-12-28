@@ -63,17 +63,19 @@ for(const id of D.catalog(world())){
  assert.ok(D.assign(g,i,g.pool[0]))
  const lead=t.lead
  assert.ok(D.start(g,i,3,6))
- let notices=0
+ let notices=0,fees=0,h=3,c=6
  for(let j=0;j<7;j++){
   assert.ok(t.run)
-  assert.deepEqual([t.lv,t.h,t.c,t.lead],[j,3,6,lead])
+  const limit=D.productBudget(id,j)
+  h=Math.max(h,limit.h);c=Math.max(c,limit.c);fees+=limit.fee
+  assert.deepEqual([t.lv,t.h,t.c,t.lead],[j,h,c,lead])
   t.p=.999
   tick(g)
   notices+=g.queue.filter(q=>q.kind==='robot').length
  }
  assert.ok(!t.run&&!t.wait&&t.lv===7)
  assert.equal(D.start(g,i,3,6),false)
- assert.equal(g.books.lines[i].opening,70)
+ assert.equal(g.books.lines[i].opening,fees)
  assert.equal(notices,id===1?1:0)
 }
 for(const [key,[name,a,x,b,y]] of Object.entries(D.combos)){
@@ -81,7 +83,8 @@ for(const [key,[name,a,x,b,y]] of Object.entries(D.combos)){
  g.lines[a].lv=x
  g.lines[b].lv=y-1
  assert.ok(!D.linked(g,key))
- assert.ok(D.start(g,b+5,2,3))
+ const {h,c}=D.requirements(g,b+5)
+ assert.ok(D.start(g,b+5,h,c))
  g.lines[b].p=.999
  tick(g)
  assert.ok(D.linked(g,key))

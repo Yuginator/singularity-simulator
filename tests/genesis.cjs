@@ -177,8 +177,10 @@ function step(g,n=1){
 {
  const g=game()
  g.skills=[60,60,60,60,80];g.stage=2;g.lines[1].lv=5
- D.start(g,6,2,3);g.lines[1].stop=true;D.start(g,0,4,6)
- g.lines[1].p=.99;g.cards=9
+ // An existing small crew finishing its paid pre-expansion contract.
+ Object.assign(g.lines[1],{run:true,stop:true,p:.99,humans:2})
+ assert.ok(D.start(g,0,4,6))
+ g.cards=9
  step(g)
  assert.ok(D.robots(g))
  assert.equal(D.allocation(g).bots,0)
@@ -340,7 +342,10 @@ function play(seed){
   if(g.skills[4]<75)D.start(g,4,2,4)
   for(let i of order){
    const t=D.project(g,i)
-   if(!D.reserved(t)&&!D.gate(g,i))D.start(g,i,2,3)
+   if(!D.reserved(t)&&!D.gate(g,i)){
+    const l=D.requirements(g,i)
+    D.start(g,i,Math.max(2,l.h),Math.max(3,l.c))
+   }
    if(t.wait&&D.block(g,i).includes('算力'))buy(2)
    if(t.lv&&!t.ad&&!D.owns(g,D.products[i-5][1])&&g.cash>100)D.campaign(g,i-5,0)
   }
@@ -352,13 +357,14 @@ function play(seed){
    D.start(g,i,Math.ceil(3*scale),Math.ceil(5*scale))||D.start(g,i,Math.max(3,h),Math.max(5,c))
   }
  }
- for(let j=0;j<260&&!g.end;j++){
+ // Allow up to ten years for multi-year deployments. Track the original five-year split too.
+ for(let j=0;j<520&&!g.end;j++){
   act();if(!D.handover(g,D.eligible(g)[0]))D.tick(g)
  }
  return [g.week,g.end,g.stage,g.capital.round,g.skills,g.cash]
 }
 const runs=Array.from({length:100},(_,n)=>play(n+1))
 const wins=runs.filter(x=>x[1]==='won')
-console.log('Full runs:',runs.length,'wins:',wins.length,'win weeks:',Math.min(...wins.map(x=>x[0])),Math.max(...wins.map(x=>x[0])))
+console.log('Full runs:',runs.length,'wins at 5 years:',wins.filter(x=>x[0]<=261).length,'wins at 10 years:',wins.length,'win weeks:',Math.min(...wins.map(x=>x[0])),Math.max(...wins.map(x=>x[0])))
 assert.ok(wins.length>0)
 console.log('Genesis checks passed')

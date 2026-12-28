@@ -25,7 +25,9 @@ for(let id=2;id<8;id++){
  const g=game(),t=g.lines[id]
  assert.equal(D.products[id][5].length,7)
  t.lv=6
- assert.ok(D.start(g,id+5,3,6))
+ const {h,c,fee}=D.requirements(g,id+5)
+ assert.ok(!D.start(g,id+5,3,6))
+ assert.ok(D.start(g,id+5,h,c))
  t.p=.999
  const next=reload(g)
  assert.equal(next.lines[id].p,.999)
@@ -34,7 +36,7 @@ for(let id=2;id<8;id++){
  assert.ok(!next.lines[id].run&&!next.lines[id].wait)
  assert.equal(D.start(next,id+5,3,6),false)
  assert.equal(reload(next).lines[id].lv,7)
- assert.equal(next.books.lines[id+5].opening,16)
+ assert.equal(next.books.lines[id+5].opening,fee)
 }
 {
  const g=game()

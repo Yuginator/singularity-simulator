@@ -50,7 +50,10 @@ function createCheckpoint(D,id){
   id===2?[[0,6,14],[5,2,3],[8,3,5]]:[[0,3,6],[5,2,3]]
  const leads=id===8?[12,11]:jobs.map(([i])=>i)
  leads.forEach((i,j)=>D.assign(state,i,state.team[j]))
- for(const [i,h,c] of jobs)D.start(state,i,h,c)
+ for(const [i,h,c] of jobs){
+  const l=D.requirements(state,i)
+  D.start(state,i,Math.max(h,l.h),Math.max(c,l.c))
+ }
  if(state.lines[0].run)state.lines[0].p=.42
  return D.restore(state)
 }

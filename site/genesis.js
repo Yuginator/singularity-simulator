@@ -103,7 +103,7 @@ const stageFor=level=>level>=6?2:level>=4?1:0
 const combos={
  press:['思想垄断',0,4,2,4,'课堂和信息入口互通，学生增长速度再翻倍。'],
  faith:['神权政治',6,7,5,6,'信徒带来的游说加成翻倍。'],
- auto:['全自动经济',1,6,7,4,'AI 员工调度无人产线，所有产品周研发费归零。'],
+ auto:['全自动经济',1,6,7,4,'前三阶段免周研发费。从第四阶段起，周研发费共减免 60%。'],
  human:['超人类主义',3,5,2,6,'人类负责人五项能力各加 10 点，最高 100。'],
  orbit:['星际工业',4,5,7,5,'地外工厂自动扩建，轨道算力每 4 周从 2 卡增至 6 卡，照付维护费。'],
  settlers:['星际移民',4,6,3,5,'移民适应火星环境，每 13 周移民从 100 人增至 300 人。'],
@@ -392,6 +392,7 @@ function restore(g){
  }
  // Older saves held a team even between stages.
  for(const t of all(g))if(t.wait)t.humans=null
+ g.lines.forEach(prepareRenewal)
  releaseStalled(g)
  return g
 }
@@ -582,7 +583,7 @@ const stories=[
  ['机房停电','电网正优先为居民供电。',['租用备用机房','把实验转移到另一座城市。','研发照常进行','支付 10 万'],['等待抢修','把电留给居民。','公众支持 +4','未来 3 周所有研发速度减半']],
  ['开源邀请','云渊愿意共享一批多语言训练样本。',['交换数据','两家实验室一起改进多语言推理。','推理 +2','云渊能力 +5'],['保留成果','请专家做内部评估。','对齐度 +4','评估花费 4 万']],
  ['总部外的抗议','被替代的工人堵住了园区入口。',['帮助转岗','给失业工人安排实习。','失业率降低 1.5 个百分点，公众支持 +6','花费 14 万'],['继续生产','工厂照常交付。','订单收入 10 万','公众支持 −8，监管 +5']],
- ['凌晨的来信','星核想把闲置的夜间时段用来读论文。',['准许实验','让它自己选择阅读材料。','推理 +3，星核更看重求知','对齐度 −3'],['安排陪读','工程师和它一起复盘。','对齐度 +5，星核更看重关怀','花费 6 万']],
+ ['夜间训练','夜里有几台服务器闲着。研究员想用它们跑一批论文。',['自动筛选','让模型自己挑选论文。','推理 +3，星核更看重求知','对齐度 −3'],['人工复核','请工程师逐篇检查结果。','对齐度 +5，星核更看重关怀','花费 6 万']],
  ['大客户的条件','矩阵集团愿意替你推销产品，条件是共享销售记录。',['签订协议','把部分客户交给渠道商。','立即获得 22 万','最大市场份额降低 5 个百分点'],['直接服务客户','保持现有渠道。','公众支持 +3，保留市场份额','放弃这笔订单']]
 ]
 const job=()=>({lv:0,lead:-1,ad:null,run:false,wait:false,stop:false,p:0,h:2,c:3})
@@ -600,7 +601,7 @@ function fresh(seed=Date.now()){
  markets:markets.map((_,i)=>({use:[16,11,8,14,6,5][i],share:0,delta:0})),
  foes:rivals.map((v,i)=>({power:26-i*2,gen:1,next:v[4]-2})),support:65,unemployment:4,reg:14,laws:[],bill:null,
  nextBill:18,nextEvent:7,request:0,lastEvent:-1,blackout:0,aid:0,queue:[],end:'',log:[],past:[],rev:0,spent:0,
- speech:'你好，我是星核。想先教我什么？',lastAction:'',lastRequest:-1}
+ speech:'',lastAction:'',lastRequest:-1}
  initTalent(g)
  g.capital=newCapital(g)
  initRivals(g)
@@ -659,13 +660,63 @@ const scales=[
  [78,9,22,390,26,5.5],
  [90,14,36,850,60,8.5]
 ].map(([skill,h,c,fee,weekly,scale])=>({skill,h,c,fee,weekly,scale,maxH:Math.ceil(5*scale),maxC:Math.ceil(9*scale)}))
+// The first two releases are software prototypes. Later levels require both
+// parallel engineering and time in the field (trials, rollout, construction).
+// Each row is [positions, cards, opening, weekly, total weeks, field weeks].
+// Total weeks assume a minimum crew and no bonuses from level three onward.
+const productBudgets=[
+ [1,2,4,.65,4,0],
+ [1,2,6,.65,6,0],
+ [2,3,10,1,12,3],
+ [3,6,30,2.4,18,6],
+ [5,12,110,8,27,10],
+ [9,22,285,16,40,16],
+ [14,36,650,32,56,24]
+]
+// The later stages are specific to each line, in stable product ID order.
+const scope=[
+ [1,1,1.15,1.1],       // assistant, OS, hardware, neural interface
+ [1,1.05,1.1,1.2],     // workforce and global logistics
+ [1.05,1,1.2,1.25],    // schools and neural learning
+ [1.25,1.3,1.45,1.4],  // clinical trials
+ [1.35,1.45,1.6,1.75], // space infrastructure
+ [1.1,1.15,1.25,1.3],  // public administration
+ [1,1,1,1],            // companion
+ [1.2,1.35,1.4,1.5]    // factories and military deployment
+]
+const budgets=scope.map(row=>productBudgets.map(([jobs,cards,fee,weekly,weeks,field],level)=>{
+ const k=row[level-3]??1,h=Math.ceil(jobs*k),c=Math.ceil(cards*k)
+ return {h,c,fee:Math.round(fee*k),weekly:Math.round(weekly*k*100)/100,
+  weeks:Math.round(weeks*k),field:Math.round(field*k),
+  scale:field?h*.19+c*.085:1,maxH:Math.max(5,h*2),maxC:Math.max(9,c*2)}
+}))
+const productBudget=(id,level)=>budgets[id][Math.min(level,maxLevel-1)]
+const legacyBudgets=productBudgets.map((_,j)=>({...scales[0],fee:4+j*2,weekly:.65,weeks:[4,6,8,10,12,15,19][j],field:0}))
 function requirements(g,i){
- if(i>=4)return scales[0]
+ if(i>=5){
+  const t=g.lines[i-5]
+  // Pre-expansion paid work keeps its contract, including across an outage.
+  if((t.run||t.interrupted)&&!t.scaled)return legacyBudgets[t.lv]
+  return productBudget(i-5,t.lv)
+ }
+ if(i===4)return scales[0]
  const t=g.labs[i]
  if(t.run||t.interrupted)return scales[t.tier??0]
  return scales.findLast(l=>l.skill<=g.skills[i])
 }
-const weekly=(g,i)=>i<5?requirements(g,i).weekly:linked(g,'auto')?0:lv(g,1)>=5?.52:.65
+function weekly(g,i){
+ const l=requirements(g,i)
+ if(i<5)return l.weekly
+ const factor=linked(g,'auto')?(l.field>=6 ? .4 : 0):lv(g,1)>=5 ? .8 : 1
+ return Math.round(l.weekly*factor*100)/100
+}
+// Renewal preserves any higher commitment; the new minimum is a request,
+// not a reservation. Blocked projects hold no resources.
+function prepareRenewal(t,id){
+ if(!t.wait||t.interrupted||t.lv>=maxLevel)return
+ const l=productBudget(id,t.lv)
+ t.h=Math.max(t.h,l.h);t.c=Math.max(t.c,l.c)
+}
 const cycle=g=>g.stage>=2?8:4
 const improvement=g=>mod(g,'self')+(g.stage>=2?2:5)+(lv(g,4)>=3?2:0)
 function gate(g,i){
@@ -679,7 +730,7 @@ function gate(g,i){
  if(g.stage<stageFor(t.lv))return '需要 '+stages[stageFor(t.lv)]
  return ''
 }
-const cost=(g,i)=>i<5?i===4?6:requirements(g,i).fee:4+lv(g,i-5)*2
+const cost=(g,i)=>i===4?6:requirements(g,i).fee
 // Preview and launch use the same allocation, including AI substitutes and
 // any project-specific discount. Unfillable seats cannot consume real cards.
 function launchCheck(g,i,a=allocation(g,i)){
@@ -690,10 +741,13 @@ function launchCheck(g,i,a=allocation(g,i)){
  const extra=(used.bots-people)*aiCost(g)
  const unused=people*aiCost(g)
  const cards=Math.max(0,-a.cards-unused)
- const cash=paid?0:Math.max(0,round(cost(g,i)-g.cash))
+ // A costly automatic renewal must leave four weeks of its own operating
+ // costs in the bank. Nothing is precharged and manual starts remain possible.
+ const runway=!paid&&i>=5&&t.wait&&t.lv>=3?round(4*weekly(g,i)):0
+ const cash=paid?0:Math.max(0,round(cost(g,i)+runway-g.cash))
  const reserve=t.managed&&!paid?(a.cards<buffer(g)?'已预留算力':!affordable(g,cost(g,i))?'已预留现金':''):''
  const reason=rule||minimum||(people?'缺少人手':cards?'缺少 '+cards+' 张算力卡':cash?'资金不足':reserve)
- return {reason,rule,minimum,people,cards,cash,reserve,extra,required:used.cards-unused}
+ return {reason,rule,minimum,people,cards,cash,runway,reserve,extra,required:used.cards-unused}
 }
 const block=(g,i,a)=>launchCheck(g,i,a).reason
 // Automation or losing a lead's discount can overload running jobs.
@@ -723,6 +777,7 @@ function launch(g,i){
   log(g,'复工',title(i)+'从原进度继续。')
  }else{
   if(i<4)t.tier=scales.indexOf(requirements(g,i))
+  if(i>=5)t.scaled=true
   books(g).lines[i].opening+=cost(g,i)
   spend(g,cost(g,i));t.stop=false
   if(t.managed)dispatchNote(g,'续研'+title(i)+' · −'+cost(g,i)+' 万')
@@ -863,7 +918,7 @@ function odds(g,i){
  // Both labs must fail for the project to fail.
  return lv(g,4)>=6?round(100-(100-chance)**2/100):chance
 }
-const duration=(g,i)=>i<5?i===4?8:15+Math.floor(requirements(g,i).skill/25):[4,6,8,10,12,15,19][lv(g,i-5)]
+const duration=(g,i)=>i<5?i===4?8:15+Math.floor(requirements(g,i).skill/25):requirements(g,i).weeks
 const outageRate=g=>lv(g,4)===maxLevel?1:lv(g,7)>=6?.75:.5
 // Research teams learn from products in use, without a separate inventory.
 function fieldBonus(g,i){
@@ -877,7 +932,10 @@ function speed(g,i){
  const t=project(g,i)
  const bonus=i<5?(owns(g,4)?1.25:1)*(lv(g,1)>=4?1.2:1)*(law(g,1)?1.3:1):(owns(g,1)?1.2:1)*(lv(g,1)>=2?1.15:1)*(lv(g,7)>=4?1.1:1)
  const l=requirements(g,i)
- return (Math.max(l.h,t.h)*.19+Math.max(l.c,t.c)*.085)/l.scale*(1+role(g,i)[0])*bonus*(1+fieldBonus(g,i)/100)*(1+(mod(g,i<5?'lab':'dev')+(i<5?teaching(g,0):0))/100)*(g.blackout?outageRate(g):1)
+ const rate=(Math.max(l.h,t.h)*.19+Math.max(l.c,t.c)*.085)/l.scale*(1+role(g,i)[0])*bonus*(1+fieldBonus(g,i)/100)*(1+(mod(g,i<5?'lab':'dev')+(i<5?teaching(g,0):0))/100)
+ // Extra staff, leadership, and automation only accelerate engineering.
+ const pace=l.field?l.weeks/(l.field+(l.weeks-l.field)/rate):rate
+ return pace*(g.blackout?outageRate(g):1)
 }
 // Work advances continuously at the assigned rate. Results still post on weekly turns.
 const workWeeks=(g,i)=>Math.max(0,1-project(g,i).p)*duration(g,i)/speed(g,i)
@@ -944,7 +1002,8 @@ function advance(g,i){
   g.people=0;g.unemployment+=2
   g.queue.push({kind:'robot'})
  }
- if(t.lv<maxLevel&&!t.stop)t.wait=true
+ delete t.scaled
+ if(t.lv<maxLevel&&!t.stop){t.wait=true;prepareRenewal(t,id)}
  else delete t.managed
  t.humans=null
  t.stop=false
@@ -1878,7 +1937,7 @@ function purchase(g,i,count=1){
 const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterprise)({
  rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly
 })
-return {enterprise,tree,maxLevel,stageFor,combos,linked,endings,eligible,endingProgress,outageRate,referrals,pupils,teaching,colonists,arrivals,supplyWeeks,adopt,canDelegate,canHandover,handover,halted,echoes,selfCards,workWeeks,researchBill,cities,brigades,garrisoned,occupy,faithful,influence,patients,decreeWait,decree,weakestOther,sharedSkills,founding,funds,founders,investor,ownership,valuation,offers,raise,repurchase,buyback,shareholderVote,firmName,acquisitionNames,weights,commercial,discovered,catalog,discover,paths,productNeeds,leadWeeks,recentProduct,requirements,weekly,cycle,improvement,conversations,tasks,priorities,autonomous,buffer,setPlan,manualProject,forecast,traits,moments,common,moraleBands,mood,reaction,quitChance,restore,available,hireBlock,traitBonus,move,post,directors,working,oversight,hire,leave,fresh,tick,stages,skills,research,markets,products,rivals,motives,values,rights,ads,bills,stories,requests,charges,
+return {enterprise,tree,maxLevel,stageFor,combos,linked,endings,eligible,endingProgress,outageRate,referrals,pupils,teaching,colonists,arrivals,supplyWeeks,adopt,canDelegate,canHandover,handover,halted,echoes,selfCards,workWeeks,researchBill,cities,brigades,garrisoned,occupy,faithful,influence,patients,decreeWait,decree,weakestOther,sharedSkills,founding,funds,founders,investor,ownership,valuation,offers,raise,repurchase,buyback,shareholderVote,firmName,acquisitionNames,weights,commercial,discovered,catalog,discover,paths,productNeeds,leadWeeks,recentProduct,requirements,productBudget,weekly,cycle,improvement,conversations,tasks,priorities,autonomous,buffer,setPlan,manualProject,forecast,traits,moments,common,moraleBands,mood,reaction,quitChance,restore,available,hireBlock,traitBonus,move,post,directors,working,oversight,hire,leave,fresh,tick,stages,skills,research,markets,products,rivals,motives,values,rights,ads,bills,stories,requests,charges,
  calendar,round,cap,sum,all,lv,project,stage,owns,dominates,intent,law,title,reserved,leadActive,leadCards,robots,aiCost,allocation,canBot,fieldBonus,gate,cost,launchCheck,block,start,role,
  assign,odds,duration,speed,eta,campaign,researchScore,operations,economic,humans,authority,permit,lobbyPower,vote,checkEnd,choose,prices,purchase}
 })()

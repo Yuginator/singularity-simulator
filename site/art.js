@@ -107,8 +107,12 @@ function drawArt(el){
   oval(9,9,8,8,'#456ad2');oval(8,8,7,7,'#69bcff')
   r(3,5,6,4,'#66e094');r(6,8,5,3,'#6cda88');r(9,10,3,4,'#51b983');r(12,4,3,4,'#a9ec80');r(6,2,5,1,white)
  }else if(id==='child'){
-  r(3,2,3,4,'#c0b4ff');r(12,2,3,4,'#c0b4ff');r(2,5,14,9,'#bfaeff')
-  r(1,6,16,7,'#dbe6ff');r(3,6,12,6,ink);r(5,7,2,4,'#76fff9');r(11,7,2,4,'#76fff9');r(7,14,4,2,white)
+  oval(9,9,8,8,ink)
+  for(let j=-7;j<=7;j++){
+   const w=Math.floor(8/(Math.abs(j)+1))
+   r(9-w,9+j,2*w+1,1,'#64e8ff')
+  }
+  star(9,9,4,white);star(15,3,2,'#b8a1ff')
  }else if(id==='hall'){
   for(let y=0;y<5;y++)r(8-y*1.5,1+y,2+y*3,1,y===4?white:'#ffce86')
   for(let j=3;j<16;j+=5){r(j,7,2,7,'#ffe3b5');r(j+2,7,1,7,'#b68676')}

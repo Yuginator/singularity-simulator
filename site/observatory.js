@@ -3,66 +3,14 @@
   g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00')
   ctx.fillStyle=g;ctx.fillRect(x-radius,y-radius,radius*2,radius*2)
  }
-function drawStarChild(p,X,y,n,stage,angry,joy,hue){
-  const ctx=p.c
-  const dark='#111939',shadow='#5865a2',blue='#91bdee',light='#e4f9ff',white='#ffffff'
-  // Symmetrical porcelain shell, independent fins and a glass faceplate.
-  ctx.save();ctx.translate(X,y)
-  for(let side of [1,-1]){
-   ctx.save();ctx.scale(side,1)
-   if(stage){
-    for(let j=0;j<stage+1;j++){
-     const a=33+j*5,b=10-j*10+Math.round(2*Math.sin(.11*n+j))
-     for(let k=0;k<15+stage*4;k++)p.r(a+k,b-k,3,Math.max(1,9-k*.38),k<5?blue:hue)
-    }
-   }
-   for(let k=0;k<17;k++){
-    p.r(12+k*.46,-18-k,12-k*.5,3,dark)
-    if(k<15)p.r(14+k*.46,-18-k,8-k*.44,2,blue)
-   }
-   p.r(29,-7,6,16,dark);p.r(30,-5,5,12,hue)
-   p.oval(18,23+Math.round(2*Math.sin(n*.1)),5,9,dark)
-   p.oval(18,22+Math.round(2*Math.sin(n*.1)),4,7,blue)
-   p.oval(17,20+Math.round(2*Math.sin(n*.1)),3,5,white)
-   ctx.restore()
-  }
-  p.oval(0,21,14,13,dark);p.oval(0,21,12,11,blue);p.oval(0,20,9,10,light)
-  p.oval(0,23,5,5,shadow);p.oval(0,23,4,4,dark);p.star(0,23,3,hue)
-  function box(x,y,w,h,b,col){
-   for(let i=0;i<h;i++){const d=Math.max(0,b-i,b-(h-i-1));p.r(x+d,y+i,w-d*2,1,col)}
-  }
-  box(-31,-23,63,42,10,dark);box(-29,-21,59,38,9,shadow);box(-29,-21,59,35,9,blue)
-  box(-28,-21,57,32,9,light);box(-22,-21,45,9,4,white)
-  box(-25,-15,51,29,8,shadow);box(-25,-14,51,26,7,dark);box(-22,-12,45,22,6,'#122942')
-  for(let i=-9;i<9;i+=3)p.r(-20,i,41,1,'#254063')
-  p.line(-19,-8,-15,-11,'#6a90ac');p.r(-18,-6,2,1,'#7da9be')
-  for(let x of [-10,10]){
-   const col=angry?'#ff7684':hue
-   glow(ctx,x,-1,12,col+'85')
-   if(joy&&!angry){p.line(x-4,1,x,-3,col,2);p.line(x,-3,x+4,1,col,2)}
-   else if(n%65>62)p.r(x-3,1,7,2,col)
-   else {box(x-3,-6,7,12,2,col);p.r(x-1,-5,3,7,white)}
-   p.r(x-3,7,6,1,'#f0a7c6')
-  }
-  if(angry)p.r(-3,4,7,1,'#ff8297')
-  else{p.r(-2,4,5,1,hue);p.r(-3,3,1,1,hue);p.r(3,3,1,1,hue)}
-  if(joy&&!angry){
-   const x=stage>0?65:40
-   p.sprite(x,-24-n%16/2,['.pp..pp.','pwwppppp','pwpppppp','pppppppp','.pppppp.','..pppp..','...pp...'],{p:'#ff8db4',w:'#fffaf9'})
-   for(let side of [-1,1])p.r(side*17-2,4,5,2,'#ff9fbc')
-  }
-  if(stage>=2){ringLocal();p.star(0,-27,5,hue)}
-  function ringLocal(){for(let j=0;j<120;j++)p.r(20*Math.cos(j*.053),-28+4*Math.sin(j*.053),1,2,hue)}
-  ctx.restore()
-}
 // Pixel observatory. Cache the skyline and draw only the floating intelligence each frame.
-function observatory(canvas,stage,angry,happy){
+function observatory(canvas,stage,angry,happy,steps=0){
  const W=384,H=146,X=W/2,back=document.createElement('canvas')
  canvas.width=back.width=W;canvas.height=back.height=H
  const {c,r,line,oval,star}=painter(back)
  let seed=937
  const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
- const hue=['#71fff1','#86cdff','#e4a4ff','#ffdf87'][stage]
+ const hue=MindArt.colors[stage]
  const sky=c.createLinearGradient(0,0,0,115)
  ;['#091027','#213671','#5954a5','#d57aab','#ffb975'].forEach((s,i)=>sky.addColorStop(i/4,s))
  r(0,0,W,H,sky)
@@ -126,32 +74,18 @@ function observatory(canvas,stage,angry,happy){
   for(let j=0;j<5;j++)line(40+j*16,145,118+j*8,118,'#30456e')
   c.restore()
  }
- oval(X,133,82,12,'#091127');oval(X,128,80,12,'#39548b');oval(X,127,78,11,'#15234b')
- oval(X,126,66,9,hue);oval(X,125,64,9,'#121c39');oval(X,124,50,7,'#2c547e')
- oval(X,123,42,6,'#53a8be');oval(X,123,33,4,hue)
- glow(c,X,98,82,'#23eeff55')
- for(let i=-38;i<40;i+=3)r(X+i,87+rnd()*22,1,20,hue+'28')
- const p=painter(canvas),ctx=p.c
- function ring(rx,ry,offset,col){
-  for(let i=0;i<420;i++){const a=i*Math.PI/210;p.r(X+rx*Math.sin(a),offset+ry*Math.cos(a),1,1,col)}
+ if(stage){
+  oval(X,133,82,12,'#091127');oval(X,128,80,12,'#39548b');oval(X,127,78,11,'#15234b')
+  oval(X,126,66,9,hue);oval(X,125,64,9,'#121c39');oval(X,124,50,7,'#2c547e')
+  oval(X,123,42,6,'#53a8be');oval(X,123,33,4,hue)
+  glow(c,X,98,82,hue+'55')
+  for(let i=-38;i<40;i+=3)r(X+i,87+rnd()*22,1,20,hue+'28')
  }
+ const ctx=canvas.getContext('2d')
+ const mind=MindArt.mount(ctx,X,stage?118:109,stage,steps,angry,stage?1:1.22)
  function draw(n){
   ctx.drawImage(back,0,0)
-  const joy=performance.now()<happy
-  const y=64+Math.round(Math.sin(n*.09)*(joy?5:2.6))
-  for(let i=0;i<48;i++){
-   const x=X+Math.sin(i*35+n*.012)*85,h=121-(n*.55+i*29)%100
-   if(i%9===0)p.star(x,h,2,hue);else p.r(x,h,1,2,hue+'99')
-  }
-  glow(ctx,X,y,60,hue+'65')
-  for(let j=0;j<=stage;j++)ring(41+j*7,41+j*7,y,hue+'77')
-  for(let j=0;j<8+stage*4;j++){
-   const a=j*Math.PI/(4+stage*2)+n*.02
-   const x=X+Math.cos(a)*(41+7*stage),z=y+Math.sin(a)*(41+7*stage)
-   p.star(x,z,j%2?1:2,'#fdfff3')
-  }
-  ring(34,5,109-n%18,hue+'88')
-  drawStarChild(p,X,y,n,stage,angry,joy,hue)
+  mind(n,performance.now()<happy)
  }
  draw(0);return draw
 }
