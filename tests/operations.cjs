@@ -73,7 +73,7 @@ for(let n=0;n<120;n++){
  if(D.robots(g))g.people=0
  g.markets.forEach((m,i)=>{m.share=(n*5+i*3)%101;m.use=(n*7+i*13)%101})
  for(const k of [0,1,2])D.permit(g,k)
- D.assign(g,0,5);D.assign(g,5,1);D.assign(g,4,-2);D.hire(g,3)
+ D.assign(g,0,0);D.assign(g,5,1);D.assign(g,4,-2);D.hire(g,3)
  for(let i=0;i<13;i++)D.start(g,i,2,4)
  g.cards=n%2?9:125
  const lines=reconcile(g)

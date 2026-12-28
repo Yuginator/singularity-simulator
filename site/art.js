@@ -18,6 +18,13 @@ function painter(canvas){
  }
  return {c,r,line,oval,star,sprite}
 }
+function appearance(id){
+ const k=id<100?id:id%12
+ const hair=['#3e354e','#54405f','#834a3b','#372e4b','#8f6049','#35547c','#784c4b','#563967','#57586a','#9c5c34','#324879','#713c50','#867583']
+ const skin=['#ffce9c','#e99a70','#ffe0ba','#c58767','#edb489']
+ const shirts=['#78e9ca','#fda66f','#9cacf9','#ffc868','#ed8aa8','#89c9ff','#cb9dfc','#95de93']
+ return {k,hair:hair[id<100?k:Math.floor(id/12)%13],skin:skin[id<100?k%3:Math.floor(id/156)%5],shirt:shirts[id<100?k%8:Math.floor(id/780)%8]}
+}
 function drawArt(el){
  if(el.dataset.shop!=null)return shopScene(el)
  const id=el.dataset.art,{r,line,oval,star,sprite}=painter(el)
@@ -47,9 +54,8 @@ function drawArt(el){
   return
  }
  if(id.startsWith('face')){
-  const k=+id.slice(4),hair=['#3e354e','#54405f','#834a3b','#372e4b','#8f6049','#35547c','#784c4b','#563967','#57586a','#9c5c34','#324879','#713c50','#867583'][k]
-  const skin=['#ffce9c','#e99a70','#ffe0ba'][k%3]
-  oval(9,17,8,4,col[k%8]);r(6,11,6,4,skin);r(3,4,12,7,hair);r(4,3,10,9,skin);r(5,2,8,2,hair);r(3,3,12,3,hair);r(3,6,2,3,hair)
+  const {k,hair,skin,shirt}=appearance(+id.slice(4))
+  oval(9,17,8,4,shirt);r(6,11,6,4,skin);r(3,4,12,7,hair);r(4,3,10,9,skin);r(5,2,8,2,hair);r(3,3,12,3,hair);r(3,6,2,3,hair)
   if(k%2){r(12,5,3,9,hair);r(3,8,2,6,hair)}else r(4,1,5,2,hair)
   for(let x of [6,11])r(x,7,1,2,ink)
   if(k%3===1){r(5,7,8,1,ink);r(6,7,2,1,white)}

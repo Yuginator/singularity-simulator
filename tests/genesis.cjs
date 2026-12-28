@@ -3,7 +3,11 @@ const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
 function game(){
  const g=D.fresh(42)
- g.week=5;g.nextBill=g.nextEvent=g.request=999;g.cash=5000;g.data=24
+ // Known people from the legacy roster keep trait-specific assertions deterministic.
+ delete g.pool
+ g.ban=Object.fromEntries(Array.from({length:12},(_,k)=>[k,1]))
+ D.restore(g)
+ g.week=5;g.nextTalk=999;g.nextBill=g.nextEvent=g.request=999;g.cash=5000;g.data=24
  return g
 }
 function step(g,n=1){
@@ -12,29 +16,15 @@ function step(g,n=1){
   assert.ok(D.tick(g))
  }
 }
-// Recruitment gates apply to direct appointments as well as the board.
+// Six seats, independent jobs and a rehire cooldown.
 {
- const g=D.fresh()
+ const g=game()
  assert.deepEqual(g.team,[])
- assert.equal(D.partners.length,12)
  assert.equal(Object.keys(D.traits).length,12)
- for(const [k,p] of D.partners.entries()){
-  assert.equal(D.candidates[k][1].length,5)
-  assert.ok(p[3].length>=1&&p[3].length<=3&&p[3].every(t=>D.traits[t]))
- }
- const count=()=>D.partners.filter((_,k)=>!D.unlock(g,k)).length
- assert.equal(count(),4)
- const before=structuredClone(g)
- assert.equal(D.hire(g,0),false)
- assert.equal(D.assign(g,1,0),false)
- assert.deepEqual(g,before)
- g.lines[1].lv=1;assert.equal(count(),7)
- g.stage=1;assert.equal(count(),10)
- g.stage=2;assert.equal(count(),12)
  for(let k=0;k<6;k++){
   const cash=g.cash
   assert.ok(D.hire(g,k))
-  assert.equal(g.cash,cash-D.partners[k][1])
+  assert.equal(g.cash,cash-g.partners[k][1])
   assert.equal(g.morale[k].value,75)
   assert.equal(D.hire(g,k),false)
  }
@@ -50,7 +40,7 @@ function step(g,n=1){
  assert.ok(D.speed(g,5)<speed)
  assert.equal(D.economic(g).wage,salary)
  assert.equal(D.oversight(g),6)
- assert.equal(g.morale[1].value,65)
+ assert.equal(g.morale[1].value,62)
  assert.ok(D.leave(g,1))
  assert.ok(D.economic(g).wage<salary)
  assert.equal(D.hire(g,1),false)
@@ -70,9 +60,9 @@ function step(g,n=1){
  step(g,5);assert.equal(g.morale[1].value,75)
  D.permit(g,1)
  step(g,6)
- assert.equal(g.morale[1].value,45)
+ assert.equal(g.morale[1].value,31)
  assert.equal(D.post(g,1),-1)
- assert.equal(g.morale[1].history.length,1)
+ assert.equal(g.morale[1].history.length,2)
 }
 {
  const g=game()
@@ -87,8 +77,8 @@ function step(g,n=1){
  assert.equal(D.post(g,0),2)
  assert.ok(!D.assign(g,2,-2));assert.equal(g.morale[0].value,75)
  assert.ok(D.permit(g,1));assert.ok(D.assign(g,2,-2))
- assert.equal(g.morale[0].value,55)
- assert.ok(D.assign(g,2,-2));assert.equal(g.morale[0].value,55)
+ assert.equal(g.morale[0].value,49)
+ assert.ok(D.assign(g,2,-2));assert.equal(g.morale[0].value,49)
  assert.deepEqual(D.restore(JSON.parse(JSON.stringify(g))),g)
 }
 {
@@ -101,6 +91,7 @@ function step(g,n=1){
  assert.ok(!D.purchase(g,4));assert.equal(g.morale[10].value,66)
  g.lines[0].lv=1
  D.assign(g,5,8)
+ g.skills[0]=35 // competitive enough to cross 50%
  g.markets[0].share=50
  step(g,2)
  assert.equal(g.morale[8].value,100)
@@ -111,7 +102,7 @@ function step(g,n=1){
 {
  const g=game()
  D.hire(g,1);D.hire(g,3)
- for(const [v,name,p] of [[100,'忠心耿耿',0],[90,'忠心耿耿',0],[89,'满意',0],[70,'满意',0],[69,'一般',0],[50,'一般',0],[49,'不满',4],[30,'不满',4],[29,'非常不满',20],[10,'非常不满',20],[9,'心灰意冷',50],[0,'心灰意冷',50]]){
+ for(const [v,name,p] of [[100,'忠心耿耿',0],[90,'忠心耿耿',0],[89,'满意',0],[70,'满意',0],[69,'一般',0],[50,'一般',0],[49,'不满',12],[30,'不满',12],[29,'非常不满',35],[10,'非常不满',35],[9,'心灰意冷',70],[0,'心灰意冷',70]]){
   g.morale[1].value=g.morale[3].value=v
   assert.equal(D.mood(v)[1],name)
   assert.equal(D.quitChance(g,1),p);assert.equal(D.quitChance(g,3),p/2)
@@ -138,9 +129,9 @@ function step(g,n=1){
  assert.ok(D.start(g,4,2,4))
  g.labs[4].p=.99;g.skills[4]=50;step(g)
  assert.equal(g.skills[4],74)
- D.permit(g,2);assert.equal(g.morale[2].value,63)
+ D.permit(g,2);assert.equal(g.morale[2].value,67)
  g.skills[4]=40
- D.permit(g,2);assert.equal(g.morale[2].value,63)
+ D.permit(g,2);assert.equal(g.morale[2].value,67)
 }
 {
  const old=game()
@@ -320,7 +311,7 @@ function step(g,n=1){
 }
 function play(seed){
  const g=D.fresh(seed)
- assert.ok(D.assign(g,0,6))
+ assert.ok(D.assign(g,0,g.pool.find(k=>g.candidates[k][5]===0)))
  const order=[5,6,7,8,9,10]
  function buy(i){if(g.cash>D.prices(g)[i]+22)D.purchase(g,i)}
  function act(){
@@ -333,7 +324,7 @@ function play(seed){
   if(D.allocation(g).cards<0)buy(2)
   if(D.economic(g).net>10&&g.cash>200){
    if(g.data<16)buy(1)
-   if(g.cards<50)buy(2)
+   if(g.cards<40)buy(2)
    if(g.people<15&&!g.stage)buy(0)
   }
   if(g.skills[4]<75)D.start(g,4,2,4)
@@ -343,7 +334,14 @@ function play(seed){
    if(t.wait&&D.block(g,i).includes('算力'))buy(2)
    if(t.lv&&!t.ad&&!D.owns(g,D.products[i-5][1])&&g.cash>100)D.campaign(g,i-5,0)
   }
-  for(let i of [0,1,2,3].sort((a,b)=>g.skills[a]-g.skills[b]))if(g.skills[i]<90) D.start(g,i,3,5)
+  for(const i of [0,1,2,3].sort((a,b)=>g.skills[a]-g.skills[b])){
+   if(g.skills[i]>=90||g.labs[i].run)continue
+   const {h,c,fee,data,scale}=D.requirements(g,i)
+   if(scale>1&&g.cash<fee*1.4+65)continue
+   if(g.data<data)D.purchase(g,1,Math.ceil((data-g.data)/4))
+   if(scale>1&&g.cards<scale*16)D.purchase(g,2,Math.ceil((scale*16-g.cards)/4))
+   D.start(g,i,Math.ceil(3*scale),Math.ceil(5*scale))||D.start(g,i,Math.max(3,h),Math.max(5,c))
+  }
  }
  for(let j=0;j<260&&!g.end;j++){
   act();D.tick(g)

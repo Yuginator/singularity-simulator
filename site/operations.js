@@ -95,8 +95,8 @@ function department(report,a,lab){
 }
 function home(){
  const report=D.operations(g),a=allocation(g)
- return overviewHeader(report)+commandBar()+departmentCosts(report)+department(report,a,false)+department(report,a,true)+
- '<div class="duo gap">'+officePanel()+panel(I('globe')+' 世界动态',feed(4),B('page 7','全部 ›','link'))+'</div>'
+ return overviewHeader(report)+commandBar()+(g.team.length||all(g).some(t=>t.run||t.lv||t.wait||t.lead!==-1)?officePanel():'')+departmentCosts(report)+department(report,a,false)+department(report,a,true)+
+ '<div class="gap">'+panel(I('globe')+' 世界动态',feed(4),B('page 7','全部 ›','link'))+'</div>'
 }
 
 function splitNote(){
@@ -179,6 +179,7 @@ function showPlan(){
  if(!preview){$('trialPlan').innerHTML=noteLine('先做对齐研究，或发起独立审计。');return}
  const a=allocation(preview)
  const entries=preview.plan.history.filter(([w])=>w===g.week)
- const stats=effects([info('剩余现金',money(preview.cash)),info('空闲人手 / 算力',a.people+' 人 / '+a.cards+' 卡'),...moodChanges(preview)])
+ const net=D.economic(preview).net
+ const stats=effects([info('剩余现金',money(preview.cash)),(net<0?bad:good)('调度后公司周净利',signed(net)+' 万'),info('空闲人手 / 算力',a.people+' 人 / '+a.cards+' 卡'),...moodChanges(preview)])
  $('trialPlan').innerHTML=stats+(entries.length?entries.reverse().map(([,s])=>'<div>'+s+'</div>').join(''):noteLine(tasks.length?preview.plan.status:'经营决策由你负责。'))
 }
