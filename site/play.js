@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity'))
 const saveKey=id=>'adventIV.genesis.1'+(id>0?'.trial'+id+([2,8,10].includes(id)?'.seven':''):'')
 const D=IV,$=id=>document.getElementById(id),dialog=$('modal'),key=saveKey(trial)
@@ -15,6 +15,7 @@ function opening(){
  return company
 }
 function initialCompany(){
+ if(trial===11)return quarterDemo(D)
  if(trial===9){
   const demo=D.fresh(41)
   Object.assign(demo,{week:19,stage:1,skills:[45,42,37,36,87],people:18,cards:46,cash:810,
@@ -69,7 +70,7 @@ function initialCompany(){
 }
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'市场竞争',5:'股权融资',9:'总部工位'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'市场竞争',5:'股权融资',9:'总部工位',11:'季度报告'})[trial]??'创业起点'
 if(trial===8)selectedWork[2]=12
 let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#markets'||showTrends||trial===4?3:trial===3||trial===8?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 try{const data=JSON.parse(localStorage.getItem(key));g=D.restore(data)}catch{storageOK=false}
@@ -164,7 +165,7 @@ function restoreView(view){
  focus.focus({preventScroll:true})
  dialog.scrollTop=view.scroll
 }
-const browseActions=new Set('company bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop batch ledger accounts goal project route lead pool profile jobs ad right plan manual sector ranking trends repurchase'.split(' '))
+const browseActions=new Set('company bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop batch ledger accounts goal project route lead pool profile jobs ad right plan manual sector ranking trends repurchase quarter'.split(' '))
 function readOnly(root){
  if(!inspecting)return
  for(const b of root.querySelectorAll('button[data-do]')){
@@ -488,7 +489,7 @@ function team(){
 function personal(k){
  const [,stats,bio,story]=g.candidates[k],[v,c,s]=g.partners[k],j=post(g,k),signed=g.team.includes(k)
  return '<div class="flex">'+portrait(k,56)+'<div><b>'+bio+'</b><br><small>影响 AI 偏好　'+belief(v,k)+'</small></div></div>'+noteLine(story)+badgesFor(k)+
- '<div class="stats gap">'+stats.map((x,i)=>'<div><small>'+term(skillNames[i])+'</small><b>'+x+'</b>'+bar(x,tones[i])+'</div>').join('')+'</div>'+
+ '<div class="stats gap">'+stats.map((x,i)=>'<div><small>'+term(skillNames[i],skillNames[i],i===4?k:false)+'</small><b>'+x+'</b>'+bar(x,tones[i])+'</div>').join('')+'</div>'+
  row(term('满意度',signed?'满意度':'入职满意度',k),moraleTag(k))+
  (signed?row('当前岗位',j<0?term('监督董事'):positionName(k)):row('签约费',coin(c,true)))+row('周薪',money(s))+(D.investor(g,k)?noteLine(firmTitle(D.investor(g,k).firm)+' 指派，不占创始席位。回购后离任。'):'')
 }
@@ -524,8 +525,7 @@ function senate(){
  panel('议会',(lv(g,5)===D.maxLevel?commandButton(5):'')+hearing)+'</div>'+fold('laws','法律<small>'+bills.filter((_,i)=>D.law(g,i)).length+' 项生效</small>',laws)
 }
 function records(){
- const reports=(g.reports||[]).map(q=>fold('report'+q.week,D.calendar(g,q.week)+'　'+profit(q.income-q.cost),
-  row('收入 / 支出',money(q.income)+' / '+money(q.cost))+row('能力均值 / 主导行业',q.score+' / '+q.count))).join('')
+ const reports=(g.reports||[]).map(q=>B('quarter '+q.week,D.calendar(g,q.week)+'<small>'+profit(q.income-q.cost)+'</small>'+I('chevron'),'qArchive')).join('')
  const latest=feed(10),past=feed(80,10)
  return '<div class="duo records">'+panel('公司大事记',latest+(past?fold('past','更早的记录',past):''))+
   panel('季度报告',reports||noteLine('再过 '+(13-(g.week-1)%13)+' 周发布季报。'))+'</div>'
@@ -880,6 +880,12 @@ function pending(){
   return popup(n,'<p class="gap">'+s+'</p>'+row('经营时间',g.week-1+' 周')+row('已完成产品线',g.lines.filter(t=>t.lv===D.maxLevel).length+' 条')+row('人类控制权',g.control+'%')+B('reset','重新开始','wide gap')+B('page 0','总部 ›','primary wide'))
  }
  const q=g.queue[0]
+ if(!q&&g.unreadQuarter){
+  const report=g.reports?.find(r=>r.week===g.unreadQuarter)
+  delete g.unreadQuarter
+  stop();save()
+  if(report)return quarterPanel(report,true)
+ }
  if(!q)return
  const id=q.id,next=B('answer 0','继续','primary wide')
  let n='',s=''
@@ -984,13 +990,14 @@ function returnToProject(i,msg){
 function done(msg=''){
  dialog.close();render()
  if(msg)toast(msg)
- if(g.end||g.queue.length){stop();pending()}
+ if(g.end||g.queue.length||g.unreadQuarter){stop();pending()}
  else if(D.canHandover(g)&&!g.offeredHandover){
   g.offeredHandover=true;save();popup('让 AI 接管世界',goals())
  }
 }
 function next(automatic=false){
  if(!D.tick(g)){stop();return pending()}
+ if(g.reports?.[0]?.week===g.week-1)g.unreadQuarter=g.week-1
  const final=(g.bulletins||[]).find(b=>b.week===g.week-1&&b.level===D.maxLevel)
  const net=D.economic(g).net
  const danger=net<0&&g.cash<=Math.max(40,-3*net)
@@ -998,7 +1005,7 @@ function next(automatic=false){
  warned=danger
  if(autoPause)stop()
  done()
- if(!g.queue.length&&!g.end){
+ if(!g.queue.length&&!g.end&&!dialog.open){
   if(autoPause)return toast((final?title(final.i)+' · 全线完成':'资金告急')+' · 已暂停')
   if(g.log.some(([w,k])=>w===g.week-1&&k==='企业'))return toast(g.company.news)
   const news=g.log.filter(([w,k])=>w===(k==='理念'?g.week:g.week-1)&&['组合','新品','首发','理念','主导','市场','议会','自主'].includes(k))
@@ -1055,7 +1062,7 @@ function respond(act,i,k){
   render()
   return menu()
  }
- if(g.end&&!['bulletin','dismiss','inbox','clearInbox','locate','trends','sector','ranking','ledger','accounts','menu','manual','reset','new','close','page','goal'].includes(act))return pending()
+ if(g.end&&!['bulletin','dismiss','inbox','clearInbox','locate','trends','sector','ranking','quarter','ledger','accounts','menu','manual','reset','new','close','page','goal'].includes(act))return pending()
  switch(act){
   case 'bulletin':return readBulletin(i,k)
   case 'inbox':return bulletinInbox()
@@ -1092,6 +1099,11 @@ function respond(act,i,k){
   case 'ending':return endingChoice(i)
   case 'occupy':if(!D.occupy(g,i))return;return done(D.cities[i]+'已驻军')
   case 'decree':if(!D.decree(g,i))return;return done(bills[i][0]+(D.law(g,i)?'已颁布':'已废止'))
+  case 'quarter':{
+   const report=g.reports?.find(q=>q.week===i)
+   if(report)return quarterPanel(report)
+   return
+  }
   case 'report':return operationsReport()
   case 'boardDesk':return respond('page',4)
   case 'labDesk':return chooseProject(true)

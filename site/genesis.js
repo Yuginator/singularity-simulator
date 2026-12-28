@@ -280,7 +280,7 @@ function initTalent(g){
  // Original numeric IDs are retained for signed partners, former partners and open notices.
  for(const k of new Set([...g.team,...Object.keys(g.ban).map(Number),...g.queue.filter(q=>q.kind==='quit').map(q=>q.id)])){
   while(g.candidates.length<k){g.candidates.push(null);g.partners.push(null)}
-  g.candidates[k]=[...legacyCandidates[k],k]
+  g.candidates[k]=structuredClone([...legacyCandidates[k],k])
   g.partners[k]=structuredClone(legacyPartners[k])
  }
  while(g.pool.length<5)prospect(g)
@@ -801,7 +801,7 @@ function leadRole(g,i,k){
  if(k===-1)return [0,0,0]
  if(k===-2)return [.36+g.stage*.08,.42,14]
  const [r,e,s,o,p]=sharedSkills(g,k)
- return [round((i<5?r+o*.3:e+o*.3)/320)+traitBonus(g,k,i<5?'lab':'dev'),round((s+p*.4)/330)+traitBonus(g,k,'sales'),Math.round(r/6)+traitBonus(g,k,'odds')]
+ return [round((i<5?r+o*.3:e+o*.3)/320)+traitBonus(g,k,i<5?'lab':'dev'),(s+p*.4)/330+traitBonus(g,k,'sales'),Math.round(r/6)+traitBonus(g,k,'odds')]
 }
 function assign(g,i,k){
  const t=project(g,i)
@@ -962,6 +962,7 @@ function advance(g,i){
  if(i<5){
   if(rng(g)*100>=chance){
    react(g,'fail',[t.lead])
+   reports.credit(g,t.lead,i,-1,skills[i]+'实验失败')
    t.pity+=16
    if(lv(g,4)>=2&&!t.retry){t.retry=true;t.run=true;t.p=.5}
    else t.retry=false
@@ -973,7 +974,7 @@ function advance(g,i){
   react(g,'success',[t.lead])
   if(i<4&&g.company.follow?.id==='paper')g.company.follow.published=true
   t.pity=0;t.retry=false;t.lv++
-  const old=g.skills[i]
+  const old=g.skills[i],oldStage=stage(g),oldRank=modelRank(g)
   g.skills[i]=cap(old+(i===4?(16+traitBonus(g,t.lead,'align')):12+mod(g,'gain')+(lv(g,4)===maxLevel?3:0)))
   if(i<4&&lv(g,4)===maxLevel){
    const j=weakestOther(g,i),before=g.skills[j]
@@ -983,6 +984,7 @@ function advance(g,i){
   if(i===4)g.control+=8
   else g.skills[4]=cap(g.skills[4]-1)
   g.speech=['我试着从答案倒推了一遍，真的想通了。','今天，我终于能分清窗外的灯和星星了。','这次我自己完成了所有步骤。','我学会用更少的算力做同一件事了。','我记住了。做决定之前，先听你的意见。'][i]
+  if(g.skills[i]>old)reports.experiment(g,i,t,oldStage,oldRank)
   bulletin(g,i,{before:round(old),after:round(g.skills[i])})
   log(g,'突破',skills[i]+' '+round(old)+' → '+round(g.skills[i]))
   return
@@ -992,6 +994,7 @@ function advance(g,i){
  if(t.lv===maxLevel)react(g,'finish',[t.lead])
  if(t.lv===1)debut(g,id,-1)
  if(t.lv===1)g.speech='有人开始用我们的'+name+'了！'
+ reports.release(g,id,t)
  bulletin(g,i,{level:t.lv})
  log(g,t.lv===1?'上线':'升级',name+' · '+route[t.lv-1][0])
  for(const [key,[combo,a,x,b,y]] of Object.entries(combos)){
@@ -1067,7 +1070,7 @@ function transfer(m,n){
 }
 function commercial(g,id){
  const t=g.lines[id]
- return cap(50+Math.round((role(g,id+5)[1]-traitBonus(g,t.lead,'sales'))*100))
+ return cap(50+round((role(g,id+5)[1]-traitBonus(g,t.lead,'sales'))*100))
 }
 // A released fork keeps its original bias until that firm trains a new model.
 const echoes=g=>g.foes.filter(r=>r.inherited===intent(g)).length
@@ -1202,10 +1205,12 @@ function operations(g,f=economic(g)){
 }
 // Start the ledger at the first recorded transaction on older saves.
 function books(g){
+ reports.open(g)
  return g.books??={since:g.week,trend:[],lines:all(g).map(()=>({income:0,cost:0,opening:0,marketing:0}))}
 }
 function recordWeek(g,f){
  const book=books(g)
+ reports.week(g,f)
  g.capital.sales.push(f.income)
  if(g.capital.sales.length>13)g.capital.sales.shift()
  for(const l of operations(g,f).lines){
@@ -1590,8 +1595,11 @@ function checkMilestones(g){
  g.markets.forEach((m,i)=>{
   if(g.firstMarkets[i]||m.share<=50)return
   g.firstMarkets[i]=true
-  const leads=g.lines.filter((t,id)=>t.lv&&products[id][1]===i).map(t=>t.lead)
-  react(g,'market',leads)
+  g.lines.forEach((t,id)=>{
+   if(!t.lv||products[id][1]!==i)return
+   react(g,'market',[t.lead])
+   reports.credit(g,t.lead,id+5,4,markets[i][0]+'市场份额首次过半')
+  })
  })
 }
 function update(g){
@@ -1777,7 +1785,7 @@ function tick(g){
  checkMilestones(g)
  enterprise.settle(g)
  if(g.week%13===0){
-  const q={week:g.week,income:round(g.rev),cost:round(g.spent),count:dominates(g),score:researchScore(g)}
+  const q=reports.close(g)
   reviewBoard(g,q)
   g.reports??=[];g.reports.unshift(q);g.reports.length=Math.min(12,g.reports.length)
   log(g,'季报','本季净收益 '+round(q.income-q.cost)+' 万 · 能力均值 '+q.score);g.rev=g.spent=0
@@ -1934,6 +1942,9 @@ function purchase(g,i,count=1){
  }
  spend(g,n);update(g);return true
 }
+const reports=(typeof module!=='undefined'?require('./quarterly.js'):Quarterly)({
+ round,cents,cap,products,stages,skills,maxLevel,researchScore,modelRank,stage,dominates
+})
 const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterprise)({
  rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly
 })

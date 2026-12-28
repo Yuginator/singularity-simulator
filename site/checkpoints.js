@@ -57,3 +57,18 @@ function createCheckpoint(D,id){
  if(state.lines[0].run)state.lines[0].p=.42
  return D.restore(state)
 }
+
+// Isolated demo. Use normal settlements so the archive, staff and ledger agree.
+function quarterDemo(D){
+ const demo=createCheckpoint(D,1)
+ demo.cash=1800
+ D.assign(demo,6,demo.team[2])
+ D.start(demo,6,3,6)
+ while(demo.week<=52&&!demo.end){
+  while(demo.queue.length)if(!D.choose(demo,demo.queue[0].kind==='ask'?1:0)&&!D.choose(demo,1))return demo
+  if(demo.week===27){D.assign(demo,7,demo.pool[0]);D.start(demo,7,3,6)}
+  if(!D.tick(demo))break
+ }
+ demo.unreadQuarter=demo.reports?.[0]?.week
+ return demo
+}

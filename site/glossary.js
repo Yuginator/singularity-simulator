@@ -19,7 +19,7 @@ const glossary={
  '工程':['开发产品的能力','担任产品负责人时，加快这条产品线的研发。'],
  '商业':['把产品卖给更多客户','担任产品负责人时，每周能争取更多市场份额。'],
  '组织':['协调团队的能力','无论负责实验还是产品，都能加快研发。'],
- '声望':['个人在业内的名气和口碑','担任产品负责人时，声望越高，越容易吸引新客户。'],
+ '声望':['个人在业内的名气和口碑','带队取得突破、发布产品能赢得声望，实验失败会损失声望。产品负责人声望越高，越容易吸引新客户。'],
  '个人理念':['合伙人希望星核重视什么','只有负责正在进行的研发时，合伙人才会让对应偏好每周增加 0.3 点。卸任后停止影响。'],
  '偏好':['星核自己想做什么','分数最高的一项决定星核怎么使用已获得的权限。合伙人、事件和公司理念都会影响偏好。'],
  '理念点':['用于采纳理念','每 4 周获得 1 点，AI 进入新阶段时再得 2 点。达到 AGI 后可确立核心理念。改选不退点数。'],
@@ -132,6 +132,12 @@ function helpBody(key,person){
  if(key==='满意度')return moodHelp(person)
  if(D.traits[key])return traitHelp(D.traits[key])
  const [short,desc]=definition(key)
+ if(key==='声望'){
+  const h=g.reputation?.[person]
+  const details=h&&h.face===g.candidates[person]?.[4]?'<div class="changes">'+h.events.map(e=>
+   '<div><span>第 '+e.week+' 周 · '+e.reason+'</span><b class="'+(e.delta>0?'green':'red')+'">'+signed(e.delta)+'</b></div>').join('')+'</div>':''
+  return '<b>'+short+'</b><span>'+desc+'</span>'+details
+ }
  const who=person===''?'合伙人':g.candidates[person]?.[0]
  const impact=who?'<em>'+who+'带队研发时，星核的「'+key+'」'+(devMode?'每周 +0.3 点':'会逐渐增强')+'。</em>':''
  return ('<b>'+short+'</b><span>'+desc+'</span>'+impact).replaceAll('星核',g.name)

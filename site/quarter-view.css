@@ -1,0 +1,70 @@
+/* Quarterly results, with a short stage reveal on the first reading. */
+#modal[data-layer=quarter]{width:min(836px,96vw);max-height:95dvh;border-color:#bcab89;background:#151932}
+#modal[data-layer=quarter] .dialogbar{background:#171a35;z-index:4}
+#modal[data-layer=quarter] #content{padding:0}
+.quarterReview{font-size:14px;line-height:1.4}
+.qBody{padding:0 24px 16px}
+.qScene{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:8px;overflow:hidden;min-height:126px;padding:12px 5%;background:linear-gradient(90deg,#121739ea,#32225942 52%,#211435cd),url(dusk.png) center 43%/cover;border-block:2px solid #d39958;box-shadow:inset 0 -8px 35px #17153466;text-shadow:1px 2px 2px #190f33}
+.qHeadline{font-size:16px;color:#ffdb97;letter-spacing:.06em}
+.qHeadline strong{display:block;color:#fff6dc;font-size:clamp(22px,3vw,34px);letter-spacing:0;line-height:1.25}
+.qStar{display:flex;align-items:center;gap:14px;color:#fffaef;text-shadow:0 2px 1px #21103a,0 0 5px #0c0b21}
+.qStar b{font-size:21px}
+.qStar small,.qStar span{color:#ffe591;font-weight:750;letter-spacing:1px}
+.qMedal{position:relative;display:grid;place-items:center;width:90px;height:90px;isolation:isolate}
+.qMedal:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#433166 52%,#fff1ad 53% 57%,#ee8c36 58% 62%,transparent 63%),conic-gradient(from 20deg,#ffcb4f,#fff5b5,#f6a942,#ffdd68,#fffbd9,#ffcb4f);clip-path:polygon(50% 0,62% 9%,76% 6%,82% 19%,96% 25%,92% 39%,100% 50%,92% 61%,96% 75%,82% 81%,76% 94%,62% 91%,50% 100%,38% 91%,24% 94%,18% 81%,4% 75%,8% 61%,0 50%,8% 39%,4% 25%,18% 19%,24% 6%,38% 9%)}
+.qMedal i{position:absolute;bottom:-5px;font:900 24px/1 system-ui;text-shadow:0 2px #702f35;color:#ffe677;background:#b23653;padding:0 14px;clip-path:polygon(0 0,100% 0,90% 50%,100% 100%,0 100%,10% 50%)}
+.qSparks{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.qSparks i{position:absolute;width:8px;height:8px;background:#ffe9aa;clip-path:polygon(38% 0,62% 0,62% 38%,100% 38%,100% 62%,62% 62%,62% 100%,38% 100%,38% 62%,0 62%,0 38%,38% 38%)}
+.qSparks i:nth-child(odd){width:5px;height:5px;background:#ffe6fd}
+.qCash,.qStats,.qTech,.qSociety,.qItem{display:grid;align-items:center;gap:12px}
+.qCash{grid-template-columns:1fr 23%;padding:14px 0}
+.qStats,.qSociety{grid-template-columns:repeat(4,1fr)}
+.qStats b,.qGap b,.qItem small{display:block}
+.qStats b,.qGap b{font-size:19px;white-space:nowrap}
+.qStats small,.qTrend small,.qGap small,.qFoot small,.qItem small,.qLabels,.qSociety small{color:#b4bfdc;font-size:12px}
+.qTrend svg{display:block;width:100%;max-height:46px}
+.qTech{grid-template-columns:1fr 1.65fr 1.45fr 1fr;padding:10px 16px;background:linear-gradient(110deg,#303661,#242b51);border-radius:7px}
+.qTech .qPlace{font-weight:bold;font-size:24px;line-height:1.16;color:#ffe09c}
+.qTech .qPlace small{font-size:13px}
+.qModelNames>div{gap:5px;line-height:1.75}
+.qModelNames>div+div span{color:#ffce86}
+.qGap{text-align:right}
+.qGoods{margin-top:10px}
+.qItem{grid-template-columns:32px 1.35fr 1.4fr 1.1fr .85fr .84fr;min-height:53px;border-bottom:1px solid #383e5a}
+.qItem>:nth-last-child(-n+2){text-align:right}
+.qItem small{margin-top:2px}
+.qLead{display:flex;align-items:center;gap:6px}
+.qLead,.qBadge{font-size:13px}
+.qLabels{min-height:27px}
+.qLabels b{grid-column:span 2;font-size:14px;color:#e1e7fb}
+.qSociety{padding:12px 0 0;white-space:nowrap;text-align:center;font-size:13px}
+.qFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.qFoot button{min-width:155px}
+.qFoot .icon{vertical-align:middle}
+.quarterReview summary{color:#adccff;font-size:13px;cursor:pointer;padding:8px 0}
+.qOther .between{padding:4px 0}
+.qOther .between>span:last-child{flex:none}
+.qArchive{width:100%;display:flex;align-items:center;gap:12px;padding:12px 4px;background:none;border:0;border-radius:0;border-bottom:1px solid var(--line)}
+.qArchive small{margin-left:auto}
+@media(prefers-reduced-motion:no-preference){
+ .reveal .qScene:before,.reveal .qScene:after{content:"";position:absolute;z-index:2;inset:0 50% 0 0;pointer-events:none;background:repeating-linear-gradient(90deg,#452047,#943659 7px,#ae4660 14px,#72284e 21px,#452047 28px);border-right:4px solid #ffc96c;animation:qOpen .65s .07s cubic-bezier(.6,0,.24,1) both}
+ .reveal .qScene:after{inset:0 0 0 50%;border-right:0;border-left:4px solid #ffc96c;--end:101%}
+ .reveal .qMedal{animation:qPrize .42s .48s both}
+ .reveal .qSparks i{animation:qSpark 1.15s calc(.4s + var(--i)*32ms) both}
+ .reveal .qBody>section{animation:qRise .35s .18s both}
+ .reveal .qBody>section+section{animation-delay:.32s}
+ .reveal .qBody>section+section+section{animation-delay:.46s}
+ @keyframes qOpen{to{transform:translateX(var(--end,-101%))}}
+ @keyframes qPrize{from{transform:scale(.35);opacity:0}70%{transform:scale(1.13)}to{transform:scale(1)}}
+ @keyframes qSpark{from{transform:translateY(34px) scale(0)}50%{transform:translateY(-5px) scale(1.6)}to{transform:scale(.8)}}
+ @keyframes qRise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+@media(max-height:760px) and (min-width:761px){
+ .qScene{min-height:104px;padding-block:6px}.qItem:not(.qLabels){min-height:47px}.qCash{padding:9px 0}.qTech{padding-block:6px}.qBody{padding-bottom:10px}.qFoot{margin-top:10px}
+}
+@media(max-width:760px){
+ .qBody{padding:0 12px 12px}.qScene{padding:12px;flex-wrap:wrap}.qStar{gap:6px;font-size:12px}.qMedal{width:76px;height:76px}
+ .qCash{grid-template-columns:1fr}.qCash .qTrend{display:flex;align-items:center;justify-content:space-between}.qTrend svg{width:145px;max-height:32px}
+ .qStats b,.qGap b{font-size:15px}.qStats,.qSociety{gap:6px}.qTech{grid-template-columns:1fr 2fr 1fr;padding:8px;gap:6px;font-size:12px}.qTech .qTrend{display:none}
+ .qItem{grid-template-columns:24px 1.4fr 1fr .9fr;font-size:12px;gap:6px;padding-block:6px}.qLead,.qItem .qBadge,.qLabels>span:nth-child(-n+3){display:none}.qFoot button{min-width:100px}.qSociety{grid-template-columns:1fr 1fr}
+}
