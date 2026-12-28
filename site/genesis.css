@@ -1,6 +1,6 @@
 :root{color-scheme:dark;--bg:#0c1120;--panel:#151e32;--line:#2b3952;--mint:#64efc5;--blue:#86bdff;--red:#ff988d;--gold:#ffd082;--lilac:#c1acff;--pale:#a4b3cd;--white:#edf3ff;--font:system-ui,"Noto Sans CJK SC",sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 64% 0%,#17244277,transparent 60%),var(--bg);color:var(--white);font:15px/1.55 var(--font);min-height:100vh;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--white);font:15px/1.55 var(--font);min-height:100vh;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 button,a,input{font:inherit;color:inherit}
 button,a{border:1px solid #384969;border-radius:8px;background:#202d47;cursor:pointer;padding:8px 13px;text-decoration:none;font-weight:560;transition:background .18s,border-color .18s}
 button:not(:disabled):hover,a:hover{background:#2e4165;border-color:#6d85ab}
@@ -80,10 +80,6 @@ header{background:#10182bf7;border-bottom:1px solid var(--line);position:sticky;
  .stockLabel,#stock small{font-size:11px}
  #stock .amount{justify-content:center;gap:2px}
 }
-@media(min-width:370px) and (max-width:560px){
- #stock button{grid-template-columns:auto auto auto;grid-template-areas:"icon name add" "value value value"}
- #stock .add{display:inline;font-size:12px}
-}
 @media(max-width:400px){
  #turn{gap:4px}
  #stock button{font-size:13px;column-gap:3px}
@@ -107,7 +103,7 @@ svg.icon{width:19px;height:19px;display:inline-block;vertical-align:middle;flex-
 aside{border-right:1px solid #222e46;position:sticky;top:var(--hud-height);height:calc(100vh - var(--hud-height));padding:25px 17px 15px 0;display:flex;flex-direction:column;justify-content:space-between;overflow:auto}
 nav{display:grid;gap:6px}
 nav button{background:transparent;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid transparent;color:var(--pale);padding:13px 14px;font-weight:540}
-nav button.current,.selected{background:#183838;border:1px solid #295651;color:var(--mint)}
+nav button.current,.selected{background:#13292e;border-color:transparent;color:var(--mint)}
 nav button.current{box-shadow:inset 3px 0 var(--mint)}
 nav .badge{margin-left:auto;color:var(--gold);font-size:12px}
 #status{margin-top:22px;color:var(--pale);font-size:13px}
@@ -162,10 +158,6 @@ main{min-width:0;padding:22px 0 40px}
 .nodebar button.active{border:2px solid var(--gold);color:var(--gold)}
 .nodebar button:last-child{border-radius:7px}
 .nodebar span{height:2px;background:#3b4d69;flex:1}
-.tile{display:grid;align-content:start;gap:12px}
-.tile>.ghost{justify-content:flex-start;text-align:left;padding:0}
-.tile .split{border-top:1px solid var(--line);padding-top:12px}
-.tile .split button{flex:1}
 #toast{position:fixed;z-index:12;bottom:24px;left:50%;transform:translateX(-50%);border-radius:9px;background:#dffbf6;color:#12372e;box-shadow:0 8px 24px #0005;max-width:92%;padding:11px 20px;text-align:center;pointer-events:none}
 #toast:empty{display:none}
 dialog{width:min(530px,94%);padding:0;max-height:91dvh;overflow:auto;background:#151f34;border:1px solid #405374;border-radius:15px;color:inherit;box-shadow:0 24px 82px #030510aa;scrollbar-color:#415372 transparent}
@@ -253,24 +245,19 @@ nav .badge{position:absolute;right:7px}
 /* Command panels share a rim, a title strip and continuous lists of actions. */
 :root{--rim:#374863;--rule:#34435c;--brass:#ffda91;--dim:#adbed8}
 button,a,input,.chip,.hint{border-radius:4px}
-.panel,.hero{border-radius:6px;border-color:#334460;box-shadow:inset 0 1px #53668938}
-.panel{background:linear-gradient(115deg,#19253c 0,#131d31 70%)}
+.panel,.hero{border-radius:6px;border-color:transparent;box-shadow:none}
+.panel{background:#141e31}
 .heading{border-bottom:1px solid var(--rule);padding-bottom:10px}
 .panel h2 .icon,.heading h2 .icon{color:var(--brass)}
 .hint{background:#10192a80;padding:10px 13px;border:0;border-left:2px solid #6b84a8;border-radius:0}
-.tile>.ghost h2{color:#edf3ff}
-.divisions{border:1px solid var(--rim);border-top:2px solid #687f9e;background:var(--rule);gap:1px}
-.divisions .tile,.divisions .panel,.divisions>.order{border:none;border-radius:0;box-shadow:none;padding:17px;background-color:#141f34}
-.divisions .tile{gap:9px;grid-auto-rows:auto;align-content:stretch}
-.tile .split{align-self:end}
-.tile>.effects{align-self:start}
+.divisions{border:0;background:var(--rule);gap:1px}
+.divisions .panel,.divisions>.order{border:none;border-radius:0;box-shadow:none;padding:17px;background-color:#141f34}
 .perk{border-left:2px solid #c9a463;background:linear-gradient(90deg,#ffca690b,transparent);padding:4px 10px}
 .sigil{flex-shrink:0;width:23px;height:23px;display:inline-block;vertical-align:middle;filter:drop-shadow(0 2px #080f1d)}
 .compact .sigil{width:17px;height:17px}
-dialog{border:1px solid #5d7290;outline:2px solid #0d1527;outline-offset:1px;background:linear-gradient(130deg,#192740,#10192c 70%);border-radius:6px;max-height:92dvh}
-.dialogbar{padding:16px 20px 14px;border-color:#59647b;border-top:2px solid #edc47b;background:linear-gradient(110deg,#293957,#172238 85%)}
-.dialogbar:before{content:"";width:11px;height:11px;transform:rotate(45deg);box-shadow:inset 0 0 0 2px #edc47b,inset 0 0 0 4px #293957;background:var(--gold);margin-left:3px}
-.dialogbar h2{flex:1;color:#fff2d9;letter-spacing:.045em;line-height:1.4}
+dialog{border:1px solid #5d7290;outline:2px solid #0d1527;outline-offset:1px;background:#141e31;border-radius:6px;max-height:92dvh}
+.dialogbar{padding:16px 20px 14px;border-color:var(--line);background:#141e31}
+.dialogbar h2{flex:1;color:var(--white);letter-spacing:.045em;line-height:1.4}
 #close{padding:1px 6px;min-width:30px;min-height:30px;color:#ccd9ed}
 #close:hover{background:#425474}
 #content{padding:16px 20px 18px}
@@ -302,7 +289,7 @@ dialog{border:1px solid #5d7290;outline:2px solid #0d1527;outline-offset:1px;bac
 .effects:empty{display:none}
 .stat{display:flex;align-items:baseline;gap:9px;color:#dee7fa;font-weight:450}
 .stat>span{min-width:0}
-.stat i{border-bottom:1px dotted #8199bb62;flex:1;min-width:3px;align-self:center;margin-top:3px}
+.stat i{flex:1;min-width:3px;align-self:center;margin-top:3px}
 .stat strong{font-weight:700;text-align:right;font-size:15px;max-width:66%;font-variant-numeric:tabular-nums}
 .stat strong .was{color:#b5c6df;font-weight:450;font-size:14px}
 .stats{padding:11px 0;border-block:1px solid var(--rule)}
@@ -332,7 +319,7 @@ dialog{border:1px solid #5d7290;outline:2px solid #0d1527;outline-offset:1px;bac
 .waypoint:last-child>i{color:var(--gold);border-radius:3px}
 .waypoint .flavour{font-size:13px;margin:3px 0}
 .waypoint .effects{margin-top:4px}
-.term{display:inline;cursor:help;text-decoration:underline dotted #aac0df9e;text-decoration-thickness:1px;text-underline-offset:4px;touch-action:manipulation}
+.term{display:inline;cursor:help;text-decoration:underline dotted #aac0df63;text-decoration-thickness:1px;text-underline-offset:4px;touch-action:manipulation}
 .term:focus-visible,.term:hover{color:var(--gold);text-decoration-color:currentColor;outline:none}
 #explain{display:grid;gap:6px;position:fixed;z-index:50;pointer-events:none;background:#101a2d;box-shadow:0 8px 30px #000a,0 0 0 2px #0c1222;border:1px solid #617797;border-top:2px solid var(--gold);border-radius:4px;padding:13px 15px;color:#e1edff;width:min(304px,calc(100vw - 16px));font:14px/1.55 var(--font);text-align:left}
 #explain strong{font-size:13px;letter-spacing:.1em;color:var(--gold)}
@@ -343,7 +330,7 @@ dialog{border:1px solid #5d7290;outline:2px solid #0d1527;outline-offset:1px;bac
 #definitions details div{display:grid;gap:6px;font-size:14px;padding:4px 0 10px}
 #findTerm{margin-top:0}
 @media(max-width:720px){
- .divisions>.order,.divisions .tile,.divisions .panel{padding:14px}
+ .divisions>.order,.divisions .panel{padding:14px}
  .dialogbar{padding:12px 14px}
  .dialogbar h2{font-size:17px}
  #content{padding:14px}

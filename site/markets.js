@@ -184,7 +184,7 @@ function customerFlow(m){
  return '<details class="customerFlow"><summary>上周客户变化 '+label(people(f.net),f.net<0?'red':'green')+
   '<small>每 10 万人</small></summary><div class="flowParts">'+chart.map(([name,n])=>'<span>'+name+' '+label(people(n),n<0?'red':'green')+'</span>').join('')+'</div>'+
   movers.map(([n,i])=>pair('<small>'+(n>0?'从':'向')+D.firmName(i)+(n>0?'净转入':'净转出')+'</small>',label(Math.abs(Math.round(n*10)),n<0?'red':'green'))).join('')+
-  '</details>'+(text?'<small class="flowReason">'+text+'</small>':'')
+  (text?'<small class="flowReason">'+text+'</small>':'')+'</details>'
 }
 function responseTo(out){
  const ours=out.board[0].best
@@ -199,18 +199,17 @@ function responseTo(out){
  return '<div class="gapAdvice"><span>对比'+D.firmName(foe.firm)+'，'+D.acquisitionNames[axis]+'落后 '+round(theirs.parts[axis]-ours.parts[axis])+' 点</span>'+
   B(action,remedy+' ›','link')+'</div>'
 }
-function districtCard(s,best){
+function districtCard(s){
  const {i,m,out,ids,live,loss,status,net,cost}=s
  const owned=owns(g,i)
  const tone=loss?'red':owned||status==='可研发'?'green':['需突破','等待续研'].includes(status)?'gold':''
  const change=m.delta?label((m.delta>0?'▲':'▼')+Math.abs(m.delta),m.delta>0?'green':'red'):''
  const scene='<span class="districtArt"><canvas width="176" height="72" data-district="'+i+'" aria-hidden="true"></canvas>'+
   '<span class="districtTitle"><b>'+markets[i][0]+'</b><span>AI 渗透率 '+m.use+'%</span></span>'+
-  '<span class="sectorState '+tone+'">'+(owned?'⚑ ':'')+status+'</span></span>'
+  (status==='竞争中'||status==='未进入'?'':'<span class="sectorState '+tone+'">'+status+'</span>')+'</span>'
  const stats=live||cost?
   '<span class="marketNumbers"><span><small>公司份额</small><b>'+m.share+'%</b>'+change+'</span>'+
-  '<span><small>'+(best===i?'<span class="gold" aria-label="行业周净利最高">★ </span>':'')+'周净利</small><b>'+profit(net)+'</b></span></span>'+
-  shareStrip(out):
+  '<span><small>周净利</small><b>'+shortProfit(net)+'</b></span></span>':
   '<span class="sectorEntry"><small>主导奖励</small><b>'+markets[i][1]+'</b></span>'+
   '<span class="marketFoe">'+(out.frontier?firmArt(out.leader)+D.firmName(out.leader.firm)+'<small>'+out.leader.share+'%</small>':'<small>仅有传统工具</small>')+'</span>'
  return B('sector '+i,scene+'<span class="districtBody">'+stats+'</span>',
@@ -219,13 +218,11 @@ function districtCard(s,best){
 function world(){
  const report=D.operations(g)
  const sectors=markets.map((_,i)=>marketReport(i,report))
- const best=sectors.reduce((a,b)=>a.net>=b.net?a:b)
  const count=D.dominates(g)
  return '<div class="marketGoal">'+emblem('flag')+term('主导市场')+'<b>'+(count>=4?count+' 个 · 达标':count+' / 4')+'</b>'+
-  '<span class="standard">'+[0,1,2,3].map(i=>'<i class="'+(i<count?'lit':'')+'"></i>').join('')+'</span>'+
   '<small>份额超过 50% 即可主导</small>'+B('trends',I(showTrends?'home':'pulse')+(showTrends?' 市场概况':' 份额走势'),'btn compact trendsToggle')+'</div>'+
   (showTrends?trendOverview(sectors):
-  '<div class="districts">'+sectors.map(s=>districtCard(s,best.net>0?best.i:-1)).join('')+'</div>')
+  '<div class="districts">'+sectors.map(districtCard).join('')+'</div>')
 }
 function sector(i){
  const {m,out,ids,live,income,cost,net}=marketReport(i,D.operations(g))
@@ -242,11 +239,11 @@ function sector(i){
  const finances=live||cost?'<div class="industryMoney">'+
   pair(term('周收入'),money(income))+
   pair(term('周成本'),money(cost))+
-  pair(term('行业周净利','周净利'),'<b>'+profit(net)+'</b>')+
-  '<details><summary>收入明细</summary>'+row('分成前周收入',money(out.sales))+
-  row(term('行业降价')+' · 已计入售价',out.discount?'−'+out.discount+'%':'无')+row('融资分成',g.loan*10+'%')+'</details></div>':''
+  pair(term('行业周净利','周净利'),profit(net))+row('分成前周收入',money(out.sales))+
+  row(term('行业降价')+' · 已计入售价',out.discount?'−'+out.discount+'%':'无')+row('融资分成',g.loan*10+'%')+'</div>':''
  popup(markets[i][0]+'市场',pair(term('AI 渗透率'),label(m.use+'%','blue'))+details+
-  '<div class="marketProducts">'+(actions||noteLine('研究院取得突破，或对手发布新品后，就有机会进入这个行业。'))+'</div>'+finances+
+  '<div class="marketProducts">'+(actions||noteLine('研究突破或竞品发布后，有机会进入这个行业。'))+'</div>'+
+  (finances?'<details><summary>行业周净利　'+shortProfit(net)+'</summary>'+finances+'</details>':'')+
   '<div class="perk">'+label('◆ '+markets[i][1]+' · '+(owned?'已生效':'份额超过 50% 后生效'),owned?'green':'gold')+effects(marketStats[i])+'</div>')
  mountTrend(m,out)
 }

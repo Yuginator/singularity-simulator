@@ -1,19 +1,16 @@
-.marketGoal,.standard,.marketFoe,.marketNumbers,.sectorEntry,.sectorAction{display:flex;align-items:center}
+.marketGoal,.marketFoe,.marketNumbers,.sectorEntry,.sectorAction{display:flex;align-items:center}
 .marketGoal{gap:10px;margin-bottom:15px;color:#d9e3fa}
 .marketGoal>b{color:var(--gold)}
 .marketGoal .sigil{width:20px;height:20px}
-.standard{gap:5px}
-.standard i{width:24px;height:7px;transform:skewX(-28deg);background:#394967}
-.standard .lit{background:var(--gold)}
 .marketGoal small{margin-left:4px}
 .districts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.district{display:block;text-align:left;min-width:0;overflow:hidden;-webkit-tap-highlight-color:transparent;padding:0;border:1px solid #475a7b;border-radius:7px;box-shadow:0 4px 12px #0002;background:linear-gradient(110deg,#1c2b45,#131e34);font-weight:450}
+.district{display:block;text-align:left;min-width:0;overflow:hidden;-webkit-tap-highlight-color:transparent;padding:0;border:1px solid #293852;border-radius:6px;background:#151f33;font-weight:450}
 .district:active{filter:brightness(1.18)}
 .district.ruled{border-color:#52cfae}
 .district.losing{border-color:#dd816e}
 .district:not(:disabled):hover{border-color:var(--brass);background:#24334e}
 .districtArt,.districtBody,.districtTitle,.shareTrack{display:block;position:relative}
-.districtArt{isolation:isolate;border-bottom:1px solid #425273}
+.districtArt{isolation:isolate}
 .districtArt canvas{width:100%;display:block;image-rendering:pixelated}
 .district.quiet canvas{filter:saturate(.68) brightness(.82)}
 .districtArt:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#090e23e6,transparent 55%),linear-gradient(#070c2244,transparent 70%)}
@@ -22,7 +19,7 @@
 .districtTitle b{display:block;font-size:21px;letter-spacing:.05em}
 .districtTitle>span{font-size:13px;color:#deeafa}
 .sectorState{background:#08142bda;border:1px solid #cde2ff40;right:11px;top:12px;font-size:12px;border-radius:3px;padding:2px 7px;font-weight:650}
-.districtBody{padding:11px 16px 14px;display:grid;align-content:space-between;gap:7px;height:93px}
+.districtBody{padding:11px 16px 14px;display:grid;align-content:center;gap:7px;height:84px}
 .marketNumbers,.sectorEntry{justify-content:space-between;gap:4px}
 .marketNumbers>span:last-child{text-align:right}
 .marketNumbers small{display:block}
@@ -58,7 +55,6 @@
 @media(max-width:600px){
  .districts{gap:9px}
  .marketGoal{font-size:13px;gap:6px;margin-bottom:11px}
- .standard i{width:10px;height:5px}
  .marketGoal small{font-size:11px;margin-left:auto}
  .districtTitle{top:5px;left:8px;line-height:1.3}
  .districtTitle b{font-size:16px}
@@ -78,7 +74,7 @@
  .ranks{padding:4px 7px}
 }
 @media(max-width:365px){
- .standard,.marketFoe canvas{display:none}
+ .marketFoe canvas{display:none}
  .districtBody{height:76px}
  .marketNumbers b{font-size:13px}
  .marketNumbers>span>span{display:block;line-height:1;margin:0}
