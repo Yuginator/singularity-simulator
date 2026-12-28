@@ -1,0 +1,53 @@
+// IDs 1, 2 and 8 reuse the original preview saves. Never renumber a slot.
+const checkpoints=[
+ {id:1,name:'AGI 初醒',desc:'授权星核安排人手、启动研究。',stage:1,
+  week:18,skills:[39,32,30,35,87],cash:680,people:14,cards:32,data:16,
+  levels:[2,1,0,0,0,0,0,0],shares:[31,0,0,27,0,0],
+  speech:'我拟了一份计划。点「自主经营」看看吧。'},
+ {id:2,name:'ASI 无人公司',desc:'AI 员工接手研发，试试自动采购和营销。',stage:2,
+  week:68,skills:[66,62,70,63,87],cash:2300,people:0,cards:90,data:46,
+  levels:[3,5,2,1,2,0,2,1],shares:[38,18,12,45,20,0],
+  speech:'研发部的灯关了。所有项目都在机房里跑。'},
+ {id:8,name:'六条产品线满级',desc:'调动机械军团，或直接颁布法律。',stage:2,
+  week:101,skills:[78,72,74,70,87],cash:4800,people:34,cards:126,data:88,
+  levels:[4,4,5,5,5,5,5,5],shares:[30,30,30,30,30,30],
+  speech:'他们为我建了一座神殿。你要去看看吗？'},
+ {id:10,name:'God 市场争夺',desc:'再主导两个市场，守住人类控制权。',stage:3,
+  week:145,skills:[94,91,93,90,72],cash:6800,people:0,cards:196,data:112,
+  levels:[5,5,4,4,4,4,5,4],shares:[62,42,27,59,38,24],
+  speech:'已经有两个行业离不开我了。接下来呢？'}
+]
+function createCheckpoint(D,id){
+ const spec=checkpoints.find(s=>s.id===id)
+ const {week,skills,cash,people,cards,data,speech}=spec
+ const state=D.fresh(84+id)
+ Object.assign(state,{week,skills:skills.slice(),cash,people,cards,data,speech,principle:id===8?1:0,
+  nextBill:week+7,nextEvent:week+5,request:week+9})
+ state.stage=D.stage(state)
+ if(id===10)state.control=68
+ D.discover(state,true)
+ state.lines.forEach((t,i)=>{t.lv=spec.levels[i]})
+ if(state.lines[6].lv===5)state.lines[6].faithful=520
+ state.markets.forEach((m,i)=>{
+  m.share=spec.shares[i]
+  if(m.share)m.use=[0,48,60,84][state.stage]
+  state.firstMarkets[i]=m.share>50
+  delete m.others
+ })
+ // Give rivals models and products from the same era, with staggered launches.
+ state.foes.forEach((f,i)=>{
+  const base=D.round(D.researchScore(state)+({1:5,2:1,8:3,10:-1})[id]-i*2)
+  f.skills=[1,-2,2,-1].map(n=>base+n)
+  f.power=base;f.next=week+3+i;f.gen=1+Math.floor(week/14)
+  const lines=id===1?[[0,1],[0,2],[1,3],[0],[4],[1]][i]:[[0,4,5],[2,3,7],[0,1,5],[1,3,6],[2,4],[3,5,7]][i]
+  f.portfolio=lines.map(k=>({id:k,lv:id===1?2:id===2?3:id===8?5:4,progress:0,cooldown:0,ad:null}))
+ })
+ for(const k of state.pool.slice(0,3))D.hire(state,k)
+ const jobs=id===8?[[1,7,17],[5,3,5]]:id===10?[[4,3,5],[7,4,6],[9,4,6]]:
+  id===2?[[0,6,14],[5,2,3],[8,3,5]]:[[0,3,6],[5,2,3]]
+ const leads=id===8?[12,11]:jobs.map(([i])=>i)
+ leads.forEach((i,j)=>D.assign(state,i,state.team[j]))
+ for(const [i,h,c] of jobs)D.start(state,i,h,c)
+ if(state.lines[0].run)state.lines[0].p=.42
+ return D.restore(state)
+}

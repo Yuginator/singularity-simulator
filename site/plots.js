@@ -1,0 +1,157 @@
+// The same miniature identifies a project on the floor, in pickers and in reports.
+const projectColors=['#ff97bf','#83ccff','#ffa656','#ffdc5e','#5bf1c3',
+ '#69eeea','#92acff','#fbc166','#78f6a7','#cda1ff','#ffdf9c','#ff7897','#ff986a']
+const projectIcon=(i,size=30)=>art('project'+i,size)
+function drawProject(el,i){
+ const {r,oval,line,star,sprite,c}=painter(el)
+ const dark='#13172f',white='#fff9e2',a=projectColors[i]
+ const shade=['#b74e86','#4272db','#bc593e','#e08a2b','#189d97','#269eb7','#525fbe',
+  '#ad562e','#0bad9f','#8852ca','#cf7c52','#db3867','#b84940'][i]
+ const palette={w:white,d:dark,a,s:shade}
+ c.clearRect(0,0,18,18)
+ switch(i){
+  case 0: // Brain
+   sprite(2,2,[
+    '..saaa..aaas..','.sawwaa.aaaas.','.aawaaa.aaaaa.','saaaaas.saaaaa',
+    'awassaa.aasaaa','aaaaaaa.aaaaas','saasaaa.aaasaa','.saaasa.asaaas',
+    'awaaaaa.aaaaaa','aaassaa.aasaaa','saaaaas.saaaas','.saasaa.aasas.',
+    '..saaas.saaas.','...sss...sss..'],palette);break
+  case 1: // Iris
+   for(let x=-7;x<=7;x++){
+    const h=5-Math.floor(Math.abs(x)*.7)
+    r(9+x,9-h,1,2*h+1,white)
+   }
+   oval(9,9,5,5,shade);oval(9,9,4,4,a);oval(9,9,2,3,dark);r(7,6,2,2,white);break
+  case 2: // Articulated arm
+   line(5,12,9,5,shade,4);line(5,11,9,4,a,3);line(9,4,4,6,a,2)
+   oval(11,5,3,3,a);oval(11,5,1,1,dark);r(10,3,2,1,white)
+   r(2,6,5,2,shade);r(2,8,1,3,white);r(6,8,1,3,white)
+   r(8,12,6,2,a);r(6,14,10,2,shade);r(7,14,8,1,white);break
+  case 3:
+   sprite(3,1,['......aaaaa','.....awaaa.','....awaaa..','...awaaa...','..awaaa....','.awaaa.....','awaaaaaaaaa','sssssaaaaas','....saaaas.','....aaaas..','...aaaas...','...aaas....','..aaas.....','..aas......','.aas.......','.s.........'],palette);break
+  case 4:
+   for(let y=0;y<13;y++){
+    const w=6-Math.max(0,y-7)
+    r(9-w,y+2,2*w+1,1,y<2?white:y<8?a:shade)
+   }
+   r(5,4,9,6,shade);line(5,7,8,10,white,2);line(8,10,12,5,white,2);break
+  case 5:
+   r(2,4,14,9,shade);r(3,3,12,9,a);r(2,5,14,6,a);r(4,12,5,2,shade);r(4,14,2,1,shade)
+   r(4,4,7,1,white);for(const x of [5,8,11])r(x,7,2,2,dark);break
+  case 6:
+   r(1,3,16,12,shade);r(2,5,14,9,dark);r(3,3,2,1,white)
+   line(4,6,7,9,a,2);line(7,9,4,12,a,2);r(10,11,4,2,white);break
+  case 7:
+   r(5,8,9,6,shade);r(6,10,7,3,a)
+   for(let y=-3;y<=3;y++){
+    const w=7-Math.abs(y)*2
+    r(9-w,7+y,2*w+1,1,y<0?white:a)
+   }
+   r(15,7,1,6,white);r(14,12,2,3,shade);break
+  case 8:
+   for(let y=2;y<=15;y++){
+    const x=Math.round(4*Math.cos((y-2)*.48))
+    if(y%2===0)line(8-x,y,8+x,y,shade)
+    r(7-x,y,3,1,a);r(7+x,y,3,1,white)
+   }
+   break
+  case 9:
+   r(6,2,6,2,white);r(7,4,4,5,a)
+   for(let y=0;y<8;y++){const w=Math.min(6,2+y);r(9-w,y+8,w*2,1,y>5?shade:y>1?a:white)}
+   r(6,10,2,3,white);r(10,12,2,2,white);star(14,5,1,a);break
+  case 10:
+   for(let j=0;j<5;j++)r(8-j*1.5,2+j,2+3*j,1,j===4?shade:a)
+   for(let x=4;x<=13;x+=3){r(x,7,2,6,shade);r(x,7,1,6,white)}
+   r(3,13,12,1,a);r(2,14,14,2,shade);break
+  case 11:
+   sprite(2,3,['..aaaa..aaaa..','.awwawaaaaaaa.','aawaaaaaaaaaas','aaaaaaaaaaaaas','aaaaaaaaaaaass','saaaaaaaaaaass','.saaaaaaaaass.','..saaaaaaass..','...saaaaass...','....saaass....','.....sass.....','......ss......'],palette);break
+  case 12:
+   r(8,3,2,3,white);r(7,2,4,2,a);r(1,7,16,5,shade);r(3,5,12,9,a)
+   r(4,7,10,5,dark);r(6,8,2,3,white);r(11,8,2,3,white);r(5,14,8,2,shade);break
+ }
+ // A single-pixel keyline keeps pale shapes legible against windows and people.
+ const copy=document.createElement('canvas')
+ copy.width=copy.height=18
+ const ctx=copy.getContext('2d')
+ ctx.drawImage(el,0,0);ctx.globalCompositeOperation='source-in'
+ ctx.fillStyle=dark;ctx.fillRect(0,0,18,18)
+ c.save();c.globalCompositeOperation='destination-over'
+ for(const [x,y] of [[-1,0],[1,0],[0,1],[0,-1]])c.drawImage(copy,x,y)
+ c.restore()
+}
+
+function wingProjects(g,lab){
+ return lab?g.labs.map((_,i)=>i):D.catalog(g).map(id=>id+5)
+}
+// Keep projects in place across weeks without adding display state to saves.
+const floorOrder=new WeakMap()
+function floorPlots(g,lab){
+ const ids=wingProjects(g,lab)
+ const active=ids.filter(i=>{const t=project(g,i);return t.run||t.wait})
+ const room=ids.some(i=>!active.includes(i)&&(!lab?project(g,i).lv<5:!gate(g,i)))
+ if(!floorOrder.has(g))floorOrder.set(g,[[],[]])
+ const wing=lab?0:1,order=floorOrder.get(g)
+ const count=active.length+Number(room)
+ const slots=Array.from({length:count},(_,k)=>{
+  const previous=order[wing][k]
+  return active.includes(previous)?previous:null
+ })
+ for(const i of active)if(!slots.includes(i))slots[slots.indexOf(null)]=i
+ order[wing]=slots
+ return slots
+}
+
+// Each projector occupies a patch of the isometric floor. Its lit edge measures
+// the current stage. The image grows, lifts off, then blooms as the work matures.
+function projector(g,lab,i,x,y,compact,shortage){
+ const empty=i===null,t=empty?null:project(g,i)
+ const blocked=t?.wait||t?.run&&shortage
+ const progress=Math.max(0,Math.min(1,t?.p||0))
+ const color=empty?lab?'#8cdaff':'#ffcd89':blocked?'#ffb151':projectColors[i]
+ const tile=document.createElement('canvas')
+ tile.width=64;tile.height=76
+ const {r,oval,line,c}=painter(tile)
+ const ink='#10152f',w=compact?18:23
+ // A bevel, lit rim and a shallow glass well.
+ oval(32,61,w+2,11,'#1010257d')
+ for(const [z,a,b,fill] of [[61,w,10,ink],[59,w-1,10,'#494469'],[55,w,10,ink],
+  [54,w-1,9,color],[54,w-3,8,'#213256'],[54,w-6,6,'#101b3a']])oval(32,z,a,b,fill)
+ if(empty){
+  r(24,52,17,5,ink);r(30,46,5,17,ink)
+  r(25,53,15,3,color);r(31,47,3,15,color)
+ }else{
+  const icon=document.createElement('canvas')
+  icon.width=icon.height=18
+  drawProject(icon,i)
+  const phase=Math.min(4,Math.floor(progress*5))
+  const size=(compact?24:30)+phase*(compact?2:3)
+  const bottom=56-phase
+  glow(c,32,40,32,color+'91')
+  for(let j=-2;j<=2;j++)r(31+j*4,bottom-10,2,65-bottom,color+'59')
+  oval(32,54,10,3,color+'98')
+  c.imageSmoothingEnabled=false
+  c.drawImage(icon,32-size/2,bottom-size,size,size)
+  // Keep a precise filling gauge independent of the five growth steps.
+  const length=compact?30:40
+  r(30-length/2,60,length+4,8,ink)
+  r(32-length/2,62,length,4,'#4c5373')
+  r(32-length/2,62,Math.round(length*progress),4,blocked?color:'#66ffe2')
+  for(let j=1;j<5;j++)r(32-length/2+j*length/5,62,1,4,ink)
+  if(blocked||t.stop){
+   const bx=compact?45:49,by=bottom-size+4
+   oval(bx,by,7,7,ink);oval(bx,by,6,6,blocked?'#ffb151':'#fff0be')
+   if(blocked)for(const k of [-3,1])r(bx+k,by-3,2,7,ink)
+   else r(bx-3,by-3,6,6,ink)
+  }
+ }
+ function draw(p,n){
+  p.c.drawImage(tile,x-32,y-61)
+  if(empty||blocked)return
+  for(let k=0;k<1+Math.floor(progress*5);k++){
+   const age=(n+19*k+i*5)%47
+   const dx=(k%2?-1:1)*(12+k*2)
+   if(age<36)p.star(x+dx,y-10-age,age>13&&age<23?2:1,age<20?color:'#fff7c4')
+  }
+ }
+ return {draw,x,y,i,lab,compact}
+}

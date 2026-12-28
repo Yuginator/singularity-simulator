@@ -1,5 +1,24 @@
 // The floor is the normal play surface. Financial and scheduling detail stays
 // available as a separate, explicit view without changing the weekly simulation.
+function industryPanel(){
+ const list=modelStandings(),me=list.find(entry=>entry.i===-1)
+ const gap=round(list[0].power-me.power)
+ const lead=round(me.power-list[1].power)
+ const margin=gap?'落后 '+gap+' 分':lead?'领先 '+lead+' 分':'并列第一'
+ const head=art('r0',18)+'<b>模型 #'+me.rank+'</b><span>'+margin+'</span>'+
+  '<strong>主导 '+D.dominates(g)+' 个市场</strong>'
+ const rankRows=list.map(({i,rank,name,power})=>
+  '<span class="standing'+(i<0?' mine':'')+'"><small>'+rank+'</small>'+art('r'+(i+1),17)+
+  '<span>'+(i<0?g.name:name)+'</span><b>'+power+'</b></span>').join('')
+ const shares=g.markets.map((m,i)=>B('sector '+i,
+  '<span>'+markets[i][0]+'</span><i><em style="width:'+m.share+'%"></em></i><b>'+m.share+'%</b>'+
+  '<small class="'+profitTone(m.delta)+'">'+(m.delta?signed(m.delta):'—')+'</small>',
+  'hqShare'+(owns(g,i)?' dominant':''),false,markets[i][0]+'市场份额 '+m.share+'%，本周变化 '+signed(m.delta)+' 个百分点')).join('')
+ const open=folds.get('industry')??matchMedia('(min-width: 1280px) and (min-aspect-ratio: 161/100) and (min-height: 720px)').matches
+ return '<details class="industry" data-fold="industry"'+(open?' open':'')+'><summary>'+head+'</summary>'+
+  '<div class="industryBody">'+B('ranking','<span class="hqCaption">全球模型榜 <small>能力分 ›</small></span>'+rankRows,'hqRanks')+
+  '<div class="hqCaption">市场份额 <small>周变化 · 百分点</small></div>'+shares+'</div></details>'
+}
 function headquarters(){
  const {f}=D.operations(g)
  const target=[30,60,90,100][g.stage]
@@ -10,19 +29,16 @@ function headquarters(){
   return B(action,'<b>'+I(id)+name+'</b>'+(small?'<small>'+small+'</small>':''),'pin '+style)
  }
  function wing(lab){
-  const list=lab?g.labs:D.catalog(g).map(i=>g.lines[i])
-  const running=list.filter(t=>t.run)
-  const paused=list.filter(t=>t.wait)
-  const first=(paused[0]||running[0])
-  const i=first?all(g).indexOf(first):lab?0:5
-  const meter=running.length===1?'<progress aria-label="研发进度" value="'+first.p+'" max="1"></progress>':''
-  const progress=paused.length?label(paused.length+' 项受阻','gold'):running.length?
-   (running.length===1?title(i)+' · '+D.eta(g,i)+' 周':running.length+' 项在研')+meter:''
-  return place(lab?'labDesk':'productDesk',lab?'lab':'box',lab?'研究院':'产品工坊',
-   progress||(!lab&&list.some(t=>t.lv)?'运营中':lab?'选择课题':'开发产品'),lab?'labPin':'productPin')
+  const action=lab?'labDesk':'productDesk'
+  const name=lab?'研究院':'产品工坊'
+  const icon=lab?'flask':'parcel'
+  return B(action,art(icon,21)+name,'wingSign '+(lab?'labPin':'productPin'))
  }
+ const supplies=[['people',robots(g)?'AI 员工':'招聘人才'],['chip','扩建机房'],['data','购买数据']]
+ const supplyBar='<div class="supplies" role="group" aria-label="公司资源">'+supplies.map(([icon,name],j)=>
+  B('shop '+(j+1),art(icon,25)+'<i aria-hidden="true">+</i>','supply',false,name)).join('')+'</div>'
  const board=g.team.length?'董事会':'招募合伙人'
- const trialLink=!storageOK?'<span class="saveWarning" role="alert">无法保存进度，请检查浏览器存储权限</span>':trial>0?'<a class="trialTag" href="./">试玩存档 · 返回正式局 ›</a>':''
+ const trialLink=!storageOK?'<span class="saveWarning" role="alert">无法保存进度，请检查浏览器存储权限</span>':trial>0?'<a class="trialTag" href="./">'+trialTitle+' · 返回正式局 ›</a>':''
  const story=g.log.find(([w,k])=>w>=g.week-2&&['授权','新品','首发','突破','失败','升级','上线','主导','市场','议会','自主','世界','融资','回购','教团','军团'].includes(k))
  const news=story?moneyInText(preferenceText(story[2]),dollars):''
  return '<section class="skyline" aria-label="公司总部">'+
@@ -33,17 +49,47 @@ function headquarters(){
    wing(true)+wing(false)+place('boardDesk','team',board,'','teamPin')+
    place('accounts','pulse','周净利',shortProfit(f.net),'financePin')+
    B('pet','<span>'+g.name+' · '+stages[g.stage]+'</span>','starTouch',false,'摸摸'+g.name)+
-   B('shop 2','<span>机房 ＋</span>','rackTouch',false,'机房 · 扩充算力')+
+   supplyBar+
    '<span class="stationHint" hidden></span>'+
   '</div>'+
   '<div class="worldTools rightTools">'+B('report',I('log')+'项目一览','skyLink')+
   B('page 5',term('对齐度')+' '+g.skills[4]+'%　'+term('人类控制权','控制权')+' '+g.control+'%','skyLink trust')+'</div>'+
+  industryPanel()+
   '<div class="hello">'+B('pet','<b>'+g.name+'</b><span>'+moneyInText(g.speech,dollars)+'</span>','speech')+'</div>'+
   (news?B('page 7',I('pulse')+news,'dispatchNews'):'')+trialLink+'</section>'
 }
 function mountTower(){
  const canvas=$('tower'),tower=drawTower(canvas,g)
  const hint=canvas.parentElement.querySelector('.stationHint')
+ for(const {x,y,i,lab,compact} of tower.plots){
+  const button=document.createElement('button')
+  const empty=i===null
+  button.className='plotHit'+(compact?' dense':'')+(empty?' vacant':'')
+  button.dataset.do=empty?(lab?'labDesk':'productDesk'):'project '+i
+  button.style.left=x*100/544+'%'
+  button.style.top=(y-(empty?7:21))*100/338+'%'
+  const t=empty?null:project(g,i)
+  const caption=empty?(lab?'选择研究课题':'选择产品'):
+   [title(i),Math.floor(t.p*100)+'%',stateText(i,'还需 '),
+    t.stop?'阶段后暂停':'',t.lead===-1?'':lead(t)].filter(Boolean).join(' · ')
+  button.setAttribute('aria-label',caption)
+  button.setAttribute('aria-haspopup','dialog')
+  const show=()=>{
+   hint.textContent=caption
+   const left=button.offsetLeft
+   const bounds=canvas.parentElement.getBoundingClientRect()
+   const half=hint.offsetWidth/2+5
+   hint.style.left=Math.min(innerWidth-half-bounds.left,Math.max(half-bounds.left,left))+'px'
+   hint.style.top=button.offsetTop-button.offsetHeight/2-4+'px'
+  }
+  const hide=()=>hint.hidden=true
+  button.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse'){hint.hidden=false;show()}})
+  button.addEventListener('focus',()=>{if(button.matches(':focus-visible')){hint.hidden=false;show()}})
+  button.addEventListener('pointerleave',hide)
+  button.addEventListener('blur',hide)
+  button.addEventListener('click',hide)
+  canvas.parentElement.append(button)
+ }
  function locate(event){
   const rect=canvas.getBoundingClientRect()
   const x=(event.clientX-rect.left)*canvas.width/rect.width
@@ -75,6 +121,21 @@ function mountTower(){
  })
  return tower.draw
 }
+// Both signs and vacant pads use the same picker, even with a single product.
+function chooseProject(lab){
+ const ids=wingProjects(g,lab)
+ const choices=ids.map(i=>{
+  const t=project(g,i),complete=!lab&&t.lv===5
+  const status=t.wait||t.run?stateText(i,'还需 '):
+   complete?'已完成':gate(g,i)||('开工 '+money(D.cost(g,i)))
+  const next=lab?skills[i]+' '+g.skills[i]+(i===4?'%':' 点'):products[i-5][5][Math.min(t.lv,4)][0]
+  return B('project '+i,projectIcon(i,40)+'<span class="deskName"><b>'+title(i)+'</b><small>'+next+'</small></span>'+
+   '<span class="deskStatus">'+status+((t.run||t.interrupted)?bar(t.p*100,t.wait?'gold':'green'):'')+'</span>',
+   'deskPick'+(t.wait?' blocked':t.run?' working':''))
+ }).join('')
+ popup(lab?'研究院':'产品工坊','<div class="deskList">'+choices+'</div>')
+ dialog.dataset.layer='pick'
+}
 function operationsReport(){
  const report=D.operations(g),a=allocation(g)
  popup('项目一览',B('accounts','本周净利　'+shortProfit(report.f.net)+' ›','link')+
@@ -86,14 +147,14 @@ function operationsReport(){
 // Keep the selected team between turns but never write UI state into a save.
 const selectedWork=[]
 function workbench(lab){
- const ids=lab?[0,1,2,3,4]:D.catalog(g).map(id=>id+5)
+ const ids=wingProjects(g,lab)
  const i=ids.includes(selectedWork[page])?selectedWork[page]:
   ids.find(k=>project(g,k).wait)??ids.find(k=>project(g,k).run)??ids[0]
  selectedWork[page]=i
  const id=i-5,t=project(g,i),report=D.operations(g).lines[i]
  const choices=ids.map(k=>{
   const job=project(g,k)
-  const icon=lab?I(skillIcons[k]):appArt(k-5,26)
+  const icon=projectIcon(k,26)
   const tag=!lab&&job.lv===5?'◆ '+products[k-5][5][4][0]:job.wait?'受阻':job.run?'余 '+D.eta(g,k)+' 周':lab?g.skills[k]+(k===4?'%':' 点'):job.lv?job.lv+'/5':D.recentProduct(g,k-5)?'新方向':'待开发'
   return '<button class="station '+(job.wait?'waiting':!lab&&job.lv===5?'finished':'')+'" data-do="selectWork '+k+'" aria-pressed="'+(k===i)+'">'+
    icon+'<b>'+(lab?skills[k]:title(k))+'</b><small>'+tag+'</small>'+

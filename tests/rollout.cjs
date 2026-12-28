@@ -13,10 +13,27 @@ function step(g,n=1){
  }
 }
 const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
+// The first 13 weeks span Q4. The report belongs to the quarter just closed.
+{
+ const g=setup()
+ assert.equal(D.calendar(g),'2022 Q4')
+ step(g,13)
+ assert.equal(D.calendar(g,g.reports[0].week),'2022 Q4')
+ assert.equal(D.calendar(reload(g)),'2023 Q1')
+ assert.equal(D.calendar(g,52),'2023 Q3')
+ assert.equal(D.calendar(g,53),'2023 Q4')
+ assert.equal(D.calendar(g,66),'2024 Q1')
+ const old=D.founding(9)
+ old.startYear=2020
+ delete old.startQuarter
+ assert.equal(D.calendar(reload(old)),'2022 Q4')
+ assert.ok(D.choose(old,3))
+ assert.equal(D.calendar(reload(old)),'2020 Q1')
+ assert.equal(D.calendar(reload(old),53),'2021 Q1')
+}
 // Time alone cannot reveal products. A hidden job is inaccessible even to a delegated CEO.
 {
  const g=setup()
- assert.equal(g.startYear,2020)
  g.foes.forEach(f=>{f.skills=[1,1,1,1];f.power=1;f.next=999})
  step(g,52)
  assert.deepEqual(D.catalog(g),[0])
@@ -99,6 +116,7 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
  old.foes.forEach(f=>{delete f.skills;delete f.seed})
  const game=reload(old)
  assert.equal(game.startYear,2027)
+ assert.equal(D.calendar(game),'2027 Q1')
  assert.deepEqual(D.catalog(game),[0,1,2,3,6])
  assert.ok(D.assign(game,11,-1))
  assert.ok(D.discovered(game,6))

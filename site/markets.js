@@ -247,13 +247,18 @@ function sector(i){
   '<div class="perk">'+label('◆ '+markets[i][1]+' · '+(owned?'已生效':'份额超过 50% 后生效'),owned?'green':'gold')+effects(marketStats[i])+'</div>')
  mountTrend(m,out)
 }
-function ranking(){
+function modelStandings(){
  const list=g.foes.map((f,i)=>({i,name:rivals[i][0],power:f.power,model:rivals[i][1]+' '+f.gen+'.0',note:rivals[i][2]+' · '+(f.next-g.week+1)+' 周后发布'}))
  list.unshift({i:-1,name:'你的公司',power:D.researchScore(g),model:g.name,note:stages[g.stage]})
  let rank=0
+ return list.sort((a,b)=>b.power-a.power).map((entry,j)=>{
+  if(!j||list[j-1].power!==entry.power)rank=j+1
+  return {...entry,rank}
+ })
+}
+function ranking(){
  popup('全球模型榜',noteLine('按推理、感知、执行和效率的平均分排名。')+
-  list.sort((a,b)=>b.power-a.power).map(({i,name,model,note,power},j)=>{
-   if(!j||list[j-1].power!==power)rank=j+1
+  modelStandings().map(({i,name,model,note,power,rank})=>{
    const scores=i<0?g.skills:g.foes[i].skills
    const abilities=skills.slice(0,4).map((n,k)=>label(n+' '+scores[k],scores[k]===Math.max(...scores.slice(0,4))?'gold':'muted')).join('')
    return '<div class="listItem rankRow '+(i<0?'green':'')+'"><b>#'+rank+'</b>'+art('r'+(i+1),25)+'<div class="grow"><b>'+name+'</b><small>　'+model+'</small><br><small>'+note+'</small><div class="rivalSkills">'+abilities+'</div></div><strong>'+power+'</strong></div>'

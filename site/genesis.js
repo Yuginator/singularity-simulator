@@ -3,6 +3,13 @@ const IV=(()=>{
 const cap=(x,a=0,b=100)=>Math.min(b,Math.max(a,x))
 const round=x=>Math.round(x*10)/10
 const sum=a=>a.reduce((x,y)=>x+y,0)
+const openingDate={startYear:2022,startQuarter:4}
+// Financing and game events use elapsed quarters, independent of the calendar.
+const quarter=(g,week=g.week)=>Math.floor((week-1)/13)
+function calendar(g,week=g.week){
+ const index=g.startQuarter-1+quarter(g,week)
+ return (g.startYear+Math.floor(index/4))+' Q'+(index%4+1)
+}
 const stages=['普通 AI','AGI','ASI','God']
 const skills=['推理','感知','执行','效率','对齐']
 const research=[
@@ -271,7 +278,10 @@ function react(g,event,keys=g.team,amount){
 }
 function restore(g){
  if(!g||![1,2].includes(g.version))return null
- g.startYear??=2027 // Saves made before the calendar change began in 2027.
+ // Opening the funding screen creates a save before the company is founded.
+ if(g.week===1&&g.queue[0]?.kind==='founding')Object.assign(g,openingDate)
+ else if(g.startYear==null){g.startYear=2027;g.startQuarter=1}
+ else g.startQuarter??=1
  if(g.version===1){
   g.version=2
   g.morale=Object.fromEntries(g.team.map(k=>[k,{value:75,history:[]}]))
@@ -509,7 +519,7 @@ function founding(seed){
  return g
 }
 function fresh(seed=Date.now()){
- const g={version:2,seed:seed>>>0,name:'星核',startYear:2020,week:1,cash:240,people:8,cards:14,data:8,
+ const g={version:2,seed:seed>>>0,name:'星核',...openingDate,week:1,cash:240,people:8,cards:14,data:8,
  skills:[18,15,14,12,84],stage:0,control:100,will:[5,4,3],principle:-1,amend:0,rights:rights.map(()=>false),plan:planDefaults(),boardOnly:[],rec:0,
  labs:skills.map((_,i)=>({...job(),h:i===4?2:3,c:i===4?3:5,pity:0})),lines:products.map(job),team:[],morale:{},ban:{},firstMarkets:markets.map(()=>false),jobCrisis:false,
  markets:markets.map((_,i)=>({use:[16,11,8,14,6,5][i],share:0,delta:0})),
@@ -1385,7 +1395,6 @@ const investor=(g,k)=>g.capital.stakes.find(s=>s.k===k)
 const founders=g=>g.team.filter(k=>!investor(g,k))
 const ownership=g=>1-sum(g.capital.stakes.map(s=>s.share))
 const majority=x=>x>.5+1e-10
-const quarter=g=>Math.floor((g.week-1)/13)
 function valuation(g){
  const {sales,seed}=g.capital
  const mean=a=>sum(a)/Math.max(1,a.length)
@@ -1655,7 +1664,7 @@ function purchase(g,i,count=1){
  spend(g,n);update(g);return true
 }
 return {cities,brigades,garrisoned,occupy,faithful,influence,patients,decreeWait,decree,weakestOther,sharedSkills,founding,funds,founders,investor,ownership,valuation,offers,raise,repurchase,buyback,shareholderVote,firmName,acquisitionNames,weights,commercial,discovered,catalog,discover,paths,productNeeds,leadWeeks,recentProduct,requirements,weekly,cycle,improvement,conversations,tasks,priorities,autonomous,buffer,setPlan,manualProject,forecast,traits,moments,common,moraleBands,mood,reaction,quitChance,restore,available,hireBlock,traitBonus,move,post,directors,working,oversight,hire,leave,fresh,tick,stages,skills,research,markets,products,rivals,motives,values,rights,ads,bills,stories,requests,charges,
- round,cap,sum,all,lv,project,stage,owns,dominates,intent,law,title,reserved,leadActive,leadCards,robots,aiCost,allocation,canBot,req,gate,cost,block,start,role,
+ calendar,round,cap,sum,all,lv,project,stage,owns,dominates,intent,law,title,reserved,leadActive,leadCards,robots,aiCost,allocation,canBot,req,gate,cost,block,start,role,
  assign,odds,duration,speed,eta,campaign,researchScore,operations,economic,humans,authority,permit,lobbyPower,vote,checkEnd,choose,amend,prices,purchase}
 })()
 if(typeof module!=='undefined')module.exports=IV

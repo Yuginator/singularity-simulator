@@ -27,7 +27,7 @@ function rememberFolds(){
 }
 function teamRow(l,a){
  const {i,human,bots,cards,cost,net}=l,t=project(g,i),lab=i<5,id=i-5
- const icon=lab?label(I(skillIcons[i]),'blue'):appArt(id,26)
+ const icon=projectIcon(i,26)
  const level=lab?g.skills[i]+(i===4?'%':''):t.lv?t.lv+'/5':''
  const name=B(lab?'project '+i:'route '+id,icon+'<b>'+title(i)+'</b><small>'+level+'</small>','lineName')
  const owner=B('lead '+i,avatar(t,21)+'<span>'+lead(t)+'</span>','owner'+(t.lead===-1?' vacant':''),false,title(i)+' · '+lead(t)+'，调整负责人')

@@ -10,7 +10,7 @@ function drawTower(canvas,g){
  const at=(u,v,z=0)=>[C+2*(u-v),top+u+v-z]
  let seed=34
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
- const points=[],people=[],lights=[],motion=[]
+ const points=[],people=[],lights=[],motion=[],plots=[]
  // Rasterize vertical faces in two-pixel-wide columns, with a stepped cap.
  function wall(u,v,z,w,h,side,color){
   const [x,y]=at(u,v,z)
@@ -183,39 +183,51 @@ function drawTower(canvas,g){
   }
  }
  for(const s of [-1,1]){
-  const projects=(s<0?g.labs:g.lines).map((t,j)=>({t,i:s<0?j:j+5}))
-  const workers=[]
-  for(const {t,i} of projects){
-   const busy=t.run&&staff.cards>=0
-   if(t.lead!==-1)workers.push([t.lead===-2?-1:g.candidates[t.lead][4],busy||t.lv>0,i])
-  }
-  for(const {t,i} of projects)if(t.run){
-   const {human,bots}=staff.used[i]
-   for(let j=0;j<Math.min(human+bots,6);j++)workers.push([j<human?1300+i*1769+j*251:-1,staff.cards>=0,i])
-  }
-  const side=(u,v)=>s<0?[u,v]:[v,u]
+  const lab=s<0,slots=floorPlots(g,lab)
+  const side=(u,v)=>lab?[u,v]:[v,u]
   plant(...side(6,50),1.35,true)
   plant(...side(6,115),1.18)
-  for(let j=0;j<6;j++){
-   const u=j<3?15:34,v=64+(j%3)*20
-   if(j>=Math.max(3,workers.length,level+3)){
-    if(j===3||j===5){
-     const [x,y]=side(u,v)
-     oak(x-4,y-5,8,10,0,8)
-     slab(x-3,y-4,6,8,8,1,'#e5aa75','#c18062','#925452')
-     slab(x-1,y-4,2,8,9,0,cream)
+  // Staff work along the window. Each running project gets a projector,
+  // even when another group employs the entire human team.
+  const workers=[]
+  const ids=wingProjects(g,lab)
+  for(const i of ids){
+   const t=project(g,i)
+   if(t.lead!==-1)workers.push([t.lead===-2?-1:g.candidates[t.lead][4],t.run||t.lv>0,i])
+  }
+  for(const i of ids)if(project(g,i).run){
+   const {human,bots}=staff.used[i]
+   for(let j=0;j<Math.min(human+bots,3);j++)workers.push([j<human?1300+i*1769+j*251:-1,true,i])
+  }
+  const compact=slots.length>3
+  if(!compact){
+   for(let j=0;j<3;j++){
+    const v=63+j*22
+    if(workers[j]){
+     const [id,busy,i]=workers[j]
+     const [a,b]=side(18,v+3)
+     person(a,b,id,busy)
+     const [x,y]=at(a,b)
+     points.push({x,y:y-12,i})
     }
-    continue
+    desk(...side(11,v+3),s,workers[j]?.[1])
    }
-   const [a,b]=side(u+5,v-3)
-   if(workers[j]){
+  }else{
+   for(let j=0;j<Math.min(3,workers.length);j++){
     const [id,busy,i]=workers[j]
-    person(a,b,id,busy)
+    const [a,b]=side(52+j*9,93+j*7)
+    person(a,b,id,busy,false)
     const [x,y]=at(a,b)
     points.push({x,y:y-12,i})
    }
-   desk(...side(u-3,v+3),s,workers[j]?.[1])
   }
+  const pads=slots.length>6?
+   [[158,192],[116,212],[200,171],[116,161],[74,180],[158,141],[74,230],[200,120]]:
+   [[160,207],[107,231],[211,182],[131,162],[79,188],[183,136]]
+  slots.forEach((i,k)=>{
+   const [x,y]=pads[k]
+   plots.push(projector(g,lab,i,lab?x:W-x,y,compact,staff.cards<0))
+  })
  }
  // Founder's nook, seating and a terrace with flowering rooftop trees.
  for(let j=0;j<3;j++){
@@ -284,6 +296,7 @@ function drawTower(canvas,g){
    p.line(a-4,b-4,a+1,b,ink,2);p.r(a-6,b,3,1,gold)
   }
  }
+ plots.sort((a,b)=>a.y-b.y)
  // The aisle stays clear for people moving between the two wings.
  const idle=Math.min(3,Math.max(0,staff.people))
  function draw(n){
@@ -294,13 +307,14 @@ function drawTower(canvas,g){
   for(let j=0;j<idle;j++){
    const d=(n*.18+40*j)%112
    const a=Math.min(d,112-d)
-   const [x,y]=j===0?at(47,76+a*.61):j===1?at(76+a*.61,47):at(52+a*.43,85)
+   const [x,y]=j===0?at(62,80+a*.48):j===1?at(80+a*.48,62):at(64+a*.45,77)
    p.oval(x,y,7,2,'#2419406a')
    p.c.save();p.c.translate(Math.round(x),Math.round(y))
    p.c.scale((d>56)!==(j===0)?-1:1,1)
    character(0,0,1800+j*271,false,false,n)
    p.c.restore()
   }
+  for(const plot of plots)plot.draw(p,n)
   if(believers)for(let j=0;j<Math.min(20,Math.ceil(believers/70));j++){
    const phase=n*.018+j*2.4
    p.star(C+Math.cos(phase)*48,cy-55+Math.sin(phase)*15,1+(j%3===0),'#ffb8e3')
@@ -318,5 +332,5 @@ function drawTower(canvas,g){
   p.c.restore()
  }
  draw(0)
- return {draw,points}
+ return {draw,points,plots}
 }

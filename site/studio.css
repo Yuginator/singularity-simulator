@@ -41,26 +41,15 @@ aside{position:fixed;inset:auto 0 12px;z-index:5;width:fit-content;max-width:100
 @media(hover:hover){
  .pin:hover{margin-top:-4px;background:#333959;border-color:#ffdc96}
 }
-.labPin{left:19%;top:34%}
-.labPin svg{color:#8fd6ff}
-.productPin{left:81%;top:34%}
-.productPin svg{color:#8af7d5}
 .teamPin{left:29%;top:83%}
 .financePin{left:71%;top:86%}
 .teamPin:after,.financePin:after{top:-6px;transform:rotate(225deg)}
-.starTouch,.rackTouch{border:0;background:none;position:absolute;left:42%;width:16%;top:31%;height:31%;padding:0;display:flex;align-items:flex-end;justify-content:center}
-.starTouch:not(:disabled):hover,.rackTouch:not(:disabled):hover{background:radial-gradient(#8ffeff38,transparent 70%)}
-.starTouch{left:50%;transform:translateX(-50%);min-width:100px}
+.starTouch{border:0;background:none;position:absolute;left:42%;width:16%;top:31%;height:31%;padding:0;display:flex;align-items:flex-end;justify-content:center}
+.starTouch:not(:disabled):hover{background:radial-gradient(#8ffeff38,transparent 70%)}
+.starTouch,.starTouch:active{left:50%;transform:translateX(-50%);min-width:48px}
 .starTouch span{position:absolute;white-space:nowrap;bottom:0;font-size:12px;line-height:1.2;border-radius:20px;padding:5px 10px;border-color:#78f6df;color:#a9fff2}
-.rackTouch{top:10%;left:39%;width:22%;height:20%;align-items:flex-start}
-.rackTouch span,.stationHint{padding:3px 7px;font-size:12px;line-height:1.4;border:1px solid #93c2df;background:var(--glass);border-radius:7px;color:#bcecff;white-space:nowrap}
-.rackTouch span{transform:translateY(-90%);box-shadow:0 2px #161b38}
-.rackTouch:hover span{color:#fff6ca;border-color:var(--peach)}
+.stationHint{padding:3px 7px;font-size:12px;line-height:1.4;border:1px solid #93c2df;background:var(--glass);border-radius:7px;color:#bcecff;white-space:nowrap}
 .stationHint{position:absolute;z-index:3;transform:translate(-50%,-100%);pointer-events:none;color:#ffefce;padding:6px 10px;box-shadow:0 3px #161b38}
-.pin progress{display:block;height:3px;width:100%;min-width:0;appearance:none;margin:4px 0 0;border:none;background:#596185;border-radius:4px}
-.pin progress::-webkit-progress-bar{background:#596185}
-.pin progress::-webkit-progress-value{background:var(--mint)}
-.pin progress::-moz-progress-bar{background:var(--mint)}
 .saveWarning{position:fixed;bottom:var(--dock);left:50%;transform:translateX(-50%);background:#622a41;color:white;padding:8px;z-index:3}
 .hello{position:absolute;left:50%;transform:translateX(-50%);top:18px;width:fit-content;max-width:min(390px,42%);z-index:2}
 .speech{display:flex;align-items:baseline;gap:11px;background:#fff2d4;color:#312644;border:2px solid #402f53;box-shadow:0 3px 0 #49295080;padding:9px 16px;border-radius:13px;text-align:left;font-size:14px;line-height:1.5}
@@ -75,12 +64,7 @@ dialog::backdrop{background:#080c205e;backdrop-filter:none}
 .dialogbar{background:linear-gradient(130deg,#303356,#1e2341);border-color:var(--seam)}
 .dialogbar h2{color:var(--peach)}
 dialog[data-layer="report"]{width:min(1040px,96%)}
-.deskPick{width:100%;display:flex;gap:14px;align-items:center;justify-content:space-between;text-align:left;background:none;border:none;border-bottom:1px solid var(--seam);padding:15px 4px}
-.deskPick span{flex:1}
-.deskPick small{display:block;margin-top:4px}
-.deskPick strong{font-size:14px;color:var(--mint);max-width:28%}
-.deskPick svg{color:#9fe8ff}
-body:has(dialog[open][data-layer=start]) :is(header,aside,.worldTools,.hello,.pin,.starTouch,.rackTouch,.trialTag){visibility:hidden}
+body:has(dialog[open][data-layer=start]) :is(header,aside,.worldTools,.hello,.pin,.starTouch,.supplies,.wingSign,.plotHit,.trialTag,.industry){visibility:hidden}
 body:has(dialog[open][data-layer=start]) .skyline{position:fixed;inset:0;height:100dvh}
 body:has(dialog[open][data-layer=start]) .tower{left:30%;top:56%;width:min(61vw,125dvh)}
 dialog[data-layer=start]{position:fixed;left:auto;right:6%;width:min(38vw,460px);background:#171a37f5;box-shadow:0 24px 48px #10123099;border:1px solid #d4acc7}
@@ -169,21 +153,18 @@ dialog[data-layer=start] h2{font-size:14px;letter-spacing:.2em;color:var(--pale)
  #hud .brand,#hud .brand b{font-size:15px}
  #hud .brandmark{width:25px;height:25px}
  #nav .pixel{width:22px!important;height:22px!important}
- .hello{width:max-content;max-width:min(90%,440px);top:66px}
+ .hello{width:max-content;max-width:min(90%,440px);top:52px}
  .speech{padding:7px 11px;font-size:13px;gap:8px}
  .skyLink{padding:6px 8px}
  .worldTools{gap:4px;flex-direction:row}
  .worldTools .risk{position:absolute;top:calc(100% + 5px);z-index:1}
  .skyline:has(.risk) .hello{top:92px}
- .rackTouch span{font-size:11px;padding:1px 6px}
- .rackTouch{top:13%}
  .worldTools .skyLink{gap:3px}
  .worldTools .skyLink svg{width:14px;height:14px}
  .rightTools{flex-direction:column}
  .trust{display:none}
  .teamPin{top:95%;left:26%}
  .financePin{top:99%;left:74%}
- .labPin,.productPin{top:27%}
  .starTouch span{font-size:11px;padding:4px 6px}
  .starTouch{height:36%}
  .studioTitle,.studioTitle em{font-size:clamp(20px,7.6vw,37px);line-height:1.1;display:inline}
@@ -236,7 +217,6 @@ dialog[data-layer=start] h2{font-size:14px;letter-spacing:.2em;color:var(--pale)
  .pin{padding:3px 6px}
  .pin b{font-size:12px}
  .tower{top:48%;width:calc((100dvh - 92px)*1.58)}
- .labPin,.productPin{top:28%}
  .teamPin,.financePin{top:91%}
  body:has(dialog[open][data-layer=start]) .tower{left:26%;top:50%;width:50vw}
  dialog[data-layer=start]{inset:0 2% 0 auto;width:45%;max-height:96dvh;border-radius:9px}
@@ -269,4 +249,118 @@ html{scroll-padding-block:calc(var(--hud-height) + 8px) calc(var(--dock) + 12px)
 @media(max-width:720px){
  .apps .station b{font-size:clamp(11px,3vw,13px)}
  .apps .station[data-do="selectWork 6"] b{font-size:clamp(10px,2.6vw,12px)}
+}
+
+/* Department signs and projectors sit on the floor, independently of the dock. */
+.wingSign,.supplies{position:absolute;z-index:1;display:flex;align-items:center;justify-content:center;
+ transform:translate(-50%,-100%);border:1px solid #b3a1cb;background:#151a35f5;
+ border-radius:10px;box-shadow:0 3px #12152e,0 6px 12px #15154366}
+.wingSign{top:31%;padding:7px 13px;gap:6px;font-size:16px;white-space:nowrap;color:#ffefce}
+.wingSign:active{transform:translate(-50%,-100%)}
+.wingSign:after{content:"";position:absolute;bottom:-6px;width:10px;height:10px;transform:rotate(45deg);background:#171b36;border:solid #b3a1cb;border-width:0 1px 1px 0}
+.labPin{left:19%;border-color:#8bc5fa}
+.productPin{left:81%;border-color:#ffb78f}
+.supplies{left:50%;top:16%;overflow:hidden;padding:2px}
+.supply{position:relative;border:none;background:none;padding:7px 10px;display:flex;align-items:center;justify-content:center}
+.supply+.supply{border-left:1px solid #655f85;border-radius:0}
+.supply i{color:#fff4c0;background:#1a1a31;position:absolute;right:4px;bottom:4px;font:800 14px/12px monospace}
+.plotHit{position:absolute;transform:translate(-50%,-50%);border:0;padding:0;background:transparent;width:9%;height:17%;border-radius:40%}
+.plotHit:active{transform:translate(-50%,-50%)}
+.plotHit.vacant{height:10%;width:8%}
+.plotHit.dense{width:7.3%;height:12%}
+.plotHit:not(:disabled):hover,.plotHit:focus-visible{background:#b4ffef18;box-shadow:0 0 13px #bdffff40;outline:1px solid #cafffccc}
+.stationHint{max-width:min(90vw,365px);white-space:normal;text-align:center}
+.deskPick{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--seam);padding:12px 4px;border-radius:0}
+.deskPick:last-child{border:0}
+.deskName{flex:1;min-width:0}
+.deskName small{display:block;font-weight:400;color:var(--pale)}
+.deskStatus{font-size:13px;max-width:41%;color:var(--peach);text-align:right}
+.deskStatus .bar{height:5px;margin-top:6px;min-width:80px}
+.deskPick.working .deskStatus{color:var(--mint)}
+.deskPick.blocked .deskStatus{color:#ffab7c}
+@media(max-width:880px){
+ .wingSign{top:27%;font-size:14px;padding:6px 9px;gap:4px}
+ .wingSign .pixel{width:17px!important;height:17px!important}
+ .supplies{top:16%}
+ .supply{padding:6px 8px}
+ .supply .pixel{width:21px!important;height:21px!important}
+ .supply i{bottom:1px;right:1px}
+ .plotHit{min-height:32px;min-width:32px}
+ .plotHit.dense{min-width:24px;min-height:24px}
+}
+@media(max-width:375px){
+ .wingSign{font-size:12px;padding:6px}
+ .deskPick{gap:6px;font-size:13px}
+ .deskStatus,.deskPick small{font-size:12px}
+ .deskPick .pixel{width:32px!important;height:32px!important}
+}
+
+@media(max-width:880px) and (min-aspect-ratio:3/4) and (max-height:900px){
+ .hello{display:none}
+}
+
+/* Independent test saves, shown on demand in the opening screen and menu. */
+.openSlots,.returnGame{display:flex;align-items:center;gap:8px;width:100%;padding:10px 2px;background:none;border:none;color:var(--peach);font-size:14px}
+.openSlots small{margin-left:auto;font-size:12px;font-weight:500;color:#e0d6fb}
+.startPath+.openSlots{margin-top:6px}
+.slotList{display:grid;gap:9px;margin-bottom:12px}
+.saveSlot{display:flex;align-items:stretch;border:1px solid #685f8a;background:#212442;border-radius:9px;text-decoration:none;overflow:hidden}
+.saveSlot:hover,.saveSlot:focus-visible{background:#34355b;border-color:var(--peach)}
+.saveSlot canvas{width:30%;min-width:0;height:auto;object-fit:cover;image-rendering:pixelated;align-self:stretch}
+.saveSlot span{flex:1;display:grid;gap:3px;padding:9px 10px;line-height:1.4}
+.saveSlot b{color:#ffefce;font-size:15px}
+.saveSlot small{color:#cecce8;font-size:12px}
+.saveSlot strong{font-size:12px;color:var(--mint)}
+@media(max-width:420px){
+ .saveSlot canvas{width:25%}
+ .saveSlot span{padding:7px}
+ .saveSlot b{font-size:14px}
+}
+
+/* One compact, live scoreboard. Keep the office playable with the panel closed. */
+.industry{position:absolute;z-index:3;right:22px;top:114px;width:254px;color:#f6f1ff;
+ background:var(--glass);border:1px solid #ad98b6b3;border-radius:9px;box-shadow:0 3px #111332b5;font-variant-numeric:tabular-nums}
+.industry summary{display:flex;align-items:center;gap:5px;list-style:none;padding:10px 7px;font-size:12px;cursor:pointer;white-space:nowrap}
+.industry summary::-webkit-details-marker{display:none}
+.industry summary:after{content:"⌄";margin:-4px 0 0 2px;font-size:16px;line-height:1}
+.industry[open] summary:after{transform:rotate(180deg);margin-top:4px}
+.industry summary b,.hqCaption{color:var(--peach)}
+.industry summary strong{margin-left:auto;color:var(--mint);font-size:12px}
+.industry[open]{background:#161932fa}
+.industryBody{border-top:1px solid var(--seam);padding:5px 10px 10px;max-height:calc(100dvh - var(--hud-height) - var(--dock) - 164px);overflow:auto;overscroll-behavior:contain}
+.hqRanks,.hqShare{width:100%;text-align:left;padding:0 3px;background:none;color:inherit;border:0;font-size:12px;font-weight:500}
+.standing,.hqShare{display:grid;align-items:center;gap:5px;min-height:24px;grid-template-columns:14px 18px 1fr auto}
+.standing small{font-size:12px;color:#c1bfe0}
+.standing.mine{background:#36717255;color:var(--mint);border-radius:4px}
+.hqCaption{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;padding:5px 0}
+.hqCaption small{color:#ccc7df;font-size:11px;font-weight:500}
+.industryBody>.hqCaption{border-top:1px solid var(--seam);margin-top:5px;padding:8px 3px 4px}
+.hqShare{grid-template-columns:39px 1fr 45px 34px;min-height:28px}
+.hqShare b,.hqShare small{text-align:right;font-size:12px}
+.hqShare i{height:6px;background:#464667;border-radius:2px;position:relative}
+.hqShare em{background:#9bbdff;display:block;height:100%;border-radius:2px}
+.hqShare.dominant em{background:var(--mint)}
+.hqShare.dominant b{color:var(--mint)}
+.hqShare i:after{position:absolute;left:50%;top:-1px;height:8px;border-left:1px solid #eee8ff9e;content:""}
+@media(max-width:880px){
+ .industry{top:53px;right:10px;left:10px;margin:auto;width:min(330px,94%)}
+ .industry summary{padding:7px 10px;gap:8px;justify-content:center}
+ .industry summary strong{margin-left:6px}
+ .industryBody{max-height:calc(100dvh - var(--hud-height) - var(--dock) - 106px)}
+ .hqShare{min-height:34px}
+ .skyline .hello{top:98px}
+ .skyline:has(.risk) .industry{top:90px}
+ .skyline:has(.risk) .hello{display:none}
+ .skyline:has(.risk) .industryBody{max-height:calc(100dvh - var(--hud-height) - var(--dock) - 143px)}
+}
+@media(max-width:880px) and (max-height:680px){
+ .skyline .hello{display:none}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .industry,.skyline:has(.risk) .industry{top:52px;left:auto;right:9px;width:178px}
+ .industry[open],.skyline:has(.risk) .industry[open]{width:256px}
+ .industry:not([open]) summary span{display:none}
+ .industry summary{gap:4px;padding:7px 4px}
+ .industry summary strong{margin-left:0}
+ .industryBody,.skyline:has(.risk) .industryBody{max-height:calc(100dvh - 204px)}
 }

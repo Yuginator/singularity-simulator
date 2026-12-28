@@ -44,10 +44,10 @@ function foundingPanel(){
   '<span class="between"><b>'+name+'</b><strong>'+amount+'</strong></span>'+
   '<span class="founderShare">你持股 '+stake+'</span><small>'+desc+'</small>'+
   '<span class="nextStep">'+cta+' ›</span>','startPath')
- popup('创业第一天','<div class="studioTitle">Singularity <em>Simulator</em></div>'+
+ popup('创业第一天 · '+D.calendar(g),'<div class="studioTitle">Singularity <em>Simulator</em></div>'+
   '<div class="startLine">你自筹了 <b>'+money(g.cash)+'</b>。要引入投资人吗？</div>'+
   option('offers','天使投资',cash,shares,'多一位免薪董事，能带队研发。','比较 3 份提案')+
-  option('answer 3','独资创业',dollars(g.cash),'100%','按当前开支能撑 '+weeks+' 周。以后仍可融资。','独资开局'),true)
+  option('answer 3','独资创业',dollars(g.cash),'100%','按当前开支能撑 '+weeks+' 周。以后仍可融资。','独资开局')+checkpointEntry(),true)
  dialog.dataset.layer='start'
 }
 function dealPanel(){

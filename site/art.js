@@ -25,12 +25,13 @@ function appearance(id){
  const shirts=['#78e9ca','#fda66f','#9cacf9','#ffc868','#ed8aa8','#89c9ff','#cb9dfc','#95de93']
  return {k,hair:hair[id<100?k:Math.floor(id/12)%13],skin:skin[id<100?k%3:Math.floor(id/156)%5],shirt:shirts[id<100?k%8:Math.floor(id/780)%8]}
 }
-function productArt(id){return 'app'+[0,1,5,7,3,8,6,4][id]}
+function productArt(id){return 'project'+(id+5)}
 function drawArt(el){
  if(el.dataset.shop!=null)return shopScene(el)
  const id=el.dataset.art,{r,line,oval,star,sprite}=painter(el)
  const col=['#78e9ca','#fda66f','#9cacf9','#ffc868','#ed8aa8','#89c9ff','#cb9dfc','#95de93']
  const ink='#11152b',white='#fff4d8'
+ if(id.startsWith('project'))return drawProject(el,+id.slice(7))
  if(id.startsWith('app')){
   const k=+id.slice(3),light=col[[0,5,3,2,1,7,4,0,3][k]]
   r(1,1,16,16,ink);r(0,3,18,12,ink);r(3,0,12,18,ink)
