@@ -1,0 +1,95 @@
+function SaveMigration({
+  log, openingDate, planDefaults, rights, initTalent, discover, initRivals,
+  initPortfolios, maxLevel, initShares, migrateCapital, enterprise, all, title,
+  prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivals
+}) {
+  // Refuse truncated saves before migrating or allowing an autosave.
+  function compatible(g) {
+    const rows = (list, count) => Array.isArray(list) && list.length === count &&
+      list.every(row => row && typeof row === 'object')
+    return Number.isInteger(g.week) && g.week > 0 && Number.isFinite(g.cash) &&
+      [g.queue, g.team, g.log, g.rights].every(Array.isArray) &&
+      Array.isArray(g.skills) && g.skills.length === skills.length && g.skills.every(Number.isFinite) &&
+      rows(g.lines, products.length) && rows(g.labs, skills.length) &&
+      rows(g.markets, markets.length) && rows(g.foes, rivals.length)
+  }
+
+  function restore(g){
+   if(!g||![1,2].includes(g.version)||!compatible(g))return null
+   delete g.data // Legacy training stock was reusable and no longer gates projects.
+   // IDs from the former 65-node charter do not map to these choices.
+   if(g.ethos&&g.ethos.version!==2){
+    delete g.ethos
+    g.amend=0
+    log(g,'理念','理念树已更新。理念点已退回，请重新选择方向。')
+   }
+   // Convert the retired fourth-week prompt into an unspent point.
+   if(g.queue.some(q=>q.kind==='charter'))g.queue=g.queue.filter(q=>q.kind!=='charter')
+   // Opening the funding screen creates a save before the company is founded.
+   if(g.week===1&&g.queue[0]?.kind==='founding')Object.assign(g,openingDate)
+   else if(g.startYear==null){g.startYear=2027;g.startQuarter=1}
+   else g.startQuarter??=1
+   if(g.version===1){
+    g.version=2
+    g.morale=Object.fromEntries(g.team.map(k=>[k,{value:75,history:[]}]))
+    g.firstMarkets=g.markets.map(m=>m.share>50)
+    g.jobCrisis=g.unemployment>=10
+    g.queue=g.queue.filter(q=>q.kind!=='conflict')
+    delete g.warned;delete g.tension
+   }
+   // Legacy budget permission did not explicitly opt in to recurring campaigns.
+   if(!g.plan){
+    g.plan=planDefaults()
+    if(g.rights[2]){
+     g.rights[2]=false
+     log(g,'权限','采购和营销现已分开，请在自主经营中重新授权。')
+    }
+   }
+   for(const k of g.team)delete g.ban[k]
+   if(!g.pool)initTalent(g)
+   g.boardOnly??=[]
+   while(g.rights.length<rights.length)g.rights.push(false)
+   // Import the old rollout once. Keep known directions, staffing and unfinished investments.
+   if(!g.lines[PRODUCT.CHAT].discovery){
+    const legacyWeeks=[1,4,8,16,20,24,12,28]
+    g.lines.forEach((t,id)=>{
+     if(g.week>=legacyWeeks[id]||t.early||t.lv||t.lead!==-1||t.run||t.wait||t.p||t.manual||t.noLead||g.books?.lines[productJob(id)]?.opening)
+      t.discovery={source:'legacy',week:0}
+     delete t.early
+    })
+    discover(g,true)
+   }
+   initRivals(g)
+   initPortfolios(g)
+   if(!g.productStages){
+    // A completed legacy line keeps its powers. Paid, unfinished stages keep their progress and crew.
+    for(const t of [...g.lines,...g.foes.flatMap(r=>r.portfolio)])if(t.lv===5)t.lv=maxLevel
+    g.productStages=maxLevel
+    delete g.offeredHandover
+   }
+   initShares(g)
+   migrateCapital(g)
+   enterprise.init(g)
+   // Older saves can have two human posts. Favor work in progress, then tab order.
+   const jobs=all(g),assigned=new Map()
+   for(const i of jobs.keys()){
+    const k=jobs[i].lead
+    if(k<0||k==null)continue
+    if(!assigned.has(k)){assigned.set(k,i);continue}
+    const first=assigned.get(k)
+    const [keep,drop]=jobs[i].run&&!jobs[first].run?[i,first]:[first,i]
+    assigned.set(k,keep)
+    jobs[drop].lead=-1
+    delete jobs[drop].autoLead
+    log(g,'任命',g.candidates[k][0]+' 继续负责'+title(keep)+'。'+title(drop)+'负责人空缺。')
+   }
+   // Older saves held a team even between stages.
+   for(const t of all(g))if(t.wait)t.humans=null
+   g.lines.forEach(prepareRenewal)
+   releaseStalled(g)
+   return g
+  }
+
+  return restore
+}
+if (typeof module !== 'undefined') module.exports = SaveMigration

@@ -1,7 +1,6 @@
 const assert=require('node:assert/strict')
-const fs=require('node:fs'),vm=require('node:vm')
 const D=require('../site/genesis.js')
-const {checkpoints,createCheckpoint}=vm.runInNewContext(fs.readFileSync(require.resolve('../site/checkpoints.js'),'utf8')+'\n;({checkpoints,createCheckpoint})')
+const {checkpoints,createCheckpoint}=require('../site/checkpoints.js')
 assert.deepEqual(Array.from(checkpoints,s=>s.id),[1,2,8,10])
 for(const spec of checkpoints){
  const g=createCheckpoint(D,spec.id)

@@ -14,10 +14,10 @@ function industryPanel(lines){
   '<span class="standing'+(i<0?' mine':'')+'"><small>'+rank+'</small>'+art('r'+(i+1),17)+
   '<span>'+(i<0?g.name:name)+'</span><b>'+power+'</b></span>').join('')
  const teams=ids.map(id=>{
-  const t=g.lines[id],net=lines[id+5].net
+  const t=g.lines[id],net=lines[D.productJob(id)].net
   const blocked=t.wait||t.run&&shortage
-  const status=blocked?'受阻':t.run?'余 '+D.eta(g,id+5)+' 周':t.lv===D.maxLevel?'完成':t.lv?'待续研':'未开发'
-  return B('project '+(id+5),appArt(id,18)+'<span>'+products[id][0]+'</span>'+
+  const status=blocked?'受阻':t.run?'余 '+D.eta(g,D.productJob(id))+' 周':t.lv===D.maxLevel?'完成':t.lv?'待续研':'未开发'
+  return B('project '+(D.productJob(id)),appArt(id,18)+'<span>'+products[id][0]+'</span>'+
    label(status,blocked?'gold':t.run?'blue':'muted')+'<b>'+(t.lv||net?shortProfit(net):'—')+'</b>','hqLine')
  }).join('')
  const open=folds.get('industry')??matchMedia('(min-width: 1280px) and (min-aspect-ratio: 161/100) and (min-height: 720px)').matches
@@ -155,7 +155,7 @@ function chooseProject(lab){
   const t=project(g,i),complete=!lab&&t.lv===D.maxLevel
   const status=t.wait||t.run?stateText(i,'还需 '):
    complete?'已完成':gate(g,i)||('开工 '+money(D.cost(g,i)))
-  const next=lab?skills[i]+' '+g.skills[i]+(i===4?'%':' 点'):products[i-5][5][Math.min(t.lv,D.maxLevel-1)][0]
+  const next=lab?skills[i]+' '+g.skills[i]+(i===4?'%':' 点'):products[D.productId(i)][5][Math.min(t.lv,D.maxLevel-1)][0]
   return B('project '+i,projectIcon(i,40)+'<span class="deskName"><b>'+title(i)+'</b><small>'+next+'</small></span>'+
    '<span class="deskStatus">'+status+((t.run||t.interrupted)?bar(t.p*100,t.wait?'gold':'green'):'')+'</span>',
    'deskPick'+(t.wait?' blocked':t.run?' working':''))
@@ -179,7 +179,7 @@ function stationSlot(i,button){
  return '<div class="stationSlot">'+button+headBtn(i,true)+'</div>'
 }
 function productStation(i,selected){
- const id=i-5,t=g.lines[id],[name,,,,,steps]=products[id],done=t.lv===steps.length
+ const id=D.productId(i),t=g.lines[id],[name,,,,,steps]=products[id],done=t.lv===steps.length
  const blocked=t.wait?shortfall(D.launchCheck(g,i)):!done&&!t.run?gate(g,i):''
  const status=done?'◆ '+steps.at(-1)[0]:blocked?blocked.replace('需要','需').replace('缺少','缺'):
   t.wait?'等待复工':t.run?(t.stop?'将暂停':'研发中')+' · '+D.eta(g,i)+' 周':
@@ -218,7 +218,7 @@ function comboPanel(id){
  const list=Object.entries(D.combos).filter(([key,a])=>(devMode||D.linked(g,key))&&(id==null||a[1]===id||a[3]===id))
  const item=(i,need)=>{
   const ready=lv(g,i)>=need
-  return B('destination '+i,projectIcon(i+5,28)+'<span>'+products[i][0]+'<small>'+products[i][5][need-1][0]+'</small></span>'+
+  return B('destination '+i,projectIcon(D.productJob(i),28)+'<span>'+products[i][0]+'<small>'+products[i][5][need-1][0]+'</small></span>'+
     '<b>'+(ready?'✓':lv(g,i)+'/'+need)+'</b>',ready?'achieved':'')
  }
  const rows=list.map(([key,[name,a,x,b,y,benefit]])=>{
@@ -231,7 +231,7 @@ function comboPanel(id){
 }
 function productDestination(id){
  if(D.discovered(g,id)){
-  selectedWork[2]=id+5
+  selectedWork[2]=D.productJob(id)
   return respond('page',2)
  }
  if(!devMode)return
@@ -239,7 +239,7 @@ function productDestination(id){
  popup(products[id][0]+' · 未发现',hint('达到以下要求，或等对手先发布。')+need+B('goal','结局 ›','link wide gap'))
 }
 function productBench(i,line,single){
- const id=i-5,t=g.lines[id],[name,m,,,,steps]=products[id],done=t.lv===steps.length
+ const id=D.productId(i),t=g.lines[id],[name,m,,,,steps]=products[id],done=t.lv===steps.length
  const j=Math.min(t.lv,steps.length-1),[stage,story]=steps[j]
  const market=B('sector '+m,markets[m][0]+'市场 · 公司份额 '+g.markets[m].share+'% ›','link')
  const status=done?'终极能力':t.run?'研发中':t.wait?t.interrupted?'暂停中':'待续研':'下一阶段'
@@ -299,36 +299,36 @@ function workbench(lab){
 }
 
 function commandButton(id){
- if(lv(g,id)!==D.maxLevel||![5,7].includes(id))return ''
- const caption=id===5?'直接立法':'调遣军团 · '+D.brigades(g)+' 支待命'
+ if(lv(g,id)!==D.maxLevel||![D.PRODUCT.GOVERNMENT,D.PRODUCT.ROBOTICS].includes(id))return ''
+ const caption=id===D.PRODUCT.GOVERNMENT?'直接立法':'调遣军团 · '+D.brigades(g)+' 支待命'
  return B('powers '+id,caption+' ›','primary grow powerAction')
 }
 function socialImpact(){
- const med=lv(g,3)
+ const med=lv(g,D.PRODUCT.MEDICINE)
  return (med>=4?row(med===4?'绝症治疗':term('延寿覆盖'),D.patients(g)+' 人 / 万人'):'')+
-  (lv(g,6)>=6?row(term('教团信徒'),D.faithful(g)+' 人 / 万人'):'')+
-  (lv(g,7)===D.maxLevel?row(term('直属军团'),D.brigades(g)+' 支待命'):'')
+  (lv(g,D.PRODUCT.COMPANION)>=6?row(term('教团信徒'),D.faithful(g)+' 人 / 万人'):'')+
+  (lv(g,D.PRODUCT.ROBOTICS)===D.maxLevel?row(term('直属军团'),D.brigades(g)+' 支待命'):'')
 }
 function futureStatus(id){
  const level=lv(g,id)
  let body=''
- if(id===0&&level>=6)body='其他行业获客 +'+D.referrals(g)+'%'+(level===7&&owns(g,0)?' · 竞品获客 −30%':'')
- if(id===1&&level===7)body='每 4 周获得 '+Math.floor(g.markets[3].share/10)+' 卡'
- if(id===2&&level>=3){
+ if(id===D.PRODUCT.CHAT&&level>=6)body='其他行业获客 +'+D.referrals(g)+'%'+(level===D.maxLevel&&owns(g,D.MARKET.INFORMATION)?' · 竞品获客 −30%':'')
+ if(id===D.PRODUCT.CODE&&level===D.maxLevel)body='每 4 周获得 '+Math.floor(g.markets[D.MARKET.INDUSTRY].share/10)+' 卡'
+ if(id===D.PRODUCT.TUTOR&&level>=3){
   const aim=D.intent(g)
   body=term('认同学生','认同 AI 的学生')+' '+D.pupils(g)+' 人 / 万人'
-  if(level===7)body+=' · '+belief(aim)+' · '+['实验速度 +','失业冲击 −','全线获客 +'][aim]+D.teaching(g,aim)+'%'
+  if(level===D.maxLevel)body+=' · '+belief(aim)+' · '+['实验速度 +','失业冲击 −','全线获客 +'][aim]+D.teaching(g,aim)+'%'
  }
- if(id===3&&level>=4)body=['绝症治疗','延寿至 150 岁','停止衰老','人体强化'][level-4]+' · 每万人中 '+D.patients(g)+' 人'
- if(id===4&&level>=6)body='火星 '+D.colonists(g)+' 人 · '+D.supplyWeeks(g)+' 周后移民 +'+D.arrivals(g)+' 人'
- if(id===5&&level===7)body=D.decreeWait(g)?'还需 '+D.decreeWait(g)+' 周才能直接立法':'你现在可以改写一条法律'
- if(id===6&&level>=6)body=term('教团信徒')+' '+D.faithful(g)+' 人 / 万人　游说 +'+D.influence(g)+' 点 / 周'
- if(id===7&&level===7)body='驻军 '+g.markets.filter(m=>m.garrison).length+' 城 · '+(3-(g.lines[7].weeks||0)%3)+' 周后增编'
+ if(id===D.PRODUCT.MEDICINE&&level>=4)body=['绝症治疗','延寿至 150 岁','停止衰老','人体强化'][level-4]+' · 每万人中 '+D.patients(g)+' 人'
+ if(id===D.PRODUCT.SCIENCE&&level>=6)body='火星 '+D.colonists(g)+' 人 · '+D.supplyWeeks(g)+' 周后移民 +'+D.arrivals(g)+' 人'
+ if(id===D.PRODUCT.GOVERNMENT&&level===D.maxLevel)body=D.decreeWait(g)?'还需 '+D.decreeWait(g)+' 周才能直接立法':'你现在可以改写一条法律'
+ if(id===D.PRODUCT.COMPANION&&level>=6)body=term('教团信徒')+' '+D.faithful(g)+' 人 / 万人　游说 +'+D.influence(g)+' 点 / 周'
+ if(id===D.PRODUCT.ROBOTICS&&level===D.maxLevel)body='驻军 '+g.markets.filter(m=>m.garrison).length+' 城 · '+(3-(g.lines[D.PRODUCT.ROBOTICS].weeks||0)%3)+' 周后增编'
  return body?'<div class="powerReadout">'+body+'</div>':''
 }
 function powerPanel(id){
  if(lv(g,id)!==D.maxLevel)return
- if(id===7){
+ if(id===D.PRODUCT.ROBOTICS){
   const orders=markets.map(([name],i)=>{
    const deployed=D.garrisoned(g,i)
    const open=g.lines.some((t,j)=>t.lv&&products[j][1]===i)
@@ -340,7 +340,7 @@ function powerPanel(id){
   popup('私人机械军团',pair(term('直属军团'),D.brigades(g)+' 支待命')+
    noteLine(term('直属军团','驻军规则')+' · 永久驻扎')+
    effects([bad('每次占领','驻军 1 支 · 支持 −10 · 监管 +8')])+orders)
- }else if(id===5){
+ }else if(id===D.PRODUCT.GOVERNMENT){
   const wait=D.decreeWait(g)
   popup('机器主权',noteLine(term('直接立法')+' · 每 13 周一次')+effects([bad('公众支持','−8')])+
    bills.map(([name],i)=>{

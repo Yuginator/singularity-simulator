@@ -1,0 +1,52 @@
+// Publish actual changes synchronously. A capped stat never awards a phantom gain.
+function Reputation({cap, products, skills, stages, markets, maxLevel, stage, modelRank, productJob, onChange}) {
+  function credit(g, k, project, change, reason) {
+    if (k < 0 || !g.team.includes(k)) return
+    const [, stats, , , face] = g.candidates[k]
+    const before = stats[4]
+    const after = cap(before + change)
+    if (after === before) return
+    stats[4] = after
+    const event = {week: g.week, project, reason, delta: after - before}
+    onChange(g, k, before, after, event)
+
+    const history = g.reputation ??= {}
+    if (history[k]?.face !== face) history[k] = {face, events: []}
+    const events = history[k].events
+    events.unshift(event)
+    if (events.length > 5) events.pop()
+  }
+
+  function experiment(g, i, t, oldStage, oldRank) {
+    const next = stage(g)
+    const first = oldRank > 1 && modelRank(g) === 1 && !g.firstModelLead
+    if (first) g.firstModelLead = true
+    if (next > oldStage) credit(g, t.lead, i, 10, '突破至' + stages[next])
+    else if (first) credit(g, t.lead, i, 6, '模型登顶全球榜首')
+    else credit(g, t.lead, i, 2, skills[i] + '研究成功')
+  }
+
+  function release(g, id, t) {
+    const first = t.lv === 1 && t.debut?.rival === -1
+    const points = first ? 6 : t.lv === maxLevel ? 5 : t.lv === 1 ? 3 : 1
+    const [name, , , , , route] = products[id]
+    const reason = first ? '全球首发' : t.lv === 1 ? '上线' : ' · ' + route[t.lv - 1][0]
+    credit(g, t.lead, productJob(id), points, name + reason)
+  }
+
+  function profitLeader(g, {id, owner}) {
+    if (!owner || owner.weeks < 7 || owner.k < 0 || g.candidates[owner.k]?.[4] !== owner.face) return
+    credit(g, owner.k, productJob(id), 2, products[id][0] + '季度利润第一')
+  }
+
+  function failure(g, i, lead) {
+    credit(g, lead, i, -1, skills[i] + '实验失败')
+  }
+
+  function marketLead(g, id, lead, market) {
+    credit(g, lead, productJob(id), 4, markets[market][0] + '市场份额首次过半')
+  }
+
+  return {experiment, release, failure, marketLead, profitLeader}
+}
+if (typeof module !== 'undefined') module.exports = Reputation

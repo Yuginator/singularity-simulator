@@ -72,3 +72,67 @@ function quarterDemo(D){
  demo.unreadQuarter=demo.reports?.[0]?.week
  return demo
 }
+
+// Additional isolated browser scenarios.
+function opening(D,trial){
+ const company=initialCompany(D,trial)
+ // Simulated weeks precede the player's arrival in a trial company.
+ delete company.bulletins
+ return company
+}
+function initialCompany(D,trial){
+ if(trial===11)return quarterDemo(D)
+ if(trial===9){
+  const demo=D.fresh(41)
+  Object.assign(demo,{week:19,stage:1,skills:[45,42,37,36,87],people:18,cards:46,cash:810,
+   principle:0,nextBill:28,nextEvent:25,request:29,speech:'点图标看进度，点空位开新项目。'})
+  D.discover(demo,true)
+  demo.lines[0].lv=2;demo.lines[6].lv=1
+  Object.assign(demo.markets[0],{use:46,share:30})
+  delete demo.markets[0].others
+  for(const [i,h,c,p] of [[0,4,8,.35],[3,3,6,.87],[5,2,3,.23],[11,2,4,.74]]){
+   D.assign(demo,i,demo.pool[0])
+   D.start(demo,i,h,c)
+   D.project(demo,i).p=p
+  }
+  return D.restore(demo)
+ }
+ if(checkpoints.some(s=>s.id===trial))return createCheckpoint(D,trial)
+ if(trial===5){
+  const demo=D.fresh(38)
+  D.raise(demo,D.offers(demo)[1].firm)
+  D.assign(demo,5,demo.team[0])
+  D.start(demo,5,2,3)
+  for(let n=0;n<14;n++){
+   while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo
+   if(!D.tick(demo))break
+  }
+  return demo
+ }
+ if(trial===4){
+  // Fund a demo company and simulate its first 68 weeks with the normal market rules.
+  const demo=D.fresh(1)
+  Object.assign(demo,{cash:1600,people:16,cards:36})
+  for(let i=0;i<68;i++){
+   while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo
+   for(const j of [5,7,6,8,9,10,0,2,1,3])D.start(demo,j,j<5?4:2,j<5?8:3)
+   if(i%18===0)D.campaign(demo,0,0)
+   if(!D.tick(demo))break
+  }
+  return demo
+ }
+ if(trial===3){
+  // Replay a real opening so the trial keeps its research, opponent progress and ledger.
+  const demo=D.fresh(1)
+  D.start(demo,0,4,8)
+  D.start(demo,5,2,3)
+  for(let i=0;i<19;i++){
+   while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo
+   if(!D.tick(demo))break
+  }
+  return demo
+ }
+ return D.founding()
+}
+
+if(typeof module!=='undefined')module.exports={checkpoints,createCheckpoint,quarterDemo,opening}

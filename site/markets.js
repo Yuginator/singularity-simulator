@@ -135,12 +135,12 @@ function marketBoard(){
 function marketReport(i,report){
  const m=g.markets[i],out=report.f.outputs[i]
  const ids=D.catalog(g).filter(id=>products[id][1]===i)
- const lines=ids.map(id=>report.lines[id+5])
+ const lines=ids.map(id=>report.lines[D.productJob(id)])
  const running=ids.some(id=>g.lines[id].run),waiting=ids.some(id=>g.lines[id].wait)
  const live=!!out.growth
  const loss=live&&m.flow?.net<0
  const status=loss?'客户流失':owns(g,i)?'已主导':live?'竞争中':
-  running?'研发中':waiting?'等待续研':ids.some(id=>!gate(g,id+5))?'可研发':ids.length?'需突破':'未进入'
+  running?'研发中':waiting?'等待续研':ids.some(id=>!gate(g,D.productJob(id)))?'可研发':ids.length?'需突破':'未进入'
  return {i,m,out,ids,live,loss,status,net:totalOf(lines,'net'),income:totalOf(lines,'income'),cost:totalOf(lines,'cost')}
 }
 // Firm colors stay fixed across sectors, share bars and the comparison table.
@@ -230,7 +230,7 @@ function sector(i){
  const details='<div class="marketCompare">'+pair(term('公司份额'),'<b>'+m.share+'%'+(m.delta?'　'+label(signed(m.delta)+' 个百分点',m.delta<0?'red':'green'):'')+'</b>')+
   shareStrip(out)+(live?customerFlow(m):'')+'</div>'+trendDetails()+standings(out,m)+responseTo(out)
  const actions=ids.map(id=>{
-  const t=g.lines[id],j=id+5,why=gate(g,j)
+  const t=g.lines[id],j=D.productJob(id),why=gate(g,j)
   const state=t.wait?stateText(j):t.run?'研发中 · '+stateText(j):t.lv?'已上线 · '+t.lv+'/'+D.maxLevel:why||'可立项'
   return '<div class="sectorAction">'+appArt(id,27)+'<div class="grow"><b>'+title(j)+'</b><small>'+state+'</small>'+productOrigin(id)+'</div>'+
    (t.lv?B('ad '+id,t.ad?'推广中 · '+t.ad.left+' 周':'营销','btn compact'):'')+

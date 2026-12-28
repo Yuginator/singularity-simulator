@@ -83,7 +83,7 @@ function rememberFolds(){
  for(const group of $('view').querySelectorAll('[data-fold]'))folds.set(group.dataset.fold,group.open)
 }
 function teamRow(l,a){
- const {i,human,bots,cards,cost,net}=l,t=project(g,i),lab=i<5,id=i-5
+ const {i,human,bots,cards,cost,net}=l,t=project(g,i),lab=i<D.labCount,id=D.productId(i)
  const icon=projectIcon(i,26)
  const level=lab?g.skills[i]+(i===4?'%':''):t.lv?t.lv+'/'+D.maxLevel:''
  const name=B(lab?'project '+i:'route '+id,icon+'<b>'+title(i)+'</b><small>'+level+'</small>','lineName')
@@ -105,11 +105,11 @@ function teamRow(l,a){
   (t.run||t.interrupted?bar(t.p*100,t.wait||t.stop?'gold':'green'):'')+'</div>'
 }
 function department(report,a,lab){
- const lines=lab?report.lines.slice(0,5):D.catalog(g).map(id=>report.lines[id+5])
+ const lines=lab?report.lines.slice(0,D.labCount):D.catalog(g).map(id=>report.lines[D.productJob(id)])
  const active=[],idle=[]
  for(const l of lines){
   const t=project(g,l.i)
-  const relevant=t.run||t.wait||t.lead!==-1||!lab&&(t.lv>0||D.recentProduct(g,l.i-5))
+  const relevant=t.run||t.wait||t.lead!==-1||!lab&&(t.lv>0||D.recentProduct(g,D.productId(l.i)))
   if(relevant)active.push(l)
   else idle.push(l)
  }
@@ -140,15 +140,15 @@ function accounts(){
  browseProfit(history)
 }
 function ledger(i){
- const t=project(g,i),l=D.operations(g).lines[i],lab=i<5
+ const t=project(g,i),l=D.operations(g).lines[i],lab=i<D.labCount
  const past=g.books?.lines[i],history=past||{income:0,cost:0,opening:0,marketing:0}
  const invested=history.cost+history.opening+history.marketing
- const sharing=!lab&&t.lv&&g.lines.some((other,id)=>other!==t&&other.lv&&products[id][1]===products[i-5][1])
+ const sharing=!lab&&t.lv&&g.lines.some((other,id)=>other!==t&&other.lv&&products[id][1]===products[D.productId(i)][1])
  const margin=l.income?' · 利润率 '+String(round(l.net/l.income*100)).replace('-','−')+'%':''
  popup(title(i)+' · 项目账单',
   '<h3>本周预计</h3>'+
   (lab?'':row(term('周收入'),money(l.income))+
-   (sharing?noteLine('分得'+markets[products[i-5][1]][0]+'市场收入的 '+round(l.fraction*100)+'%。')+splitNote():''))+
+   (sharing?noteLine('分得'+markets[products[D.productId(i)][1]][0]+'市场收入的 '+round(l.fraction*100)+'%。')+splitNote():''))+
   row('员工和负责人薪酬',money(l.wage))+row(lab?'算力费':'算力和推理费',money(l.power))+row('研发费',money(l.dev))+
   row(term(lab?'周投入':'周成本'),money(l.cost))+(lab?'':row(term('周净利'),profit(l.net)+margin))+
   '<h3 class="gap">累计收支 <small>从第 '+(g.books?.since??g.week)+' 周起</small></h3>'+
