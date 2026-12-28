@@ -198,7 +198,7 @@ const traits={
  '人道主义者':{icon:'♥',desc:'在意被自动化取代的工人。',jobs:.1,benefit:'带队研发时，失业率每周 −0.1 个百分点',react:{unemployment:-15,aid:6,ignore:-8}},
  '开源支持者':{icon:'⇄',desc:'相信分享数据能加快研究。',data:2,benefit:'带队研发时，每 4 周获得 2 份数据',react:{share:8,decline:-4}},
  '完美主义者':{icon:'◎',desc:'很难接受自己负责的实验失败。',odds:14,benefit:'实验成功率 +14 个百分点',react:{fail:-8,success:4,crunch:-4}},
- '精打细算':{icon:'▥',desc:'善于在紧张的预算下调度算力。',card:1,saving:.25,benefit:'在研项目合计少用 1 张卡。公司算力费 −25%，同类不叠加',react:{fund:-5}},
+ '精打细算':{icon:'▥',desc:'善于在紧张的预算下调度算力。',card:1,saving:.25,benefit:'项目少用 1 张卡。研发时，全公司算力费 −25%，同类不叠加',react:{fund:-5}},
  '公共事务专家':{icon:'⚖',desc:'擅长向公众解释技术风险。',reg:.6,benefit:'带队研发时，监管强度每周 −0.6',react:{breach:-8}},
  '野心勃勃':{icon:'★',desc:'想亲自带队做出行业第一的产品。',react:{market:10,replaced:-10,retire:-5,bench:-9}},
  '忠诚':{icon:'♜',desc:'公司陷入困境时也愿意留下来。',loyal:true,benefit:'季度离职概率减半'}
@@ -294,11 +294,6 @@ function available(g){
  return [...g.pool,...Object.keys(g.ban).map(Number).filter(k=>g.week>=g.ban[k])]
 }
 const traitBonus=(g,k,key)=>g.partners[k]?.[3].reduce((n,t)=>n+Number(traits[t][key]||0),0)||0
-// Jobs own the assignment, including in old saves. An idle post still reserves
-// a human lead's time. AI leads pay in cards instead and can take more posts.
-const posts=(g,k)=>all(g).flatMap((t,i)=>t.lead===k?[i]:[])
-const leadShare=(g,k)=>k>=0&&posts(g,k).length>1 ? .5 : 1
-const leadBonus=(g,k,key)=>traitBonus(g,k,key)*leadShare(g,k)
 const post=(g,k)=>all(g).findIndex(t=>t.lead===k)
 const directors=g=>g.team.filter(k=>post(g,k)<0)
 const working=(g,k)=>all(g).some(t=>t.lead===k&&t.run)&&allocation(g).cards>=0
@@ -379,6 +374,19 @@ function restore(g){
  }
  initShares(g)
  migrateCapital(g)
+ // Older saves can have two human posts. Favor work in progress, then tab order.
+ const jobs=all(g),assigned=new Map()
+ for(const i of jobs.keys()){
+  const k=jobs[i].lead
+  if(k<0||k==null)continue
+  if(!assigned.has(k)){assigned.set(k,i);continue}
+  const first=assigned.get(k)
+  const [keep,drop]=jobs[i].run&&!jobs[first].run?[i,first]:[first,i]
+  assigned.set(k,keep)
+  jobs[drop].lead=-1
+  delete jobs[drop].autoLead
+  log(g,'任命',g.candidates[k][0]+' 继续负责'+title(keep)+'。'+title(drop)+'负责人空缺。')
+ }
  // Older saves held a team even between stages.
  for(const t of all(g))if(t.wait)t.humans=null
  releaseStalled(g)
@@ -390,16 +398,10 @@ function hire(g,k){
  spend(g,g.partners[k][1]);g.team.push(k);g.morale[k]={value:75,history:[],joined:g.week}
  log(g,'团队',g.candidates[k][0]+' 加入董事会。');return true
 }
-function clearPosts(g,k){
- for(const i of posts(g,k)){
-  const t=project(g,i)
-  t.lead=-1
-  delete t.autoLead
- }
-}
 function leave(g,k,reason='解约'){
  if(!g.team.includes(k)||investor(g,k))return false
- clearPosts(g,k)
+ const i=post(g,k)
+ if(i>=0){project(g,i).lead=-1;delete project(g,i).autoLead}
  g.boardOnly=g.boardOnly.filter(n=>n!==k)
  g.team=g.team.filter(n=>n!==k);g.ban[k]=g.week+13;delete g.morale[k]
  g.support=cap(g.support-3)
@@ -424,8 +426,7 @@ function conversation(g){
  const pool=unhappy.length?unhappy:founders(g).filter(k=>g.week-(g.morale[k].joined||1)>=6)
  if(!pool.length)return
  const id=pool.sort((x,y)=>(g.morale[x].talk||0)-(g.morale[y].talk||0)||g.morale[x].value-g.morale[y].value)[0]
- const m=g.morale[id],jobs=posts(g,id),tags=g.partners[id][3]
- const i=jobs.find(i=>project(g,i).wait)??jobs.find(i=>project(g,i).run)??jobs[0]??-1
+ const m=g.morale[id],i=post(g,id),tags=g.partners[id][3]
  let topic=m.value<50?'retain':tags.includes('AI 安全主义者')&&g.rights.some(Boolean)?'safety':
   tags.includes('人道主义者')&&g.unemployment>6?'public':i<0?'idle':project(g,i).wait?'stalled':i<5?'lab':'release'
  if(topic!=='retain'&&(topic===m.topic||talentRoll(g)<.23))topic='offer'
@@ -435,12 +436,12 @@ function conversation(g){
 function quarterMood(g,report){
  for(const k of g.team){
   if(g.week-(g.morale[k].joined||0)<5)continue
-  const jobs=posts(g,k).map(i=>project(g,i))
+  const i=post(g,k),job=i<0?null:project(g,i)
   if(report.cost>report.income)react(g,'loss',[k])
   else if(report.income>report.cost)react(g,'profit',[k])
-  if(jobs.some(t=>t.wait))react(g,'stalled',[k])
-  else if(jobs.some(t=>t.run&&t.h>=5&&t.c>=8))react(g,'crunch',[k])
-  else if(!jobs.length)react(g,'bench',[k])
+  if(job?.wait)react(g,'stalled',[k])
+  else if(job?.run&&job.h>=5&&job.c>=8)react(g,'crunch',[k])
+  else if(!job)react(g,'bench',[k])
  }
 }
 function reviewBoard(g,report){
@@ -632,17 +633,13 @@ function allocation(g,trial=-1){
  // Locked projects retain their people even if a new project appears earlier in the list.
  const locked=t=>robots(g)||!reserved(t)?0:Math.min(t.humans??0,seats(g,t))
  people-=sum(all(g).map(locked))
- // A frugal lead can save one whole card across their running projects.
- const discounted=new Set()
  const used=all(g).map((t,i)=>{
   cards-=i===trial&&t.lead===-2?2:leadCards(t,i)
   if(!reserved(t)&&i!==trial)return {human:0,bots:0,cards:0}
   const n=seats(g,t)
   const human=robots(g)?0:!reserved(t)||t.humans==null?Math.min(n,people):locked(t)
   people-=human-locked(t);bots+=n-human
-  const discount=discounted.has(t.lead)?0:traitBonus(g,t.lead,'card')
-  if(discount)discounted.add(t.lead)
-  const cost=t.c-discount+(n-human)*aiCost(g)
+  const cost=t.c-traitBonus(g,t.lead,'card')+(n-human)*aiCost(g)
   cards-=cost
   return {human,bots:n-human,cards:cost}
  })
@@ -746,8 +743,8 @@ function role(g,i){return leadRole(g,i,project(g,i).lead)}
 function leadRole(g,i,k){
  if(k===-1)return [0,0,0]
  if(k===-2)return [.36+g.stage*.08,.42,14]
- const [r,e,s,o,p]=sharedSkills(g,k),share=leadShare(g,k)
- return [round((i<5?r+o*.3:e+o*.3)/320)+traitBonus(g,k,i<5?'lab':'dev'),round((s+p*.4)/330)+traitBonus(g,k,'sales'),Math.round(r/6)+traitBonus(g,k,'odds')].map(n=>n*share)
+ const [r,e,s,o,p]=sharedSkills(g,k)
+ return [round((i<5?r+o*.3:e+o*.3)/320)+traitBonus(g,k,i<5?'lab':'dev'),round((s+p*.4)/330)+traitBonus(g,k,'sales'),Math.round(r/6)+traitBonus(g,k,'odds')]
 }
 function assign(g,i,k){
  const t=project(g,i)
@@ -755,16 +752,11 @@ function assign(g,i,k){
  if(k===t.lead)return true
  if(k===-2&&(!g.rights[1]||leadActive(t,i)&&allocation(g).cards<2))return false
  if(k>=0){
-  if(!g.candidates[k]||posts(g,k).length>=2)return false
+  if(!g.candidates[k]||post(g,k)>=0)return false
   if(!g.team.includes(k)&&!hire(g,k))return false
  }
- if(t.lead>=0){
-  const last=posts(g,t.lead).length===1
-  if(k===-2||last)react(g,k===-2?'replaced':'retire',[t.lead])
-  if(k===-1&&last)g.boardOnly.push(t.lead)
- }
- // Keep both appointments under player control when adding a second role.
- if(k>=0)for(const j of posts(g,k))delete project(g,j).autoLead
+ if(t.lead>=0)react(g,k===-2?'replaced':'retire',[t.lead])
+ if(k===-1&&t.lead>=0)g.boardOnly.push(t.lead)
  if(k>=0)g.boardOnly=g.boardOnly.filter(id=>id!==k)
  delete t.autoLead
  if(k===-1)t.noLead=true
@@ -775,16 +767,14 @@ function assign(g,i,k){
  return true
 }
 // A transfer is a single move. Only a displaced incumbent steps down.
-function move(g,i,k,from){
+function move(g,i,k){
  if(!g.team.includes(k)||!project(g,i)||i>=5&&!discovered(g,i-5))return false
- const held=posts(g,k)
- if(held.includes(i))return true
- if(!held.length)return from==null&&assign(g,i,k)
- if(from==null&&held.length===1)from=held[0]
- // Never choose which of two existing projects to abandon implicitly.
- if(!held.includes(from))return false
- const old=project(g,from)
- old.lead=-1;delete old.autoLead
+ const from=post(g,k)
+ if(from===i)return true
+ if(from>=0){
+  const old=project(g,from)
+  old.lead=-1;delete old.autoLead
+ }
  return assign(g,i,k)
 }
 // Late product powers live on the original product and market records.
@@ -887,6 +877,12 @@ const workWeeks=(g,i)=>Math.max(0,1-project(g,i).p)*duration(g,i)/speed(g,i)
 const eta=(g,i)=>Math.ceil(workWeeks(g,i)-1e-9)
 // Only the variable research fee stops at completion. Payroll and card rentals stay weekly.
 const researchBill=(g,i)=>project(g,i).run?weekly(g,i)*Math.min(1,workWeeks(g,i)):0
+// Completion notices are independent of the blocking decision queue.
+// Store the actual outcome before another project or an automatic restart changes it.
+function bulletin(g,i,outcome){
+ const items=g.bulletins??=[]
+ items.unshift({week:g.week,i,...outcome})
+}
 function advance(g,i){
  const t=project(g,i)
  if(!t.run)return
@@ -905,13 +901,14 @@ function advance(g,i){
    if(lv(g,4)>=2&&!t.retry){t.retry=true;t.run=true;t.p=.5}
    else t.retry=false
    g.speech='这次没成功。再让我试一次，好吗？'
+   bulletin(g,i,{failed:true,retry:t.retry})
    log(g,'失败',title(i)+'未通过验证。'+(t.run?'保留一半进度，自动重试。':'下次成功率提高 16 个百分点。'))
    return
   }
   react(g,'success',[t.lead])
   t.pity=0;t.retry=false;t.lv++
   const old=g.skills[i]
-  g.skills[i]=cap(old+(i===4?(16+leadBonus(g,t.lead,'align')):12+mod(g,'gain')+(lv(g,4)===maxLevel?3:0)))
+  g.skills[i]=cap(old+(i===4?(16+traitBonus(g,t.lead,'align')):12+mod(g,'gain')+(lv(g,4)===maxLevel?3:0)))
   if(i<4&&lv(g,4)===maxLevel){
    const j=weakestOther(g,i),before=g.skills[j]
    g.skills[j]=cap(before+6)
@@ -920,6 +917,7 @@ function advance(g,i){
   if(i===4)g.control+=8
   else g.skills[4]=cap(g.skills[4]-1)
   g.speech=['我试着从答案倒推了一遍，真的想通了。','今天，我终于能分清窗外的灯和星星了。','这次我自己完成了所有步骤。','我学会用更少的算力做同一件事了。','我记住了。做决定之前，先听你的意见。'][i]
+  bulletin(g,i,{before:round(old),after:round(g.skills[i])})
   log(g,'突破',skills[i]+' '+round(old)+' → '+round(g.skills[i]))
   return
  }
@@ -928,6 +926,7 @@ function advance(g,i){
  if(t.lv===maxLevel)react(g,'finish',[t.lead])
  if(t.lv===1)debut(g,id,-1)
  if(t.lv===1)g.speech='有人开始用我们的'+name+'了！'
+ bulletin(g,i,{level:t.lv})
  log(g,t.lv===1?'上线':'升级',name+' · '+route[t.lv-1][0])
  for(const [key,[combo,a,x,b,y]] of Object.entries(combos)){
   if(((id===a&&t.lv===x)||(id===b&&t.lv===y))&&linked(g,key))log(g,'组合',combo+' · '+products[a][0]+' × '+products[b][0])
@@ -946,7 +945,7 @@ function campaign(g,id,k){
  const t=g.lines[id],a=ads[k]
  if(!t?.lv||t.ad||!a||g.cash<a[4])return false
  books(g).lines[id+5].marketing+=a[4]
- spend(g,a[4]);t.ad={id:k,left:8+leadBonus(g,t.lead,'ad')+(lv(g,6)>=4?3:0)}
+ spend(g,a[4]);t.ad={id:k,left:8+traitBonus(g,t.lead,'ad')+(lv(g,6)>=4?3:0)}
  log(g,'营销',products[id][0]+' · '+a[0]);return true
 }
 const researchScore=g=>round(sum(g.skills.slice(0,4))/4)
@@ -1001,7 +1000,7 @@ function transfer(m,n){
 }
 function commercial(g,id){
  const t=g.lines[id]
- return cap(50+Math.round((role(g,id+5)[1]-leadBonus(g,t.lead,'sales'))*100))
+ return cap(50+Math.round((role(g,id+5)[1]-traitBonus(g,t.lead,'sales'))*100))
 }
 // A released fork keeps its original bias until that firm trains a new model.
 const echoes=g=>g.foes.filter(r=>r.inherited===intent(g)).length
@@ -1020,7 +1019,7 @@ function offer(g,firm,id,t,model){
  if(!firm){
   const sell=garrisoned(g,m)||m===2&&lv(g,3)>=6?1:cap(1-(g.reg-25)*.009,.22,1)
   interest*=(1+teaching(g,2)/100)*(m===0?1:1+referrals(g)/100)
-  interest*=sell*(1+leadBonus(g,t.lead,'sales'))*(1+(mod(g,'reach')+echoes(g)*mod(g,'inherit'))/100)
+  interest*=sell*(1+traitBonus(g,t.lead,'sales'))*(1+(mod(g,'reach')+echoes(g)*mod(g,'inherit'))/100)
   if(!garrisoned(g,m)&&law(g,2)&&g.markets[m].share>50)interest*=.5
  }
  if(leadWeeks(g,id))interest*=g.lines[id].debut.rival===firm-1?1.5:.75
@@ -1113,7 +1112,7 @@ function operations(g,f=economic(g)){
   const fraction=i<5||!f.outputs[market].growth?0:f.growth[i-5]/f.outputs[market].growth
   return {i,...used,cards:used.cards+leadCards(t,i),fraction,
    sales:fraction?fraction*f.outputs[market].sales:0,
-   salary:used.human*.46+(g.partners[t.lead]?.[2]||0)*leadShare(g,t.lead),
+   salary:used.human*.46+(g.partners[t.lead]?.[2]||0),
    usage:fraction?fraction*f.outputs[market].inference:0,
    research:researchBill(g,i)}
  })
@@ -1525,7 +1524,7 @@ function checkMilestones(g){
   if(g.firstMarkets[i]||m.share<=50)return
   g.firstMarkets[i]=true
   const leads=g.lines.filter((t,id)=>t.lv&&products[id][1]===i).map(t=>t.lead)
-  react(g,'market',new Set(leads))
+  react(g,'market',leads)
  })
 }
 function update(g){
@@ -1633,7 +1632,12 @@ function buyback(g,k){
  g.cash=round(g.cash-quote.price)
  g.capital.stakes=g.capital.stakes.filter(s=>s.k!==k)
  for(const s of g.capital.stakes)s.share/=1-stake.share
- clearPosts(g,k)
+ const i=post(g,k)
+ if(i>=0){
+  const t=project(g,i)
+  t.lead=-1
+  delete t.autoLead
+ }
  g.team=g.team.filter(n=>n!==k)
  g.boardOnly=g.boardOnly.filter(n=>n!==k)
  delete g.morale[k]
@@ -1860,7 +1864,7 @@ function purchase(g,i,count=1){
  }
  spend(g,n);update(g);return true
 }
-return {tree,maxLevel,stageFor,combos,linked,endings,eligible,endingProgress,outageRate,referrals,pupils,teaching,colonists,arrivals,supplyWeeks,adopt,canDelegate,canHandover,handover,halted,echoes,selfCards,workWeeks,researchBill,cities,brigades,garrisoned,occupy,faithful,influence,patients,decreeWait,decree,weakestOther,sharedSkills,founding,funds,founders,investor,ownership,valuation,offers,raise,repurchase,buyback,shareholderVote,firmName,acquisitionNames,weights,commercial,discovered,catalog,discover,paths,productNeeds,leadWeeks,recentProduct,requirements,weekly,cycle,improvement,conversations,tasks,priorities,autonomous,buffer,setPlan,manualProject,forecast,traits,moments,common,moraleBands,mood,reaction,quitChance,restore,available,hireBlock,traitBonus,leadBonus,leadShare,move,post,posts,directors,working,oversight,hire,leave,fresh,tick,stages,skills,research,markets,products,rivals,motives,values,rights,ads,bills,stories,requests,charges,
+return {tree,maxLevel,stageFor,combos,linked,endings,eligible,endingProgress,outageRate,referrals,pupils,teaching,colonists,arrivals,supplyWeeks,adopt,canDelegate,canHandover,handover,halted,echoes,selfCards,workWeeks,researchBill,cities,brigades,garrisoned,occupy,faithful,influence,patients,decreeWait,decree,weakestOther,sharedSkills,founding,funds,founders,investor,ownership,valuation,offers,raise,repurchase,buyback,shareholderVote,firmName,acquisitionNames,weights,commercial,discovered,catalog,discover,paths,productNeeds,leadWeeks,recentProduct,requirements,weekly,cycle,improvement,conversations,tasks,priorities,autonomous,buffer,setPlan,manualProject,forecast,traits,moments,common,moraleBands,mood,reaction,quitChance,restore,available,hireBlock,traitBonus,move,post,directors,working,oversight,hire,leave,fresh,tick,stages,skills,research,markets,products,rivals,motives,values,rights,ads,bills,stories,requests,charges,
  calendar,round,cap,sum,all,lv,project,stage,owns,dominates,intent,law,title,reserved,leadActive,leadCards,robots,aiCost,allocation,canBot,req,gate,cost,block,start,role,
  assign,odds,duration,speed,eta,campaign,researchScore,operations,economic,humans,authority,permit,lobbyPower,vote,checkEnd,choose,prices,purchase}
 })()

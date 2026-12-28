@@ -693,7 +693,6 @@ dialog[data-layer="culture"]{width:min(980px,96%)}
 .leadName strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:inherit}
 .leadFace{flex:none;display:grid;place-items:center}
 .leadFace .pixel{filter:drop-shadow(0 2px 0 #080c21)}
-.stationLead em,.leadCard em{color:var(--peach);font-size:12px;font-weight:bold;font-style:normal}
 .stationLead.vacant{border-style:dashed;border-color:#696e91;color:#b3bfdf;background:#191d3266;font-weight:500}
 .stationLead.vacant .leadFace{font-size:18px;line-height:1}
 .stationLead.vacant strong{font-size:13px;font-weight:500}
@@ -729,8 +728,50 @@ dialog[data-layer="culture"]{width:min(980px,96%)}
  .stationLead{gap:3px;font-size:12px}
  .stationSlot .stationLead{margin:0 3px 6px;padding:2px}
  .stationLead .pixel{width:18px!important;height:18px!important}
- .stationLead em{font-size:10px}
  .leadCard{gap:6px;padding-right:6px}
  .leadCard .leadFace,.leadCard .leadFace .pixel{width:42px!important;height:42px!important}
  .leadCard .leadName strong{font-size:14px}
+}
+
+/* Research and release pennants hang just below the resource strip. */
+#bulletins{position:sticky;top:var(--hud-height);z-index:4;display:flex;justify-content:center;gap:7px;width:fit-content;max-width:96%;margin:auto;align-items:flex-start}
+#bulletins:empty{display:none}
+.atHQ #bulletins{position:absolute;inset-inline:0;max-width:54%}
+.atHQ:has(#bulletins:not(:empty)) .hello{display:none}
+.dispatchFlag,.inboxCount{position:relative;border:1px solid currentColor;border-top:3px solid currentColor;border-radius:0 0 9px 9px;background:linear-gradient(180deg,#313554,#12162e);box-shadow:0 3px #0a0c21bd,0 5px 15px #06091b69}
+.dispatchFlag{min-width:0;display:flex;align-items:center}
+.dispatchFlag:before{content:'';position:absolute;pointer-events:none;inset:0;background:linear-gradient(110deg,currentColor,transparent 65%);opacity:.13}
+.resultButton{display:flex;align-items:center;gap:7px;line-height:1.4;text-align:left;min-width:0}
+.resultButton .pixel{flex:none;filter:drop-shadow(0 2px #0006)}
+.resultButton span{display:grid;flex:1;min-width:0}
+.resultButton b,.resultButton small{font-size:13px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.resultButton b{color:#fff}
+.dispatchFlag .resultButton{padding:6px 3px 6px 9px;border:0;background:transparent}
+.dispatchFlag:hover{background:#333f65}
+.flagClose{align-self:stretch;background:none;border:none;font-size:18px;padding:0 7px;color:#d5d9ef}
+.inboxCount{flex:none;border-color:#e5b76f;color:var(--peach);padding:7px 10px;min-width:42px;font-size:15px}
+.inboxCount:before{content:'';display:block;height:3px;border-block:2px solid;margin:1px 2px 2px}
+.resultStory{display:flex;align-items:center;gap:16px;padding-bottom:14px}
+.resultList .resultButton{width:100%}
+@media(prefers-reduced-motion:no-preference){
+ .dispatchFlag{animation:unfurl .32s ease-out}
+ @keyframes unfurl{from{transform:translateY(-70%);opacity:0}70%{transform:translateY(3px)}}
+}
+@media(max-width:1100px){#bulletins .dispatchFlag:nth-of-type(n+3){display:none}}
+@media(max-width:780px){
+ #bulletins .dispatchFlag:nth-of-type(n+2){display:none}
+ .atHQ #bulletins{top:calc(var(--hud-height) + 48px);max-width:92%}
+}
+@media(min-width:971px) and (max-height:870px){
+ body:not(.atHQ) .dispatchFlag .resultButton{padding-block:3px}
+ body:not(.atHQ) .dispatchFlag .resultButton span{display:flex;gap:8px}
+ body:not(.atHQ) .dispatchFlag .pixel{width:22px!important;height:22px!important}
+ body:not(.atHQ) .inboxCount{display:flex;align-items:center;gap:6px;padding:3px 9px}
+ body:not(.atHQ) .inboxCount:before{width:12px}
+ #bulletins:not(:empty) + .layout #view:is([data-page="1"],[data-page="2"]){margin-top:6px;padding-top:7px}
+ #bulletins:not(:empty) + .layout .bench .zoomRoom canvas{max-height:clamp(129px,calc(100dvh - 556px),236px)}
+ #bulletins:not(:empty) + .layout .productBench .stat{font-size:13px;line-height:1.25}
+ #bulletins:not(:empty) + .layout .productBench .stageHead{margin-top:3px}
+ #bulletins:not(:empty) + .layout .productBench .effects{gap:2px;margin:4px 0}
+ #bulletins:not(:empty) + .layout .productBench .workActions{margin-top:4px}
 }
