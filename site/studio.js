@@ -66,7 +66,7 @@ function headquarters(){
  const trialLink=!storageOK?'<span class="saveWarning" role="alert">无法保存进度，请检查浏览器存储权限</span>':trial>0?'<span class="trialTag">'+trialTitle()+' 试玩'+trialExit()+'</span>':''
  const story=g.log.find(([w,k])=>w>=g.week-2&&['组合','授权','新品','首发','主导','市场','议会','自主','世界','融资','回购','教团','军团'].includes(k))
  const news=story?moneyInText(preferenceText(story[2]),dollars):''
- return '<section class="skyline" aria-label="公司总部">'+
+ return '<section class="skyline" aria-label="公司总部"><canvas id="city" aria-hidden="true"></canvas>'+
   '<div class="worldTools">'+B('goal',I('goal')+objective,'skyLink')+
   (g.stage?B('plan',I('mind')+(D.autonomous(g)?D.priorities[g.plan.focus]:'自主经营'),'skyLink'):'')+
   (alert?B(alert[0],alert[1],'skyLink risk'):'')+'</div>'+
@@ -84,6 +84,7 @@ function headquarters(){
   (news?B('page 7',I('pulse')+news,'dispatchNews'):'')+trialLink+'</section>'
 }
 function mountTower(){
+ const city=CityArt.mount($('city'),g.company.skyline)
  const canvas=$('tower'),tower=drawTower(canvas,g)
  const hint=canvas.parentElement.querySelector('.stationHint')
  for(const {x,y,i,lab,compact,seat} of tower.plots){
@@ -145,7 +146,7 @@ function mountTower(){
   if(Math.abs(x-272)<52&&y<225)return respond('pet')
   respond(u<v?'labDesk':'productDesk')
  })
- return tower.draw
+ return n=>{city(n);tower.draw(n)}
 }
 // Both signs and vacant pads use the same picker, even with a single product.
 function chooseProject(lab){
@@ -179,7 +180,7 @@ function stationSlot(i,button){
 }
 function productStation(i,selected){
  const id=i-5,t=g.lines[id],[name,,,,,steps]=products[id],done=t.lv===steps.length
- const blocked=t.wait?D.block(g,i):!done&&!t.run?gate(g,i):''
+ const blocked=t.wait?shortfall(D.launchCheck(g,i)):!done&&!t.run?gate(g,i):''
  const status=done?'◆ '+steps.at(-1)[0]:blocked?blocked.replace('需要','需').replace('缺少','缺'):
   t.wait?'等待复工':t.run?(t.stop?'将暂停':'研发中')+' · '+D.eta(g,i)+' 周':
   t.lv?'待续研':D.recentProduct(g,id)?'新方向':'待开发'
@@ -242,7 +243,7 @@ function productBench(i,line,single){
  const j=Math.min(t.lv,steps.length-1),[stage,story]=steps[j]
  const market=B('sector '+m,markets[m][0]+'市场 · 公司份额 '+g.markets[m].share+'% ›','link')
  const status=done?'终极能力':t.run?'研发中':t.wait?t.interrupted?'暂停中':'待续研':'下一阶段'
- const why=done||t.run?'':t.wait?D.block(g,i):gate(g,i)
+ const why=done||t.run?'':t.wait?shortfall(D.launchCheck(g,i)):gate(g,i)
  const duration=done?'':t.run||t.interrupted?'还需 '+D.eta(g,i)+' 周':why?'':'工期 '+workTime(D.workWeeks(g,i))
  const caption=t.wait?why?'查看原因':'项目配置':t.run?'管理项目':why?'查看条件':t.lv?'继续研发':'开发产品'
  const primary=done?commandButton(id)||B('route '+id,'研发进度 ›','primary grow'):B('project '+i,caption+' ›','primary grow')

@@ -3,7 +3,16 @@ const D=require('../site/genesis.js'),E=D.enterprise
 const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
 function run(g,weeks,...reach){
  g.markets.forEach((m,i)=>Object.assign(m,{use:100,share:reach[i]||0}))
- for(let i=0;i<weeks;i++)E.settle(g)
+ for(let i=0;i<weeks;i++){
+  const before=g.company.tier
+  E.settle(g)
+  if(g.company.tier>before){
+   assert.equal(g.queue.length,1)
+   assert.equal(g.queue[0].kind,'promotion')
+   assert.equal(g.queue[0].id,before+1)
+   assert.ok(D.choose(g,0))
+  }else assert.equal(g.queue.length,0)
+ }
 }
 function answer(g,id,k=0,extra={}){
  g.queue.push({kind:'story',id,...extra})
@@ -32,6 +41,9 @@ function answer(g,id,k=0,extra={}){
  run(g,12);run(g,1,60,60,60);run(g,12)
  assert.equal(g.company.tier,4)
  run(g,1);assert.equal(g.company.tier,3)
+ assert.equal(g.company.skyline,4)
+ run(g,13,60,60,60)
+ assert.equal(g.company.tier,4)
  assert.equal(g.stage,3)
  assert.equal(g.end,'')
 }
@@ -128,4 +140,29 @@ function answer(g,id,k=0,extra={}){
   }
  }
 }
-console.log('Company reach, tiers, lobby access, migration and event choices passed.')
+
+{
+ const g=D.fresh(90)
+ g.lines[0].lv=2
+ g.nextEvent=g.week
+ g.skills=[30,30,30,30,80]
+ g.request=100
+ run(g,7,10)
+ assert.ok(D.tick(g))
+ assert.deepEqual(g.queue.slice(0,2),[{kind:'stage',id:1},{kind:'promotion',id:1,sectors:[0],threshold:5}])
+ assert.equal(g.queue.length,3)
+ assert.ok(D.choose(g,0))
+ const saved=reload(g)
+ assert.equal(saved.queue[0].kind,'promotion')
+ assert.ok(!D.tick(saved))
+ assert.ok(!D.choose(saved,1))
+ assert.ok(D.choose(saved,0))
+ assert.deepEqual(saved.queue,g.queue.slice(1))
+ assert.equal(saved.company.news,undefined)
+ assert.equal(saved.company.tier,1)
+ assert.equal(saved.cash,g.cash)
+ assert.ok(D.choose(saved,0)||D.choose(saved,1))
+ assert.ok(D.tick(saved))
+ assert.ok(!saved.queue.some(q=>q.kind==='promotion'))
+}
+console.log('Company reach, promotions, lobby access, migration and event choices passed.')

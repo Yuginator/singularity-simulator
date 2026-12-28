@@ -24,6 +24,7 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
    const tier=ranks.reduce((best,_,i)=>qualifies(row,i)?i:best,0)
    g.company={name:'星河智能',tier,history:[],down:0,recent:[]}
   }
+  g.company.skyline??=g.company.tier
   if(!valid(g.company.name))g.company.name='星河智能'
   if(g.bill&&g.company.tier<2)g.bill.lobby=0
  }
@@ -45,9 +46,17 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
   c.history.push(row)
   if(c.history.length>13)c.history.shift()
   c.down=qualifies(row,c.tier)?0:c.down+1
-  const up=next&&progress(g).some(p=>p.weeks>=next.weeks)
+  const up=next&&progress(g).find(p=>p.weeks>=next.weeks)
   if(!up&&c.down<13)return
   c.tier+=up?1:-1
+  if(up){
+   const [count,threshold]=up.path
+   // Save which industries qualified before the rolling window resets.
+   const sectors=row.map((_,i)=>i).filter(i=>c.history.slice(-next.weeks).every(w=>w[i]>=threshold))
+    .sort((a,b)=>row[b]-row[a]).slice(0,count)
+   c.skyline=Math.max(c.skyline,c.tier)
+   g.queue.push({kind:'promotion',id:c.tier,sectors,threshold})
+  }
   c.down=0;c.history=[]
   if(g.bill&&c.tier<2)g.bill.lobby=0
   c.news=(up?'晋升为':'降为')+ranks[c.tier].name+

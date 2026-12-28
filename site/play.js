@@ -136,7 +136,7 @@ let inspecting=null,trail=[],parentView=null
 // can push a view. Decisions and purchases always leave the dialog stack.
 const subviews=new Set('offers offer decline repurchase profile lead pool jobs retire fire idea manual checkpoints reset firmName project route destination powers plan ad sector ledger accounts combos ending goal shop ranking report'.split(' '))
 function captureView(){
- return {name:$('heading').textContent,layer:dialog.dataset.layer,locked:$('close').hidden,
+ return {name:$('heading').textContent,project:dialog.dataset.project,layer:dialog.dataset.layer,locked:$('close').hidden,
   minimizable:!$('minimize').hidden,nodes:[...$('content').childNodes],scroll:dialog.scrollTop,
   animate:modalFrame,draft,focus:document.activeElement}
 }
@@ -149,6 +149,7 @@ function windowBar(locked,minimizable){
 }
 function restoreView(view){
  dialog.dataset.layer=view.layer
+ dialog.dataset.project=view.project||''
  $('heading').textContent=view.name
  $('content').replaceChildren(...view.nodes)
  modalFrame=view.animate
@@ -318,7 +319,7 @@ function officePanel(){
    pair('<b>'+caption+'</b>',label(state,t?.wait?'gold':t?.run?'green':'muted'))+roomView(i)+
    pair('<small>'+name+'</small>','<small>'+staff+'</small>'),'suite')
  }).join('')
- const name=robots(g)?'无人研发中心':a.bots?'人机协作区':g.team.length>=3||g.people>=12?'联合实验室':'创业办公室'
+ const name=OfficeArt.kits[g.company.tier].name
  return fold('office',I('building')+name+'<small>'+g.people+' 位员工'+(a.bots?' · '+a.bots+' 名 AI':'')+'</small>','<div class="floor">'+rooms+'</div>',false,'building')
 }
 function animateRooms(root){
@@ -334,7 +335,7 @@ function feed(n,offset=0){
 }
 function stateText(i,etaPrefix=''){
  const t=project(g,i)
- return t.run?allocation(g).cards<0?'算力不足':etaPrefix+D.eta(g,i)+' 周':t.wait?D.block(g,i)||'下周继续':gate(g,i)||(t.lv?'待续研':'未立项')
+ return t.run?allocation(g).cards<0?'算力不足':etaPrefix+D.eta(g,i)+' 周':t.wait?shortfall(D.launchCheck(g,i))||'下周继续':gate(g,i)||(t.lv?'待续研':'未立项')
 }
 function positionName(k){
  const i=post(g,k)
@@ -492,6 +493,7 @@ function popup(name,body,locked=false,minimizable=locked){
   parentView=null
  }
  dialog.dataset.layer=''
+ dialog.dataset.project=''
  windowBar(locked,minimizable&&!inspecting)
  stop();$('heading').textContent=name;$('content').innerHTML=body
  readOnly($('content'))
@@ -596,13 +598,13 @@ function route(id,focus=Math.min(lv(g,id),D.maxLevel-1)){
  if(selected&&selected.getBoundingClientRect().bottom>dialog.getBoundingClientRect().bottom)dialog.scrollTop=selected.offsetTop-80
 }
 let draft
-function projectForm(i){
+function projectForm(i,previous){
  const t=project(g,i),id=i-5,lab=i<5
  if(!lab&&t.lv===D.maxLevel)return route(id)
  const [name,story]=lab?[]:products[id][5][t.lv]
  const a=allocation(g),locked=t.run||t.wait
  const limit=D.requirements(g,i)
- draft={i,h:cap(t.h,limit.h,limit.maxH),c:cap(t.c,limit.c,limit.maxC)}
+ draft={i,h:cap(previous?.h??t.h,limit.h,limit.maxH),c:cap(previous?.c??t.c,limit.c,limit.maxC)}
  popup(title(i),(locked?'':'<div class="workPlan"><div>')+pair(headBtn(i),chip(locked?t.run||t.interrupted?(t.run?'研发中':'暂停')+' · '+Math.floor(t.p*100)+'%':'等待续研':lab?'研究院':'第 '+(t.lv+1)+' 阶段',locked?'gold':''))+
  (locked||t.lead!==-1||!lab&&t.lv?roomView(i,true):'')+
  '<div class="gap">'+(lab?noteLine(D.research[i][1])+effects(researchEffects(i))+researchLead(i):nodes(id)+productOrigin(id)+'<h3 class="gap">'+name+'</h3>'+noteLine(story)+effects(unlockStats(id,t.lv)))+'</div>'+
@@ -611,7 +613,7 @@ function projectForm(i){
  (t.wait?hint(stateText(i)+' · 资源已归还')+
   row('原配置',t.h+' 个岗位 · '+t.c+' 卡')+
   (D.leadCards(t,i)?row('AI 负责人 · 运营中','2 卡'):'')+
-  noteLine(t.interrupted?'进度已保留，复工不再收费。':'条件满足后自动续研。')+resourceFix(i,D.block(g,i)):
+  noteLine(t.interrupted?'进度已保留，复工不再收费。':'条件满足后自动续研。')+resourceFix(i,D.launchCheck(g,i)):
   row(term('研发占用'),a.used[i].human+' 人'+(a.used[i].bots?' · '+a.used[i].bots+' 名 AI':'')+' · '+a.used[i].cards+' 卡')+
   (D.leadCards(t,i)?row('AI 负责人','另占 2 卡'):'')+workClock(g,i))+
  (lab?row(term('成功率'),D.odds(g,i)+'%'):renewalButton(i,'wide gap')):
@@ -619,32 +621,43 @@ function projectForm(i){
  '<div id="unitRack"></div></div><div class="budget">'+
  '<div id="estimate" class="gap"></div>'+B('start','开始研发','primary wide')+'<div id="fix"></div>')+
  (lab?'':B('route '+id,'研发进度 ›','link gap'))+manualButton(i)+(locked?'':'</div></div>'))
+ dialog.dataset.project=String(i)
  if(!locked)estimate()
 }
 function estimate(){
  const {i,h,c}=draft,copy=structuredClone(g),t=project(copy,i),lab=i<5
  Object.assign(t,{h,c,humans:null})
- const a=allocation(copy,i),used=a.used[i],why=D.block(copy,i,a)
+ const a=allocation(copy,i),used=a.used[i],check=D.launchCheck(copy,i,a),why=check.reason
  $('unitRack').innerHTML=unitRow(0)+unitRow(1)
  draw($('unitRack'));readOnly($('unitRack'))
  const net=!why&&D.start(copy,i,h,c)?D.economic(copy).net:null
- const human=used.bots&&!D.canBot(g)?'还缺 '+used.bots+' 人':used.human+' 人'+(used.bots?' + '+used.bots+' 名 AI':'')
+ const human=check.extra?used.human+' 人 + '+used.bots+' 名 AI':(used.human+check.people)+' 人'
  const weeks=D.workWeeks(copy,i)
  $('estimate').innerHTML=workClock(copy,i,draft.weeks)+
- effects([info('研发占用',human+' · '+used.cards+' 卡'),t.lead===-2&&!D.leadActive(t,i)&&info('AI 负责人','另占 2 卡'),
+ effects([info('研发占用',human+' · '+check.required+' 卡'),
+  check.extra&&info(robots(g)?'其中 AI 员工':'其中 AI 补位',used.bots+' 名 · '+check.extra+' 卡'),t.lead===-2&&!D.leadActive(t,i)&&info('AI 负责人','另占 2 卡'),
   lab&&info('成功率',D.odds(copy,i)+'%'),bad('开工费',money(-D.cost(g,i))),bad('研发费',money(-D.weekly(g,i))+' / 周'),bad('预计研发费',money(-D.weekly(g,i)*weeks)),
   net!==null&&(net<0?bad:good)('开工后公司周净利',money(net,true))])+
  (lab?'':noteLine(t.lv<D.maxLevel-1?term('自动续研')+' · 开启':'最后一阶段'))
  draft.weeks=weeks
- const btn=dialog.querySelector('[data-do=start]');btn.disabled=!!why||!!inspecting;btn.textContent=why||'开始研发'
- $('fix').innerHTML=resourceFix(i,why)
+ const btn=dialog.querySelector('[data-do=start]');btn.disabled=!!why||!!inspecting;btn.textContent=shortfall(check)||'开始研发'
+ $('fix').innerHTML=resourceFix(i,check);readOnly($('fix'))
 }
-function resourceFix(i,why){
+function shortfall(check){
+ const {rule,minimum,people,cards,cash,reason}=check
+ if(rule||minimum)return rule||minimum
+ const gaps=[people&&'人才 '+people+' 人',cards&&'算力 '+cards+' 卡',cash&&'资金 '+dollars(cash)].filter(Boolean)
+ return gaps.length?'缺'+gaps.join(' · '):reason
+}
+function resourceFix(i,check){
+ const why=check.reason
  if(!why)return ''
  if(i<4&&D.halted(g))return B('project 4','开始对齐研究 ›','link gap')
  if(why.startsWith('已预留'))return B('plan','调整经营授权 ›','link gap')
  if(!project(g,i).interrupted&&gate(g,i))return (i>=5&&productGaps(i-5))||B('page 1','研究院 ›','link gap')
- return B('shop '+(why.includes('人手')?1:why.includes('卡')?2:0),'补充资源 ›','link gap')
+ const canHire=check.people||check.cards&&check.extra&&!robots(g)
+ return '<div class="fixLinks">'+(canHire?B('shop 1','招人 ›','link'):'')+
+  (check.cards?B('shop 2','扩建机房 ›','link'):'')+(check.cash?B('shop 0','融资 ›','link'):'')+'</div>'
 }
 function pool(i){
  const direct=i>=0
@@ -809,8 +822,7 @@ function pending(){
  switch(q.kind){
   case 'founding':return foundingPanel()
   case 'bridge':return dealPanel()
-  case 'stage':
-   n=g.name+'达到'+stages[id];s=hint(term(stages[id])+' · '+definition(stages[id])[0])+noteLine(definition(stages[id])[1])+next;break
+  case 'promotion':case 'stage':return showMilestone(q)
   case 'robot':
    n='无人研发中心';s=hint('工程师交还了最后一批工牌。合伙人仍照常领薪。')+effects([good('普通员工工资','归零'),info('每名 AI 员工','占用 '+D.aiCost(g)+' 卡'),all(g).some(t=>t.interrupted)&&bad('缺算力的项目','暂停，保留进度')])+next;break
   case 'story':{
@@ -857,6 +869,17 @@ function pending(){
  popup(n,s,true)
 }
 function stop(){clearInterval(timer);timer=null;head()}
+// Rebuild the project after a staffing or stock change. Restoring the old
+// DOM would keep stale prices, portraits, success odds and disabled buttons.
+function returnToProject(i,msg){
+ const source=trail.findLast(view=>view.project!==''&&view.project!=null&&(i==null||Number(view.project)===i))
+ D.checkEnd(g)
+ if(!source||g.queue.length||g.end)return done(msg)
+ trail=[]
+ render()
+ projectForm(Number(source.project),source.draft)
+ dialog.scrollTop=source.scroll
+}
 function done(msg=''){
  dialog.close();render()
  if(msg)toast(msg)
@@ -966,7 +989,7 @@ function respond(act,i,k){
   case 'offers':return dealPanel()
   case 'offer':return offerPanel(i)
   case 'decline':return popup('放弃融资？',hint('资金无法周转，公司将立即破产。')+B('back','取消','wide primary gap')+B('answer 3','确认结束本局','wide danger gap'),true)
-  case 'raise':if(!D.raise(g,i))return;return done(firmTitle(i)+' 已入股 · 你持有 '+founderPct())
+  case 'raise':if(!D.raise(g,i))return;return returnToProject(null,firmTitle(i)+' 已入股 · 你持有 '+founderPct())
   case 'repurchase':return repurchasePanel(i)
   case 'redeem':if(!D.buyback(g,i))return;return done('已回购 · 你持有 '+founderPct()+'，可在招募中回聘董事')
   case 'pet':{
@@ -1025,7 +1048,7 @@ function respond(act,i,k){
   case 'ledger':return ledger(i)
   case 'shop':return shop(i)
   case 'batch':return shop(i,k)
-  case 'buy':if(!D.purchase(g,i,k))return;return done('已完成 · 余额 '+dollars(g.cash))
+  case 'buy':if(!D.purchase(g,i,k))return;return returnToProject(null,'已完成 · 余额 '+dollars(g.cash))
   case 'goal':return g.end==='won'?victory():popup('让 AI 接管世界',goals())
   case 'handover':if(!D.handover(g,i))return;return done()
   case 'project':return projectForm(i)
@@ -1048,11 +1071,11 @@ function respond(act,i,k){
   case 'lead':
    if(i>=0&&page===(i<5?1:2)&&selectedWork[page]!==i){selectedWork[page]=i;render()}
    return pool(i)
-  case 'hire':if(!(k>=0?D.assign(g,k,i):D.hire(g,i)))return;return done(g.candidates[i][0]+'已加入')
+  case 'hire':if(!(k>=0?D.assign(g,k,i):D.hire(g,i)))return;return returnToProject(k,g.candidates[i][0]+'已加入')
   case 'retire':return popup('卸任负责人',order('assign '+i+' -1','卸任'+title(i),'tower','项目继续。',retireStats(project(g,i),i)))
-  case 'assign':if(!D.assign(g,i,k))return;break
+  case 'assign':if(!D.assign(g,i,k))return;return returnToProject(i)
   case 'jobs':return jobs(i)
-  case 'move':if(!D.move(g,k,i))return;break
+  case 'move':if(!D.move(g,k,i))return;return returnToProject(k)
   case 'fire':if(D.investor(g,i))return;return popup('解除合作',order('leave '+i,'确认解约','exit',g.candidates[i][0]+'将离开公司。',dismissal(i))+B('back','取消','primary wide'))
   case 'leave':D.leave(g,i);break
   case 'cultureDesk':

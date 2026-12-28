@@ -176,8 +176,9 @@ function officeScene(canvas,g){
  const night=IV.robots(g)||bots>human&&bots>0
  const ink='#10162f',trim='#222440',gold='#ffce77',mint='#64ffe0'
  const accent=[mint,'#a8a0ff',gold,'#79ceff','#ff98be','#74effa','#93faba',gold,'#ff9797','#c9a1ff','#8fbaff','#ff8eb0','#ffae65'][i]||gold
+ const kit=OfficeArt.kits[g.company.tier]
  const wood=night?'#6083bb':lab?'#93b2d6':'#e4a47a'
- const pane=night?'#283858':lab?'#485878':'#65516a'
+ const pane=g.company.tier?kit.wall:night?'#283858':lab?'#485878':'#65516a'
  r(0,0,W,H,ink);r(2,3,196,52,pane)
  for(let x=2;x<198;x+=9)r(x,4,1,52,'#11133233')
  // Recessed windows with a city and a changing sky.
@@ -196,10 +197,11 @@ function officeScene(canvas,g){
   if(x%2)r(x+3,y-4,1,5,'#394875')
   for(let z=y+3;z<46;z+=4)for(let a=1;a<6;a+=3)r(x+a,z,2,1,(z*x+a)%5===0?gold:'#818dcd')
  }
+ CityArt.windowView(bg.getContext('2d'),g.company.skyline,x0,9,width,38)
  for(let x=x0;x<x0+width;x+=22){r(x,8,2,39,trim);r(x+3,10,2,31,'#f4f8ff15')}
  r(x0-2,45,width+5,4,ink);r(x0-2,45,width+5,1,'#bbcfea')
  // Floorboards, contact shadows and warm strips of reflected light.
- r(2,54,196,H-58,night?'#243256':lab?'#405274':'#875867')
+ r(2,54,196,H-58,g.company.tier?(lab?kit.labs:kit.apps):night?'#243256':lab?'#405274':'#875867')
  for(let y=54;y<H-4;y+=6){
   r(2,y,196,1,'#121c3455')
   for(let x=8+(y%12)*4;x<198;x+=37)r(x,y,1,6,'#111a302e')
@@ -208,7 +210,7 @@ function officeScene(canvas,g){
  for(let x=x0+6;x<x0+width;x+=22)for(let j=0;j<25;j++)r(x-j*.5,57+j,13,1,'#ffe8b711')
  for(const x of [45,132]){
   r(x,2,1,8,ink);r(x+26,2,1,8,ink);r(x-4,8,35,4,ink)
-  r(x-3,11,33,2,night?'#7aeaff':'#fff4c3');r(x-4,13,35,3,'#fff8d323')
+  r(x-3,11,33,2,g.company.tier?kit.trim:night?'#7aeaff':'#fff4c3');r(x-4,13,35,3,'#fff8d323')
  }
  function shelf(x){
   r(x,12,25,46,ink)

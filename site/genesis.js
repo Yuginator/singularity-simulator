@@ -423,7 +423,7 @@ const conversations={
  stalled:['项目卡住了。能给团队发一笔留任奖金吗？','发放奖金','继续等',6,9,-13]
 }
 function conversation(g){
- if(g.week%13===0||g.queue.length||!g.team.length)return
+ if(g.week%13===0||g.queue.some(q=>q.kind!=='promotion')||!g.team.length)return
  const unhappy=founders(g).filter(k=>g.morale[k].value<50&&g.week>=(g.morale[k].talk||0)+7)
  if(!unhappy.length&&g.week<(g.nextTalk??9))return
  const pool=unhappy.length?unhappy:founders(g).filter(k=>g.week-(g.morale[k].joined||1)>=6)
@@ -680,22 +680,22 @@ function gate(g,i){
  return ''
 }
 const cost=(g,i)=>i<5?i===4?6:requirements(g,i).fee:4+lv(g,i-5)*2
-function block(g,i,a=allocation(g,i)){
- const paid=project(g,i).interrupted
- if(!paid||i<4&&halted(g)){
-  const reason=gate(g,i)
-  if(reason)return reason
- }
- const l=requirements(g,i),t=project(g,i)
- if(!paid&&(t.h<l.h||t.c<l.c))return '至少 '+l.h+' 个岗位、'+l.c+' 张算力卡'
- if(a.used[i].bots&&!canBot(g))return '缺少人手'
- if(a.cards<0)return '缺少 '+(-a.cards)+' 张算力卡'
- if(project(g,i).managed&&!paid){
-  if(a.cards<buffer(g))return '已预留算力'
-  if(!affordable(g,cost(g,i)))return '已预留现金'
- }
- return !paid&&g.cash<cost(g,i)?'资金不足':''
+// Preview and launch use the same allocation, including AI substitutes and
+// any project-specific discount. Unfillable seats cannot consume real cards.
+function launchCheck(g,i,a=allocation(g,i)){
+ const t=project(g,i),paid=t.interrupted,l=requirements(g,i),used=a.used[i]
+ const rule=!paid||i<4&&halted(g)?gate(g,i):''
+ const minimum=!paid&&(t.h<l.h||t.c<l.c)?'至少 '+l.h+' 个岗位、'+l.c+' 张算力卡':''
+ const people=canBot(g)?0:used.bots
+ const extra=(used.bots-people)*aiCost(g)
+ const unused=people*aiCost(g)
+ const cards=Math.max(0,-a.cards-unused)
+ const cash=paid?0:Math.max(0,round(cost(g,i)-g.cash))
+ const reserve=t.managed&&!paid?(a.cards<buffer(g)?'已预留算力':!affordable(g,cost(g,i))?'已预留现金':''):''
+ const reason=rule||minimum||(people?'缺少人手':cards?'缺少 '+cards+' 张算力卡':cash?'资金不足':reserve)
+ return {reason,rule,minimum,people,cards,cash,reserve,extra,required:used.cards-unused}
 }
+const block=(g,i,a)=>launchCheck(g,i,a).reason
 // Automation or losing a lead's discount can overload running jobs.
 // Suspend the smallest job covering the shortage, or the largest if several must stop.
 function releaseStalled(g){
@@ -738,6 +738,7 @@ function start(g,i,h,c){
  t.h=h;t.c=c;t.humans=null
  if(launch(g,i))return true
  Object.assign(t,before)
+ if(!Object.hasOwn(before,'humans'))delete t.humans
  return false
 }
 function role(g,i){return leadRole(g,i,project(g,i).lead)}
@@ -1751,6 +1752,12 @@ function choose(g,k){
  const q=g.queue[0]
  if(!q||g.end)return false
  const i=q.id
+ if(q.kind==='promotion'){
+  if(k!==0)return false
+  delete g.company.news
+  g.queue.shift()
+  return true
+ }
  if(q.kind==='founding'||q.kind==='bridge'){
   if(k===3){
    if(q.kind==='bridge'){g.queue=[];g.end='broke';return true}
@@ -1872,7 +1879,7 @@ const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterpr
  rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly
 })
 return {enterprise,tree,maxLevel,stageFor,combos,linked,endings,eligible,endingProgress,outageRate,referrals,pupils,teaching,colonists,arrivals,supplyWeeks,adopt,canDelegate,canHandover,handover,halted,echoes,selfCards,workWeeks,researchBill,cities,brigades,garrisoned,occupy,faithful,influence,patients,decreeWait,decree,weakestOther,sharedSkills,founding,funds,founders,investor,ownership,valuation,offers,raise,repurchase,buyback,shareholderVote,firmName,acquisitionNames,weights,commercial,discovered,catalog,discover,paths,productNeeds,leadWeeks,recentProduct,requirements,weekly,cycle,improvement,conversations,tasks,priorities,autonomous,buffer,setPlan,manualProject,forecast,traits,moments,common,moraleBands,mood,reaction,quitChance,restore,available,hireBlock,traitBonus,move,post,directors,working,oversight,hire,leave,fresh,tick,stages,skills,research,markets,products,rivals,motives,values,rights,ads,bills,stories,requests,charges,
- calendar,round,cap,sum,all,lv,project,stage,owns,dominates,intent,law,title,reserved,leadActive,leadCards,robots,aiCost,allocation,canBot,fieldBonus,gate,cost,block,start,role,
+ calendar,round,cap,sum,all,lv,project,stage,owns,dominates,intent,law,title,reserved,leadActive,leadCards,robots,aiCost,allocation,canBot,fieldBonus,gate,cost,launchCheck,block,start,role,
  assign,odds,duration,speed,eta,campaign,researchScore,operations,economic,humans,authority,permit,lobbyPower,vote,checkEnd,choose,prices,purchase}
 })()
 if(typeof module!=='undefined')module.exports=IV
