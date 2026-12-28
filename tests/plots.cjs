@@ -24,6 +24,6 @@ for(const job of D.all(g))job.run=true
 const before=structuredClone(g)
 assert.deepEqual([...lab(),...workshop()].sort((a,b)=>a-b),Array.from({length:13},(_,i)=>i))
 assert.deepEqual(g,before,'rendering pads leaves the save intact')
-for(const job of g.lines)Object.assign(job,{run:false,lv:5})
+for(const job of g.lines)Object.assign(job,{run:false,lv:7})
 assert.deepEqual(workshop(),[],'no vacant pad when all lines are complete')
 console.log('Project pads passed')

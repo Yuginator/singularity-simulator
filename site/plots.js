@@ -88,7 +88,7 @@ const floorOrder=new WeakMap()
 function floorPlots(g,lab){
  const ids=wingProjects(g,lab)
  const active=ids.filter(i=>{const t=project(g,i);return t.run||t.wait})
- const room=ids.some(i=>!active.includes(i)&&(!lab?project(g,i).lv<5:!gate(g,i)))
+ const room=ids.some(i=>!active.includes(i)&&(!lab?project(g,i).lv<D.maxLevel:!gate(g,i)))
  if(!floorOrder.has(g))floorOrder.set(g,[[],[]])
  const wing=lab?0:1,order=floorOrder.get(g)
  const count=active.length+Number(room)

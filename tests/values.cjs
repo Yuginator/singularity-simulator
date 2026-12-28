@@ -134,7 +134,7 @@ for(const n of V.nodes){
 for(const a of [[0,6],[0,7],[1,8],[1,9]])for(const b of [[2,10],[3,11]])for(const c of [[4,12,13],[5,14,15]]){
  const g=ready()
  take(g,...a,...b,...c)
- g.markets.slice(0,4).forEach(m=>m.share=51)
+ for(const id of [0,2,5])g.lines[id].lv=7
  assert.ok(!D.handover(g))
  g.stage=3;g.skills=[90,90,90,90,78]
  assert.ok(D.handover(g))

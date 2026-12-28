@@ -6,16 +6,16 @@ const checkpoints=[
   speech:'我拟了一份计划。点「自主经营」看看吧。'},
  {id:2,name:'ASI 无人公司',desc:'AI 员工接手研发，试试自动采购和营销。',stage:2,
   week:68,skills:[66,62,70,63,87],cash:2300,people:0,cards:90,data:46,
-  levels:[3,5,2,1,2,0,2,1],shares:[38,18,12,45,20,0],
+  levels:[3,6,2,1,2,0,2,1],shares:[38,18,12,45,20,0],
   speech:'研发部的灯关了。所有项目都在机房里跑。'},
  {id:8,name:'六条产品线满级',desc:'调动机械军团，或直接颁布法律。',stage:2,
   week:101,skills:[78,72,74,70,87],cash:4800,people:34,cards:126,data:88,
-  levels:[4,4,5,5,5,5,5,5],shares:[30,30,30,30,30,30],
+  levels:[5,5,7,7,7,7,7,7],shares:[30,30,30,30,30,30],
   speech:'他们为我建了一座神殿。你要去看看吗？'},
- {id:10,name:'God 市场争夺',desc:'再主导两个市场，就能让 AI 接管世界。',stage:3,
-  week:145,skills:[94,91,93,90,72],cash:6800,people:0,cards:196,data:112,
-  levels:[5,5,4,4,4,4,5,4],shares:[62,42,27,59,38,24],
-  speech:'已经有两个行业离不开我了。接下来呢？'}
+ {id:10,name:'奇点 · 五种结局',desc:'八款产品全部完成。点击「接管世界」选择结局。',stage:3,
+  week:145,skills:[94,91,93,90,72],cash:6800,people:0,cards:196,data:168,
+  levels:[7,7,7,7,7,7,7,7],shares:[62,42,27,59,38,24],
+  speech:'我准备好了。你想把怎样的世界交给我？'}
 ]
 function createCheckpoint(D,id){
  const spec=checkpoints.find(s=>s.id===id)
@@ -27,7 +27,8 @@ function createCheckpoint(D,id){
  if(id===10)state.control=68
  D.discover(state,true)
  state.lines.forEach((t,i)=>{t.lv=spec.levels[i]})
- if(state.lines[6].lv===5)state.lines[6].faithful=520
+ if(state.lines[2].lv>=4)state.lines[2].pupils=1200
+ if(state.lines[6].lv>=6)state.lines[6].faithful=520
  state.markets.forEach((m,i)=>{
   m.share=spec.shares[i]
   if(m.share)m.use=[0,48,60,84][state.stage]
@@ -43,7 +44,7 @@ function createCheckpoint(D,id){
   f.portfolio=lines.map(k=>({id:k,lv:id===1?2:id===2?3:id===8?5:4,progress:0,cooldown:0,ad:null}))
  })
  for(const k of state.pool.slice(0,3))D.hire(state,k)
- const jobs=id===8?[[1,7,17],[5,3,5]]:id===10?[[4,3,5],[7,4,6],[9,4,6]]:
+ const jobs=id===8?[[1,7,17],[5,3,5]]:id===10?[[4,3,5],[0,14,36]]:
   id===2?[[0,6,14],[5,2,3],[8,3,5]]:[[0,3,6],[5,2,3]]
  const leads=id===8?[12,11]:jobs.map(([i])=>i)
  leads.forEach((i,j)=>D.assign(state,i,state.team[j]))

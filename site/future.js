@@ -1,11 +1,11 @@
-// Original 200 × 94 pixel scenes shown on each of the six final milestones.
+// Original 200 × 94 pixel scenes shown on each of the eight final milestones.
 function futureCanvas(id){
- return '<canvas class="futureArt" data-future="'+id+'" width="200" height="94" aria-label="'+products[id][5][4][0]+'"></canvas>'
+ return '<canvas class="futureArt" data-future="'+id+'" width="200" height="94" aria-label="'+products[id][5].at(-1)[0]+'"></canvas>'
 }
 function futureArt(canvas){
  const id=+canvas.dataset.future
  const {c,r,line,oval,star,sprite}=painter(canvas)
- const [dusk,accent]=[['#65377c','#4efdeb'],['#126f7e','#94ffbb'],['#682e94','#ffa9fd'],['#423460','#ffdf82'],['#9d3b74','#ffb9d4'],['#ae463d','#ffb044']][id-2]
+ const [dusk,accent]=[['#144889','#62f5ed'],['#404594','#9abaff'],['#65377c','#4efdeb'],['#126f7e','#94ffbb'],['#682e94','#ffa9fd'],['#423460','#ffdf82'],['#9d3b74','#ffb9d4'],['#ae463d','#ffb044']][id]
  const ink='#0a1028',light='#fff4ce',trim='#454870',metal='#8384a2'
  let seed=id+999
  const rnd=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed*n/4294967296)}
@@ -25,15 +25,73 @@ function futureArt(canvas){
    x+=w+1
   }
  }
- function beam(x,y){
-  for(let j=0;j<6;j++)r(x-j,y,j*2+1,94-y,accent+'28')
-  line(x,y,x,93,accent)
- }
  function head(x,y){
   oval(x,y,6,7,trim);r(x-4,y-3,8,6,ink);r(x-2,y,5,1,accent)
   oval(x,y+13,10,6,trim);r(x-6,y+10,13,8,ink)
  }
- if(id===2){
+ if(id===0){
+  // Every conversation adds a page to the illuminated archive.
+  city()
+  for(const side of [-1,1]){
+   for(let j=0;j<3;j++){
+    const x=100+side*(66+14*j),top=26-8*j
+    r(x-7,top,14,94-top,ink)
+    for(let y=top+3;y<92;y+=10){
+     for(let k=0;k<5;k++)r(x-5+2*k,y+rnd(3),1,6,[trim,'#247e97',accent,'#e9b473'][rnd(4)])
+     r(x-6,y+7,12,1,'#58607b')
+    }
+   }
+   for(let i=0;i<22;i++){
+    const x=100+side*(12+rnd(37)),y=10+rnd(39)
+    line(x,y,100+side*4,68,accent+'32')
+    r(x-2,y-1,6,4,'#2da2bb');r(x-1,y-1,4,2,light)
+   }
+   for(let i=0;i<53;i++){
+    const y=64-Math.round(Math.sin(i/22)*10),x=100+side*i
+    r(x,y+4,1,14,ink);r(x,y+2,1,12,'#2187b7');r(x,y,1,9,accent)
+    r(x,y,1,2,light)
+    if(i>3&&i%10<8)r(x,y+5,1,1,'#2395c2')
+   }
+  }
+  oval(100,26,23,23,accent+'22')
+  ring(100,26,18,18,accent);ring(100,26,21,21,accent+'70')
+  r(87,18,27,15,ink);r(89,19,23,12,accent);r(92,30,4,5,accent)
+  for(const x of [94,100,106])r(x-1,24,3,3,ink)
+  star(114,14,4,light)
+  ring(100,84,46,5,accent)
+ }else if(id===1){
+  // An empty control room. The same autonomous build runs on every terminal.
+  city()
+  for(const side of [-1,1]){
+   for(let i=0;i<4;i++){
+    const x=100+side*(49+i*15),y=18-i*5
+    r(x-7,y,14,94-y,ink);r(x-6,y,12,2,trim)
+    for(let k=y+4;k<76;k+=6){
+     r(x-5,k,10,5,'#273153');r(x-4,k+1,6,1,metal)
+     r(x+3,k+2,1,1,rnd(3)?accent:'#ffae5a')
+    }
+   }
+   line(100+side*13,60,100+side*80,93,accent)
+   line(100+side*28,60,100+side*100,84,trim)
+  }
+  r(61,11,78,47,ink);r(64,14,72,41,trim);r(66,16,68,37,'#0e1a42')
+  for(let i=0;i<8;i++){
+   r(69,19+i*4,8+rnd(13),1,'#617ce1')
+   r(113,19+i*4,6+rnd(12),1,'#617ce1')
+  }
+  for(const side of [-1,1]){
+   line(100+side*14,34,100+side*7,27,accent,2)
+   line(100+side*14,34,100+side*7,41,accent,2)
+  }
+  line(97,44,103,24,light,2)
+  for(let i=0;i<5;i++){
+   const x=10+i*39,y=61+Math.abs(i-2)*4
+   r(x-4,y+14,34,15,ink);r(x+9,y+10,7,6,metal)
+   r(x,y,25,14,trim);r(x+2,y+1,21,12,ink)
+   for(let j=0;j<4;j++)r(x+4,y+3+j*2,6+rnd(9),1,j%2?accent:'#9e9bff')
+   r(x-4,y+18,34,2,trim);r(x+4,y+16,17,2,metal)
+  }
+ }else if(id===2){
   city()
   const nodes=[[10,17],[40,35],[53,9],[68,51],[100,21],[109,47],[136,12],[149,38],[182,18],[189,53]]
   for(let j=0;j<9;j++)line(20+j*20,71,...nodes[j],accent+'aa')
@@ -59,16 +117,28 @@ function futureArt(canvas){
    r(x-14,32+i*5,29,1,light);r(x-14,33+i*5,29,3,'#afffbe45')
   }
  }else if(id===4){
-  for(let i=0;i<3;i++){
-   const x=100+(i-1)*65,y=i===1?39:51,h=i===1?30:19
-   ring(x,y,h+4,h+4,accent);oval(x,y,h,h,'#1c133c')
-   for(let k=0;k<1100;k++){
-    const d=rnd(h*10)/10,a=d*.25+(k%3)*2.09+rnd(48)/45+i
-    r(x+Math.cos(a)*d,y+Math.sin(a)*d*.72,1,1,k%6?accent+'77':light)
+  // Rings of individual collectors pass behind and in front of the sun.
+  for(let i=0;i<14;i++)oval(100,46,44-i,44-i,'#ff6f280d')
+  function orbit(front){
+   for(const tilt of [-.36,.32])for(let n=0;n<80;n++){
+    const a=n*Math.PI/40,x=Math.cos(a)*83,y=Math.sin(a)*17
+    if((y>=0)!==front)continue
+    const u=100+x,v=46+y+x*tilt
+    r(u-3,v-2,6,5,ink);r(u-2,v-1,4,3,'#8166bb')
+    r(u-2,v-1,4,1,n%3?accent:light)
    }
-   star(x,y,6,light);beam(x,y+h)
-   oval(x,88,25,5,trim);oval(x,86,20,3,ink);oval(x,86,15,1,accent)
   }
+  orbit(false)
+  oval(100,46,27,27,'#ff713c');oval(99,46,25,25,'#ffbd5b')
+  oval(98,45,22,22,'#ffe593')
+  for(let j=0;j<85;j++){
+   const x=rnd(42)-21,y=rnd(42)-21
+   if(x*x+y*y<400)r(98+x,45+y,3,1,j%3?'#ffc55c':light)
+  }
+  orbit(true)
+  star(42,27,4,light);star(149,16,3,light)
+  oval(25,98,23,23,'#f4916b');oval(20,102,23,24,'#8e4051')
+  r(6,85,13,2,'#bf5350');r(24,89,12,2,'#bf5350')
  }else if(id===5){
   oval(100,41,34,34,accent);city()
   for(let y=0;y<17;y++)r(99-y*3,17+y,3+y*6,1,ink)

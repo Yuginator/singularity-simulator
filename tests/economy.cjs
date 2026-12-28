@@ -82,7 +82,7 @@ console.log('40 weeks, same marketing. Weak vs strong share:',weak.share,strong.
 {
  const g=D.fresh(35)
  g.stage=2;g.skills=[80,81,81,81,89]
- g.data=48;g.cards=10;g.people=0;g.lines[1].lv=5
+ g.data=48;g.cards=10;g.people=0;g.lines[1].lv=6
  g.cash=1000
  const tasks=[4,5,7]
  const forecast=D.forecast(g,tasks,100,20,0)

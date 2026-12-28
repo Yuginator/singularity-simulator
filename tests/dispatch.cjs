@@ -113,7 +113,7 @@ function tick(g){
 }
 {
  const g=company(3)
- g.lines[1].lv=5;g.people=0;g.cards=37
+ g.lines[1].lv=6;g.people=0;g.cards=37
  assert.ok(D.setPlan(g,full,100,10,3))
  tick(g)
  assert.ok(D.allocation(g).bots>0)

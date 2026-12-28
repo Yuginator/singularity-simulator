@@ -176,8 +176,8 @@ function step(g,n=1){
 }
 {
  const g=game()
- g.skills=[60,60,60,60,80];g.stage=2;g.lines[1].lv=4
- D.start(g,6,2,3);D.start(g,0,4,6)
+ g.skills=[60,60,60,60,80];g.stage=2;g.lines[1].lv=5
+ D.start(g,6,2,3);g.lines[1].stop=true;D.start(g,0,4,6)
  g.lines[1].p=.99;g.cards=9
  step(g)
  assert.ok(D.robots(g))
@@ -236,9 +236,10 @@ function step(g,n=1){
  g.markets.slice(0,4).forEach(m=>m.share=51)
  D.checkEnd(g);assert.ok(!g.end)
  g.skills[4]=75;g.control=59;D.checkEnd(g);assert.ok(!g.end)
+ assert.ok(!D.canHandover(g))
+ g.markets.forEach(m=>m.share=0)
+ for(const id of [6,3,2])g.lines[id].lv=7
  assert.ok(D.canHandover(g))
- g.markets[0].share=50;assert.equal(D.handover(g),false)
- g.markets[0].share=50.1;D.checkEnd(g);assert.ok(!g.end)
  g.queue.push({kind:'stage',id:3});assert.equal(D.handover(g),false)
  g.queue=[];assert.ok(D.handover(g));assert.equal(g.end,'won')
  assert.equal(g.control,0);assert.ok(!D.handover(g))
@@ -351,7 +352,7 @@ function play(seed){
   }
  }
  for(let j=0;j<260&&!g.end;j++){
-  act();if(!D.handover(g))D.tick(g)
+  act();if(!D.handover(g,D.eligible(g)[0]))D.tick(g)
  }
  return [g.week,g.end,g.stage,g.capital.round,g.skills,g.cash]
 }

@@ -160,7 +160,7 @@ function standings(out,m){
   const delta=m.flow?.changes[r.firm]
   const info=r.items.map(p=>{
    const ad=p.ad?label(ads[p.ad.id][0]+' · '+p.ad.left+' 周','gold'):''
-   return '<div class="offerDetail"><div class="between"><b>'+products[p.id][0]+' · '+p.lv+'/5</b>'+ad+'</div>'+
+   return '<div class="offerDetail"><div class="between"><b>'+products[p.id][0]+' · '+p.lv+'/'+D.maxLevel+'</b>'+ad+'</div>'+
     '<div class="breakdown">'+p.parts.map((v,i)=>'<span>'+term(D.acquisitionNames[i])+'<b>'+v+'</b></span>').join('')+'</div>'+
     '<small>竞争力 '+p.score+'　·　新客选择 '+round(100*p.interest/r.interest*r.choice)+'%</small></div>'
   }).join('')
@@ -219,7 +219,7 @@ function world(){
  const report=D.operations(g)
  const sectors=markets.map((_,i)=>marketReport(i,report))
  const count=D.dominates(g)
- return '<div class="marketGoal">'+emblem('flag')+term('主导市场')+'<b>'+(count>=4?count+' 个 · 达标':count+' / 4')+'</b>'+
+ return '<div class="marketGoal">'+emblem('flag')+term('主导市场')+'<b>'+(count+' / '+markets.length)+'</b>'+
   '<small>份额超过 50% 即可主导</small>'+B('trends',I(showTrends?'home':'pulse')+(showTrends?' 市场概况':' 份额走势'),'btn compact trendsToggle')+'</div>'+
   (showTrends?trendOverview(sectors):
   '<div class="districts">'+sectors.map(districtCard).join('')+'</div>')
@@ -231,10 +231,10 @@ function sector(i){
   shareStrip(out)+(live?customerFlow(m):'')+'</div>'+trendDetails()+standings(out,m)+responseTo(out)
  const actions=ids.map(id=>{
   const t=g.lines[id],j=id+5,why=gate(g,j)
-  const state=t.wait?stateText(j):t.run?'研发中 · '+stateText(j):t.lv?'已上线 · '+t.lv+'/5':why||'可立项'
+  const state=t.wait?stateText(j):t.run?'研发中 · '+stateText(j):t.lv?'已上线 · '+t.lv+'/'+D.maxLevel:why||'可立项'
   return '<div class="sectorAction">'+appArt(id,27)+'<div class="grow"><b>'+title(j)+'</b><small>'+state+'</small>'+productOrigin(id)+'</div>'+
    (t.lv?B('ad '+id,t.ad?'推广中 · '+t.ad.left+' 周':'营销','btn compact'):'')+
-   B('project '+j,t.run||t.wait?'查看':t.lv===5?'路线':why?'条件':'研发',!why&&!t.run&&!t.wait&&!t.lv?'primary compact':'btn compact')+'</div>'
+   B('project '+j,t.run||t.wait?'查看':t.lv===D.maxLevel?'路线':why?'条件':'研发',!why&&!t.run&&!t.wait&&!t.lv?'primary compact':'btn compact')+'</div>'
  }).join('')
  const finances=live||cost?'<div class="industryMoney">'+
   pair(term('周收入'),money(income))+
