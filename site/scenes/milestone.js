@@ -8,8 +8,8 @@ function showMilestone(q){
   const kit=OfficeArt.kits[id]
   const sectors=q.sectors.map(i=>markets[i][0]).join('、')
   subtitle=g.company.name+' · '+kit.name
-  detail=sectors+' · 用户覆盖率'+(q.sectors.length>1?'均':'')+'达到 '+q.threshold+'%，连续 '+D.enterprise.ranks[id].weeks+' 周'
-  story=['','新办公室的花还没摆好，第一批来面试的人已经到了。','议员的邀请函送到了前台。现在你可以派人去游说了。','最后一箱设备搬上顶层。透过落地窗，能看见旧办公室的屋顶。','整座城市的灯光映在穹顶上。桌上还留着创业第一天的那本笔记。'][id]
+  detail=devMode&&sectors+' · 用户覆盖率'+(q.sectors.length>1?'均':'')+'达到 '+q.threshold+'%，连续 '+D.enterprise.ranks[id].weeks+' 周'
+  story=['','新办公室的花还没摆好，第一批来面试的人已经到了。','前台收到了一封议会听证会的邀请函。','最后一箱设备搬上顶层。透过落地窗，能看见旧办公室的屋顶。','整座城市的灯光映在穹顶上。桌上还留着创业第一天的那本笔记。'][id]
  }else{
   subtitle=g.name+' · '+['','通用人工智能','超级人工智能','自主决策'][id]
   detail='四项能力均达到 '+(id*30)+' 点　·　理念点 +2'
@@ -18,7 +18,7 @@ function showMilestone(q){
  const picture=company?'<div class="newHQ"><canvas id="newCity"></canvas><canvas id="newOffice"></canvas></div>':'<canvas id="newMind"></canvas>'
  popup(company?'企业晋级':'智能跃迁','<section class="milestone">'+picture+
   '<div class="ascension"><span>'+legend[id-1]+'</span>'+I('arrow')+'<strong>'+legend[id]+'</strong></div>'+
-  '<b>'+subtitle+'</b><small>'+detail+'</small><p>'+story+'</p>'+
+  '<b>'+subtitle+'</b>'+(detail?'<small>'+detail+'</small>':'')+'<p>'+story+'</p>'+
   B('answer 0','继续','primary wide')+'</section>',true)
  if(company){
   const city=CityArt.mount($('newCity'),g.company.skyline)

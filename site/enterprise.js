@@ -59,8 +59,7 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
   }
   c.down=0;c.history=[]
   if(g.bill&&c.tier<2)g.bill.lobby=0
-  c.news=(up?'晋升为':'降为')+ranks[c.tier].name+
-   (up&&c.tier===1?'，更多人才愿意加入。':up&&c.tier===2?'，可以游说议员了。':!up&&c.tier===1?'，暂时无法游说议员。':'。')
+  c.news=(up?'晋升为':'降为')+ranks[c.tier].name+'。'
   log(g,'企业',c.news)
  }
  function lobby(g,direction){

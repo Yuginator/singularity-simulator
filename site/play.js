@@ -225,6 +225,8 @@ function readBulletin(week,i){
   effects(rows)+pair(B('locate '+i,title(i)+' ›','primary grow'),
   (more?B('inbox',I('list')+' '+more,'btn',false,'剩余通知'):''),'gap'))
 }
+// Earlier saves appended unlock instructions to rank notices.
+const rankNotice=text=>text.replace(/，(?:可以游说议员了|暂时无法游说议员|更多人才愿意加入)。$/,'。')
 function companyPanel(){
  const {tier,name,down,news,follow}=g.company
  const {ranks,progress,coverage}=D.enterprise,next=ranks[tier+1]
@@ -243,7 +245,7 @@ function companyPanel(){
   '<span><small>'+ranks[tier].name+'</small><b>'+name+'</b></span>'+
   (inspecting?'':tool('firmName','edit','修改公司名称'))+'</div>'
  const note=down?'<p class="red">还剩 '+(13-down)+' 周保住'+ranks[tier].name+'地位。'+ranks[tier].paths.map(requirement).join('，或')+'。</p>':
-  news?'<p class="gold">'+news+'</p>':''
+  news?'<p class="gold">'+rankNotice(news)+'</p>':''
  const due=follow&&({jobs:'记者回访 · 保留至少 '+follow.people+' 名员工',paper:follow.published?'联合研究 · 等待复核':'联合研究 · 完成一次能力突破',court:'专利纠纷 · 等待判决',fork:'行业接口 · 观察竞品动向'})[follow.id]
  const roadmap=devMode?'<div class="gap">'+ranks.slice(1).map(r=>row(r.name,r.paths.map(([count,n])=>count+' 行业 × '+n+'%').join(' 或 ')+' · '+r.weeks+' 周')).join('')+'</div>':''
  popup('公司概况',skyline+'<div class="companyStats">'+stats.map(([k,v])=>'<span><small>'+k+'</small><b>'+v+'</b></span>').join('')+'</div>'+
@@ -374,7 +376,7 @@ function animateRooms(root){
 }
 function feed(n,offset=0){
  const items=[...g.log,[1,'公司','实验室通电了。你是唯一的创始人。'],[1,'市场','矩阵集团正把助手装进办公套件。'],[1,'科研','顶峰实验室领跑全球模型榜。']]
- return items.slice(offset,n).map(([w,k,t])=>'<div class="feed"><time>第 '+w+' 周</time><div>'+label('<b>'+k+'</b>',({失败:'red',拒绝:'red',自主:'purple',竞争:'gold',新品:'blue',首发:'gold',市场:'gold',科研:'blue',任命:'blue'})[k]||'green')+moneyInText(preferenceText(t))+'</div></div>').join('')
+ return items.slice(offset,n).map(([w,k,t])=>'<div class="feed"><time>第 '+w+' 周</time><div>'+label('<b>'+k+'</b>',({失败:'red',拒绝:'red',自主:'purple',竞争:'gold',新品:'blue',首发:'gold',市场:'gold',科研:'blue',任命:'blue'})[k]||'green')+moneyInText(preferenceText(k==='企业'?rankNotice(t):t))+'</div></div>').join('')
 }
 function stateText(i,etaPrefix=''){
  const t=project(g,i)
@@ -503,7 +505,7 @@ function constitution(){
 }
 function motion(){
  const b=g.bill,[name,story]=bills[b.id]
- return '<h3>'+(b.repeal?'废止':'通过')+'《'+name+'》</h3>'+noteLine(b.repeal?'议会准备取消现行规定。':story)+effects(lawEffects(b.id,b.repeal))+row('预计通过率',D.vote(g)+'%')+bar(D.vote(g),'blue')+row('距离表决',b.left+' 周')
+ return '<h3>'+(b.repeal?'废止':'通过')+'《'+name+'》</h3>'+(b.repeal?'':noteLine(story))+effects(lawEffects(b.id,b.repeal))+row('预计通过率',D.vote(g)+'%')+bar(D.vote(g),'blue')+row('距离表决',b.left+' 周')
 }
 function purchaseMood(i){
  const sample=structuredClone(g)
@@ -514,7 +516,7 @@ function senate(){
  const b=g.bill
  const laws=bills.map(([n,s],i)=>fold('law'+i,n+(D.law(g,i)?label('已生效','green'):''),
   noteLine(s)+effects(lawEffects(i)))).join('')
- const hearing=b?motion()+(g.company.tier<2?hint('成为科技巨头后可'+term('游说')+'议员。'):row(term('游说'),b.work+' / 8 周')+effects([info('通过率变化','约 ±'+round(D.lobbyPower(g))+' 点 / 周'),bad('游说经费',money(-1)+' / 周')])+
+ const hearing=b?motion()+(g.company.tier<2?'':row(term('游说'),b.work+' / 8 周')+effects([info('通过率变化','约 ±'+round(D.lobbyPower(g))+' 点 / 周'),bad('游说经费',money(-1)+' / 周')])+
  '<div class="wrap gap">'+[-1,1].map(k=>B('lobby '+k,b.lobby===k?'暂停游说':k===1?'争取通过':'争取否决',b.lobby===k?'selected':'btn',b.work>=8)).join('')+'</div>')+
  (lv(g,5)>=6?order('buy 5','行使否决权','tower','终止审议，保留现行规定。',[bad('公众支持','−5')],15,short(15)):''):noteLine((g.nextBill-g.week+1)+' 周后提出新法案。')
  return '<div class="parliamentArt"><canvas data-district="5" width="176" height="72"></canvas></div><div class="cols">'+panel('社会反馈',societyRows()+
@@ -868,6 +870,9 @@ function consequences(k,charge=0){
 function dismissal(k){
  return [good('空出席位','+1'),good('节省周薪',money(g.partners[k][2],true)+' / 周'),bad('公众支持','−3'),info('可回聘','13 周后')]
 }
+function eventIntro(text,hasCost){
+ return hint(text)+(hasCost?row('可用资金',coin(g.cash)):'')
+}
 function pending(){
  if(g.end){
   if(g.end==='won')return victory()
@@ -887,7 +892,7 @@ function pending(){
   case 'story':{
    const {name,text,choices}=D.enterprise.describe(g,q)
    n=name
-   s=wallet(D.enterprise.ranks[g.company.tier].name)+hint(text)+choices.map(([action,e,detail],j)=>{
+   s=eventIntro(text,choices.some(([,e])=>e.cash<0||e.raise))+choices.map(([action,e,detail],j)=>{
     const cost=Math.max(0,-(e.cash||0)),stats=consequences(j,cost)
     if(e.follow)stats.push(info('后续','第 '+(g.nextEvent+1)+' 周'))
     if(e.exit)stats.push(bad('负责人','空缺'))
@@ -898,12 +903,12 @@ function pending(){
   }
   case 'event':{
    const [name,story,...choices]=D.stories[id]
-   n=name;s=wallet('第 '+g.week+' 周')+hint(story)+choices.map(([title,story],j)=>{
+   n=name;s=eventIntro(story,D.charges[id].some(price=>price>0))+choices.map(([title,story],j)=>{
     const price=D.charges[id][j],icons=[['shield','data'],['chip','clock'],['data','test'],['people','flag'],['test','heart'],['scroll','shield']]
     return order('answer '+j,title,icons[id][j],story,consequences(j,price),price,short(price))
    }).join('');break
   }
-  case 'bill':n='议会提出新动议';s=motion()+hint(g.company.tier<2?'成为科技巨头后可'+term('游说')+'议员。':'在「社会与议会」'+term('游说')+'，争取通过或否决。')+next;break
+  case 'bill':n='议会提案';s=motion()+next;break
   case 'ask':{
    const [story,,price]=D.requests[id],low=g.skills[4]<60
    n=g.name+'提出申请';s=wallet(term('对齐度')+' '+g.skills[4]+'%')+hint(moneyInText(story))+(id<3?permission(id,true):order('answer 0','同意申请','star','',consequences(0,price),price,short(price)))+
