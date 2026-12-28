@@ -222,11 +222,14 @@ function step(g,n=1){
  step(g);step(comparison)
  assert.ok(g.markets[0].share>comparison.markets[0].share)
  assert.ok(g.bill)
- g.bill.lobby=1;assert.equal(g.bill.shift,0)
- step(g);g.bill.lobby=0
+ while(g.queue.length)assert.ok(D.choose(g,0))
+ assert.ok(!D.enterprise.lobby(g,1))
+ g.company.tier=2
+ assert.ok(D.enterprise.lobby(g,1));assert.equal(g.bill.shift,0)
+ step(g);assert.ok(D.enterprise.lobby(g,1))
  const shift=g.bill.shift
  assert.ok(shift>0);step(g);assert.equal(g.bill.shift,shift)
- g.bill.lobby=-1;step(g,10)
+ assert.ok(D.enterprise.lobby(g,-1));step(g,10)
  assert.equal(g.bill,null)
  assert.equal(g.lines[0].ad,null)
 }

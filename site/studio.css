@@ -775,3 +775,30 @@ dialog[data-layer="culture"]{width:min(980px,96%)}
  #bulletins:not(:empty) + .layout .productBench .effects{gap:2px;margin:4px 0}
  #bulletins:not(:empty) + .layout .productBench .workActions{margin-top:4px}
 }
+
+/* Company identity and sector reach */
+#hud #brand{justify-content:flex-start;text-align:left;padding:4px;gap:8px;border-color:transparent;background:none;box-shadow:none;position:relative;min-width:0}
+#hud #brand:hover{background:#ffffff0d;border-color:var(--seam)}
+#brand .brandmark{flex:none}
+#brand span{min-width:0}
+#brand strong{display:block;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+#hud #brand b{font-size:13px;line-height:1.5}
+#brand.newRank:after{content:'';position:absolute;top:3px;left:2px;background:var(--peach);width:9px;height:9px;border-radius:50%;box-shadow:0 0 9px #ffbd60}
+.companySky{position:relative;overflow:hidden;border-radius:9px;min-height:106px;display:flex;align-items:center;justify-content:space-between;padding:18px;gap:10px;isolation:isolate}
+.companySky canvas,.companySky:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;z-index:-2}
+.companySky:before{content:'';background:linear-gradient(90deg,#131633ef,transparent);z-index:-1}
+.companySky b{display:block;font-size:23px;overflow-wrap:anywhere}
+.companySky small{color:var(--peach);font-weight:700}
+.companySky button{flex:none}
+.companyStats{display:flex;justify-content:space-between;padding:16px 4px;margin-bottom:8px;border-bottom:1px solid var(--seam)}
+.companyStats b{display:block;margin-top:4px}
+.reachRow,.reachGoal{display:grid;align-items:center;gap:10px;grid-template-columns:4em 1fr 6em;min-height:29px;font-size:14px;font-variant-numeric:tabular-nums}
+.reachRow i,.reachGoal i{height:7px;display:flex;border-radius:3px;overflow:hidden;background:#333959}
+.reachRow i b,.reachGoal .met{background:#67f4d0}
+.reachRow strong,.reachGoal strong{text-align:right;white-space:nowrap;font-size:14px}
+.reachNext{margin-top:12px;padding:14px;background:#10142b;border-radius:8px}
+.reachNext>b{display:block;color:var(--peach);margin-bottom:6px}
+.reachGoal{grid-template-columns:auto 1fr max-content}
+.reachGoal i{background:none;gap:3px;height:11px}
+.reachGoal i b{flex:1;border-radius:2px}
+.reachGoal b:not(.met){background:#363c60}

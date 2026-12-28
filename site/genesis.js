@@ -204,6 +204,7 @@ const traits={
  '忠诚':{icon:'♜',desc:'公司陷入困境时也愿意留下来。',loyal:true,benefit:'季度离职概率减半'}
 }
 const moments={
+ office:'办公室搬迁决定',poach:'收到竞争对手的聘书',
  stage:'AI 进入新阶段',finish:'负责的产品完成研发路线',market:'负责的产品首次主导行业',
  grant0:'授权 AI 自我改进',revoke0:'收回自我改进权',grant2:'授权 AI 营销',revoke2:'收回营销权',
  breach:'AI 绕过审批',unemployment:'失业率首次达到 10%',aid:'资助工人转岗',ignore:'抗议时选择继续生产',
@@ -243,7 +244,7 @@ function attraction(g){
  const size=Math.max(0,g.people-8)+Math.max(0,g.cards-14)/2
  const reach=sum(g.markets.map(m=>m.share*m.use/100))
  const output=sum(g.lines.map(t=>t.lv))
- return cap(.25*size/(size+21)+.30*reach/(reach+46)+.32*output/(output+7)+.33*Math.max(0,researchScore(g)-15)/85,0,1)
+ return cap((g.company?.tier ? .10 : 0)+.25*size/(size+21)+.30*reach/(reach+46)+.32*output/(output+7)+.33*Math.max(0,researchScore(g)-15)/85,0,1)
 }
 function prospect(g,focus){
  const pick=a=>a[Math.floor(talentRoll(g)*a.length)]
@@ -375,6 +376,7 @@ function restore(g){
  }
  initShares(g)
  migrateCapital(g)
+ enterprise.init(g)
  // Older saves can have two human posts. Favor work in progress, then tab order.
  const jobs=all(g),assigned=new Map()
  for(const i of jobs.keys()){
@@ -604,6 +606,7 @@ function fresh(seed=Date.now()){
  initRivals(g)
  initPortfolios(g)
  initShares(g)
+ enterprise.init(g)
  g.lines[0].discovery={source:'start',week:0}
  return g
 }
@@ -909,6 +912,7 @@ function advance(g,i){
    return
   }
   react(g,'success',[t.lead])
+  if(i<4&&g.company.follow?.id==='paper')g.company.follow.published=true
   t.pity=0;t.retry=false;t.lv++
   const old=g.skills[i]
   g.skills[i]=cap(old+(i===4?(16+traitBonus(g,t.lead,'align')):12+mod(g,'gain')+(lv(g,4)===maxLevel?3:0)))
@@ -1090,7 +1094,7 @@ function economic(g){
  const power=round((g.cards*.135+raw)*(1-saving))
  const wage=round(g.people*.46+sum(g.team.map(k=>g.partners[k][2])))
  const dev=allocation(g).cards<0?0:round(sum(all(g).map((_,i)=>researchBill(g,i))))
- const other=round(.35+(law(g,1)&&lv(g,5)<4?2:0)+(law(g,3)?1.5:0)+(g.bill?.lobby?1:0))
+ const other=round(.35+(law(g,1)&&lv(g,5)<4?2:0)+(law(g,3)?1.5:0)+(g.company.tier>=2&&g.bill?.lobby?1:0))
  const expense=round(power+wage+dev+other)
  return {outputs,growth,income,expense,net:round(income-expense),wage,power,dev,other,unemployed}
 }
@@ -1516,6 +1520,7 @@ function closeBill(g,pass){
 function politics(g){
  const b=g.bill
  if(!b)return
+ if(g.company.tier<2)b.lobby=0
  if(b.lobby){b.shift+=b.lobby*lobbyPower(g);if(++b.work>=8)b.lobby=0}
  if(--b.left===0)closeBill(g,rng(g)*100<vote(g))
 }
@@ -1710,17 +1715,16 @@ function tick(g){
  discover(g)
  rivalProducts(g)
  checkMilestones(g)
- if(g.week>=g.nextEvent){
-  let id=Math.floor(rng(g)*stories.length)
-  if(id===g.lastEvent)id=(id+1)%stories.length
-  if(g.unemployment>9&&g.lastEvent!==3)id=3
-  g.lastEvent=id;g.queue.push({kind:'event',id});g.nextEvent=g.week+8+Math.floor(rng(g)*5)
- }
+ enterprise.settle(g)
  if(g.week%13===0){
   const q={week:g.week,income:round(g.rev),cost:round(g.spent),count:dominates(g),score:researchScore(g)}
   reviewBoard(g,q)
   g.reports??=[];g.reports.unshift(q);g.reports.length=Math.min(12,g.reports.length)
   log(g,'季报','本季净收益 '+round(q.income-q.cost)+' 万 · 能力均值 '+q.score);g.rev=g.spent=0
+ }
+ if(g.week>=g.nextEvent){
+  g.queue.push(enterprise.draw(g))
+  g.nextEvent=g.week+8+Math.floor(rng(g)*5)
  }
  conversation(g)
  g.week++
@@ -1753,6 +1757,8 @@ function choose(g,k){
    log(g,'创立','自筹 '+g.cash+' 万，你持有全部股份。')
   }else if(!Number.isInteger(k)||!signOffer(g,offers(g)[k]))return false
   if(q.kind==='founding'){g.queue.shift();return true}
+ }else if(q.kind==='story'){
+  if(!enterprise.resolve(g,q,k))return false
  }else if(q.kind==='event'){
   const n=charges[i][k]
   if(n>g.cash)return false
@@ -1862,7 +1868,10 @@ function purchase(g,i,count=1){
  }
  spend(g,n);update(g);return true
 }
-return {tree,maxLevel,stageFor,combos,linked,endings,eligible,endingProgress,outageRate,referrals,pupils,teaching,colonists,arrivals,supplyWeeks,adopt,canDelegate,canHandover,handover,halted,echoes,selfCards,workWeeks,researchBill,cities,brigades,garrisoned,occupy,faithful,influence,patients,decreeWait,decree,weakestOther,sharedSkills,founding,funds,founders,investor,ownership,valuation,offers,raise,repurchase,buyback,shareholderVote,firmName,acquisitionNames,weights,commercial,discovered,catalog,discover,paths,productNeeds,leadWeeks,recentProduct,requirements,weekly,cycle,improvement,conversations,tasks,priorities,autonomous,buffer,setPlan,manualProject,forecast,traits,moments,common,moraleBands,mood,reaction,quitChance,restore,available,hireBlock,traitBonus,move,post,directors,working,oversight,hire,leave,fresh,tick,stages,skills,research,markets,products,rivals,motives,values,rights,ads,bills,stories,requests,charges,
+const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterprise)({
+ rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly
+})
+return {enterprise,tree,maxLevel,stageFor,combos,linked,endings,eligible,endingProgress,outageRate,referrals,pupils,teaching,colonists,arrivals,supplyWeeks,adopt,canDelegate,canHandover,handover,halted,echoes,selfCards,workWeeks,researchBill,cities,brigades,garrisoned,occupy,faithful,influence,patients,decreeWait,decree,weakestOther,sharedSkills,founding,funds,founders,investor,ownership,valuation,offers,raise,repurchase,buyback,shareholderVote,firmName,acquisitionNames,weights,commercial,discovered,catalog,discover,paths,productNeeds,leadWeeks,recentProduct,requirements,weekly,cycle,improvement,conversations,tasks,priorities,autonomous,buffer,setPlan,manualProject,forecast,traits,moments,common,moraleBands,mood,reaction,quitChance,restore,available,hireBlock,traitBonus,move,post,directors,working,oversight,hire,leave,fresh,tick,stages,skills,research,markets,products,rivals,motives,values,rights,ads,bills,stories,requests,charges,
  calendar,round,cap,sum,all,lv,project,stage,owns,dominates,intent,law,title,reserved,leadActive,leadCards,robots,aiCost,allocation,canBot,fieldBonus,gate,cost,block,start,role,
  assign,odds,duration,speed,eta,campaign,researchScore,operations,economic,humans,authority,permit,lobbyPower,vote,checkEnd,choose,prices,purchase}
 })()

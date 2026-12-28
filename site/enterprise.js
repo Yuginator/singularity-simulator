@@ -1,0 +1,209 @@
+// Company reach is measured in percentage points of the whole sector.
+// Each promotion needs the same sector(s) to qualify throughout the period.
+function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly}){
+ const ranks=[
+  {name:'初创企业',weeks:0,paths:[]},
+  {name:'明星企业',weeks:8,paths:[[1,5]]},
+  {name:'科技巨头',weeks:8,paths:[[1,20],[2,10]]},
+  {name:'超级企业',weeks:13,paths:[[2,30]]},
+  {name:'全球霸权',weeks:13,paths:[[3,50]]}
+ ]
+ const coverage=m=>Math.round(m.use*m.share*100)/10000
+ const meets=(row,[count,threshold])=>row.filter(n=>n>=threshold).length>=count
+ const qualifies=(row,tier)=>!tier||ranks[tier].paths.some(path=>meets(row,path))
+ const valid=name=>typeof name==='string'&&/^[\p{L}\p{N} ·._-]{1,12}$/u.test(name)&&/[\p{L}\p{N}]/u.test(name)
+ function rename(g,name){
+  if(!valid(name)||g.queue.length||g.end)return false
+  g.company.name=name.trim()
+  return true
+ }
+ function init(g){
+  // Earlier saves and authored scenarios have no penetration history.
+  if(!g.company){
+   const row=g.markets.map(coverage)
+   const tier=ranks.reduce((best,_,i)=>qualifies(row,i)?i:best,0)
+   g.company={name:'星河智能',tier,history:[],down:0,recent:[]}
+  }
+  if(!valid(g.company.name))g.company.name='星河智能'
+  if(g.bill&&g.company.tier<2)g.bill.lobby=0
+ }
+ function streak(history,path){
+  let weeks=0,floor=[]
+  for(let i=history.length-1;i>=0;i--){
+   floor=history[i].map((n,j)=>Math.min(n,floor[j]??100))
+   if(!meets(floor,path))break
+   weeks++
+  }
+  return weeks
+ }
+ function progress(g){
+  const {tier,history}=g.company,next=ranks[tier+1]
+  return next?next.paths.map(path=>({path,weeks:streak(history,path)})):[]
+ }
+ function settle(g){
+  const c=g.company,row=g.markets.map(coverage),next=ranks[c.tier+1]
+  c.history.push(row)
+  if(c.history.length>13)c.history.shift()
+  c.down=qualifies(row,c.tier)?0:c.down+1
+  const up=next&&progress(g).some(p=>p.weeks>=next.weeks)
+  if(!up&&c.down<13)return
+  c.tier+=up?1:-1
+  c.down=0;c.history=[]
+  if(g.bill&&c.tier<2)g.bill.lobby=0
+  c.news=(up?'晋升为':'降为')+ranks[c.tier].name+
+   (up&&c.tier===1?'，更多人才愿意加入。':up&&c.tier===2?'，可以游说议员了。':!up&&c.tier===1?'，暂时无法游说议员。':'。')
+  log(g,'企业',c.news)
+ }
+ function lobby(g,direction){
+  const b=g.bill
+  if(g.company.tier<2||!b||b.work>=8||g.queue.length||g.end||![1,-1].includes(direction))return false
+  b.lobby=b.lobby===direction?0:direction
+  return true
+ }
+
+ // Each choice carries its immediate effects. Delayed cases occupy a normal
+ // event slot, so a follow-up never adds a second random interruption.
+ const active=g=>g.markets.some(m=>m.share>0)
+ const lead=g=>founders(g).filter(k=>post(g,k)>=0).sort((a,b)=>g.morale[a].value-g.morale[b].value)[0]
+ const cases={
+  garage:[0,'房东来涨租','楼下的咖啡店想租下整层楼。房东给了你们一天时间。',
+   ['续租两年',{cash:-6,mood:6}],['搬去郊区',{cash:4,mood:-6},'房租便宜了，通勤多了一小时。'],g=>founders(g).length>0],
+  nights:[0,'机房的夜班','隔壁实验室愿意对半分夜间电费，条件是两队共用测试结果。',
+   ['一起跑实验',{efficiency:2,align:-2}],['自己付电费',{cash:-4,align:2},'用剩下的机时做安全评估。']],
+  thesis:[0,'没署名的论文','一位实习生说，论文里最关键的证明是她写的。',
+   ['撤稿，补上她的名字',{cash:-3,support:4,care:2}],['按原计划发表',{reason:2,support:-4}],g=>g.labs.some(t=>t.run)],
+  demo:[0,'台上的死循环','直播演示时，助手把同一句话重复了二十遍。弹幕还在数。',
+   ['当场查错',{align:3,share:-1}],['切换到录像',{share:1,reg:3}],active],
+  dialect:[0,'听不懂的求助','志愿者收集了几百段方言录音，希望你们做个能听懂老人的助手。',
+   ['派人驻村',{cash:-5,sense:2,support:3}],['请社区代录',{sense:1,care:1}]],
+  pilot:[0,'第一笔预付款','客户愿意预付半年费用，但要独占新功能的试用权。',
+   ['签独家合同',{cash:16,share:-1}],['开放试用',{share:1,support:2}],active],
+  bounty:[0,'漏洞悬赏','一名中学生发现，换个问法就能查到别人的对话记录。',
+   ['发奖金，公开修复',{cash:-4,align:3}],['悄悄修好',{reg:3,align:1}],g=>g.lines[0].lv>0],
+  campus:[0,'毕业答辩','一所大学请你们带学生做项目。院长希望毕业后能留下几个人。',
+   ['开联合实验室',{cash:-9,reason:3,science:2}],['只做一场讲座',{support:2}]],
+  licence:[0,'免费到期','你们最常用的开发工具明天起按人收费。',
+   ['买下永久授权',{cash:-5,act:2}],['自己重写',{efficiency:1,align:-1}],g=>g.people>0],
+  press:[1,'封面采访','记者追问，两个月后这里还会有多少人类员工？',
+   ['承诺保住现有岗位',{support:7,follow:'jobs'},'下次采访时，记者会核对员工人数。'],['不承诺人数',{reg:2,market:2}],g=>g.people>0],
+  poach:[1,'挖角电话','{lead}收到了竞对的聘书。对方答应给独立预算。',
+   ['加薪留人',{raise:.35,personal:18}],['维持原薪',{personal:-24},'可能在季度末辞职。'],g=>lead(g)!=null,
+   ['接受辞呈',{exit:true},'负责人立即离职，项目继续。']],
+  patent:[1,'专利律师函','一家小公司声称你们的推理引擎侵犯了它的专利。',
+   ['庭外和解',{cash:-16,reg:-2}],['请法院裁决',{follow:'court'},'败诉要付赔偿金。']],
+  school:[1,'全市试用','教育局愿意在公立学校采购私人导师，前提是免费开放家长端。',
+   ['接受采购',{cash:20,sector:1,share:2,reg:4}],['维持订阅制',{market:2,support:-2}],g=>g.lines[2].lv>0],
+  clinic:[1,'县医院的名额','医院只有一笔预算。可以增设免费门诊，也可以购买你们的诊疗系统。',
+   ['补贴免费门诊',{cash:-12,support:6,sector:2,share:2}],['出售诊疗系统',{cash:18,reg:2}],g=>g.lines[3].lv>0],
+  audit:[1,'政府采购名单','市政府想采购内部助手，要求把所有操作交给第三方审计。',
+   ['接受审计',{cash:22,align:2,reg:5}],['退出竞标',{control:3}],g=>g.lines[5].lv>0||g.lines[0].lv>=2],
+  outage:[1,'故障赔偿','周一早上，付费客户等了两个小时才拿到第一条回复。',
+   ['退一个月订阅费',{cash:-12,share:2,support:3}],['按合同赔付代金券',{share:-1,support:-2}],active],
+  partner:[1,'渠道商的最后通牒','经销商要求降价，否则会把首页推荐位换给竞品。',
+   ['让出一部分利润',{cash:-14,share:3}],['终止合作',{cash:8,share:-2},'收回渠道保证金。'],active],
+  buyout:[1,'关门前的报价','一家做机械臂的创业公司只剩两周工资。团队愿意带着原型机加入。',
+   ['收购团队',{cash:-32,act:4,sense:2,people:2}],['请他们公开设计',{science:2,support:2}],g=>g.skills[2]<90&&g.people>0&&g.lines[1].lv<6],
+  lab:[1,'闲置的超算','大学将夜间时段交给你们，希望下次评审能拿到可复现的研究成果。',
+   ['签研究协议',{reason:3,follow:'paper'},'下次评审前，至少完成一次能力研究。'],['购买商业时段',{cash:-9,efficiency:2}],g=>g.skills.slice(0,4).some(n=>n<95)],
+  trust:[2,'反垄断听证','议员把你们的客户名单铺满了整张桌子。小厂商要求客户能一键迁走。',
+   ['开放迁移',{share:-4,reg:-8,support:5}],['维持现有合同',{cash:32,reg:8,support:-4}],active],
+  union:[2,'停工的装配线','夜班刚刚取消。工人把第一台替代他们的机器人推到了厂门外。',
+   ['资助转岗',{cash:-36,jobs:-1.5,support:7}],['照常交货',{cash:28,jobs:.8,reg:5}],g=>g.lines[7].lv>=2||g.unemployment>=8],
+  chips:[2,'芯片出口限制','海外供货商突然撤单。本地工厂愿意为你们单开一条生产线。',
+   ['预付建厂费',{cash:-60,cards:12}],['改用旧卡',{efficiency:2,reg:3}]],
+  standard:[2,'谁来定接口','行业协会想把你们的接口写进下一版标准。成员要求免收授权费。',
+   ['公开接口',{share:3,reg:-3,follow:'fork'},'其他公司也能兼容你们的产品。'],['继续收费',{cash:35,reg:4}],active],
+  hearing:[2,'宣誓作证','委员会要求你解释，谁能在紧急情况下关停 AI？',
+   ['现场演示关停',{control:5,align:3,cash:-18}],['拒绝公开细节',{reg:6,support:-4}],g=>g.rights.some(Boolean)],
+  grid:[2,'限电通知','热浪持续了一周。市长希望你们把备用电力让给居民。',
+   ['租发电机',{cash:-30,support:8}],['优先保机房',{support:-7,reg:4}]],
+  welfare:[2,'无人客服','失业救济热线只剩下自动语音。接线员工会要求恢复人工席位。',
+   ['出资恢复人工服务',{cash:-26,jobs:-.8,support:5}],['捐赠语音助手',{sense:1,support:-3},'工会认为你在回避问题。'],g=>g.unemployment>=6],
+  access:[2,'最后一家独立报社','编辑部请你公开推荐记录。他们想知道，调查你们的报道为什么没人看见。',
+   ['接受独立调查',{reg:-5,share:-2}],['拒绝披露',{support:-6,reg:4,share:1}],g=>g.lines[0].lv>=4],
+  reserve:[2,'应急通信网','台风切断了沿海光缆。政府希望借用你们的卫星链路。',
+   ['免费开放',{cash:-18,support:8,reg:-3}],['按商业合同收费',{cash:28,support:-4}]]
+ }
+ function followUp(g,f){
+  switch(f.id){
+   case 'jobs':return g.people>=f.people?
+    [1,'记者回访','员工名册上还有 '+g.people+' 人。你兑现了上次采访的承诺。',
+     ['公布员工人数',{support:5,mood:6}],['把版面留给产品',{share:2}]]:
+    [1,'没保住的岗位','上次采访时有 '+f.people+' 名员工，如今只剩 '+g.people+' 名。记者希望你回应。',
+     ['为离职员工补偿',{cash:-30,support:-2}],['拒绝回应',{support:-12,reg:6}]]
+   case 'court':return f.won?
+    [1,'专利案胜诉','法院驳回了索赔。对方愿意买下你们的授权。',
+     ['收取授权费',{cash:24}],['免费授权',{support:5,science:2}]]:
+    [1,'专利案败诉','法院判决侵权。对方同意用部分客户合同抵扣赔款。',
+     ['支付赔偿',{cash:-40}],['转让客户合同',{share:-5,support:-4}]]
+   case 'paper':return f.published?
+    [1,'研究通过复核','大学用同样的设备复现了你们的结果。',
+     ['联合发表',{support:4,reason:2}],['转让专利',{cash:20}]]:
+    [1,'评审未通过','约定的成果还没交付，学校要求收回机时。',
+     ['补交租金',{cash:-18}],['终止合作',{support:-5,reg:2}]]
+   case 'fork':return [2,'兼容产品上市','小厂商用同一套接口推出了半价版本。老客户正在询价。',
+    ['给老客户折扣',{cash:-25,share:1}],['坚持原价',{share:-3}]]
+  }
+ }
+ function describe(g,q){
+  const [,name,text,a,b,,third]=q.follow?followUp(g,q.follow):cases[q.id]
+  const person=q.k!=null?title(post(g,q.k))+'负责人'+g.candidates[q.k][0]:''
+  return {name,text:text.replace('{lead}',person),choices:third?[a,b,third]:[a,b]}
+ }
+ function draw(g){
+  const c=g.company
+  if(c.follow){
+   const follow=c.follow
+   delete c.follow
+   return {kind:'story',id:follow.id,follow}
+  }
+  const pool=[]
+  for(const [id,[tier,,,,,test]] of Object.entries(cases)){
+   if(tier>c.tier||tier===0&&c.tier>=2||test&&!test(g))continue
+   pool.push(id)
+   if(tier===Math.min(2,c.tier))pool.push(id)
+  }
+  for(const id of [0,1,2,3,4,5]){
+   if(id===0&&!g.lines[3].lv||id===3&&g.unemployment<7||id===5&&!active(g))continue
+   pool.push(id)
+  }
+  const pick=pool.filter(id=>id!==g.lastEvent&&!c.recent.includes(id))
+  const items=pick.length?pick:pool.filter(id=>id!==g.lastEvent)
+  const id=items[Math.floor(rng(g)*items.length)]
+  g.lastEvent=id
+  c.recent=[id,...c.recent.slice(0,5)]
+  if(typeof id==='number')return {kind:'event',id}
+  return id==='poach'?{kind:'story',id,k:lead(g)}:{kind:'story',id}
+ }
+ function resolve(g,q,index){
+  const {name,choices}=describe(g,q)
+  if(!Number.isInteger(index)||!choices[index])return false
+  const [action,e]=choices[index],c=g.company,k=q.k
+  if((e.cash||0)<0&&g.cash<-e.cash)return false
+  if(e.cash)spend(g,-e.cash)
+  if(e.support)g.support+=e.support*(e.support<0&&monopoly(g) ? .5 : 1)
+  if(e.jobs)g.unemployment+=e.jobs
+  for(const key of ['control','reg','cards','people'])if(e[key])g[key]+=e[key]
+  ;['reason','sense','act','efficiency','align'].forEach((key,i)=>{
+   if(e[key])g.skills[i]=cap(g.skills[i]+e[key])
+  })
+  ;['science','care','market'].forEach((key,i)=>{if(e[key])g.will[i]+=e[key]})
+  if(e.share){
+   const market=e.sector??g.markets.reduce((best,m,i)=>coverage(m)>coverage(g.markets[best])?i:best,0)
+   transfer(g.markets[market],e.share)
+  }
+  if(e.mood)react(g,'office',founders(g),e.mood)
+  if(e.raise)g.partners[k][2]=Math.round((g.partners[k][2]+e.raise)*100)/100
+  if(e.personal)react(g,'poach',[k],e.personal)
+  if(e.exit)leave(g,k,'接受了竞争对手的聘书')
+  if(e.follow){
+   c.follow={id:e.follow}
+   if(e.follow==='jobs')c.follow.people=g.people
+   if(e.follow==='court')c.follow.won=rng(g)<.45
+  }
+  log(g,'选择',name+' · '+action)
+  return true
+ }
+ return {ranks,coverage,rename,init,progress,settle,lobby,cases,describe,draw,resolve}
+}
+if(typeof module!=='undefined')module.exports=Enterprise

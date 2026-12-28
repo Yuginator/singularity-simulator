@@ -43,6 +43,8 @@ function createCheckpoint(D,id){
   const lines=id===1?[[0,1],[0,2],[1,3],[0],[4],[1]][i]:[[0,4,5],[2,3,7],[0,1,5],[1,3,6],[2,4],[3,5,7]][i]
   f.portfolio=lines.map(k=>({id:k,lv:id===1?2:id===2?3:id===8?5:4,progress:0,cooldown:0,ad:null}))
  })
+ delete state.company // Seed the established company from the scenario markets.
+ D.enterprise.init(state)
  for(const k of state.pool.slice(0,3))D.hire(state,k)
  const jobs=id===8?[[1,7,17],[5,3,5]]:id===10?[[4,3,5],[0,14,36]]:
   id===2?[[0,6,14],[5,2,3],[8,3,5]]:[[0,3,6],[5,2,3]]

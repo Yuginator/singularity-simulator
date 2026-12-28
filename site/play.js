@@ -122,11 +122,10 @@ function save(){
  try{localStorage.setItem(key,JSON.stringify(g));storageOK=true}catch{storageOK=false}
 }
 function toast(s){$('toast').textContent=s;clearTimeout(notice);notice=setTimeout(()=>$('toast').textContent='',2600)}
-$('brand').innerHTML=logo+'<span>Singularity <b>Simulator</b></span>'
 // During a decision, browsing uses the live read-only views. The queue stays
 // intact. No action may change the facts underneath a pending choice.
 let inspecting=null,returnTo=null
-const browseActions=new Set('bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop batch ledger accounts goal project route lead pool profile jobs ad right plan manual sector ranking trends repurchase'.split(' '))
+const browseActions=new Set('company bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop batch ledger accounts goal project route lead pool profile jobs ad right plan manual sector ranking trends repurchase'.split(' '))
 function readOnly(root){
  if(!inspecting)return
  for(const b of root.querySelectorAll('button[data-do]')){
@@ -187,7 +186,38 @@ function readBulletin(week,i){
   effects(rows)+B('locate '+i,'查看'+title(i)+' ›','primary wide gap')+
   (more?B('inbox','查看全部 · '+more,'wide gap'):''))
 }
+function companyPanel(){
+ const {tier,name,down,news,follow}=g.company
+ const {ranks,progress,coverage}=D.enterprise,next=ranks[tier+1]
+ const sectors=g.markets.map((m,i)=>({i,value:coverage(m)})).sort((a,b)=>b.value-a.value)
+ const requirement=([count,threshold])=>(count===1?'任一行业':count+' 个行业各')+'覆盖 '+threshold+'%'
+ const targets=progress(g).map(({path,weeks})=>{
+  return '<div class="reachGoal"><span>'+requirement(path)+'</span><i>'+Array.from({length:next.weeks},(_,i)=>'<b class="'+(i<weeks?'met':'')+'"></b>').join('')+'</i><strong>'+weeks+' / '+next.weeks+' 周</strong></div>'
+ }).join('<small>或</small>')
+ const rows=sectors.map(({i,value})=>{
+  const pct=value>0&&value<.1?'&lt;0.1':Math.floor(value*10+1e-8)/10
+  return '<div class="reachRow"><span>'+markets[i][0]+'</span><i><b style="width:'+value+'%"></b></i><strong>'+(devMode?value:pct)+'%</strong></div>'
+ }).join('')
+ const v=D.valuation(g),f=D.economic(g)
+ const stats=[['估值',money(v.value)],['周净利润',profit(f.net)],['已上线',g.lines.filter(t=>t.lv).length+' 款']]
+ const skyline='<div class="companySky"><canvas data-district="0" width="176" height="72"></canvas>'+
+  '<span><small>'+ranks[tier].name+'</small><b>'+name+'</b></span>'+
+  (inspecting?'':B('firmName','改名','btn compact'))+'</div>'
+ const note=down?'<p class="red">还剩 '+(13-down)+' 周保住'+ranks[tier].name+'地位。'+ranks[tier].paths.map(requirement).join('，或')+'。</p>':
+  news?'<p class="gold">'+news+'</p>':''
+ const due=follow&&({jobs:'记者回访 · 保留至少 '+follow.people+' 名员工',paper:follow.published?'联合研究 · 等待复核':'联合研究 · 完成一次能力突破',court:'专利纠纷 · 等待判决',fork:'行业接口 · 观察竞品动向'})[follow.id]
+ const roadmap=devMode?'<div class="gap">'+ranks.slice(1).map(r=>row(r.name,r.paths.map(([count,n])=>count+' 行业 × '+n+'%').join(' 或 ')+' · '+r.weeks+' 周')).join('')+'</div>':''
+ popup('公司概况',skyline+'<div class="companyStats">'+stats.map(([k,v])=>'<span><small>'+k+'</small><b>'+v+'</b></span>').join('')+'</div>'+
+  note+(due?row(due,'第 '+(g.nextEvent+1)+' 周'):'')+pair('<b>'+term('用户覆盖率')+'</b>',B('page 3','全球市场 ›','link'))+rows+
+  (next?'<div class="reachNext"><b>下一阶段 · '+next.name+'</b>'+targets+'</div>':'')+roadmap)
+ if(news&&!inspecting){delete g.company.news;head();save()}
+}
 function head(){
+ const {name,tier,news}=g.company
+ $('brand').innerHTML=logo+'<span><strong>'+name+'</strong><b>'+D.enterprise.ranks[tier].name+' ›</b></span>'
+ $('brand').classList.toggle('newRank',!!news)
+ $('brand').title=name+' · 公司概况'
+
  $('turn').innerHTML='<div class="date"><small>'+D.calendar(g)+'</small>第 '+g.week+' 周</div>'+
  (inspecting?B('resume',atFounding()?'返回开局':g.queue.length?'返回事件':'返回提案','returnDecision'):B('auto',I(timer?'pause':'play'),'btn',!!g.end,timer?'暂停':'自动推进')+B('week','下一周 '+I('next'),'primary',!!g.end)+B('menu',I('menu'),'ghost',false,'游戏菜单'))
 }
@@ -401,8 +431,8 @@ function senate(){
  const b=g.bill
  const laws=bills.map(([n,s],i)=>fold('law'+i,n+(D.law(g,i)?label('已生效','green'):''),
   noteLine(s)+effects(lawEffects(i)))).join('')
- const hearing=b?motion()+row(term('游说'),b.work+' / 8 周')+effects([info('通过率变化','约 ±'+round(D.lobbyPower(g))+' 点 / 周'),bad('游说经费',money(-1)+' / 周')])+
- '<div class="wrap gap">'+[-1,1].map(k=>B('lobby '+k,b.lobby===k?'暂停游说':k===1?'争取通过':'争取否决',b.lobby===k?'selected':'btn',b.work>=8)).join('')+'</div>'+
+ const hearing=b?motion()+(g.company.tier<2?hint('成为科技巨头后可'+term('游说')+'议员。'):row(term('游说'),b.work+' / 8 周')+effects([info('通过率变化','约 ±'+round(D.lobbyPower(g))+' 点 / 周'),bad('游说经费',money(-1)+' / 周')])+
+ '<div class="wrap gap">'+[-1,1].map(k=>B('lobby '+k,b.lobby===k?'暂停游说':k===1?'争取通过':'争取否决',b.lobby===k?'selected':'btn',b.work>=8)).join('')+'</div>')+
  (lv(g,5)>=6?order('buy 5','行使否决权','tower','终止审议，保留现行规定。',[bad('公众支持','−5')],15,short(15)):''):noteLine((g.nextBill-g.week+1)+' 周后提出新法案。')
  return '<div class="parliamentArt"><canvas data-district="5" width="176" height="72"></canvas></div><div class="cols">'+panel('社会反馈',societyRows()+
  order('buy 4','资助转岗培训','people','',[good('公众支持','+6'),good('失业率','最多 −1.2 个百分点'),info('再次资助','6 周后'),...purchaseMood(4)],10,g.week<g.aid?'还需 '+(g.aid-g.week)+' 周':short(10)))+
@@ -705,6 +735,12 @@ function consequences(k,charge=0){
   if(n)out.push(((n<0)===lower?good:bad)(name,signed(n).replace('-','−')+unit))
  }
  if(state.cash>before)out.push(good('资金',money(state.cash-before,true)))
+ if(q.kind==='story'&&(state.people!==g.people||state.cards!==g.cards||q.id==='poach')){
+  delta('员工',g.people,state.people,false,' 人')
+  delta('算力',g.cards,state.cards,false,' 卡')
+  const cost=round(D.economic(state).expense-D.economic(g).expense)
+  if(cost)out.push((cost>0?bad:good)('每周现金流',money(-cost,true)))
+ }
  delta('公众支持',g.support,state.support)
  delta('失业率',g.unemployment,state.unemployment,true,' 个百分点')
  delta('监管强度',g.reg,state.reg,true)
@@ -737,6 +773,18 @@ function pending(){
    n=g.name+'达到'+stages[id];s=hint(term(stages[id])+' · '+definition(stages[id])[0])+noteLine(definition(stages[id])[1])+next;break
   case 'robot':
    n='无人研发中心';s=hint('工程师交还了最后一批工牌。合伙人仍照常领薪。')+effects([good('普通员工工资','归零'),info('每名 AI 员工','占用 '+D.aiCost(g)+' 卡'),all(g).some(t=>t.interrupted)&&bad('缺算力的项目','暂停，保留进度')])+next;break
+  case 'story':{
+   const {name,text,choices}=D.enterprise.describe(g,q)
+   n=name
+   s=wallet(D.enterprise.ranks[g.company.tier].name)+hint(text)+choices.map(([action,e,detail],j)=>{
+    const cost=Math.max(0,-(e.cash||0)),stats=consequences(j,cost)
+    if(e.follow)stats.push(info('后续','第 '+(g.nextEvent+1)+' 周'))
+    if(e.exit)stats.push(bad('负责人','空缺'))
+    const icon=e.exit?'exit':e.cards?'chip':e.raise?'gift':e.follow?'clock':e.cash>0?'cash':e.share?'launch':e.reason||e.science?'test':j?'scroll':'shield'
+    return order('answer '+j,action,icon,detail,stats,cost,short(cost))
+   }).join('')
+   break
+  }
   case 'event':{
    const [name,story,...choices]=D.stories[id]
    n=name;s=wallet('第 '+g.week+' 周')+hint(story)+choices.map(([title,story],j)=>{
@@ -744,7 +792,7 @@ function pending(){
     return order('answer '+j,title,icons[id][j],story,consequences(j,price),price,short(price))
    }).join('');break
   }
-  case 'bill':n='议会提出新动议';s=motion()+hint('在「社会与议会」'+term('游说')+'，争取通过或否决。')+next;break
+  case 'bill':n='议会提出新动议';s=motion()+hint(g.company.tier<2?'成为科技巨头后可'+term('游说')+'议员。':'在「社会与议会」'+term('游说')+'，争取通过或否决。')+next;break
   case 'ask':{
    const [story,,price]=D.requests[id],low=g.skills[4]<60
    n=g.name+'提出申请';s=wallet(term('对齐度')+' '+g.skills[4]+'%')+hint(moneyInText(story))+(id<3?permission(id,true):order('answer 0','同意申请','star','',consequences(0,price),price,short(price)))+
@@ -781,6 +829,7 @@ function next(){
  if(!D.tick(g))return pending()
  done()
  if(!g.queue.length&&!g.end){
+  if(g.log.some(([w,k])=>w===g.week-1&&k==='企业'))return toast(g.company.news)
   const news=g.log.filter(([w,k])=>w===(k==='理念'?g.week:g.week-1)&&['组合','新品','首发','理念','主导','市场','议会','自主'].includes(k))
   const urgent=news.filter(([,k])=>k==='组合'||k==='新品'||k==='首发'||k==='理念'&&g.week===5)
   if(urgent.length)return toast(urgent.map(x=>x[2]).join('　'))
@@ -904,6 +953,22 @@ function respond(act,i,k){
   case 'menu':return menu()
   case 'reset':return reset()
   case 'new':g=opening();selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();page=trial===4?3:trial===3||trial===8?2:0;window.scrollTo(0,0);break
+  case 'company':return companyPanel()
+  case 'firmName':
+   popup('公司名称','<input class="wide" maxlength="12" aria-label="公司名称" id="firmInput">'+B('saveFirm','保存','primary wide'))
+   $('firmInput').value=g.company.name
+   $('firmInput').select()
+   $('firmInput').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')respond('saveFirm')}
+   return
+  case 'saveFirm':{
+   const input=$('firmInput')
+   if(!D.enterprise.rename(g,input.value.trim())){
+    input.setCustomValidity('用 1 至 12 个汉字、字母或数字取名')
+    input.reportValidity()
+    return
+   }
+   head();save();return companyPanel()
+  }
   case 'name':popup('给 AI 取名','<input class="wide" maxlength="8" aria-label="名字" id="edit">'+B('rename','确认','primary wide'));$('edit').value=g.name;return
   case 'rename':{
    const name=$('edit').value.trim()
@@ -960,7 +1025,7 @@ function respond(act,i,k){
   case 'right':return popup('调整授权',permission(i))
   case 'permit':if(!D.permit(g,i))return;break
   case 'audit':return popup('独立审计',wallet('独立技术团队')+order('buy 6','启动审计','shield','检查星核的权限。',[compare('人类控制权',g.control,cap(g.control+12),'%'),compare('对齐度',g.skills[4],cap(g.skills[4]+4),'%'),info('再次审计','10 周后')],18,g.week<g.audit?'第 '+g.audit+' 周可用':short(18)))
-  case 'lobby':g.bill.lobby=g.bill.lobby===i?0:i;break
+  case 'lobby':if(!D.enterprise.lobby(g,i))return;break
   case 'answer':{
    const starting=atFounding()
    if(!D.choose(g,i))return
