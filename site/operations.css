@@ -240,5 +240,31 @@ dialog:has(#delegation){width:min(820px,96%)}
 .batches{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}
 .batches button{padding:9px 2px;min-width:0;font-variant-numeric:tabular-nums}
 @media(max-width:370px){.batches{grid-template-columns:repeat(2,1fr)}}
-.contest{padding:8px 10px;background:#0f192d;border-left:2px solid #536e97;font-size:13px}
-.contest .link{font-size:13px;margin-left:6px;padding:4px}
+/* Give the first team the whole floor until another product arrives. */
+.workshop.divisions{border:none;background:none;gap:12px}
+.workshop.divisions .tile{border:1px solid var(--rim);border-top:2px solid #687f9e}
+.workshop .tile:has(.chip.gold){border-top-color:var(--brass)}
+@media(min-width:900px){
+ .workshop .tile:only-child{grid-column:1/-1;grid-template-columns:46% minmax(0,1fr);column-gap:22px;align-content:center}
+ .workshop .tile:only-child .workroom{grid-column:1;grid-row:1/span 6;align-self:center}
+ .workshop .tile:only-child>:not(.workroom){grid-column:2}
+}
+
+#toast{width:max-content}
+.origin,.researchClue{font-size:13px;line-height:1.5}
+.origin{display:flex;align-items:center;flex-wrap:wrap;gap:4px;color:var(--mint)}
+.origin .sigil{height:17px;width:17px}
+.origin.gold{color:var(--gold)}
+.origin .term{margin-left:2px}
+.origin.gold .term{color:var(--red)}
+.researchClue{padding:5px 9px;background:#0f1a30;border-left:2px solid #5585b8}
+.link.skillGap{font-size:13px;padding:4px 6px;background:#1c334d;color:#afe1ff}
+#content .origin{margin:9px 0}
+.rivalSkills{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:12px;margin-top:4px}
+@media(max-width:600px){
+ .rivalSkills{display:grid;grid-template-columns:repeat(2,1fr);column-gap:2px}
+ .rankRow .grow{min-width:0}
+}
+.workshop .prospect{display:block;width:100%;height:auto;image-rendering:pixelated}
+.workshop .tile h2{color:var(--white)}
+@media(max-width:720px){.workshop .prospect{display:none}}

@@ -264,8 +264,6 @@ button,a,input,.chip,.hint{border-radius:4px}
 .divisions .tile{gap:9px;grid-auto-rows:auto;align-content:stretch}
 .tile .split{align-self:end}
 .tile>.effects{align-self:start}
-.target{position:relative}
-.target:after{content:"";position:absolute;bottom:-3px;top:-3px;width:2px;background:var(--gold);left:50%}
 .perk{border-left:2px solid #c9a463;background:linear-gradient(90deg,#ffca690b,transparent);padding:4px 10px}
 .sigil{flex-shrink:0;width:23px;height:23px;display:inline-block;vertical-align:middle;filter:drop-shadow(0 2px #080f1d)}
 .compact .sigil{width:17px;height:17px}
@@ -423,3 +421,7 @@ dialog{border:1px solid #5d7290;outline:2px solid #0d1527;outline-offset:1px;bac
  .trait .term,.mood .term{padding-inline:4px}
  .memberline small{font-size:11px}
 }
+[data-usd]{white-space:nowrap;font-variant-numeric:tabular-nums;cursor:help}
+button [data-usd]{cursor:inherit}
+#explain.exactUSD{width:max-content;max-width:calc(100vw - 16px);font-weight:650;letter-spacing:.02em;padding:6px 10px}
+#explain.exactUSD .link{font-size:13px;padding:4px 0;border-top:1px solid var(--rule)}

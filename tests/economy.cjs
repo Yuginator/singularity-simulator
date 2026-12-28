@@ -48,7 +48,7 @@ const D=require('../site/genesis.js')
 function compete(skill,share=0){
  const g=D.fresh(112)
  Object.assign(g,{skills:[skill,skill,skill,skill,88],cash:5000,week:5,nextBill:500,nextEvent:500,request:500})
- for(const r of g.foes){r.power=58;r.next=500}
+ for(const r of g.foes){r.power=58;r.skills.fill(58);r.next=500}
  g.lines[0].lv=3
  Object.assign(g.markets[0],{use:35,share})
  const start=D.economic(g).outputs[0]
@@ -57,25 +57,26 @@ function compete(skill,share=0){
   if(!g.lines[0].ad)assert.ok(D.campaign(g,0,0))
   assert.ok(D.tick(g))
  }
- return {limit:start.limit,...g.markets[0],sales:D.economic(g).outputs[0].sales}
+ return {initialInterest:start.board[0].choice,...g.markets[0],sales:D.economic(g).outputs[0].sales}
 }
 const weak=compete(22),strong=compete(73),old=compete(22,80)
-assert.ok(weak.share<=weak.limit&&weak.share<10)
-assert.ok(old.share<10&&old.share>=weak.share)
+assert.ok(weak.initialInterest<strong.initialInterest&&weak.share<10)
+assert.ok(old.share<15&&old.share>=weak.share)
 assert.ok(strong.share>60&&strong.sales>weak.sales*5)
 assert.ok(weak.use<strong.use)
 console.log('40 weeks, same marketing. Weak vs strong share:',weak.share,strong.share,'legacy 80% falls to',old.share)
 {
  const g=D.fresh(11)
- g.foes.forEach(f=>f.power=95)
+ g.foes.forEach(f=>{f.power=95;f.skills.fill(95)})
  g.lines[0].lv=g.lines[6].lv=4
  const o=D.economic(g).outputs[0]
- g.markets[0].share=o.limit
+ g.markets[0].share=88
  g.queue=[{kind:'ask',id:5}]
  assert.ok(D.choose(g,0))
- assert.equal(g.markets[0].share,o.limit)
+ assert.equal(g.markets[0].share,91)
  assert.equal(o.discount,42)
- assert.ok(o.limit<10)
+ assert.equal('limit' in o,false)
+ assert.equal(D.sum(g.markets[0].others),9)
 }
 // Late-stage autonomous purchasing must cover AI workers and preserve reserved cards.
 {

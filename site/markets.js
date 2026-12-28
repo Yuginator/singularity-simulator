@@ -1,0 +1,264 @@
+// Market portraits use a fixed seed so opening the map never changes the simulation.
+function district(canvas,i){
+ const {r,line,oval,star}=painter(canvas)
+ const [sky,haze,horizon,far,mid,light,glow]=[
+  ['#121d53','#3e669b','#ff9094','#53548a','#233c6f','#69f5ff','#f988ca'],
+  ['#2e3661','#b46882','#ffce7d','#975975','#53395d','#ffd184','#fe8963'],
+  ['#163462','#3b98ae','#ffdfbd','#528998','#255477','#86fff4','#ff767e'],
+  ['#35244c','#ad4852','#ffa857','#964651','#532d49','#ffc06e','#ff7443'],
+  ['#100e3a','#4c449c','#c782e6','#605399','#302b68','#83dbff','#d094ff'],
+  ['#212a61','#62679c','#ffa993','#70638b','#353e6b','#ffe1a4','#89bdff']
+ ][i]
+ const dark='#101930',shadow='#212846',cream='#ffe6b4'
+ let seed=531+i*131
+ const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed*n/4294967296)}
+ const roof=(x,y,a,b,col)=>{for(let j=0;j<b;j++){const w=Math.round(a*(j+1)/b);r(x-w,y+j,2*w+1,1,col)}}
+ const cross=(x,y,n,col)=>{r(x-n,y-3*n,n*2,n*6,col);r(x-3*n,y-n,n*6,n*2,col)}
+ const windows=(x,y,w,h,col)=>{
+  for(let j=0;j<h;j+=4)for(let k=0;k<w;k+=4)r(x+k,y+j,2,2,rand(4)?col:shadow)
+ }
+ for(let j=0;j<56;j++){
+  r(0,j,176,1,j<28?sky:haze)
+  r(0,j,176,1,(j<28?haze:horizon)+Math.round(j%28*255/28).toString(16).padStart(2,'0'))
+ }
+ for(let n=0;n<46;n++)r(rand(176),rand(28),1,1,'#ffffff99')
+ const sunX=[85,140,84,145,146,79][i]
+ oval(sunX,i===4?19:32,i===4?7:11,i===4?7:11,i===4?'#d4edff':'#ffebb6')
+ if(i===4){oval(149,17,6,6,'#443c8d');star(85,12,2,cream);line(93,19,104,12,'#87deff')}
+ else for(let n=0;n<21;n++){
+  const x=rand(174),y=16+rand(24)
+  r(x,y,8+rand(30),2,horizon+'77');r(x+4,y-1,9,1,'#ffffff44')
+ }
+ // Three planes of hills, distant buildings and a foreground skyline.
+ for(let x=0;x<176;x++){
+  const top=43+5*Math.sin(x*.07+i)+3*Math.cos(x*.16)+rand(2)
+  r(x,top,1,75-top,far)
+ }
+ for(let x=0;x<176;){
+  const w=4+rand(9),y=46+rand(11)-(i===0?rand(18):0)
+  r(x,y,w,72-y,mid);r(x+1,y-2,w-3,2,mid)
+  for(let a=x+2;a<x+w-1;a+=3)for(let b=y+3;b<68;b+=4)if(rand(2))r(a,b,1,1,light)
+  x+=w+1
+ }
+ if(i===0){
+  // Communications mast, antenna rings and illuminated data towers.
+  for(const [x,y,w] of [[53,34,13],[75,47,14],[92,36,11],[138,29,13],[155,42,10]]){
+   r(x,y,w,66-y,dark);r(x+1,y,w-3,65-y,shadow);r(x+2,y-3,w-6,3,dark)
+   r(x+2,y,w-4,1,glow);r(x+w-1,y,1,62-y,light)
+   for(let j=y+3;j<65;j+=4)r(x+2,j,rand(w-5)+2,1,rand(2)?light:glow)
+  }
+  for(const d of [-1,1]){
+   line(119,23,119+13*d,63,dark,3);line(119,25,119+12*d,63,light)
+   for(let n=0;n<3;n++){
+    const x=119+d*(6+n*4)
+    line(x,13-n*2,x+3*d,16-n*2,light);line(x+3*d,16-n*2,x+3*d,19+n*2,light);line(x+3*d,19+n*2,x,22+n*2,light)
+   }
+  }
+  r(117,6,5,58,dark);r(119,5,1,58,cream);star(119,6,2,glow)
+  for(const [y,w] of [[17,4],[27,10],[34,6],[49,8]]){
+   oval(119,y,w,4,dark);r(119-w,y-1,2*w+1,2,light);r(120-w,y+2,2*w-2,1,glow)
+  }
+ }else if(i===1){
+  // Campus clock tower and arched lecture halls.
+  r(64,44,94,22,'#803f52')
+  for(const x of [61,124]){
+   roof(x+18,31,21,12,shadow);r(x,43,38,2,cream);r(x,55,38,2,glow)
+   for(let k=x+4;k<x+36;k+=7){oval(k,50,2,3,light);r(k-2,50,5,4,light);r(k-2,59,5,6,cream);r(k,47,1,7,mid)}
+  }
+  r(99,23,24,44,mid);r(101,24,16,41,'#c2745b');r(101,25,2,39,light)
+  roof(111,4,15,19,shadow);r(111,3,1,14,cream);r(95,22,33,2,cream);r(97,40,29,2,light)
+  oval(111,32,7,7,dark);oval(111,32,6,6,cream);line(111,32,111,28,mid);line(111,32,114,34,mid)
+  oval(111,55,6,7,shadow);r(105,55,13,11,shadow);r(107,56,9,9,light)
+ }else if(i===2){
+  // Emergency department with glass curtain walls.
+  for(const [x,y,w] of [[63,37,36],[129,33,31],[93,18,43]]){
+   r(x,y,w,50,'#93bfce');r(x+w-8,y,8,50,'#50789b');r(x-2,y,w+4,2,'#f7f9ee')
+   for(let j=y+6;j<61;j+=7){
+    r(x+2,j,w-12,5,mid);r(x+2,j,w-12,1,dark)
+    for(let a=x+4;a<x+w-12;a+=5)r(a,j+2,3,2,rand(3)?light:cream)
+   }
+  }
+  r(104,10,20,22,'#f7f9ee');cross(114,21,2,glow)
+  r(95,53,40,11,shadow);r(91,52,48,3,glow);r(103,56,24,9,light);r(114,56,2,9,shadow)
+  r(76,57,16,9,'#e2f6ff');r(92,60,6,6,cream);r(87,55,4,2,glow);cross(84,61,1,glow)
+  for(const x of [79,94])oval(x,66,2,2,dark)
+ }else if(i===3){
+  for(const x of [77,91,102]){
+   const y=19+rand(9)
+   for(let k=0;k<8;k++)oval(x+3+k*4,y-k*3-3,4+k,3+k/2,'#332c5180')
+   r(x,y,7,36,shadow);r(x+5,y,2,36,glow);r(x-1,y,9,2,dark)
+   for(let j=4;j<19;j+=8)r(x,y+j,7,3,'#d87a59')
+  }
+  for(let x=60;x<125;x+=20){
+   for(let j=0;j<20;j++)r(x+j,49-Math.floor(j/2),1,28,dark)
+   r(x+2,51,16,1,glow);windows(x+3,54,15,8,light)
+  }
+  r(139,19,5,47,shadow);r(112,20,54,3,dark);line(114,20,141,9,dark);line(141,9,165,20,dark)
+  r(140,9,2,12,dark);r(112,23,9,5,mid);r(156,23,1,18,dark);r(149,41,15,7,glow)
+  for(let x=124;x<172;x+=16)r(x,58-rand(6),15,12,rand(2)?glow:far)
+ }else if(i===4){
+  // A mountaintop observatory and two radio telescopes.
+  for(let x=0;x<176;x++)r(x,59+6*Math.sin(x*.04)+rand(2),1,20,shadow)
+  oval(114,43,24,23,'#98bdef');oval(109,43,20,23,'#c1e1ff')
+  for(let j=0;j<20;j++)r(115+j*.85,21+j,6,2,mid)
+  r(87,42,54,21,mid);r(86,41,56,3,light);windows(92,48,44,6,glow)
+  line(102,32,86,18,shadow,6);line(104,32,88,16,'#8dbffd',2);line(84,20,91,13,light,2)
+  for(const x of [68,154]){
+   line(x,42,x-5,59,dark,2);line(x,42,x+5,59,dark,2)
+   for(let k=-10;k<11;k++)line(x+k,43-k*k*.08,x+k,45-k*k*.08,'#e1deff')
+   line(x,43,x,34,light);star(x,33,2,glow)
+  }
+ }else{
+  r(110,5,1,13,cream);r(111,5,10,5,glow)
+  oval(110,32,18,18,'#7da8c9');oval(106,32,14,18,'#aad5de')
+  for(const x of [101,107,113,119])r(x,20,2,11,'#6984ab')
+  r(106,12,9,5,light);r(89,30,43,4,cream);r(94,34,33,9,shadow)
+  r(61,43,99,20,mid);r(60,41,101,3,light)
+  for(let x=65;x<=157;x+=6)r(x,46,3,15,cream)
+  roof(110,30,34,14,cream);roof(110,33,26,10,mid);star(110,39,3,light)
+  r(76,44,70,18,shadow)
+  for(let x=80;x<=142;x+=10){r(x,44,5,18,light);r(x,45,2,15,cream)}
+  for(let k=0;k<3;k++)r(76-k*5,62+2*k,70+k*10,2,k%2?mid:cream)
+ }
+ r(0,68,176,4,dark)
+ for(const x of [0,10,18,36,47,56,165,173]){
+  const y=48+rand(16)
+  r(x,y,3,67-y,dark);oval(x,y,7,8,dark);oval(x-2,y-3,5,4,shadow)
+ }
+ for(let x=0;x<176;x+=2+rand(10))r(x,69,rand(4)+1,1,rand(2)?light:glow)
+}
+
+function marketBoard(){
+ const rank=1+g.foes.filter(r=>r.power>D.researchScore(g)).length
+ return B('ranking',art('r0',21)+'全球模型榜　#'+rank+' ›','btn compact ranks')
+}
+function marketReport(i,report){
+ const m=g.markets[i],out=report.f.outputs[i]
+ const ids=D.catalog(g).filter(id=>products[id][1]===i)
+ const lines=ids.map(id=>report.lines[id+5])
+ const running=ids.some(id=>g.lines[id].run),waiting=ids.some(id=>g.lines[id].wait)
+ const live=!!out.growth
+ const loss=live&&m.flow?.net<0
+ const status=loss?'客户流失':owns(g,i)?'已主导':live?'竞争中':
+  running?'研发中':waiting?'等待续研':ids.some(id=>!gate(g,id+5))?'可研发':ids.length?'需突破':'未进入'
+ return {i,m,out,ids,live,loss,status,net:totalOf(lines,'net'),income:totalOf(lines,'income'),cost:totalOf(lines,'cost')}
+}
+// Firm colors stay fixed across sectors, share bars and the comparison table.
+const firmColors=['#61f1c7','#edaf69','#98aaff','#e393cd','#55c4ee','#f18a71','#bd98f5','#475873']
+function shareStrip(out){
+ return '<span class="shareTrack" aria-hidden="true">'+out.board.map(r=>r.share?
+  '<i style="background:'+firmColors[r.firm]+';width:'+r.share+'%"></i>':'').join('')+'</span>'
+}
+function firmArt(r){
+ return r.firm<rivals.length+1?art('r'+r.firm,18):'<span class="oldTech">◆</span>'
+}
+function standings(out,m){
+ if(!out.frontier)return ''
+ const rows=out.board.filter(r=>r.items.length||r.share>0).sort((a,b)=>b.share-a.share)
+ return '<div class="standings"><div class="standing captions"><span>公司</span><span>份额</span>'+term('产品竞争力','竞争力')+term('新客选择')+'</div>'+
+ rows.map(r=>{
+  const delta=m.flow?.changes[r.firm]
+  const info=r.items.map(p=>{
+   const ad=p.ad?label(ads[p.ad.id][0]+' · '+p.ad.left+' 周','gold'):''
+   return '<div class="offerDetail"><div class="between"><b>'+products[p.id][0]+' · '+p.lv+'/5</b>'+ad+'</div>'+
+    '<div class="breakdown">'+p.parts.map((v,i)=>'<span>'+term(D.acquisitionNames[i])+'<b>'+v+'</b></span>').join('')+'</div>'+
+    '<small>竞争力 '+p.score+'　·　新客选择 '+round(100*p.interest/r.interest*r.choice)+'%</small></div>'
+  }).join('')
+  const headline='<span class="companyName">'+firmArt(r)+D.firmName(r.firm)+'</span><b>'+r.share+'%</b><span>'+r.score+'</span><span>'+round(100*r.choice)+'%</span>'
+  const sub=(delta?label(signed(delta)+' 个百分点',delta>0?'green':'red'):'')+
+   (r.items.some(p=>p.ad)?label('推广中','gold'):'')
+  return '<details style="--firm:'+firmColors[r.firm]+'"><summary><span class="standing">'+headline+'</span>'+
+   (sub?'<span class="standingNote">'+sub+'</span>':'')+'</summary>'+
+   (info||noteLine('提供传统的专用 AI 工具。'))+'</details>'
+ }).join('')+'</div>'
+}
+function customerFlow(m){
+ const f=m.flow
+ if(!f)return ''
+ const movers=f.exchanges.map((n,i)=>[n,i+1]).filter(([n])=>n).sort(([a],[b])=>Math.abs(b)-Math.abs(a))
+ const people=n=>signed(Math.round(n*10))
+ const chart=[['新用户',f.fresh],['转入',f.incoming],['转出',-f.outgoing]]
+ if(f.event)chart.push(['事件',f.event])
+ const text=m.delta<0&&f.net>0?'行业扩张更快，客户增加但份额下降。':movers.length?
+  (movers[0][0]>0?'主要从'+D.firmName(movers[0][1])+'转入':'主要转向'+D.firmName(movers[0][1])):''
+ return '<details class="customerFlow"><summary>上周客户变化 '+label(people(f.net),f.net<0?'red':'green')+
+  '<small>每 10 万人</small></summary><div class="flowParts">'+chart.map(([name,n])=>'<span>'+name+' '+label(people(n),n<0?'red':'green')+'</span>').join('')+'</div>'+
+  movers.map(([n,i])=>pair('<small>'+(n>0?'从':'向')+D.firmName(i)+(n>0?'净转入':'净转出')+'</small>',label(Math.abs(Math.round(n*10)),n<0?'red':'green'))).join('')+
+  '</details>'+(text?'<small class="flowReason">'+text+'</small>':'')
+}
+function responseTo(out){
+ const ours=out.board[0].best
+ const foe=out.board.slice(1).filter(r=>r.best).sort((a,b)=>b.choice-a.choice)[0]
+ if(!ours||!foe)return ''
+ const theirs=foe.best
+ const diff=theirs.parts.map((v,j)=>(v-ours.parts[j])*D.weights[j])
+ const axis=diff.indexOf(Math.max(...diff))
+ if(diff[axis]<=0)return ''
+ const action=['project '+ours.key,'project '+(5+ours.id),'project 3','page 6','lead '+(5+ours.id)][axis]
+ const remedy=['提升'+skills[ours.key],'升级产品','提升效率','提升支持',g.lines[ours.id].lead===-1?'指派负责人':'换负责人'][axis]
+ return '<div class="gapAdvice"><span>对比'+D.firmName(foe.firm)+'，'+D.acquisitionNames[axis]+'落后 '+round(theirs.parts[axis]-ours.parts[axis])+' 点</span>'+
+  B(action,remedy+' ›','link')+'</div>'
+}
+function districtCard(s,best){
+ const {i,m,out,ids,live,loss,status,net,cost}=s
+ const owned=owns(g,i)
+ const tone=loss?'red':owned||status==='可研发'?'green':['需突破','等待续研'].includes(status)?'gold':''
+ const change=m.delta?label((m.delta>0?'▲':'▼')+Math.abs(m.delta),m.delta>0?'green':'red'):''
+ const scene='<span class="districtArt"><canvas width="176" height="72" data-district="'+i+'" aria-hidden="true"></canvas>'+
+  '<span class="districtTitle"><b>'+markets[i][0]+'</b><span>AI 渗透率 '+m.use+'%</span></span>'+
+  '<span class="sectorState '+tone+'">'+(owned?'⚑ ':'')+status+'</span></span>'
+ const stats=live||cost?
+  '<span class="marketNumbers"><span><small>公司份额</small><b>'+m.share+'%</b>'+change+'</span>'+
+  '<span><small>'+(best===i?'<span class="gold" aria-label="行业周净利最高">★ </span>':'')+'周净利</small><b>'+profit(net)+'</b></span></span>'+
+  shareStrip(out):
+  '<span class="sectorEntry"><small>主导奖励</small><b>'+markets[i][1]+'</b></span>'+
+  '<span class="marketFoe">'+(out.frontier?firmArt(out.leader)+D.firmName(out.leader.firm)+'<small>'+out.leader.share+'%</small>':'<small>仅有传统工具</small>')+'</span>'
+ return B('sector '+i,scene+'<span class="districtBody">'+stats+'</span>',
+  'district'+(owned?' ruled':'')+(loss?' losing':'')+(!ids.length?' quiet':''))
+}
+function world(){
+ const report=D.operations(g)
+ const sectors=markets.map((_,i)=>marketReport(i,report))
+ const best=sectors.reduce((a,b)=>a.net>=b.net?a:b)
+ const count=D.dominates(g)
+ return '<div class="marketGoal">'+emblem('flag')+term('主导市场')+'<b>'+(count>=4?count+' 个 · 达标':count+' / 4')+'</b>'+
+  '<span class="standard">'+[0,1,2,3].map(i=>'<i class="'+(i<count?'lit':'')+'"></i>').join('')+'</span>'+
+  '<small>份额超过 50% 即可主导</small>'+B('trends',I(showTrends?'home':'pulse')+(showTrends?' 市场概况':' 份额走势'),'btn compact trendsToggle')+'</div>'+
+  (showTrends?trendOverview(sectors):
+  '<div class="districts">'+sectors.map(s=>districtCard(s,best.net>0?best.i:-1)).join('')+'</div>')
+}
+function sector(i){
+ const {m,out,ids,live,income,cost,net}=marketReport(i,D.operations(g))
+ const owned=owns(g,i)
+ const details='<div class="marketCompare">'+pair(term('公司份额'),'<b>'+m.share+'%'+(m.delta?'　'+label(signed(m.delta)+' 个百分点',m.delta<0?'red':'green'):'')+'</b>')+
+  shareStrip(out)+(live?customerFlow(m):'')+'</div>'+trendDetails()+standings(out,m)+responseTo(out)
+ const actions=ids.map(id=>{
+  const t=g.lines[id],j=id+5,why=gate(g,j)
+  const state=t.wait?stateText(j):t.run?'研发中 · '+stateText(j):t.lv?'已上线 · '+t.lv+'/5':why||'可立项'
+  return '<div class="sectorAction">'+appArt(id,27)+'<div class="grow"><b>'+title(j)+'</b><small>'+state+'</small>'+productOrigin(id)+'</div>'+
+   (t.lv?B('ad '+id,t.ad?'推广中 · '+t.ad.left+' 周':'营销','btn compact'):'')+
+   B('project '+j,t.run||t.wait?'查看':t.lv===5?'路线':why?'条件':'研发',!why&&!t.run&&!t.wait&&!t.lv?'primary compact':'btn compact')+'</div>'
+ }).join('')
+ const finances=live||cost?'<div class="industryMoney">'+
+  pair(term('周收入'),money(income))+
+  pair(term('周成本'),money(cost))+
+  pair(term('行业周净利','周净利'),'<b>'+profit(net)+'</b>')+
+  '<details><summary>收入明细</summary>'+row('分成前周收入',money(out.sales))+
+  row(term('行业降价')+' · 已计入售价',out.discount?'−'+out.discount+'%':'无')+row('融资分成',g.loan*10+'%')+'</details></div>':''
+ popup(markets[i][0]+'市场',pair(term('AI 渗透率'),label(m.use+'%','blue'))+details+
+  '<div class="marketProducts">'+(actions||noteLine('研究院取得突破，或对手发布新品后，就有机会进入这个行业。'))+'</div>'+finances+
+  '<div class="perk">'+label('◆ '+markets[i][1]+' · '+(owned?'已生效':'份额超过 50% 后生效'),owned?'green':'gold')+effects(marketStats[i])+'</div>')
+ mountTrend(m,out)
+}
+function ranking(){
+ const list=g.foes.map((f,i)=>({i,name:rivals[i][0],power:f.power,model:rivals[i][1]+' '+f.gen+'.0',note:rivals[i][2]+' · '+(f.next-g.week+1)+' 周后发布'}))
+ list.unshift({i:-1,name:'你的公司',power:D.researchScore(g),model:g.name,note:stages[g.stage]})
+ let rank=0
+ popup('全球模型榜',noteLine('按推理、感知、执行和效率的平均分排名。')+
+  list.sort((a,b)=>b.power-a.power).map(({i,name,model,note,power},j)=>{
+   if(!j||list[j-1].power!==power)rank=j+1
+   const scores=i<0?g.skills:g.foes[i].skills
+   const abilities=skills.slice(0,4).map((n,k)=>label(n+' '+scores[k],scores[k]===Math.max(...scores.slice(0,4))?'gold':'muted')).join('')
+   return '<div class="listItem rankRow '+(i<0?'green':'')+'"><b>#'+rank+'</b>'+art('r'+(i+1),25)+'<div class="grow"><b>'+name+'</b><small>　'+model+'</small><br><small>'+note+'</small><div class="rivalSkills">'+abilities+'</div></div><strong>'+power+'</strong></div>'
+  }).join(''))
+}

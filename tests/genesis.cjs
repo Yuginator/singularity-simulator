@@ -150,6 +150,7 @@ function step(g,n=1){
 }
 {
  const g=game()
+ g.lines[1].discovery={source:"legacy",week:0} // Existing project before the discovery rules.
  assert.ok(D.assign(g,6,6))
  assert.ok(D.start(g,6,2,3))
  assert.ok(!D.start(g,6,4,4))
@@ -270,6 +271,7 @@ function step(g,n=1){
 // Only one of two pending renewals fits. Insufficient cash never reserves a team.
 {
  const g=game()
+ g.lines[1].discovery={source:"legacy",week:0}
  for(const i of [5,6]){assert.ok(D.start(g,i,2,3));D.project(g,i).p=.99}
  g.cash=12
  step(g)
