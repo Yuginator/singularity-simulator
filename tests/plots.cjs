@@ -29,7 +29,7 @@ assert.deepEqual(workshop(),[],'no vacant pad when all lines are complete')
 // Open the later-listed topic first. A manager with no active project must not take a desk.
 for(const lab of [true,false]){
  const state=D.fresh(2)
- Object.assign(state,{skills:[45,45,45,45,80],stage:1,cash:4000,cards:60,people:20,data:60})
+ Object.assign(state,{skills:[45,45,45,45,80],stage:1,cash:4000,cards:60,people:20})
  D.discover(state,true)
  const [idle,second,first]=lab?[0,1,3]:[5,6,7]
  for(const i of [idle,second,first])assert.ok(D.assign(state,i,state.pool[0]))

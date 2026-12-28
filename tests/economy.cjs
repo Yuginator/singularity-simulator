@@ -5,27 +5,26 @@ const D=require('../site/genesis.js')
  const g=D.fresh(7)
  g.cash=1000
  for(const [i,count] of [[0,0],[1,-1],[2,1.25],[2,101],[3,2],[4,2]])assert.equal(D.purchase(g,i,count),false)
- assert.ok(D.purchase(g,0,10)&&D.purchase(g,1,5)&&D.purchase(g,2,25))
- assert.deepEqual([g.cash,g.people,g.data,g.cards],[650,18,28,114])
+ assert.ok(D.purchase(g,0,10)&&!D.purchase(g,1,5)&&D.purchase(g,2,25))
+ assert.deepEqual([g.cash,g.people,g.cards],[680,18,114])
  const before=structuredClone(g)
  assert.ok(!D.purchase(g,0,100))
  assert.deepEqual(g,before)
  g.markets[3].share=55
  assert.ok(D.purchase(g,2,5))
- assert.equal(g.cash,620)
+ assert.equal(g.cash,650)
 }
 {
- let previous=[0,0,0,0,0]
+ let previous=[0,0,0,0]
  for(const skill of [20,36,50,65,78,90]){
   const g=D.fresh(8)
   g.skills[0]=skill
-  const {h,c,data,fee,weekly}=D.requirements(g,0)
-  const current=[h,c,data,fee,weekly]
+  const {h,c,fee,weekly}=D.requirements(g,0)
+  const current=[h,c,fee,weekly]
   assert.ok(current.every((n,i)=>n>previous[i]))
   previous=current
-  Object.assign(g,{cash:1000,people:50,cards:100,data:data-1})
-  assert.ok(!D.start(g,0,h,c))
-  g.data++
+  Object.assign(g,{cash:1000,people:50,cards:100})
+  assert.ok(!('data' in D.requirements(g,0)))
   assert.ok(!D.start(g,0,h-1,c)&&!D.start(g,0,h,c-1))
   assert.ok(D.start(g,0,h,c)&&!D.start(g,0,h,c))
   assert.equal(g.cash,1000-fee)
@@ -82,7 +81,7 @@ console.log('40 weeks, same marketing. Weak vs strong share:',weak.share,strong.
 {
  const g=D.fresh(35)
  g.stage=2;g.skills=[80,81,81,81,89]
- g.data=48;g.cards=10;g.people=0;g.lines[1].lv=6
+ g.cards=10;g.people=0;g.lines[1].lv=6
  g.cash=1000
  const tasks=[4,5,7]
  const forecast=D.forecast(g,tasks,100,20,0)

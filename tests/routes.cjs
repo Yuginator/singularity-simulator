@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
 function world(level=0){
  const g=D.fresh(111)
- Object.assign(g,{week:40,cash:50000,people:40,cards:300,data:300,skills:[95,95,95,95,95],stage:3,
+ Object.assign(g,{week:40,cash:50000,people:40,cards:300,skills:[95,95,95,95,95],stage:3,
   nextTalk:999,nextEvent:999,nextBill:999,request:999})
  D.discover(g,true)
  g.lines.forEach(t=>t.lv=level)
@@ -119,10 +119,10 @@ for(const [key,[name,a,x,b,y]] of Object.entries(D.combos)){
  assert.equal(g.cards,306)
  g.lines[4].lv=6;g.lines[4].weeks=12
  g.lines[3].lv=5
- const data=g.data
+ assert.equal(D.fieldBonus(g,3),1)
  tick(g)
  assert.equal(D.colonists(g),400)
- assert.equal(g.data,data+4)
+ assert.equal(D.fieldBonus(g,3),4)
  g.lines[7].lv=g.lines[5].lv=7
  assert.ok(D.decree(g,0))
  assert.equal(D.decreeWait(g),13)

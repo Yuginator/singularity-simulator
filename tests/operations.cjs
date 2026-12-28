@@ -66,7 +66,7 @@ function reconcile(g){
 for(let n=0;n<120;n++){
  const g=D.fresh(n)
  g.week=15;g.cash=1000;g.stage=2;g.skills=[85,84,90,60,70]
- g.cards=130;g.people=5;g.data=40
+ g.cards=130;g.people=5
  for(let i=0;i<n%4;i++)assert.ok(D.raise(g,D.offers(g)[0].firm))
  g.principle=n%3
  if(n%3===1)g.laws=[0,1,2,3]

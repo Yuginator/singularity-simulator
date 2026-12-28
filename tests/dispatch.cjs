@@ -8,7 +8,7 @@ function company(stage=1){
  g.partners[0][3]=['科研天才','完美主义者'];g.candidates[0][1]=[99,50,50,75,60]
  g.partners[1][3]=['工程高手'];g.candidates[1][1]=[50,99,90,70,70]
  Object.assign(g,{stage,skills:[30*stage+3,30*stage,30*stage+2,30*stage+1,85],
-  week:18,nextBill:999,request:999,nextEvent:999,cash:500,data:20,people:8,cards:16})
+  week:18,nextBill:999,request:999,nextEvent:999,cash:500,people:8,cards:16})
  return g
 }
 function tick(g){
@@ -98,10 +98,10 @@ function tick(g){
 }
 {
  const g=company(2)
- g.lines[0].lv=1;g.data=8
+ g.lines[0].lv=1
  assert.ok(D.setPlan(g,[4,7,2],100,20,0))
  tick(g)
- assert.equal(g.data,16)
+ assert.ok(!('data' in g))
  assert.ok(g.lines[0].ad)
  assert.ok(g.labs.some(t=>t.run))
  assert.ok(g.cash>=100&&D.allocation(g).cards>=D.buffer(g))
@@ -131,11 +131,11 @@ function tick(g){
 }
 {
  const g=company(2)
- g.cash=102;g.data=0;g.lines[0].lv=1
+ g.cash=102;g.lines[0].lv=1
  const orig=structuredClone(g)
  const preview=D.forecast(g,full,100,25,1)
  assert.equal(preview.cash,102)
- assert.equal(preview.data,0)
+ assert.ok(!('data' in preview))
  assert.ok(!preview.lines[0].ad)
  assert.deepEqual(g,orig)
 }

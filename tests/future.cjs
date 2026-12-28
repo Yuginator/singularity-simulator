@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
 function game(){
  const g=D.fresh(72)
- Object.assign(g,{week:57,stage:2,skills:[78,78,78,78,85],people:26,cards:110,cash:5000,data:92,
+ Object.assign(g,{week:57,stage:2,skills:[78,78,78,78,85],people:26,cards:110,cash:5000,
   nextTalk:999,nextEvent:999,nextBill:999,request:999,principle:0})
  D.discover(g,true)
  return g

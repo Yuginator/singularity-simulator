@@ -7,7 +7,7 @@ function game(){
  delete g.pool
  g.ban=Object.fromEntries(Array.from({length:12},(_,k)=>[k,1]))
  D.restore(g)
- g.week=5;g.nextTalk=999;g.nextBill=g.nextEvent=g.request=999;g.cash=5000;g.data=24
+ g.week=5;g.nextTalk=999;g.nextBill=g.nextEvent=g.request=999;g.cash=5000
  return g
 }
 function step(g,n=1){
@@ -250,11 +250,11 @@ function step(g,n=1){
 // A blocked renewal gives its team back, without losing its setup or double billing.
 {
  const g=game(),t=g.lines[0]
- g.people=2;g.cards=4;g.data=2
+ g.people=2;g.cards=4;g.skills[0]=10
  assert.ok(D.assign(g,5,6))
  assert.ok(D.start(g,5,2,4))
  t.p=.99;step(g)
- assert.equal(D.block(g,5),'需要 4 份数据')
+ assert.equal(D.block(g,5),'需要推理 15 点')
  assert.ok(t.wait&&!D.reserved(t))
  assert.deepEqual([t.lead,t.h,t.c,t.humans],[6,2,4,null])
  assert.deepEqual([D.allocation(g).people,D.allocation(g).cards],[2,4])
@@ -262,7 +262,7 @@ function step(g,n=1){
  const old=structuredClone(g)
  old.lines[0].humans=2
  assert.deepEqual(D.restore(old),g)
- assert.ok(D.purchase(g,1))
+ g.skills[0]=15
  assert.ok(D.start(g,4,2,4))
  assert.equal(D.block(g,5),'缺少人手')
  step(g,2)
@@ -311,7 +311,7 @@ function step(g,n=1){
  assert.deepEqual(D.restore(structuredClone(restored)),restored)
  step(restored)
  assert.equal(a.p,.44);assert.ok(b.p>0)
- restored.data=0;restored.cards=11
+ restored.cards=11
  step(restored)
  assert.ok(a.p>.44&&a.run&&!a.wait)
  assert.equal(restored.books.lines[0].opening,10)
@@ -331,7 +331,6 @@ function play(seed){
   if(g.end)return
   if(D.allocation(g).cards<0)buy(2)
   if(D.economic(g).net>10&&g.cash>200){
-   if(g.data<16)buy(1)
    if(g.cards<40)buy(2)
    if(g.people<15&&!g.stage)buy(0)
   }
@@ -344,9 +343,8 @@ function play(seed){
   }
   for(const i of [0,1,2,3].sort((a,b)=>g.skills[a]-g.skills[b])){
    if(g.skills[i]>=90||g.labs[i].run)continue
-   const {h,c,fee,data,scale}=D.requirements(g,i)
+   const {h,c,fee,scale}=D.requirements(g,i)
    if(scale>1&&g.cash<fee*1.4+65)continue
-   if(g.data<data)D.purchase(g,1,Math.ceil((data-g.data)/4))
    if(scale>1&&g.cards<scale*16)D.purchase(g,2,Math.ceil((scale*16-g.cards)/4))
    D.start(g,i,Math.ceil(3*scale),Math.ceil(5*scale))||D.start(g,i,Math.max(3,h),Math.max(5,c))
   }

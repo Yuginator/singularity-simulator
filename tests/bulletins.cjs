@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
 {
  const g=D.fresh(91)
- Object.assign(g,{skills:[33,33,33,33,85],stage:1,week:18,people:25,cash:3000,cards:100,data:36,
+ Object.assign(g,{skills:[33,33,33,33,85],stage:1,week:18,people:25,cash:3000,cards:100,
   nextTalk:999,nextEvent:999,nextBill:999,request:999})
  D.discover(g,true)
  for(const i of [0,4,5,6]){

@@ -4,7 +4,7 @@ const D=require('../site/genesis.js'),V=D.tree
 const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
 function ready(){
  const g=D.fresh(77)
- Object.assign(g,{cash:20000,week:145,stage:2,skills:[72,72,72,72,85],cards:120,people:33,data:120,
+ Object.assign(g,{cash:20000,week:145,stage:2,skills:[72,72,72,72,85],cards:120,people:33,
   nextTalk:199,nextEvent:199,nextBill:199,request:199})
  D.discover(g,true)
  return g

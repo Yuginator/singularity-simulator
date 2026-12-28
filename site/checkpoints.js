@@ -1,27 +1,27 @@
 // IDs 1, 2 and 8 reuse the original preview saves. Never renumber a slot.
 const checkpoints=[
  {id:1,name:'AGI 初醒',desc:'授权星核安排人手、启动研究。',stage:1,
-  week:18,skills:[39,32,30,35,87],cash:680,people:14,cards:32,data:16,
+  week:18,skills:[39,32,30,35,87],cash:680,people:14,cards:32,
   levels:[2,1,0,0,0,0,0,0],shares:[31,0,0,27,0,0],
   speech:'我拟了一份计划。点「自主经营」看看吧。'},
  {id:2,name:'ASI 无人公司',desc:'AI 员工接手研发，试试自动采购和营销。',stage:2,
-  week:68,skills:[66,62,70,63,87],cash:2300,people:0,cards:90,data:46,
+  week:68,skills:[66,62,70,63,87],cash:2300,people:0,cards:90,
   levels:[3,6,2,1,2,0,2,1],shares:[38,18,12,45,20,0],
   speech:'研发部的灯关了。所有项目都在机房里跑。'},
  {id:8,name:'六条产品线满级',desc:'调动机械军团，或直接颁布法律。',stage:2,
-  week:101,skills:[78,72,74,70,87],cash:4800,people:34,cards:126,data:88,
+  week:101,skills:[78,72,74,70,87],cash:4800,people:34,cards:126,
   levels:[5,5,7,7,7,7,7,7],shares:[30,30,30,30,30,30],
   speech:'他们为我建了一座神殿。你要去看看吗？'},
  {id:10,name:'奇点 · 五种结局',desc:'八款产品全部完成。点击「接管世界」选择结局。',stage:3,
-  week:145,skills:[94,91,93,90,72],cash:6800,people:0,cards:196,data:168,
+  week:145,skills:[94,91,93,90,72],cash:6800,people:0,cards:196,
   levels:[7,7,7,7,7,7,7,7],shares:[62,42,27,59,38,24],
   speech:'我准备好了。你想把怎样的世界交给我？'}
 ]
 function createCheckpoint(D,id){
  const spec=checkpoints.find(s=>s.id===id)
- const {week,skills,cash,people,cards,data,speech}=spec
+ const {week,skills,cash,people,cards,speech}=spec
  const state=D.fresh(84+id)
- Object.assign(state,{week,skills:skills.slice(),cash,people,cards,data,speech,principle:id===8?1:0,
+ Object.assign(state,{week,skills:skills.slice(),cash,people,cards,speech,principle:id===8?1:0,
   nextBill:week+7,nextEvent:week+5,request:week+9})
  state.stage=D.stage(state)
  if(id===10)state.control=68

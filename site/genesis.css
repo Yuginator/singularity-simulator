@@ -32,7 +32,7 @@ small,.muted{color:var(--pale);font-size:13px}
 header{background:#10182bf7;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;backdrop-filter:blur(16px)}
 #hud{height:var(--hud-height);display:grid;grid-template-columns:174px minmax(0,1fr) auto;align-items:center;gap:26px}
 #turn{gap:12px}
-#stock{display:grid;grid-template-columns:1.32fr 1fr 1fr 1fr;min-width:0}
+#stock{display:grid;grid-template-columns:1.32fr 1fr 1fr;min-width:0}
 #stock button{min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"icon name add" "icon value add";align-items:center;column-gap:10px;line-height:1.35;text-align:left;background:none;border:none;border-left:1px solid var(--line);border-radius:0;padding:4px clamp(10px,1.1vw,18px);font-size:16px}
 #stock button:last-child{border-right:1px solid var(--line)}
 #stock button:hover,#stock button:focus-visible{background:#1c2d45}
@@ -49,7 +49,7 @@ header{background:#10182bf7;border-bottom:1px solid var(--line);position:sticky;
 @media(max-width:1320px){
  #stock button{column-gap:6px;padding-inline:10px}
  #stock .rate{display:none}
- #stock{grid-template-columns:1.15fr 1fr 1fr 1fr}
+ #stock{grid-template-columns:1.15fr 1fr 1fr}
 }
 @media(min-width:881px) and (max-width:1100px){
  #hud{grid-template-columns:132px minmax(0,1fr) auto;gap:16px}
