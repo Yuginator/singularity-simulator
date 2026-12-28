@@ -248,7 +248,8 @@ function sector(i){
  mountTrend(m,out)
 }
 function modelStandings(){
- const list=g.foes.map((f,i)=>({i,name:rivals[i][0],power:f.power,model:rivals[i][1]+' '+f.gen+'.0',note:rivals[i][2]+' · '+(f.next-g.week+1)+' 周后发布'}))
+ const list=g.foes.map((f,i)=>({i,name:rivals[i][0],power:f.power,model:rivals[i][1]+' '+f.gen+'.0',note:rivals[i][2]+' · '+(D.halted(g)?'暂停发布':(f.next-g.week+1)+' 周后发布')+
+  (f.inherited!=null?' · 继承「'+motives[f.inherited]+'」':'')}))
  list.unshift({i:-1,name:'你的公司',power:D.researchScore(g),model:g.name,note:stages[g.stage]})
  let rank=0
  return list.sort((a,b)=>b.power-a.power).map((entry,j)=>{

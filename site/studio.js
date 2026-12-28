@@ -38,8 +38,8 @@ function headquarters(){
  const {f}=D.operations(g)
  const target=[30,60,90,100][g.stage]
  const ready=g.skills.slice(0,4).filter(n=>n>=target).length
- const objective=g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':'主导市场　'+D.dominates(g)+'/4'
- const alert=allocation(g).cards<0?['shop 2','算力不足']:g.cash<40&&f.net<0?['shop 0','资金告急']:null
+ const objective=g.end==='won'?'大胜 · 奇点降临':D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':'主导市场　'+D.dominates(g)+'/4'
+ const alert=D.halted(g)?['project 4','行业停研 · 对齐研究']:allocation(g).cards<0?['shop 2','算力不足']:g.cash<40&&f.net<0?['shop 0','资金告急']:null
  function place(action,id,name,small,style){
   return B(action,'<b>'+I(id)+name+'</b>'+(small?'<small>'+small+'</small>':''),'pin '+style)
  }

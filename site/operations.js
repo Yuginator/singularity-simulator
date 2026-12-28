@@ -175,7 +175,7 @@ function planPanel(){
    (available?'<input type="checkbox" name="task" aria-label="'+n+'" value="'+i+'" '+(g.rights[i]?'checked':'')+'>':'<small class="gold">ASI</small>')+'</label>'
  }).join('')
  const slider=(id,name,value,max,step)=>'<label class="planSlider"><span>'+name+'</span><input type="range" aria-label="'+name+'" id="'+id+'" min="0" max="'+max+'" step="'+step+'" value="'+value+'"><b id="'+id+'Value"></b></label>'
- const goals=D.priorities.map((s,i)=>i===3&&g.stage<3?'':'<label><input type="radio" name="priority" value="'+i+'" '+(focus===i?'checked':'')+'>'+s+'</label>').join('')
+ const goals=D.priorities.map((s,i)=>i===3&&!D.canDelegate(g)?'':'<label><input type="radio" name="priority" value="'+i+'" '+(focus===i?'checked':'')+'>'+s+'</label>').join('')
  popup(g.name+' · 自主经营','<div id="delegation"><div><div class="between"><h3>每周授权</h3>'+B('clearPlan','全部关闭','link')+'</div>'+options+'</div>'+
  '<div class="strategy"><h3>经营目标</h3><div class="objectives">'+goals+'</div><small id="aimNote"></small>'+
  slider('savings','保留现金',cash,1000,10)+slider('capacity','预留算力',reserve,80,5)+

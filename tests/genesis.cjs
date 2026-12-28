@@ -236,8 +236,13 @@ function step(g,n=1){
  g.markets.slice(0,4).forEach(m=>m.share=51)
  D.checkEnd(g);assert.ok(!g.end)
  g.skills[4]=75;g.control=59;D.checkEnd(g);assert.ok(!g.end)
- g.control=80;g.markets[0].share=50;D.checkEnd(g);assert.ok(!g.end)
- g.markets[0].share=50.1;D.checkEnd(g);assert.equal(g.end,'won')
+ assert.ok(D.canHandover(g))
+ g.markets[0].share=50;assert.equal(D.handover(g),false)
+ g.markets[0].share=50.1;D.checkEnd(g);assert.ok(!g.end)
+ g.queue.push({kind:'stage',id:3});assert.equal(D.handover(g),false)
+ g.queue=[];assert.ok(D.handover(g));assert.equal(g.end,'won')
+ assert.equal(g.control,0);assert.ok(!D.handover(g))
+ assert.equal(D.restore(structuredClone(g)).end,'won')
  const bad=D.fresh();delete bad.capital;bad.cash=0;bad.loan=3;D.restore(bad)
  step(bad);assert.equal(bad.end,'broke')
 }
@@ -346,7 +351,7 @@ function play(seed){
   }
  }
  for(let j=0;j<260&&!g.end;j++){
-  act();D.tick(g)
+  act();if(!D.handover(g))D.tick(g)
  }
  return [g.week,g.end,g.stage,g.capital.round,g.skills,g.cash]
 }

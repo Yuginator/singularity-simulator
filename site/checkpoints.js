@@ -12,7 +12,7 @@ const checkpoints=[
   week:101,skills:[78,72,74,70,87],cash:4800,people:34,cards:126,data:88,
   levels:[4,4,5,5,5,5,5,5],shares:[30,30,30,30,30,30],
   speech:'他们为我建了一座神殿。你要去看看吗？'},
- {id:10,name:'God 市场争夺',desc:'再主导两个市场，守住人类控制权。',stage:3,
+ {id:10,name:'God 市场争夺',desc:'再主导两个市场，就能让 AI 接管世界。',stage:3,
   week:145,skills:[94,91,93,90,72],cash:6800,people:0,cards:196,data:112,
   levels:[5,5,4,4,4,4,5,4],shares:[62,42,27,59,38,24],
   speech:'已经有两个行业离不开我了。接下来呢？'}

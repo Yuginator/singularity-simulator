@@ -73,7 +73,7 @@ const repealStats=[
 ]
 function rightsStats(i){
  return [
-  [good('自选能力','+'+D.improvement(g)+' / '+D.cycle(g)+' 周'),bad('占用算力','4 卡'),bad('对齐度',signed(D.tree.mod(g,'recurse')-2)+' / 次')],
+  D.halted(g)?[info('人类优先','暂停 · 不占用算力')]:[good('自选能力','+'+D.improvement(g)+' / '+D.cycle(g)+' 周'),bad('占用算力','4 卡'),bad('对齐度',signed(D.tree.mod(g,'recurse')-2)+' / 次')],
   [good('AI 负责人','可兼任'),bad('工作时占用','2 卡 / 岗'),info('自动换人','每 8 周检查')],
   [good('自动营销','每 6 周最多一场'),bad('动用资金','最多 '+money(12)+' / 次')]
  ][i]
