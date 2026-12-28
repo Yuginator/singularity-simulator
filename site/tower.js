@@ -227,12 +227,17 @@ function drawTower(canvas,g){
  }
  slab(92,91,14,15,0,9,'#ffe2ae','#864459','#6a455e')
  oak(90,89,18,19,9,2)
- for(const [u,v] of [[93,95],[101,92],[103,100]]){
+ for(const [u,v] of [[93,95],[103,100]]){
   slab(u,v,4,5,11,1,'#ffeed4','#bcc1d9','#9787a0')
   wall(u,v+2,12,3,1,1,'#7d6f86')
  }
  const [mx,my]=at(99,98,12)
- oval(mx,my,6,3,rim);oval(mx,my-1,4,2,mint)
+ oval(mx,my,10,4,rim)
+ cultureBook(r,mx-9,my-13)
+ if(D.tree.available(g)){
+  glow(c,mx,my-14,16,'#ffdc6977')
+  star(mx,my-17,3,cream)
+ }
  rail(0,S,122,1);rail(S,0,122,-1)
  for(const [u,v] of [[11,120],[35,120],[47,120],[76,120],[115,119],[120,110],[120,72],[120,48],[120,10]]){
   plant(u,v,1.12,u%2===1)

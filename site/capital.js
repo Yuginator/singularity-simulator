@@ -13,7 +13,6 @@ function backing(state=g,caption='股东表决'){
  const {votes,support,passed}=D.shareholderVote(state)
  if(!votes.length)return ''
  return '<details class="ballot"><summary>'+term('股东表决',caption)+'　'+label('赞成 '+pct(support),passed?'green':'gold')+'</summary>'+
-  noteLine('授予 AI 自我改进或人事任免权，需要超过 50% 的赞成票。收回授权无需表决。')+
   pair('你的票',label(pct(D.ownership(state)),'green'))+
   votes.map(v=>pair('<span>'+v.name+' · '+pct(v.share)+'<small>'+(v.happy?v.rule:'满意度不足 50')+'</small></span>',label(v.yes?'赞成':'反对',v.yes?'green':'gold'))).join('')+'</details>'
 }
@@ -29,7 +28,7 @@ function capitalPanel(){
   pair('<strong>'+money(v.value)+'</strong>','<strong class="green">'+founderPct()+'</strong>')+
   '<div class="equityBar">'+slices.map(n=>'<i style="width:'+100*n+'%"></i>').join('')+'</div>'+
   '<details><summary>估值明细</summary>'+row('技术 · 全球第 '+v.rank,money(v.tech))+row('市场覆盖',money(v.reach))+row('近期收入与增速',money(v.business))+
-  row('投资环境','× '+v.climate)+row('加上现金',money(g.cash))+noteLine('以上三项合计乘以市场系数，再加现金。估值最低 $1M。')+'</details>'+
+  row('投资环境','× '+v.climate)+row('加上现金',money(g.cash))+noteLine('估值下限 $1M。')+'</details>'+
   '<details><summary>周收支　'+profit(f.net)+'</summary>'+row('周收入',money(f.income))+row('周支出',money(f.expense))+row('工资 / 算力',money(f.wage)+' / '+money(f.power))+row('研发 / 其他支出',money(f.dev)+' / '+money(f.other))+'</details>'+
   (list?'<div class="stakes">'+list+'</div>'+backing():'')+
   B('offers',held.length===3?'已有 3 家机构，回购后可再融资':'查看 3 份投资提案','primary wide',held.length===3))
@@ -45,9 +44,9 @@ function foundingPanel(){
   '<span class="founderShare">你持股 '+stake+'</span><small>'+desc+'</small>'+
   '<span class="nextStep">'+cta+' ›</span>','startPath')
  popup('创业第一天 · '+D.calendar(g),'<div class="studioTitle">Singularity <em>Simulator</em></div>'+
-  '<div class="startLine">你自筹了 <b>'+money(g.cash)+'</b>。要引入投资人吗？</div>'+
-  option('offers','天使投资',cash,shares,'多一位免薪董事，能带队研发。','比较 3 份提案')+
-  option('answer 3','独资创业',dollars(g.cash),'100%','按当前开支能撑 '+weeks+' 周。以后仍可融资。','独资开局')+checkpointEntry(),true)
+  '<div class="startLine">自有资金 <b>'+money(g.cash)+'</b>。要接受投资吗？</div>'+
+  option('offers','天使投资',cash,shares,'投资人派一名董事，可带队研发。','比较 3 份提案')+
+  option('answer 3','独资创业',dollars(g.cash),'100%','现有资金能撑 '+weeks+' 周。以后仍可融资。','独资开局')+checkpointEntry(),true)
  dialog.dataset.layer='start'
 }
 function dealPanel(){
@@ -80,9 +79,9 @@ function offerPanel(i){
   '<div class="flex gap">'+art('face'+face,44)+'<div><b>'+name+'</b><small>　'+bio+'</small></div></div>'+
   ratings(scores)+traitLabels(terms[3])+noteLine(story)+
   row('董事偏好',belief(terms[0]))+row('支持 AI 授权的条件',rule)+
-  noteLine('满意度低于 50 会投反对票。董事可带队，不占创始席位，免签约费和周薪。')+
+  noteLine(term('投资董事','董事职责'))+
   effects([good('到账',money(amount,true)),info('融资后现金',money(copy.cash)),bad('新股东持股',pct(share)),bad('你的持股',change(founderPct(),pct(remaining))),info('13 周后可回购','溢价 '+premium+'%'),...moodChanges(copy)])+
-  (remaining<=.5+1e-10?hint('你持股不过半。授权 AI 自我改进或任免负责人，需要其他股东支持。')+backing(copy,'融资后表决'):'')+
+  (remaining<=.5+1e-10?hint('你的持股不过半，部分授权需要其他股东支持。')+backing(copy,'融资后表决'):'')+
   (deficit?hint(deficit):'')+B(locked?'answer '+i:'raise '+firm,atFounding()?'接受投资并开局 · '+dollars(copy.cash):'接受投资 · +'+dollars(amount),'primary wide',!!copy.end&&copy.cash<0)+
   B('offers','‹ 比较其他提案','wide ghost gap'),locked,()=>offerPanel(i))
 }

@@ -31,7 +31,7 @@ function valueTree(){
 const ideaUnits={
  lab:['实验速度','%'],dev:['产品研发速度','%'],odds:['实验成功率',' 个百分点'],gain:['每次突破',' 点'],
  recurse:['每次自我改进 · 对齐度',' 点（额外）'],self:['自我改进 · 额外能力',' 点 / 次'],
- reach:['获客吸引力','%'],pay:['产品收入','%'],guard:['客户流失','%',true],
+ reach:['获客能力','%'],pay:['产品收入','%'],guard:['客户流失','%',true],
  reg:['监管强度',' / 周',true],support:['公众支持',' / 周'],jobs:['自动化新增失业','%',true],
  jobRate:['失业率',' 个百分点 / 周',true],control:['人类控制权',' / 周'],
  align:['对齐度',' / 周'],lobby:['游说力度',' / 周']
@@ -41,7 +41,7 @@ function nodeEffects(n){
   if(key==='delegate')return [good('经营目标 · 自主判断','提前至 AGI 解锁')]
   if(key==='moratorium')return [bad('对齐度低于 '+amount+'%','暂停能力研究和自我改进'),good('竞争对手','同步暂停发布新模型'),info('对齐研究、产品开发','照常进行')]
   if(key==='community')return [bad('云渊科技、车库联盟','每代研发基础值 +'+amount)]
-  if(key==='inherit')return [info('云渊、车库和落后对手','下次发布时继承首要偏好'),info('求知、关怀、扩张','分别偏重推理、感知、执行'),good('每个偏好一致的衍生模型','获客吸引力 +'+amount+'%')]
+  if(key==='inherit')return [info('云渊、车库和落后对手','下次发布时继承首要偏好'),info('求知、关怀、扩张','分别偏重推理、感知、执行'),good('每个偏好一致的衍生模型','获客能力 +'+amount+'%')]
   const [name,unit,lower]=ideaUnits[key]
   const v=key==='guard'?-amount:amount
   return [((v>0)!==!!lower?good:bad)(name,(v>0?'+':'')+v+unit)]
@@ -54,9 +54,10 @@ function ideaPanel(id){
  const consequence=!on&&revision?hint(removed.map(k=>nodes[k].name).join('、')+' 将失效，已用点数不退。')+
   effects([bad('资金',dollars(-8,true)),bad('对齐度','−5'),lv(g,2)===D.maxLevel&&D.pupils(g)>0&&bad('认同学生','−25%'),D.faithful(g)&&bad('教团信徒','−'+Math.ceil(D.faithful(g)/2))])+
   noteLine('改选后 13 周内不能再次改选。'):''
- const bottom=on?B('close','已生效','wide ghost'):B('adopt '+id,reason||((revision?'改选理念':n.charter?'写入宪章':'采纳理念')+' · '+n.cost+' 点'),'primary wide',!!reason)
- popup(n.name,'<p class="promise">'+n.story+'</p>'+
+ const back=page===0?'cultureDesk':'close'
+ const bottom=on?B(back,'返回理念树','wide ghost'):B('adopt '+id,reason||((revision?'改选理念':n.charter?'确立核心理念':'采纳理念')+' · '+n.cost+' 点'),'primary wide',!!reason)
+ popup(n.name+(on?' · 已生效':''),'<p class="promise">'+n.story+'</p>'+
   effects([info(motives[n.aim]+'偏好','+'+n.weight),...nodeEffects(n)])+consequence+
-  (next.length?'<div class="gap">'+noteLine('后续方向　'+next.map(k=>k.name).join(' 或 '))+'</div>':'')+
-  bottom+(on?'':B('close','返回理念树','link gap')))
+  (devMode&&next.length?'<div class="gap">'+noteLine('后续方向　'+next.map(k=>k.name).join(' 或 '))+'</div>':'')+
+  bottom+(on?'':B(back,'返回理念树','link gap')))
 }

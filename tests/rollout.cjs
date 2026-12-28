@@ -104,7 +104,7 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
  assert.equal(g.lines[1].debut.rival,0)
  const base=structuredClone(g);delete base.lines[1].debut
  assert.equal(D.economic(g).growth[1],D.economic(base).growth[1]*.75)
- assert.equal(g.log.filter(([,k,t])=>k==='新品'&&t.includes('Coding Agent')).length,1)
+ assert.equal(g.log.filter(([,k,t])=>k==='新品'&&t.includes(D.products[1][0])).length,1)
 }
 // Migration preserves both known directions and early appointments, without new launch awards.
 {

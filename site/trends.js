@@ -37,7 +37,7 @@ function trendOverview(sectors){
  const data=sectors.map(s=>trendData(s.m,s.out))
  const firms=[...new Set(data.flatMap(d=>d.firms))].sort((a,b)=>a-b)
  return '<div class="trendOverview">'+trendLegend(firms)+
-  (data[0].rows.length===1?'<small class="plotStart">本周开始记录。推进一周，就能看到份额变化。</small>':'')+
+  (data[0].rows.length===1?'<small class="plotStart">下周生成曲线</small>':'')+
   '<div class="districts">'+sectors.map(({i,m,out})=>{
    const leader=out.board.reduce((a,b)=>b.share>a.share?b:a)
    return B('sector '+i,'<span class="plotHeader"><canvas data-district="'+i+'" width="176" height="72" aria-hidden="true"></canvas><b>'+markets[i][0]+'</b><strong>'+m.share+'%</strong></span>'+
@@ -66,7 +66,7 @@ function mountTrend(m,out,span=0){
  const periods=[13,52,0].map(n=>'<button type="button" data-period="'+n+'" aria-pressed="'+(n===span)+'">'+(n?n+' 周':'全部')+'</button>').join('')
  body.innerHTML='<div class="plotHeader"><b></b><div class="plotSpan">'+periods+'</div></div>'+
   trendPlot(data,true)+trendLegend(firms,rows.at(-1))+
-  '<small>'+(rows.length===1?'已记下本周份额。下周就能看到变化。':'沿曲线滑动查数，点公司名对比。')+'</small>'
+  '<small>'+(rows.length===1?'下周生成曲线':'选择公司对比')+'</small>'
  const plot=body.querySelector('.sharePlot'),cursor=plot.querySelector('.plotCursor')
  const label=body.querySelector('.plotHeader b')
  const values=body.querySelectorAll('[data-firm] b')

@@ -1,8 +1,8 @@
 // Presentation only. Previews run on disposable snapshots, never on the live save.
 const ideals=[
- ['重视研究','优先补强最弱的能力','自我改进时先补最弱的一项。调度时偏爱科研产品。'],
+ ['重视研究','优先补强最弱的能力','优先提升最弱的能力，先做科研产品。'],
  ['重视民生','优先照顾教育和医疗','先接手医疗和教育产品。公众支持较低时倾向公益试用。'],
- ['重视市场','优先推广产品','先提升执行能力。调度时偏爱编程和工业产品。']
+ ['重视市场','优先推广产品','优先提升执行，先做编程和工业产品。']
 ]
 const preferenceText=s=>motives.reduce((text,name,i)=>text.replaceAll(name,ideals[i][0]),s)
 const coin=(n,spend=false)=>'<span class="coin">'+art('cash',18)+money(spend?-n:n)+'</span>'
@@ -19,9 +19,17 @@ function statName(name){
  const aliases={'实验成功率':'成功率','控制权':'人类控制权','行业 AI 渗透':'AI 渗透率'}
  return term(motive||aliases[name]||name,name)
 }
+// Show the direction of social and personal reactions, keeping costs and
+// time commitments exact. Actual results in the ledger and history stay exact.
+function effectValue(key,value){
+ if(devMode||!/(公众支持|失业率|新增失业|监管强度|满意度|偏好|市场份额|获客能力|裁员压力|游说力度|游说效果)$/.test(key))return value
+ const change=/^(?:最多 )?([+−-])([0-9.]+)(?:%| 个百分点| 点)?( *\/ *周)?$/.exec(value)
+ if(!change||!Number(change[2]))return value
+ return (change[3]?'每周':'')+(change[1]==='+'?'上升 ↑':'下降 ↓')
+}
 function effects(rows){
  return '<span class="effects">'+rows.filter(Boolean).map(([k,v,t])=>
-  '<span class="stat"><span>'+statName(k)+'</span><i></i><strong class="'+t+'">'+(t==='green'||t==='red'?'<span class="srDecision">'+(t==='green'?'收益':'代价')+'，</span>':'')+v+'</strong></span>').join('')+'</span>'
+  '<span class="stat"><span>'+statName(k)+'</span><i></i><strong class="'+t+'">'+(t==='green'||t==='red'?'<span class="srDecision">'+(t==='green'?'收益':'代价')+'，</span>':'')+effectValue(k,v)+'</strong></span>').join('')+'</span>'
 }
 // Tiny, two-tone pixel emblems. Each path is drawn at the same 16 × 16 resolution.
 const badges={
@@ -49,11 +57,10 @@ function order(act,name,icon,story,stats,price=0,block='',active=false){
   (block?'<small class="blocked">'+block+'</small>':'')+'</span>','order'+(active?' marked':''),!!block)
 }
 const powerIcons=['star','people','scroll']
-const lockText='研发锁定资源，受阻自动释放。'
 const adStats=[
- [good('获客吸引力','×2')],
+ [good('获客能力','×2')],
  [good('公众支持','+1 / 周'),good('行业 AI 渗透','加快 ↑'),good('性价比','+20'),bad('行业收入','−30%')],
- [good('行业收入','+65%'),bad('性价比','−10'),bad('获客吸引力','−25%')]
+ [good('行业收入','+65%'),bad('性价比','−10'),bad('获客能力','−25%')]
 ]
 const marketStats=[
  [good('训练数据','+2 / 4 周')],[good('所有产品研发','+20%')],[good('公众支持','+0.6 / 周')],
@@ -62,13 +69,13 @@ const marketStats=[
 const billStats=[
  [good('自动化新增失业','−50%'),bad('工商业收入','−25%')],
  [good('所有实验速度','+30%'),bad('机房维护费',money(-2)+' / 周')],
- [good('监管强度','−0.6 / 周'),bad('份额过半后 · 获客吸引力','−50%')],
+ [good('监管强度','−0.6 / 周'),bad('份额过半后 · 获客能力','−50%')],
  [good('失业率','−0.2 个百分点 / 周'),bad('基金缴费',money(-1.5)+' / 周')]
 ]
 const repealStats=[
  [good('工商业收入','取消限价'),bad('新增失业','不再减半')],
  [good('节省维护费',money(2,true)+' / 周'),bad('实验速度','取消加速')],
- [good('获客吸引力','取消限制'),bad('监管强度','不再每周下降')],
+ [good('获客能力','取消限制'),bad('监管强度','不再每周下降')],
  [good('节省缴费',money(1.5,true)+' / 周'),bad('失业率','失去培训效果')]
 ]
 function rightsStats(i){

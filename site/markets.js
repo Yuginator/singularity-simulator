@@ -220,7 +220,7 @@ function world(){
  const sectors=markets.map((_,i)=>marketReport(i,report))
  const count=D.dominates(g)
  return '<div class="marketGoal">'+emblem('flag')+term('主导市场')+'<b>'+(count+' / '+markets.length)+'</b>'+
-  '<small>份额超过 50% 即可主导</small>'+B('trends',I(showTrends?'home':'pulse')+(showTrends?' 市场概况':' 份额走势'),'btn compact trendsToggle')+'</div>'+
+  B('trends',I(showTrends?'home':'pulse')+(showTrends?' 市场概况':' 份额走势'),'btn compact trendsToggle')+'</div>'+
   (showTrends?trendOverview(sectors):
   '<div class="districts">'+sectors.map(districtCard).join('')+'</div>')
 }
@@ -242,7 +242,7 @@ function sector(i){
   pair(term('行业周净利','周净利'),profit(net))+
   row(term('行业降价')+' · 已计入售价',out.discount?'−'+out.discount+'%':'无')+'</div>':''
  popup(markets[i][0]+'市场',(m.garrison?noteLine(D.cities[i]+'驻军中 · 豁免监管限售与市场公平法'):'')+pair(term('AI 渗透率'),label(m.use+'%','blue'))+details+
-  '<div class="marketProducts">'+(actions||noteLine('研究突破或竞品发布后，有机会进入这个行业。'))+'</div>'+
+  '<div class="marketProducts">'+(actions||noteLine('尚无可用产品。'))+'</div>'+
   (finances?'<details><summary>行业周净利　'+shortProfit(net)+'</summary>'+finances+'</details>':'')+
   '<div class="perk">'+label('◆ '+markets[i][1]+' · '+(owned?'已生效':'份额超过 50% 后生效'),owned?'green':'gold')+effects(marketStats[i])+'</div>')
  mountTrend(m,out)
@@ -258,7 +258,7 @@ function modelStandings(){
  })
 }
 function ranking(){
- popup('全球模型榜',noteLine('按推理、感知、执行和效率的平均分排名。')+
+ popup('全球模型榜',noteLine(term('能力分','排名规则'))+
   modelStandings().map(({i,name,model,note,power,rank})=>{
    const scores=i<0?g.skills:g.foes[i].skills
    const abilities=skills.slice(0,4).map((n,k)=>label(n+' '+scores[k],scores[k]===Math.max(...scores.slice(0,4))?'gold':'muted')).join('')

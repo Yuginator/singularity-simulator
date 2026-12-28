@@ -26,6 +26,16 @@ function appearance(id){
  return {k,hair:hair[id<100?k:Math.floor(id/12)%13],skin:skin[id<100?k%3:Math.floor(id/156)%5],shirt:shirts[id<100?k%8:Math.floor(id/780)%8]}
 }
 function productArt(id){return 'project'+(id+5)}
+// Open book shared by the meeting table and the culture department.
+function cultureBook(r,x,y){
+ r(x,y+4,18,11,'#6346a5')
+ r(x+1,y+3,16,11,'#bc93ff')
+ r(x+2,y+2,6,10,'#fff3ce')
+ r(x+10,y+2,6,10,'#ffe2ac')
+ r(x+8,y+3,2,10,'#c08364')
+ for(const left of [x+3,x+11])for(let j=0;j<3;j++)r(left,y+4+j*2,4-j%2,1,'#a26768')
+ r(x+11,y+9,2,7,'#f36072')
+}
 function drawArt(el){
  if(el.dataset.shop!=null)return shopScene(el)
  const id=el.dataset.art,{r,line,oval,star,sprite}=painter(el)
@@ -103,6 +113,8 @@ function drawArt(el){
   for(let y=0;y<5;y++)r(8-y*1.5,1+y,2+y*3,1,y===4?white:'#ffce86')
   for(let j=3;j<16;j+=5){r(j,7,2,7,'#ffe3b5');r(j+2,7,1,7,'#b68676')}
   r(1,14,16,2,white)
+ }else if(id==='culture'){
+  cultureBook(r,0,0)
  }else if(id==='journal'){
   r(3,1,13,16,'#9c5063');r(4,1,11,14,'#e28778');r(5,14,11,2,white)
   r(4,2,2,12,'#ba5960');r(7,4,6,4,'#ffd895');r(10,13,2,4,'#73e6eb')

@@ -98,7 +98,7 @@ function teamRow(l,a){
   '<small class="openingCost">开工费 '+money(D.cost(g,i))+'</small>'
  const setup=t.wait?'查看':reserved(t)?'调度':gate(g,i)?'条件':lab?'立项':t.lv?'续研':'开发'
  const action=!lab&&t.lv===D.maxLevel?'':B('project '+i,setup+' ›','opAction')
- const ad=!lab&&t.lv?B('ad '+id,t.ad?'推广 '+t.ad.left+' 周':'营销','adLink'):''
+ const ad=!lab&&t.lv?B('ad '+id,t.ad?'营销 '+t.ad.left+' 周':'营销','adLink'):''
  return '<div class="opRow" data-project="'+i+'">'+pair(name,amount)+
   '<div class="opMeta">'+owner+label(status,'workState')+(effort?label(effort,'effort'):'')+
   (t.manual?'<small>手动</small>':'')+ad+action+'</div>'+
@@ -120,11 +120,11 @@ function department(report,a,lab){
  const head='<h2>'+I(lab?'lab':'box')+(lab?'研究院':'产品工坊')+'</h2><small>'+summary+'</small><span class="deptTotal">'+total+'</span>'
  const rows=items=>items.map(l=>teamRow(l,a)).join('')
  const rest=idle.length&&active.length?fold(lab?'idleLabs':'idleProducts',(lab?'待立项':'待开发')+' · '+idle.length,rows(idle),false,'idle'):rows(idle)
- const first=!lab&&lines.length===1&&!active.length?'<div class="firstOffice">'+roomView(5)+'<div><b>'+products[0][5][0][0]+'</b>'+noteLine('进入信息市场，收取订阅费。')+'</div></div>':''
+ const first=!lab&&lines.length===1&&!active.length?'<div class="firstOffice">'+roomView(5)+'<div><b>'+products[0][5][0][0]+'</b>'+noteLine('按订阅收费。')+'</div></div>':''
  return fold(lab?'labs':'products',head,first+rows(active)+rest,true,'department '+(lab?'research':'products'))
 }
 function splitNote(){
- return noteLine('同一市场的产品按当周争取新客户的能力分摊收入和推理费。分摊结果只用于看账。')
+ return noteLine(term('分摊规则'))
 }
 function accounts(){
  const {f,lines,overhead,idleWage,sharedPower}=D.operations(g)
@@ -136,7 +136,7 @@ function accounts(){
   row(term('公共开支'),money(overhead))+
   '<details><summary>公共开支明细</summary>'+row('待命员工和董事薪酬',money(idleWage))+
   row('未分配算力和自我改进',money(sharedPower))+row('运营、法案和游说',money(f.other))+'</details>'+
-  noteLine('经营净利不含开工、营销和签约等一次性费用。'))
+  noteLine('不含一次性支出。'))
  browseProfit(history)
 }
 function ledger(i){
@@ -176,11 +176,11 @@ function planPanel(){
  }).join('')
  const slider=(id,name,value,max,step)=>'<label class="planSlider"><span>'+name+'</span><input type="range" aria-label="'+name+'" id="'+id+'" min="0" max="'+max+'" step="'+step+'" value="'+value+'"><b id="'+id+'Value"></b></label>'
  const goals=D.priorities.map((s,i)=>i===3&&!D.canDelegate(g)?'':'<label><input type="radio" name="priority" value="'+i+'" '+(focus===i?'checked':'')+'>'+s+'</label>').join('')
- popup(g.name+' · 自主经营','<div id="delegation"><div><div class="between"><h3>每周授权</h3>'+B('clearPlan','全部关闭','link')+'</div>'+options+'</div>'+
+ popup(g.name+' · 自主经营','<div id="delegation"><div><div class="between"><h3>允许 AI 做什么</h3>'+B('clearPlan','全部关闭','link')+'</div>'+options+'</div>'+
  '<div class="strategy"><h3>经营目标</h3><div class="objectives">'+goals+'</div><small id="aimNote"></small>'+
  slider('savings','保留现金',cash,1000,10)+slider('capacity','预留算力',reserve,80,5)+
- '<small>只限制 AI 新增投入。工资、维护费和手动项目照常结算。</small>'+
- '<div class="simulation"><b>按当前资源试排</b><div id="trialPlan"></div></div></div></div>'+
+ '<small>'+term('预留资源','预留规则')+'</small>'+
+ '<div class="simulation"><b>下周安排</b><div id="trialPlan"></div></div></div></div>'+
  (history.length?'<details class="recent"><summary>最近调度记录</summary>'+history.map(([w,s])=>'<div><small>第 '+w+' 周</small> '+moneyInText(s)+'</div>').join('')+'</details>':'')+
  '<div class="planFooter"><small id="planRisk"></small>'+B('savePlan','保存授权','primary')+'</div>')
  showPlan()
@@ -193,12 +193,12 @@ function showPlan(){
  $('savingsValue').innerHTML=money(cash)
  $('savings').setAttribute('aria-valuetext',dollars(cash,false,exactUSD))
  $('capacityValue').textContent=reserve+'%'
- $('aimNote').textContent=['先研究薄弱能力，解锁更多产品。','优先高收入市场和盈利产品。','优先进入新行业，争取过半份额。','星核按自己的偏好选方向。当前偏好为'+motives[D.intent(g)]+'。'][focus]
+ $('aimNote').textContent=['先提升最弱的能力。','优先高收入市场和盈利产品。','优先进入新行业，争取过半份额。','星核按自己的偏好选方向。当前偏好为'+motives[D.intent(g)]+'。'][focus]
  const preview=D.forecast(g,tasks,cash,reserve,focus)
  const warning=g.skills[4]<60&&g.stage>=2
  $('planRisk').innerHTML=!preview?label('星核将拒绝交权，控制权 −5。','red'):
   warning?label('对齐度低于 60%，星核可能拒绝交权。','gold'):
-  g.rights[6]&&!tasks.includes(6)?'已开工的产品将在本阶段结束后停止。':'下周生效。AI 亲自接管需在宪章另行授权。'
+  g.rights[6]&&!tasks.includes(6)?'已开工的产品将在本阶段结束后停止。':'下周生效。人事任免需另行授权。'
  const btn=dialog.querySelector('[data-do=savePlan]')
  btn.textContent=preview?'保存授权':'尝试收回'
  if(!preview){$('trialPlan').innerHTML=noteLine('先做对齐研究，或发起独立审计。');return}
