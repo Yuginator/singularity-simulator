@@ -1,7 +1,8 @@
-.historyPlot{display:flex;align-items:center}
-.trend{display:block;width:100%}
-.historyPlot{margin-top:14px;justify-content:space-between;font-size:14px;color:var(--pale)}
-.historyPlot .trend{width:46%}
+.profitReadout{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px;color:var(--pale);font-size:13px;font-variant-numeric:tabular-nums}
+.profitReadout b{margin-left:5px;font-size:22px}
+.profitEmpty{color:var(--pale);font-size:14px;margin:0 0 15px}
+.profitPlot{display:block;width:100%;margin:0 0 16px;cursor:crosshair}
+.profitPlot text{fill:#b6bfda;font-size:12px;font-variant-numeric:tabular-nums}
 /* Compact disclosures share a native summary and a quiet divider. */
 .fold{border-top:1px solid var(--line);min-width:0}
 .fold>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:7px 3px;color:#c1cfe5;cursor:pointer;font-size:15px;font-weight:600}

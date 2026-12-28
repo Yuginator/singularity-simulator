@@ -3,19 +3,76 @@ const profitTone=n=>n>0?'green':n<0?'red':'muted'
 const profit=n=>label(money(n,true),profitTone(n))
 const shortProfit=n=>label(dollars(n,true),profitTone(n))
 const totalOf=(lines,k)=>Math.round(D.sum(lines.map(l=>l[k]))*100)/100
-function profitGraph(){
- const data=g.books?.trend||[]
- if(data.length<2)return ''
- const low=Math.min(0,...data),high=Math.max(0,...data)
- const y=v=>35-31*(v-low)/(high-low||1)
- const points=data.map((v,i)=>[3+124*i/(data.length-1),y(v)])
- const [x,last]=points.at(-1)
- const color=data.at(-1)>=0?'green':'red'
- return '<svg class="trend '+color+'" viewBox="0 0 130 40" aria-label="近 '+data.length+' 周经营净利走势">'+
-  '<path d="M0 '+y(0)+'H130" stroke="#8295b3" stroke-dasharray="3 4"/>'+
-  '<polygon points="3,38 '+points.join(' ')+' 127,38" fill="currentColor" opacity=".10"/>'+
-  '<polyline points="'+points.join(' ')+'" fill="none" stroke="currentColor" stroke-width="2"/>'+
-  '<circle cx="'+x+'" cy="'+last+'" r="3" fill="currentColor"/></svg>'
+// The book ends with the last settled week. This week's estimate stays below the chart.
+function profitGraph(data){
+ const n=data.length,first=g.week-n
+ if(!n)return '<div class="profitEmpty">周净利走势 · 结算第一周后开始记录</div>'
+ const header='<div class="profitReadout"><div id="weekProfit"></div>'+
+  (n>1?'<span>近 '+n+' 周平均 '+profit(D.sum(data)/n)+'</span>':'')+'</div>'
+ if(n===1)return header
+ const min=Math.min(...data),max=Math.max(...data)
+ // Zoom in on small changes, keeping zero in the plot whenever profits cross it.
+ const pad=(max-min)*.12||Math.max(1,Math.abs(max)*.2)
+ const low=min-pad,high=max+pad
+ const x=i=>72+390*i/(n-1),y=v=>10+116*(high-v)/(high-low)
+ const base=y(cap(0,low,high))
+ const points=data.map((v,i)=>x(i)+','+y(v)).join(' ')
+ const levels=min===max?[min]:[max,min]
+ if(min<0&&max>0)levels.push(0)
+ const grid=levels.map(v=>{
+  const zero=v===0
+  const show=zero||!levels.includes(0)||Math.abs(y(v)-base)>16
+  return '<g transform="translate(0 '+y(v)+')"><line x1="72" x2="462" stroke="'+(zero?'#9099b8':'#353c5b')+'" stroke-dasharray="'+(zero?'4 4':'2 4')+'"/>'+
+   (show?'<text x="62" y="4" text-anchor="end">'+dollars(v)+'</text>':'')+'</g>'
+ }).join('')
+ const intervals=Math.min(4,n-1)
+ const ticks=Array.from({length:intervals+1},(_,k)=>{
+  const i=Math.round(k*(n-1)/intervals)
+  return '<text x="'+x(i)+'" y="149" text-anchor="middle">'+(first+i)+'周</text>'
+ }).join('')
+ const offset=(base-10)/116
+ const tint=max<=0?(min<0?'var(--red)':'var(--pale)'):min>=0?'var(--mint)':'url(#profitSign)'
+ return header+'<svg class="profitPlot" viewBox="0 0 490 156" tabindex="0" role="slider" aria-label="每周经营净利" aria-valuemin="'+first+'" aria-valuemax="'+(g.week-1)+'">'+
+  '<defs><linearGradient id="profitSign" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="126">'+
+  '<stop offset="'+offset+'" stop-color="var(--mint)"/><stop offset="'+offset+'" stop-color="var(--red)"/></linearGradient></defs>'+
+  grid+ticks+'<polygon points="72,'+base+' '+points+' 462,'+base+'" fill="'+tint+'" opacity=".12"/>'+
+  '<polyline points="'+points+'" stroke="'+tint+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>'+
+  data.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="3" fill="'+tint+'" stroke="#161a30"/>').join('')+
+  '<g class="profitCursor"><line y1="6" y2="130" stroke="#bfc6dd" stroke-dasharray="2 3"/><circle r="5" stroke="#fff" stroke-width="2"/></g></svg>'
+}
+function browseProfit(data){
+ if(!data.length)return
+ const plot=dialog.querySelector('.profitPlot'),first=g.week-data.length,last=data.length-1
+ const points=plot?.querySelectorAll(':scope > circle')
+ let index
+ function select(i){
+  i=cap(i,0,last)
+  if(index===i)return
+  index=i
+  const week='第 '+(first+i)+' 周'
+  $('weekProfit').innerHTML=week+' 净利 <b>'+profit(data[i])+'</b>'
+  if(!plot)return
+  const point=points[i],cursor=plot.querySelector('.profitCursor')
+  cursor.setAttribute('transform','translate('+point.getAttribute('cx')+' 0)')
+  cursor.querySelector('circle').setAttribute('cy',point.getAttribute('cy'))
+  cursor.setAttribute('fill',point.getAttribute('fill'))
+  plot.setAttribute('aria-valuenow',first+i)
+  plot.setAttribute('aria-valuetext',week+' 净利 '+dollars(data[i],true,exactUSD))
+ }
+ select(last)
+ if(!plot)return
+ plot.onpointermove=e=>{
+  const {x}=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse())
+  const left=points[0].cx.baseVal.value,right=points[last].cx.baseVal.value
+  select(Math.round((x-left)/(right-left)*last))
+ }
+ plot.onpointerleave=()=>select(last)
+ plot.onkeydown=e=>{
+  const move={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:last}
+  if(!Object.hasOwn(move,e.key))return
+  e.preventDefault()
+  select(move[e.key])
+ }
 }
 // Disclosure state belongs to this browser tab, never to the simulation.
 const folds=new Map()
@@ -72,15 +129,15 @@ function splitNote(){
 function accounts(){
  const {f,lines,overhead,idleWage,sharedPower}=D.operations(g)
  const labs=lines.slice(0,5),apps=lines.slice(5)
- popup('公司收支 · 本周预计',wallet('经营净利 '+profit(f.net))+
+ const history=g.books?.trend||[]
+ popup('公司收支',profitGraph(history)+wallet('本周预计净利 '+profit(f.net))+
   row('产品收入',money(f.income))+row('产品线成本',money(totalOf(apps,'cost')))+
   row('研究院投入',money(totalOf(labs,'cost')))+
   row(term('公共开支'),money(overhead))+
   '<details><summary>公共开支明细</summary>'+row('待命员工和董事薪酬',money(idleWage))+
   row('未分配算力和自我改进',money(sharedPower))+row('运营、法案和游说',money(f.other))+'</details>'+
-  noteLine('每周收支不含开工、营销、签约等一次性费用。各项目累计账单另列开工费和营销费。')+
-  (g.books?.trend.length?'<div class="historyPlot">近 '+g.books.trend.length+' 周经营净利'+profitGraph()+'</div>':'')+
-  splitNote())
+  noteLine('经营净利不含开工、营销和签约等一次性费用。'))
+ browseProfit(history)
 }
 function ledger(i){
  const t=project(g,i),l=D.operations(g).lines[i],lab=i<5
