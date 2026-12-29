@@ -2,11 +2,11 @@
 // market logic or outdoor artwork is required to add another office.
 const OfficeArt=(()=>{
  const kits=[
-  {name:'创业办公室',floor:['#d69376','#eba77c','#db9678','#f2b383'],labs:'#48648a',apps:'#91516c',trim:'#ffcf94',wall:'#443b64',sky:'#ffbb90'},
-  {name:'花园工作室',floor:['#ffc692','#ffdcac','#efad7a','#ffd093'],labs:'#276774',apps:'#91576b',trim:'#98ffcd',wall:'#25566a',sky:'#ffcf97'},
-  {name:'研发大厦',floor:['#a3b6d5','#c9d4e7'],labs:'#294e86',apps:'#454584',trim:'#69f6ff',wall:'#22315a',sky:'#4584d5'},
-  {name:'云端总部',floor:['#363159','#413a73'],labs:'#27245c',apps:'#51285f',trim:'#e693ff',wall:'#251c4c',sky:'#af67e8'},
-  {name:'天穹宫',floor:['#fbdfae','#ffefd2'],labs:'#205564',apps:'#543c59',trim:'#ffcf66',wall:'#113546',sky:'#4fccc2'}
+  {name:'创业办公室',floor:['#af7768','#bf866d','#b77e69','#cb9475'],labs:'#48648a',apps:'#91516c',trim:'#ffcf94',wall:'#443b64',sky:'#ffbb90'},
+  {name:'花园工作室',floor:['#c39075','#d3a987','#b98068','#cc9b79'],labs:'#276774',apps:'#91576b',trim:'#69b596',wall:'#25566a',sky:'#ffcf97'},
+  {name:'研发大厦',floor:['#4c6084','#566b8c'],labs:'#233f68',apps:'#393967',trim:'#548eab',wall:'#22315a',sky:'#4584d5'},
+  {name:'云端总部',floor:['#363159','#413a73'],labs:'#27245c',apps:'#51285f',trim:'#a16fbb',wall:'#251c4c',sky:'#af67e8'},
+  {name:'天穹宫',floor:['#a68a75','#b1957b'],labs:'#205564',apps:'#543c59',trim:'#c19a60',wall:'#113546',sky:'#4fccc2'}
  ]
  function furnish(tier,{slab,wall,at,r,oval,line,plant,star}){
   const {trim,wall:frame}=kits[tier]
@@ -16,10 +16,10 @@ const OfficeArt=(()=>{
    const pillar=(i,h)=>{
     const [u,v]=pos(i,3)
     for(const [z,w,height,color] of [[0,4,4,frame],[4,3,h,frame],[4+h,4,3,trim],[7+h,5,3,frame]]){
-     slab(u-w,v-w,w*2,w*2,z,height,trim,color,dark)
+     slab(u-w,v-w,w*2,w*2,z,height,frame,color,dark)
     }
     const [x,y]=at(u,v)
-    r(x-1,y-h,2,h-2,trim);r(x,y-h,1,h-2,pale)
+    r(x-1,y-h,2,h-2,trim);r(x,y-h,1,h-2,pale+'50')
     if(tier===4)star(x,y-h-9,4,pale)
    }
    if(tier===0){
@@ -50,7 +50,7 @@ const OfficeArt=(()=>{
      const height=tier===3?39:53
      for(let j=height;j>=0;j--)oval(x,y-j-4,13,4,j%7===0?trim:frame)
      for(let j=-8;j<12;j+=6)r(x+j,y-height-3,2,height,trim+'9c')
-     oval(x,y-height-4,11,4,pale)
+     oval(x,y-height-4,11,4,trim)
      line(x,y-height-7,x,y-height-15,trim,2)
      star(x,y-height-16,4,trim)
     }

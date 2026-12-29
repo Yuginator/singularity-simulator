@@ -39,7 +39,7 @@ function drawTower(canvas,g,tier=g.company.tier){
    const dx=Math.round((rand()-.5)*14*s),dy=9+rand()*s*13
    line(x,y-8,x+dx,y-dy,'#265563',2)
    oval(x+dx,y-dy,3,3,['#1f5865','#348376','#52b887','#92da87'][i%4])
-   r(x+dx-1,y-dy-2,3,1,flower&&i%3===1?'#ff98ba':'#abf48d')
+   r(x+dx-1,y-dy-2,3,1,flower&&i%3===1?'#ff98ba':'#8fc589')
   }
  }
  function rail(u,v,n,side){
@@ -57,7 +57,7 @@ function drawTower(canvas,g,tier=g.company.tier){
     panel(i,-44-j*42,9,31,ink)
     const off=rand()>.38
     panel(i+1,-43-j*42,7,28,off?'#353469':rand()>.45?'#937397':'#466790')
-    panel(i+1,-26-j*42,6,9,off?'#494577':rand()>.45?'#ffc588':'#87c5ed')
+    panel(i+1,-26-j*42,6,9,off?'#3a3963':rand()>.45?'#b78c79':'#6284af')
     panel(i,-28-j*42,9,2,ink)
     for(let k=0;k<4;k++)panel(i+1+Math.floor(rand()*6),-43-j*42,1,Math.floor(rand()*13),'#191b41aa')
    }
@@ -126,7 +126,7 @@ function drawTower(canvas,g,tier=g.company.tier){
   for(let k of [17,51,90,116]){
    const [x,y]=back(k,53)
    if(tier>=2){
-    r(x-9,y+3,19,3,ink);r(x-8,y+5,17,2,kit.trim);glow(c,x,y+7,18,kit.trim+'a0')
+    r(x-9,y+3,19,3,ink);r(x-8,y+5,17,2,kit.trim);glow(c,x,y+7,18,kit.trim+'60')
     continue
    }
    r(x,y,1,10,ink);r(x-2,y+9,5,3,ink);r(x-5,y+12,11,2,ink)
@@ -142,7 +142,7 @@ function drawTower(canvas,g,tier=g.company.tier){
    wall(u,v+7,h,7,4,1,ink);wall(u+7,v,h,7,4,-1,'#151c39')
    wall(u+1,v+7,h+1,4,1,1,'#556782')
    const [x,y]=at(u+7,v+2,h+1)
-   r(x,y,2,1,'#62dded');lights.push([x-3,y+1,j+h])
+   r(x,y,2,1,'#42788c');lights.push([x-3,y+1,j+h])
   }
  }
  for(const s of [-1,1]){
@@ -180,15 +180,15 @@ function drawTower(canvas,g,tier=g.company.tier){
  function board(s){
   const part=(i,z,w,h,col)=>wall(s>0?i:2,s<0?i:2,z,w,h,s,col)
   if(tier>=2){
-   part(58,10,51,35,ink);part(59,11,49,33,kit.trim);part(60,12,47,31,'#152342')
+   part(58,10,51,35,ink);part(59,11,49,33,kit.wall);part(60,12,47,31,'#152342')
    for(let j=0;j<9;j++)part(61+5*j,13,1,29,'#23365a')
    if(s>0){
     for(let j=0;j<13;j++){
      const h=5+Math.round(9*(1+Math.sin(j*.7)))
-     part(64+3*j,15,2,h,j%3?kit.trim:ice)
+     part(64+3*j,15,2,h,j%3?kit.trim:'#7cb4c8')
     }
    }else for(let j=0;j<42;j++){
-    part(62+j,27+Math.round(9*Math.cos(j*.36)),1,2,ice)
+    part(62+j,27+Math.round(9*Math.cos(j*.36)),1,2,'#77aaba')
     part(62+j,27-Math.round(9*Math.cos(j*.36)),1,2,kit.trim)
    }
    return
@@ -221,14 +221,14 @@ function drawTower(canvas,g,tier=g.company.tier){
   const wood=tier<2&&s===1&&!night
   for(let x of [-5,4])for(let y of [-5,4])slab(u+x,v+y,2,2,0,10,'#8b7692',rim,ink)
   slab(u-6,v-6,12,12,9,2,'#6b5a7d','#514366',ink)
-  slab(u-6,v-6,12,12,11,1,wood?'#ffcd93':'#d7def5',wood?'#c77852':'#9b94be',wood?'#a96453':'#76749a')
+  slab(u-6,v-6,12,12,11,1,wood?'#ffcd93':'#96a2c3',wood?'#c77852':'#9b94be',wood?'#a96453':'#76749a')
   const [x,y]=at(u,v,12)
   const a=x-3*s
   if(tier>=2){
    r(a-17,y-20,35,17,kit.wall)
    for(let d of [-1,1]){
     r(a+13*d-2,y-18,5,13,ink)
-    for(let j=0;j<5;j++)r(a+13*d-1,y-17+j*2,3,1,j%2?kit.trim:ice)
+    for(let j=0;j<5;j++)r(a+13*d-1,y-17+j*2,3,1,j%2?kit.trim:'#6894aa')
    }
    r(a-16,y-20,33,1,kit.trim)
   }
@@ -354,7 +354,7 @@ function drawTower(canvas,g,tier=g.company.tier){
  const idle=Math.min(3,Math.max(0,staff.people))
  function draw(n,fraction=0){
   p.c.clearRect(0,0,W,H);p.c.drawImage(base,0,0)
-  for(const [x,y,j] of lights)p.r(x,y,2,1,(n+j*13)%29<10?gold:mint)
+  for(const [x,y,j] of lights)p.r(x,y,2,1,(n+j*13)%59<8?'#d1a16f':'#46999d')
   for(const [x,y] of motion)p.r(x-6+Math.floor(n/3)%13,y,2,1,'#ffffff')
   for(const worker of people)character(worker.x,worker.y,worker.id,worker.busy,worker.sit,n)
   if(!level)mind(n,performance.now()<happy)

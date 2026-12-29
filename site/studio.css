@@ -2,7 +2,7 @@
 :root{--dock:85px;--glass:#171b36ed;--seam:#948bb36e;--peach:#ffdb97}
 body{background:#11152b}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(#12162f18,#10163159),url(dusk.png) 50% 50%/cover;z-index:-2}
-body:not(.atHQ):before{filter:brightness(.72)}
+body:not(.atHQ):before{filter:brightness(.56) saturate(.8)}
 header{background:linear-gradient(#161934f7,#202345f5);box-shadow:0 3px 0 #13142e91;border-bottom-color:#7879a3}
 #stock button{border-color:#6768916b}
 #turn .primary,.primary{background:var(--peach);color:#392539;border-color:#fff0b7;box-shadow:inset 0 -3px #e8995caa,0 2px 0 #14132e}
@@ -24,6 +24,8 @@ aside{position:fixed;inset:auto 0 12px;z-index:5;width:fit-content;max-width:100
 .atHQ #view{margin:0;padding:0;border:0;background:none;box-shadow:none}
 .atHQ{overflow:hidden}
 .skyline{position:relative;height:calc(100dvh - var(--hud-height));overflow:hidden;isolation:isolate}
+/* Shade the city behind the office. Leave the project sprites and HUD untouched. */
+.skyline:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 36%,#10173124,#10163163 57%,#090e24b8 100%)}
 .skyline:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 75%,#0b0f2994);pointer-events:none}
 .tower{position:absolute;left:50%;top:calc(50% - var(--dock)*.36 + 22px);transform:translate(-50%,-50%);width:min(100vw,calc((100dvh - var(--hud-height) - var(--dock) - 24px)*1.6));aspect-ratio:544/338}
 #tower{position:absolute;width:100%;top:0;left:0;image-rendering:pixelated;filter:drop-shadow(0 10px 14px #12133577);cursor:pointer}
@@ -821,7 +823,7 @@ dialog[data-layer="culture"]{width:min(980px,96%)}
 .fixLinks{display:flex;justify-content:center;gap:12px;margin-top:6px}
 .budget button[data-do=start]{transition:none}
 .budget button[data-do=start]:disabled{background:#37283c;color:#ffbbb0;border-color:#965865;opacity:1;font-size:14px;line-height:1.55;box-shadow:none}
-#city{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+#city{position:absolute;z-index:-2;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
 .newHQ,#newMind{display:block;position:relative;overflow:hidden;border-radius:8px;width:100%;background:url(dusk.png) center/cover;image-rendering:pixelated}
 .newHQ{aspect-ratio:2.28}
 .newHQ canvas{position:absolute;top:0;width:100%;left:0}

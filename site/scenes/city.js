@@ -3,10 +3,10 @@
 const CityArt=(()=>{
  const palettes=[
   {sky:[],glass:'#605b91',shade:'#2d2e59',light:'#ffbd96',rim:'#ffe7cd'},
-  {sky:['#852a5820','#ff985530','#48201a35'],glass:'#724e79',shade:'#312e57',light:'#ffc079',rim:'#fff3c3'},
-  {sky:['#021644dd','#1859a589','#101639ab'],glass:'#375a9b',shade:'#182b58',light:'#5aefff',rim:'#fff3b5'},
-  {sky:['#200538ea','#622e87ab','#140f36d4'],glass:'#6b468d',shade:'#261b54',light:'#fa8bff',rim:'#7bfffe'},
-  {sky:['#041630f2','#036777a8','#07132bea'],glass:'#24627c',shade:'#102748',light:'#ffcd76',rim:'#96ffec'}
+  {sky:['#4824523a','#91445c36','#1919375c'],glass:'#583e63',shade:'#2b274a',light:'#ca8b73',rim:'#d4a88e'},
+  {sky:['#0a1434eb','#213767ae','#101639c4'],glass:'#23385e',shade:'#172447',light:'#5295b6',rim:'#b8a392'},
+  {sky:['#180f36ea','#452958bc','#140f36d4'],glass:'#43315e',shade:'#261e45',light:'#ac71b8',rim:'#72b4c6'},
+  {sky:['#041630f2','#13455bbe','#07132bea'],glass:'#204660',shade:'#102748',light:'#c49365',rim:'#69b7b0'}
  ]
  function mount(canvas,era){
   const W=640,H=336,bank=document.createElement('canvas')
@@ -20,10 +20,10 @@ const CityArt=(()=>{
   const wash=c.createLinearGradient(0,0,0,H)
   sky.forEach((color,i)=>wash.addColorStop(i/2,color))
   c.fillStyle=wash;c.fillRect(0,0,W,H)
-  if(era>1)for(let i=0;i<175;i++){
+  if(era>1)for(let i=0;i<64;i++){
    const x=pick(W),y=pick(115)
-   if(i%20===0)star(x,y,2,rim)
-   else r(x,y,1,1,'#ffffff99')
+   if(i%24===0)star(x,y,1,rim)
+   else r(x,y,1,1,'#dce2ff66')
   }
   // A rising moon becomes the backdrop for the orbital ring.
   if(era>=3){
@@ -37,7 +37,7 @@ const CityArt=(()=>{
    }
    if(era===4)arc(false)
    oval(x,y,R,R,rim)
-   oval(x+2,y+1,R-2,R-2,era===4?'#306b90':'#edc8fe')
+   oval(x+2,y+1,R-2,R-2,era===4?'#306b90':'#9e8dbb')
    c.save();c.beginPath();c.arc(x,y,R-1,0,Math.PI*2);c.clip()
    for(let i=0;i<90;i++)r(x+pick(2*R)-R,y+pick(2*R)-R,3+pick(28),1+pick(4),i%2?'#b5ffff3d':'#6456ad31')
    oval(x+R*.6,y+3,R-2,R,'#182553aa')
@@ -47,13 +47,13 @@ const CityArt=(()=>{
   function block(x,y,w,h,lit){
    r(x-1,y-1,w+2,h,ink);r(x,y,w,h,shade)
    const face=Math.ceil(w*.64)
-   r(x,y,face,h,glass);r(x,y,w,1,lit?rim:light)
-   for(let j=3;j<h-2;j+=5){
-    r(x+1,y+j,w-2,3,ink+'88')
-    for(let i=2;i<w-3;i+=4)if(pick(5)<2)r(x+i,y+j,2,2,pick(4)?light+'ae':rim)
+   r(x,y,face,h,glass);r(x,y,w,1,lit?light+'68':shade)
+   for(let j=3;j<h-2;j+=7){
+    r(x+1,y+j,w-2,3,ink+'50')
+    for(let i=2;i<w-3;i+=4)if(pick(5)===0)r(x+i,y+j,2,2,(pick(4)?light:rim)+'ae')
    }
-   for(const dx of [0,face,w-2])r(x+dx,y,1,h,lit?light:shade)
-   if(lit)glow(c,x+face,y,18,light+'7f')
+   for(const dx of [0,face,w-2])r(x+dx,y,1,h,lit?light+'68':shade)
+   if(lit)glow(c,x+face,y,18,light+'45')
   }
   function spire(x,y,w){
    const mid=x+w/2
@@ -76,7 +76,7 @@ const CityArt=(()=>{
   if(era===1){
    // Floors still under construction, with two tower cranes.
    for(const [x,y,d] of [[32,114,1],[602,96,-1]]){
-    const truss='#ffad65'
+    const truss='#bc805f'
     block(x-23,y+42,46,H-y,false)
     for(let j=0;j<4;j++){
      r(x-22,y+j*9+10,44,2,shade)
@@ -117,8 +117,8 @@ const CityArt=(()=>{
     r(x,221,6,117,ink);r(x+1,222,2,117,glass)
     line(x-11,220,x+2,234,shade,3);line(x+14,220,x+3,234,shade,3)
    }
-   r(0,213,W,10,ink);r(0,214,W,2,glass);r(0,219,W,1,light)
-   for(let x=0;x<W;x+=9)r(x,217,5,1,rim)
+   r(0,213,W,10,ink);r(0,214,W,2,glass);r(0,219,W,1,glass)
+   for(let x=0;x<W;x+=18)r(x,217,4,1,rim+'80')
   }
   function frame(n){
    p.c.clearRect(0,0,W,H);p.c.drawImage(bank,0,0)
