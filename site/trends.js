@@ -2,7 +2,9 @@
 // The last observation stays live until the turn closes, including event decisions.
 let showTrends=location.hash==='#trends'
 function trendData(m,out,span=0){
- const rows=(m.shareHistory||[]).slice(span?1-span:0)
+ const history=m.shareHistory||[]
+ const first=access().wide?0:history.findIndex(row=>row[1]>0)
+ const rows=history.slice(first<0?history.length:first).slice(span?1-span:0)
  rows.push([g.week,...out.board.map(r=>r.share)])
  const firms=out.board.map(r=>r.firm).filter(f=>!f||rows.some(row=>row[f+1]>0))
  return {rows,firms}
@@ -38,10 +40,10 @@ function trendOverview(sectors){
  const firms=[...new Set(data.flatMap(d=>d.firms))].sort((a,b)=>a-b)
  return '<div class="trendOverview">'+trendLegend(firms)+
   (data[0].rows.length===1?'<small class="plotStart">下周生成曲线</small>':'')+
-  '<div class="districts">'+sectors.map(({i,m,out})=>{
+  '<div class="districts">'+sectors.map(({i,m,out},index)=>{
    const leader=out.board.reduce((a,b)=>b.share>a.share?b:a)
    return B('sector '+i,'<span class="plotHeader"><canvas data-district="'+i+'" width="176" height="72" aria-hidden="true"></canvas><b>'+markets[i][0]+'</b><strong>'+m.share+'%</strong></span>'+
-    trendPlot(data[i])+'<span class="plotLeader">领先 <b style="color:'+trendColor(leader.firm)+'">'+D.firmName(leader.firm)+'</b> '+leader.share+'%</span>',
+    trendPlot(data[index])+'<span class="plotLeader">领先 <b style="color:'+trendColor(leader.firm)+'">'+D.firmName(leader.firm)+'</b> '+leader.share+'%</span>',
     'district trendCard',false,markets[i][0]+'市场 · 你的份额 '+m.share+'% · 查看每周变化')
   }).join('')+'</div></div>'
 }

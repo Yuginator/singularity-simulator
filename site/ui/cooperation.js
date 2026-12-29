@@ -3,6 +3,7 @@ const dealKinds=['sell','buy']
 const dealNames=['授权给对方','引进模型']
 const dealSubject=d=>products[d.id][0]
 function dealButton(i,compact=false,friendly=false){
+ if(!D.tree.progress(g).industry)return ''
  const d=g.foes[i].deal
  const name=d?'授权余 '+(d.until-g.week)+' 周':friendly?'合作提案':'谈合作'
  const text=compact?name:d?dealSubject(d)+' · '+name:'模型授权'

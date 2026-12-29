@@ -1,5 +1,6 @@
 // Three independent questions. Siblings are alternatives, descendants add to their parents.
 const ValueTree=(()=>{
+const progress=typeof module!=='undefined'?require('./core/progression.js'):Progression
 const groups=['如何面对风险','要不要公开模型','公司优先做什么']
 const nodes=[]
 // Parent, name, AI speech, preferred motive, effects, short label.
@@ -35,9 +36,11 @@ function plan(g,id){
  const node=nodes[id],current=active(g)
  if(!node)return {reason:'无此理念'}
  const {parent,charter,group,depth,cost}=node
+ const known=current.some(k=>nodes[k].group===group)
  const removed=current.filter(k=>nodes[k].group===group&&nodes[k].depth>=depth)
  const revision=removed.length>0
  const reason=current.includes(id)?'已生效':
+  !known&&!progress(g).ideas[group]?(group===0?'两项能力达到 30 点':'先取得研究突破或发布产品'):
   parent>=0&&!current.includes(parent)?'先选择「'+nodes[parent].name+'」':
   charter&&g.stage<1?'达到 AGI 后开放':
   revision&&g.week<g.amend?'第 '+g.amend+' 周可改选':
@@ -49,6 +52,6 @@ const available=g=>points(g)>0&&nodes.some(n=>{
  const p=plan(g,n.id)
  return !p.reason&&!p.revision
 })
-return {nodes,groups,points,active,mod,plan,available}
+return {progress,nodes,groups,points,active,mod,plan,available}
 })()
 if(typeof module!=='undefined')module.exports=ValueTree

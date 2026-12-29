@@ -38,6 +38,8 @@ for(const n of V.nodes){
  for(let i=0;i<4;i++)assert.ok(D.tick(g))
  assert.equal(V.points(g),1)
  assert.ok(V.available(g))
+ assert.ok(!D.adopt(g,0))
+ g.skills[0]=g.skills[1]=30
  take(g,0)
  g.week=40
  assert.ok(!D.adopt(g,6))

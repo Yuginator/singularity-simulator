@@ -36,6 +36,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright')
    assert.ok((await p.locator('#view').innerHTML()).length>100)
    if(trial==='agi'){
     for(const i of [1,2,4,5,6,3,7,0]) {
+     if(i===7)await click("menu")
      await click('page '+i)
      assert.equal(await p.locator('#view').getAttribute('data-page'),String(i))
      if(i===5||i===6)assert.doesNotMatch(await p.locator('body').innerText(),/独立审计|资助转岗培训/)

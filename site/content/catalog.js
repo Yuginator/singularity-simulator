@@ -10,6 +10,7 @@ const GameCatalog = (() => {
   const SKILL = Object.freeze({
     REASONING: 0, PERCEPTION: 1, ACTION: 2, EFFICIENCY: 3, ALIGNMENT: 4
   })
+  const startingSkills=Object.freeze([18,15,14,12,84])
   const stages=['普通 AI','AGI','ASI','奇点']
   const skills=['推理','感知','执行','效率','对齐']
   const research=[
@@ -226,7 +227,7 @@ const GameCatalog = (() => {
   ]
 
   return {
-    PRODUCT, MARKET, SKILL, labCount, productJob, productId, stages, skills, research,
+    PRODUCT, MARKET, SKILL, labCount, productJob, productId, startingSkills, stages, skills, research,
     markets, products, paths, milestones, maxLevel, increments, stageFor, combos, endings, scales,
     legacyBudgets, productBudget, acquisitionBonus
   }

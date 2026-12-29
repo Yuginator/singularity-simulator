@@ -1,5 +1,6 @@
 'use strict'
 function industryTabs(){
+ if(!access().industry)return B('page 1','研究院 ›','link')
  const tabs=['对手动态','全球市场','模型排行']
  return '<div class="industryTabs" role="group" aria-label="行业竞争">'+tabs.map((name,i)=>
   '<button data-do="page 3 '+i+'" aria-pressed="'+(industryView===i)+'">'+
@@ -77,31 +78,38 @@ function sizeBadge(r){
  const up=recent&&change.from<tier
  const arrow=recent?'<strong class="'+(up?'green':'red')+'">'+(up?'↑':'↓')+'</strong>':''
  const trend=recent?'第 '+change.week+' 周从'+ranks[change.from].name+(up?'晋升。':'降级。'):''
- const outlook=down?'连续 '+down+' 周未达标，再过 '+(13-down)+' 周仍未恢复就会降级。':
+ const outlook=!access().reserves?'':down?'连续 '+down+' 周未达标，再过 '+(13-down)+' 周仍未恢复就会降级。':
   weeks?'再保持 '+(next.weeks-weeks)+' 周可晋升为'+next.name+'。':''
  const rule='规模取决于行业用户覆盖率和近期营收。规模越大，固定开支越高，也越敢降价和扩大研发。'
  return '<span class="firmSize size'+tier+'" data-tip="'+(r.business.closed?'停运前的规模':trend+outlook+rule)+'">'+
   '<span class="sizeBars" aria-hidden="true">'+bars+'</span>'+ranks[tier].name+arrow+'</span>'
 }
+function knowsFirm(i,a){
+ const r=g.foes[i]
+ return devMode||!!(r.deal||r.fulfilledUntil||r.breachUntil||a.shared.length||access().industry&&a.mood==='友好')
+}
 function rivalCard(i,a){
  const r=g.foes[i],b=r.business,f=b.last
- const runway=f?.net<0?Math.ceil(b.cash/-f.net):Infinity
- const state=runway<=13&&!b.closed?'现金仅够 '+runway+' 周':paceLabel(b)
+ const p=access(),contact=knowsFirm(i,a)
+ const runway=p.reserves&&f?.net<0?Math.ceil(b.cash/-f.net):Infinity
+ const state=runway<=13&&!b.closed?'现金仅够 '+runway+' 周':p.agi||b.closed?paceLabel(b):rivals[i][2]
  const artPanel='<span class="firmBanner"><canvas data-firm-sky="'+i+'" width="176" height="42" aria-hidden="true"></canvas>'+
-  art('r'+(i+1),40)+'<span class="firmIdentity"><b>'+rivals[i][0]+'</b><small>'+sizeBadge(r)+(b.closed?'':' · '+state)+'</small></span>'+stanceBadge(a)+'</span>'
+  art('r'+(i+1),40)+'<span class="firmIdentity"><b>'+rivals[i][0]+'</b><small>'+sizeBadge(r)+(b.closed?'':' · '+state)+'</small></span>'+(contact?stanceBadge(a):'')+'</span>'
  const stat=(name,value)=>'<span><small>'+name+'</small><b>'+value+'</b></span>'
- const cash=dollars(rivalEstimate(Math.max(0,b.cash)))
- const pressure=stat('监管压力',round(r.reg))
- const facts=b.closed?'':f?'<span class="firmFacts" data-tip="现金为当前余额。上周净现金流包含资助，不含融资。'+(devMode?'':'对手财务为估算值。')+'">'+
-  stat(devMode?'现金':'现金估算',cash)+stat('周收入',dollars(rivalEstimate(f.sales)))+stat('周净现金流',shortProfit(rivalEstimate(f.net)))+pressure+'</span>':
-  '<span class="firmFacts">'+stat(devMode?'现金':'现金估算',cash)+stat('在售产品',r.portfolio.length+' 款')+stat('模型能力',r.power)+pressure+'</span>'
+ const metrics=[
+  p.reserves&&stat(devMode?'现金':'现金估算',dollars(rivalEstimate(Math.max(0,b.cash)))),
+  p.revenue&&f?stat(devMode?'周收入':'周收入估算',dollars(rivalEstimate(f.sales))):stat('在售产品',r.portfolio.length+' 款'),
+  p.agi&&f?stat('周净现金流',shortProfit(rivalEstimate(f.net))):stat('模型能力',r.power),
+  p.social&&stat('监管压力',round(r.reg))
+ ]
+ const facts=b.closed?'':'<span class="firmFacts"'+(p.agi&&f?' data-tip="上周净现金流包含资助，不含融资。'+(devMode?'':'对手财务为估算值。')+'"':'')+'>'+metrics.filter(Boolean).join('')+'</span>'
  const fallback=b.closed?'第 '+b.closed+' 周停运':rivals[i][1]+' '+r.gen+'.0'+(r.portfolio.length?' · '+r.portfolio.map(t=>products[t.id][0]).join('、'):'')
  const call=!b.closed&&!g.end&&(r.deal||!a.refusal)?dealButton(i,true,a.mood==='友好'):''
  return '<div class="firmTile">'+B('rivalBook '+i,artPanel+facts+'<span class="firmMoves">'+(firmMoves(i,2)||'<small>'+fallback+'</small>')+'</span>','rivalCard'+(b.closed?' inactive':''))+call+'</div>'
 }
 function firmHistory(i){
  const a=D.pricing.stance(g,i,D.economic(g).outputs),moves=firmMoves(i,6)
- const stance=g.foes[i].business.closed?'':pair('<b>对你的态度</b>',stanceBadge(a),'gap')+noteLine(stanceText(a))+
+ const stance=g.foes[i].business.closed||!knowsFirm(i,a)?'':pair('<b>对你的态度</b>',stanceBadge(a),'gap')+noteLine(stanceText(a))+
   a.shared.map(({m,share})=>B('sector '+m,'<span class="grow">'+markets[m][0]+'市场</span><small>你 '+share+'%　对方 '+g.markets[m].others[i]+'% ›</small>','companyQuote')).join('')
  return stance+(moves?'<h3 class="gap">最近动态</h3><div class="firmMoves">'+moves+'</div>':'')
 }

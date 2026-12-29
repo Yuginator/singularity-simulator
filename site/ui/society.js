@@ -6,6 +6,11 @@ function demandLabel(p){
  return delta?label((free?'获客 ':'需求 ')+signed(delta)+'%',delta>0?'green':'red'):''
 }
 function socialScene(){
+ const p=access()
+ if(!p.social){
+  const banner=p.publicOpinion?panel(term('公众支持'),bar(g.support,'green'),label(round(g.support)+'%','green')):''
+  return {banner,impact:'',causes:''}
+ }
  const {social:s,outputs}=D.economic(g)
  const meter=(name,n,tone)=>'<div>'+term(name)+'<b class="'+tone+'">'+round(n)+(name==='监管强度'?'<small> / 100</small>':'%')+'</b>'+
   '<div class="civicBar"><i style="width:'+cap(n)+'%"></i></div></div>'
@@ -74,12 +79,12 @@ function motion(b){
 }
 function senate(){
  const b=g.bill
- const laws=bills.map(([n,s],i)=>!D.world.billOpen(g,i)?'':fold('law'+i,n+(D.law(g,i)?label('已生效','green'):''),
+ const laws=bills.map(([n,s],i)=>!D.world.billOpen(g,i)||!access().social&&!D.law(g,i)&&b?.id!==i?'':fold('law'+i,n+(D.law(g,i)?label('已生效','green'):''),
   noteLine(s)+effects(lawEffects(i)))).join('')
  const {banner,impact,causes}=socialScene()
  const hearing=b?motion(b):noteLine(g.verdict?'第 '+g.verdict.week+' 周 · '+g.verdict.result:'议会休会中')
  const parliament=panel(b?(b.repeal?'废止':'')+'《'+bills[b.id][0]+'》':'议会',(lv(g,D.PRODUCT.GOVERNMENT)===D.maxLevel?commandButton(5):'')+hearing,
   label(b?b.left+' 周后表决':g.verdict?'休会中':'',b?'gold':'muted'),'hearing')
- const rules=panel(term('行业监管'),fold('laws','法律清单<small>'+g.laws.length+' 项生效</small>',laws),label(D.parliament.climate(g),'blue'))
+ const rules=panel(term('行业监管'),laws?fold('laws','法律清单<small>'+g.laws.length+' 项生效</small>',laws):'',label(D.parliament.climate(g),'blue'))
  return banner+'<div class="cols civicColumns"><div>'+parliament+rules+'</div><div>'+impact+causes+'</div></div>'
 }

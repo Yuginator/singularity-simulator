@@ -105,7 +105,7 @@ function teamRow(l,a){
   (t.run||t.interrupted?bar(t.p*100,t.wait||t.stop?'gold':'green'):'')+'</div>'
 }
 function department(report,a,lab){
- const lines=lab?report.lines.slice(0,D.labCount):D.catalog(g).map(id=>report.lines[D.productJob(id)])
+ const lines=lab?report.lines.slice(0,D.labCount).filter(l=>l.i!==4||D.tree.progress(g).alignment):D.catalog(g).map(id=>report.lines[D.productJob(id)])
  const active=[],idle=[]
  for(const l of lines){
   const t=project(g,l.i)
@@ -213,7 +213,7 @@ function boardPowers(){
 }
 function planPanel(){
  const {cash,reserve,focus,history}=g.plan
- const options=D.tasks.map(i=>{
+ const options=D.tasks.filter(i=>devMode||D.authority(g,i)).map(i=>{
   const {name:n,detail,icon}=rights[i]
   const available=D.authority(g,i)
   return '<label class="mandate">'+(icon==='cash'?art(icon,23):I(icon))+

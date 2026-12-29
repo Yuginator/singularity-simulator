@@ -165,7 +165,7 @@ function standings(out,m){
    (r.items.some(p=>p.pilotLeft)?label('试点中','gold'):'')
   return '<details style="--firm:'+firmColors[r.firm]+'"><summary><span class="standing">'+headline+'</span>'+
    (sub?'<span class="standingNote">'+sub+'</span>':'')+'</summary>'+
-   (info||noteLine(r.firm<=rivals.length?'产品已停运':'提供传统的专用 AI 工具。'))+(r.firm>0&&r.firm<=rivals.length?B('rivalBook '+(r.firm-1),'公司财务 ›','link'):'')+'</details>'
+   (info||noteLine(r.firm<=rivals.length?'产品已停运':'提供传统的专用 AI 工具。'))+(r.firm>0&&r.firm<=rivals.length?B('rivalBook '+(r.firm-1),'公司详情 ›','link'):'')+'</details>'
  }).join('')+'</div>'
 }
 function customerFlow(m){
@@ -193,7 +193,7 @@ function responseTo(out){
  const action=['project '+ours.key,'project '+(5+ours.id),'project 3','page 6','lead '+(5+ours.id)][axis]
  const remedy=['提升'+skills[ours.key],'升级产品','提升效率','提升支持',g.lines[ours.id].lead===-1?'指派负责人':'换负责人'][axis]
  return '<div class="gapAdvice"><span>对比'+D.firmName(foe.firm)+'，'+D.acquisitionNames[axis]+'落后 '+round(theirs.parts[axis]-ours.parts[axis])+' 点</span>'+
-  B(action,remedy+' ›','link')+'</div>'
+  (axis===3&&!access().politics?'':B(action,remedy+' ›','link'))+'</div>'
 }
 function districtCard(s){
  const {i,m,out,ids,live,loss,status,net,cost}=s
@@ -207,24 +207,26 @@ function districtCard(s){
   '<span class="marketNumbers"><span><small>公司份额</small><b>'+m.share+'%</b>'+change+'</span>'+
   '<span><small>周净利</small><b>'+shortProfit(net)+'</b></span></span>':
   '<span class="sectorEntry"><small>主导奖励</small><b>'+markets[i][1]+'</b></span>'+
-  '<span class="marketFoe">'+(out.frontier?firmArt(out.leader)+D.firmName(out.leader.firm)+'<small>'+out.leader.share+'%</small>':'<small>仅有传统工具</small>')+'</span>'
+  '<span class="marketFoe">'+(out.frontier?firmArt(out.leader)+D.firmName(out.leader.firm)+(access().market(i)?'<small>'+out.leader.share+'%</small>':''):'<small>仅有传统工具</small>')+'</span>'
  return B('sector '+i,scene+'<span class="districtBody">'+stats+'</span>',
   'district'+(owned?' ruled':'')+(loss?' losing':'')+(!ids.length?' quiet':''))
 }
 function world(){
  const report=D.operations(g)
- const sectors=markets.map((_,i)=>marketReport(i,report))
+ const sectors=markets.map((_,i)=>marketReport(i,report)).filter(s=>s.ids.length||access().market(s.i))
+ const trends=sectors.filter(s=>hasTrend(s.i))
+ const chart=showTrends&&trends.length
  const count=D.dominates(g)
  return '<div class="marketGoal">'+emblem('flag')+term('主导市场')+'<b>'+(count+' / '+markets.length)+'</b>'+
-  B('trends',I(showTrends?'home':'pulse')+(showTrends?' 市场概况':' 份额走势'),'btn compact trendsToggle')+'</div>'+
-  (showTrends?trendOverview(sectors):
+  (trends.length?B('trends',I(chart?'home':'pulse')+(chart?' 市场概况':' 份额走势'),'btn compact trendsToggle'):'')+'</div>'+
+  (chart?trendOverview(trends):
   '<div class="districts">'+sectors.map(districtCard).join('')+'</div>')
 }
 function sector(i){
  const {m,out,ids,live,income,cost,net}=marketReport(i,D.operations(g))
  const owned=owns(g,i)
- const details='<div class="marketCompare">'+pair(term('公司份额'),'<b>'+m.share+'%'+(m.delta?'　'+label(signed(m.delta)+' 个百分点',m.delta<0?'red':'green'):'')+'</b>')+
-  shareStrip(out)+(live?customerFlow(m):'')+'</div>'+trendDetails()+standings(out,m)+responseTo(out)
+ const details=!access().market(i)?'':'<div class="marketCompare">'+pair(term('公司份额'),'<b>'+m.share+'%'+(m.delta?'　'+label(signed(m.delta)+' 个百分点',m.delta<0?'red':'green'):'')+'</b>')+
+  shareStrip(out)+(live?customerFlow(m):'')+'</div>'+(hasTrend(i)?trendDetails():'')+standings(out,m)+responseTo(out)
  const actions=ids.map(id=>{
   const t=g.lines[id],j=D.productJob(id),why=gate(g,j)
   const state=t.wait?stateText(j):t.run?'研发中 · '+stateText(j):t.lv?'已上线 · '+t.lv+'/'+D.maxLevel:why||'可立项'
@@ -241,10 +243,14 @@ function sector(i){
   (actions?'<div class="marketProducts">'+actions+'</div>':'')+
   (finances?'<details><summary>行业周净利　'+shortProfit(net)+'</summary>'+finances+'</details>':'')+
   '<div class="perk">'+label('◆ '+markets[i][1]+' · '+(owned?'已生效':'份额超过 50% 后生效'),owned?'green':'gold')+effects(marketStats[i])+'</div>')
- mountTrend(m,out)
+ if(hasTrend(i))mountTrend(m,out)
+}
+function hasTrend(i){
+ const rows=g.markets[i].shareHistory||[]
+ return devMode||access().market(i)&&rows.length>=4&&(access().wide||rows.slice(0,-3).some(row=>row[1]>0))
 }
 function modelStandings(){
- const list=g.foes.map((f,i)=>({i,name:rivals[i][0],power:f.power,model:rivals[i][1]+' '+f.gen+'.0',note:rivals[i][2]+' · '+(D.halted(g)||!f.business.pace?'研发暂停':'预计 '+Math.max(1,Math.ceil((f.next-g.week+1)/f.business.pace))+' 周后发布')+
+ const list=g.foes.map((f,i)=>({i,name:rivals[i][0],power:f.power,model:rivals[i][1]+' '+f.gen+'.0',note:rivals[i][2]+(!access().asi?'':' · '+(D.halted(g)||!f.business.pace?'研发暂停':'预计 '+Math.max(1,Math.ceil((f.next-g.week+1)/f.business.pace))+' 周后发布'))+
   (f.inherited!=null?' · 继承「'+motives[f.inherited]+'」':'')})).filter(({i})=>!g.foes[i].business.closed)
  list.unshift({i:-1,name:'你的公司',power:D.researchScore(g),model:g.name,note:stages[g.stage]})
  let rank=0

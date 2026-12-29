@@ -81,7 +81,7 @@ function drawProject(el,i){
 }
 
 function wingProjects(g,lab){
- return lab?g.labs.map((_,i)=>i):D.catalog(g).map(id=>D.productJob(id))
+ return lab?g.labs.map((_,i)=>i).filter(i=>i!==4||D.tree.progress(g).alignment):D.catalog(g).map(id=>D.productJob(id))
 }
 // Keep projects in place across weeks without adding display state to saves.
 const floorOrder=new WeakMap()

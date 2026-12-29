@@ -24,7 +24,7 @@ function moraleTag(k){
 function team(){
  const count=D.oversight(g),seats=D.founders(g).length
  const wages=D.sum(g.team.map(k=>g.partners[k][2]))
- const board='<div class="listItem">'+art('face12',40)+'<div class="grow"><b>你 · 创始人</b><br><small>'+term('人类控制权')+' '+g.control+'%</small></div>'+chip(D.humans(g)?'最终决策':'控制不稳',D.humans(g)?'green':'gold')+'</div>'+
+ const board='<div class="listItem">'+art('face12',40)+'<div class="grow"><b>你 · 创始人</b>'+(access().control?'<br><small>'+term('人类控制权')+' '+g.control+'%</small>':'')+'</div>'+(access().control?chip(D.humans(g)?'最终决策':'控制不稳',D.humans(g)?'green':'gold'):'')+'</div>'+
  D.founders(g).map(k=>{
   return '<div class="listItem member"><div class="memberline">'+portrait(k,40)+'<div class="grow">'+
    '<div class="identity"><b>'+g.candidates[k][0]+'</b>'+starTag(k)+moraleTag(k)+'</div><small>'+(post(g,k)<0?term('监督董事'):positionName(k))+' · 周薪 '+money(g.partners[k][2])+'</small></div>'+tool('profile '+k,'chevron','管理 · '+g.candidates[k][0])+'</div>'+badgesFor(k)+(promiseRow(k)||teamVoice(k))+partnerWins(k)+'</div>'
@@ -140,7 +140,7 @@ function profile(k,i=-1){
  popup(g.candidates[k][0],s)
 }
 function jobs(k){
- popup('为'+g.candidates[k][0]+'安排岗位',pair(positionName(k),term('调任','调任规则'))+all(g).map((t,i)=>i>=D.labCount&&!D.discovered(g,D.productId(i))?'':
+ popup('为'+g.candidates[k][0]+'安排岗位',pair(positionName(k),term('调任','调任规则'))+all(g).map((t,i)=>i===4&&!D.tree.progress(g).alignment||i>=D.labCount&&!D.discovered(g,D.productId(i))?'':
   order('profile '+k+' '+i,title(i),projectIcon(i,32),t.lead===-1?'当前空缺':'现任 · '+lead(t),assignmentPreview(k,i),0,t.lead===k?'已任职':'')
  ).join(''))
 }

@@ -1,6 +1,7 @@
 // The floor is the normal play surface. Financial and scheduling detail stays
 // available as a separate, explicit view without changing the weekly simulation.
 function industryPanel(lines){
+ if(!access().industry)return ''
  const ids=D.catalog(g)
  const shortage=allocation(g).cards<0
  const running=shortage?0:g.lines.filter(t=>t.run).length
@@ -42,12 +43,14 @@ function boardSeats(){
  return '<div class="boardDock">'+title+'<div class="seatRow">'+seats+'</div></div>'
 }
 function culturePin(){
+ if(!access().culture)return ''
  const available=D.tree.available(g)
  return B('cultureDesk','<b>'+art('culture',20)+sections[5]+'</b><small>理念点 '+D.tree.points(g)+'</small>',
   'pin culturePin'+(available?' ready':''))
 }
 function headquarters(){
  const {f,lines}=D.operations(g)
+ const p=access()
  const target=[30,60,90,100][g.stage]
  const ready=g.skills.slice(0,4).filter(n=>n>=target).length
  const objective=g.end==='won'?'大胜 · '+(D.endings[g.ending]?.[0]||'奇点'):D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':!devMode?'胜利目标 ›':'结局进度　'+Math.max(...D.endings.map((_,i)=>D.endingProgress(g,i)))+'/'+(3*D.maxLevel)
@@ -75,7 +78,7 @@ function headquarters(){
    '<span class="stationHint" hidden></span>'+
   '</div>'+
   '<div class="worldTools rightTools">'+B('report',I('log')+'项目一览','skyLink')+
-  B('page 5',term('对齐度')+' '+g.skills[4]+'%　'+term('人类控制权','控制权')+' '+g.control+'%','skyLink trust')+'</div>'+
+  (p.culture&&(p.near||p.control)?B('page 5',term('对齐度')+' '+g.skills[4]+'%'+(p.control?'　'+term('人类控制权','控制权')+' '+g.control+'%':''),'skyLink trust'):'')+'</div>'+
   industryPanel(lines)+
   (g.stage?'<div class="hello">'+B('pet','<b>'+g.name+'</b><span>'+moneyInText(g.speech,dollars)+'</span>','speech')+'</div>':'')+
   worldWire(news,story?.[1])+trialLink+'</section>'
@@ -137,7 +140,7 @@ function mountTower(){
   const u=(y-78+(x-272)/2)/2,v=y-78-u
   if(Math.max(u,v)>130||Math.min(u,v)<-22)return
   if(Math.max(u,v)<38)return respond('shop',2)
-  if(Math.abs(x-274)<32&&y>=241&&y<=285)return respond('cultureDesk')
+  if(access().culture&&Math.abs(x-274)<32&&y>=241&&y<=285)return respond('cultureDesk')
   if(Math.min(u,v)>72)return respond('accounts')
   if(Math.min(u,v)>40&&Math.max(u,v)>80)return respond('boardDesk')
   if(Math.abs(x-272)<52&&y<225)return respond('pet')
@@ -164,7 +167,7 @@ function operationsReport(){
  const report=D.operations(g),a=allocation(g)
  popup('项目一览',B('accounts','本周净利　'+shortProfit(report.f.net)+' ›','link')+
   '<div class="departments">'+department(report,a,false)+department(report,a,true)+'</div>'+
-  fold('offsite',I('pulse')+'社会反馈',societyRows())+fold('news',I('globe')+'世界动态',feed(4)+B('page 7','全部记录 ›','link')))
+  (access().publicOpinion?fold('offsite',I('pulse')+'社会反馈',societyRows()):'')+fold('news',I('globe')+'世界动态',feed(4)+B('page 7','全部记录 ›','link')))
  dialog.dataset.layer='report'
 }
 
@@ -241,7 +244,7 @@ function productOffice(i,line,single){
  const finished=t.lv===D.maxLevel
  const preview=finished||devMode&&t.lv===D.maxLevel-1&&!t.run&&!t.wait
  const room=B('project '+i,preview?futureCanvas(id):roomView(i),'zoomRoom',false,'查看'+name+(finished?'路线':'工位和资源'))
- const market=B('sector '+m,markets[m][0]+'市场 · 公司份额 '+g.markets[m].share+'% ›','link')
+ const market=access().industry&&access().market(m)?B('sector '+m,markets[m][0]+'市场 · 公司份额 '+g.markets[m].share+'% ›','link'):''
  const identity='<h2>'+appArt(id,32)+name+'</h2>'+comboButton(id)
  const header=pair(identity,single?headBtn(i):market,'productHeadline')
  const ledger=B('ledger '+i,line.net||t.lv?'<span>周净利</span>'+shortProfit(line.net)+' ›':'项目账单 ›','lineProfit')

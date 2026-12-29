@@ -35,7 +35,7 @@ function rivalPricing(competitors,news){
  let banner=''
  if(focus>=0){
   const p=competitors[focus],b=g.foes[news.firm].business
-  const left=b.last?.net<0?Math.ceil(b.cash/-b.last.net):0
+  const left=access().reserves&&b.last?.net<0?Math.ceil(b.cash/-b.last.net):0
   banner='<div class="cutNews">'+pair('<b class="gold">对手降价</b>',left?'<small>按上周亏损，现金约够 '+left+' 周</small>':'')+rows.splice(focus,1)[0]+'</div>'
  }
  return banner+(rows.length?'<details class="pricePeers"><summary>同一市场的其他产品 · '+rows.length+'</summary>'+rows.join('')+'</details>':'')
@@ -100,7 +100,7 @@ function previewPrice(id,k){
  const welfare=report.f.social
  const jobs=D.sum(g.team.map(k=>D.working(g,k)?D.traitBonus(g,k,'jobs'):0))
  const unemployment=s=>cap(g.unemployment+s.change-jobs,2,85)
- const impact=pair(term('生活水平'),sample(welfare.living,old.f.social.living,'%'))+
+ const impact=!access().social?'':pair(term('生活水平'),sample(welfare.living,old.f.social.living,'%'))+
   (id===D.PRODUCT.TUTOR&&t.lv>=5||id===D.PRODUCT.ROBOTICS||id===D.PRODUCT.CODE?
    pair('预计失业率',sample(unemployment(welfare),unemployment(old.f.social),'%',true)):'')
  const before=k===current?'':money(old.f.net,true)+' → '
@@ -118,32 +118,34 @@ function rivalEstimate(n){
 }
 function rivalBook(i){
  const r=g.foes[i],b=r.business,f=b.last,[name,,style]=rivals[i]
+ const p=access()
  const value=n=>money(rivalEstimate(n))
  const delegate=g.bill?.delegates?.find(d=>d.i===i)
  const action=delegate&&D.parliament.campaign(g,delegate)
  const position=delegate&&(action||delegate.work)?row((delegate.dir>0?'支持':'反对')+(g.bill.repeal?'废止':'')+'《'+bills[g.bill.id][0]+'》',
   action?'游说中':delegate.work===8?'游说结束':'暂停游说')+noteLine(delegate.why):''
- const runway=f?.net<0&&!b.closed?Math.ceil(b.cash/-f.net):0
+ const runway=p.reserves&&f?.net<0&&!b.closed?Math.ceil(b.cash/-f.net):0
  const details=f?'<details class="firmCosts"><summary>每周成本　'+value(f.cost)+'</summary>'+
   row('研发',value(f.research))+row('薪酬与运营',value(f.payroll))+row('推理',value(f.usage))+
   (f.compliance?row('法定缴费',value(f.compliance)):'')+(f.lobby?row('游说经费',money(f.lobby)):'')+
   (f.cooperation?.transfer<0?row('支付授权费',value(-f.cooperation.transfer)):'')+'</details>':''
  const productsHere=r.portfolio.map(t=>{
   const m=products[t.id][1]
+  if(!p.industry||!p.market(m))return '<div class="companyQuote">'+appArt(t.id,24)+'<span class="grow">'+products[t.id][0]+'</span>'+priceName(t)+'</div>'
   return B('sector '+m,appArt(t.id,24)+'<span class="grow">'+products[t.id][0]+'</span>'+label(priceName(t),D.pricing.tier(t)<3?'gold':'')+
    '<small>'+markets[m][0]+' '+g.markets[m].others[i]+'% ›</small>','companyQuote')
  }).join('')
  popup(name+' · '+style,
-  '<div class="quoteBanner">'+art('r'+(i+1),44)+'<div><small>现金储备</small><b>'+value(Math.max(0,b.cash))+'</b></div>'+
+  '<div class="quoteBanner">'+art('r'+(i+1),44)+(p.reserves?'<div><small>现金储备</small><b>'+value(Math.max(0,b.cash))+'</b></div>':'')+
   '<div><small>企业规模</small>'+sizeBadge(r)+'</div>'+
-  '<div><small>研发投入</small><b>'+paceLabel(b)+'</b></div></div>'+
-  (!b.closed?row('监管压力',round(r.reg)+' / 100'):'')+position+
-  (!b.closed&&!g.end?dealButton(i):'')+
+  (p.agi?'<div><small>研发投入</small><b>'+paceLabel(b)+'</b></div>':'')+'</div>'+
+  (!b.closed&&p.social?row('监管压力',round(r.reg)+' / 100'):'')+position+
+  (!b.closed&&!g.end&&p.industry?dealButton(i):'')+
   (b.closed?noteLine('第 '+b.closed+' 周资金耗尽，全部产品停运。'):'')+
-  (f?'<div class="gap">'+pair('<small>上周财务 · '+(devMode?'实际':'估算')+'</small>',runway?label('现金约够 '+runway+' 周',runway<=13?'red':'muted'):'')+
+  (f&&p.agi?'<div class="gap">'+pair('<small>上周财务 · '+(devMode?'实际':'估算')+'</small>',runway?label('现金约够 '+runway+' 周',runway<=13?'red':'muted'):'')+
    row('产品收入',value(f.sales))+(f.cooperation?.transfer>0?row('模型授权收入',value(f.cooperation.transfer)):'')+(f.backing?row('外部资助',value(f.backing)):'')+details+
-   row('经营净现金流',profit(rivalEstimate(f.net)))+'</div>':'')+
+   row('经营净现金流',profit(rivalEstimate(f.net)))+'</div>':f&&p.revenue?row('周收入估算',value(f.sales)):'')+
   (b.raised?noteLine('第 '+b.raised+' 周获得过桥融资。'):'')+
   firmHistory(i)+
-  (productsHere?'<div class="gap">'+productsHere+'</div>':'')+(page===3&&industryView===0?'':B('page 3','全部对手 ›','link gap')))
+  (productsHere?'<div class="gap">'+productsHere+'</div>':'')+(!p.industry||page===3&&industryView===0?'':B('page 3','全部对手 ›','link gap')))
 }

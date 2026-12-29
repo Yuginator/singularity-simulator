@@ -297,7 +297,7 @@ function drawTower(canvas,g,tier=g.company.tier){
  }
  const [mx,my]=at(99,98,12)
  oval(mx,my,10,4,rim)
- cultureBook(r,mx-9,my-13)
+ if(access().culture)cultureBook(r,mx-9,my-13)
  if(D.tree.available(g)){
   glow(c,mx,my-14,16,'#ffdc6977')
   star(mx,my-17,3,cream)

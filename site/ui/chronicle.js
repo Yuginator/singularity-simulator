@@ -13,7 +13,7 @@ function localImpact(key){
 }
 function worldWire(news,category){
  const items=WorldChronicle.archive(g),latest=items[0]
- const local=news?B(category==='议会'&&g.bill?'page 6':'page 7',I('pulse')+'<span>'+news+'</span>','localWire'):''
+ const local=news?B(category==='议会'&&g.bill&&access().politics?'page 6':'page 7',I('pulse')+'<span>'+news+'</span>','localWire'):''
  if(!latest)return local?'<div class="wireDock">'+local+'</div>':''
  const before=WorldChronicle.cutoff({...g,week:g.week-1})
  const count=items.filter(s=>s.date>before).length

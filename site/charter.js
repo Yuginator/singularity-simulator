@@ -1,6 +1,14 @@
-// Show the three trade-offs together. Reveal later commitments only on the selected path.
+// Reveal each trade-off at its milestone. Reveal later commitments only on the selected path.
 const rootEmblems=['shield','star','people','tower','test','launch']
+function visibleIdea(id){
+ const node=D.tree.nodes[id]
+ if(!node)return false
+ const active=D.tree.active(g)
+ return devMode||active.includes(id)||((access().ideas[node.group]||active.some(k=>D.tree.nodes[k].group===node.group))&&
+  (node.parent<0||active.includes(node.parent))&&(!node.charter||g.stage>=1))
+}
 function ideaCard(node){
+ if(!visibleIdea(node.id))return ''
  const {id,name,cost,parent,brief}=node
  const owned=D.tree.active(g).includes(id),plan=D.tree.plan(g,id)
  const state=owned?'learned':plan.revision?'alternative':plan.reason?'later':'ready'
@@ -12,13 +20,14 @@ function valueTree(){
  const {nodes,active,groups,points}=D.tree,selected=active(g)
  const paths=groups.map((title,i)=>{
   const roots=nodes.filter(n=>n.group===i&&n.parent<0)
+  if(!roots.some(n=>visibleIdea(n.id)))return ''
   const root=roots.find(n=>selected.includes(n.id))
   let steps=''
-  if(root){
-   const next=nodes.filter(n=>n.parent===root.id)
+  const next=root?nodes.filter(n=>n.parent===root.id&&visibleIdea(n.id)):[]
+  if(next.length){
    steps='<div class="ideaBranch">'+next.map(ideaCard).join('')+'</div>'
    const final=nodes.find(n=>n.parent===next[0].id)
-   if(final&&selected.includes(next[0].id))steps+='<div class="ideaBranch">'+ideaCard(final)+'</div>'
+   if(final&&selected.includes(next[0].id)&&visibleIdea(final.id))steps+='<div class="ideaBranch">'+ideaCard(final)+'</div>'
   }
   return '<section class="ideaPath"><h3>'+title+'</h3><div class="ideaChoices">'+roots.map(ideaCard).join('')+'</div>'+steps+'</section>'
  }).join('')

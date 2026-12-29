@@ -92,8 +92,23 @@ const glossary={
  '推理费':['运行产品要付的算力费','模型越强、客户越多，推理越贵。提高效率能降低这笔费用，机房维护费另算。'],
  '游说':['花时间影响议员投票','每项提案最多游说 8 周，每周花 $10K。暂停会保留进度。']
 }
-const discoveries={'教团信徒':[6,6],'延寿覆盖':[3,5],'直属军团':[7,7],'认同学生':[2,3],'神经学习':[2,6]}
-function knownTerm(key){
+const discoveries={'推理研究速度':[0,3],'感知研究速度':[4,4],'直接立法':[5,7],
+ '教团信徒':[6,6],'延寿覆盖':[3,5],'直属军团':[7,7],'认同学生':[2,3],'神经学习':[2,6]}
+// Tooltips for a visible action always work, even before its full report opens.
+function access(){return D.tree.progress(g,devMode)}
+const termGroups={
+ culture:['理念点'],near:['偏好'],agi:['ASI','人事任免','授权范围','自我改进','预留资源','AI 负责人'],asi:['奇点'],
+ control:['人类控制权'],alignment:['对齐','对齐度'],publicOpinion:['公众支持'],
+ politics:['行业监管','预计通过率'],social:['失业率','生活水平','普惠服务','消费能力','经济影响','本公司占比','监管强度','自动化新增失业'],
+ industry:['分摊规则','获客能力','发布效果','行业周净利','产品竞争力','新客选择','产品等级','性价比','公众信任','商业能力','行业降价','公司份额','主导市场','AI 渗透率'],
+ valuation:['股东表决','回购溢价','投资董事']
+}
+function knownTerm(key,p=access()){
+ if(!devMode){
+  if(Object.entries(termGroups).some(([k,terms])=>terms.includes(key)&&!p[k]))return false
+  if(key==='游说'&&g.company.skyline<2)return false
+  if(key==='AI 员工'&&!D.canBot(g))return false
+ }
  const gate=discoveries[key]
  return devMode||!gate||lv(g,gate[0])>=gate[1]
 }
@@ -106,7 +121,7 @@ function definition(key){
   'AI 员工':'人手不足时，AI 可以补位。每名 AI 占 2 张算力卡，效率达到 60 后只占 1 张。',
   '教团信徒':'部分伴侣用户会加入教团。他们不会转投竞品，还会帮你游说议员。',
   '认同学生':'每万人中认同星核理念的学生人数。',
-  '延寿覆盖':'根据医疗市场的 AI 渗透率和公司份额估算。',
+  '延寿覆盖':'按实际接受治疗的人数估算。',
   '首发优势':'首发产品更容易吸引新客户，跟进的同类产品暂时处于劣势。',
   '产品竞争力':'客户更看重模型能力和产品成熟度，也会考虑价格、口碑和服务。',
   '模型能力':'产品最依赖的能力占比最高，其余能力也计入评分。',
@@ -157,8 +172,9 @@ function helpBody(key,person){
  return ('<b>'+short+'</b><span>'+desc+'</span>'+impact).replaceAll('星核',g.name)
 }
 function manual(){
+ const p=access()
  popup('概念速查','<input id="findTerm" class="wide" type="search" placeholder="搜索概念，例如「求知」" aria-label="搜索概念"><div id="definitions">'+
- Object.keys(glossary).filter(knownTerm).map(k=>'<details><summary>'+k+'</summary><div>'+helpBody(k,motives.includes(k)?'':undefined)+'</div></details>').join('')+'</div><small id="noTerm" hidden>没有匹配的概念</small>')
+ Object.keys(glossary).filter(key=>knownTerm(key,p)).map(k=>'<details><summary>'+k+'</summary><div>'+helpBody(k,motives.includes(k)?'':undefined)+'</div></details>').join('')+'</div><small id="noTerm" hidden>没有匹配的概念</small>')
  $('findTerm').focus({preventScroll:true})
  $('findTerm').oninput=e=>{
   let any=false

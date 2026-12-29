@@ -52,7 +52,7 @@ function Cooperation({products,rivals,tree,pricing,round,sum,log,recordMove,econ
  function opinion(g,i){return pricing.stance(g,i,economic(g).outputs)}
  function options(g,i){
   const r=g.foes[i]
-  if(!r||r.business.closed||r.deal)return []
+  if(!r||r.business.closed||r.deal||!tree.progress(g).industry)return []
   const attitude=opinion(g,i)
   if(attitude.refusal)return []
   const list=[]

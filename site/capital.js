@@ -33,10 +33,10 @@ function capitalPanel(){
  const ownership=held.length?'<div class="equityBar">'+slices.map(n=>'<i style="width:'+100*n+'%"></i>').join('')+'</div>':''
  popup('公司资金',
   '<div class="fundBalance">'+art('cash',40)+'<div><small>可用现金</small><strong>'+money(g.cash)+'</strong></div>'+runway+'</div>'+
-  '<div class="fundStats"><details><summary>公司估值 <b>'+dollars(v.value)+'</b></summary>'+
+  (access().valuation?'<div class="fundStats"><details><summary>公司估值 <b>'+dollars(v.value)+'</b></summary>'+
   row('技术 · 全球第 '+v.rank,money(v.tech))+row('市场覆盖',money(v.reach))+row('近期收入与增速',money(v.business))+
   row('投资环境','× '+v.climate)+row('加上现金',money(g.cash))+noteLine('估值下限 $1M。')+'</details>'+
-  '<span>你的持股 <b class="green">'+founderPct()+'</b></span></div>'+ownership+
+  '<span>你的持股 <b class="green">'+founderPct()+'</b></span></div>'+ownership:'')+
   B('offers',financing,'primary fundOffers',!offers.length||!!inspecting)+
   (list?'<details class="stakes"><summary>股东与回购 · '+held.length+' / 3</summary>'+list+backing()+'</details>':'')+
   weeklyRanking(weeklyBreakdown(report))+

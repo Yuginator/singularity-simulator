@@ -83,6 +83,7 @@ function quarterPanel(q,reveal=false){
  const launches=q.launches?.length?'<details class="qOther"><summary>发布成绩 · '+q.launches.length+' 场　'+
   D.launches.grades[Math.max(...q.launches.map(x=>x.grade))]+'</summary>'+q.launches.map(premiereSummary).join('')+'</details>':''
  const society=q.tier<2?'':'<section class="qSociety">'+['失业率','公司支持率','对本公司的监管','人类控制权'].map((name,i)=>{
+  if(i===3&&q.stage<2&&q.society[3]===100&&!devMode)return ''
   const from=q.start.society[i],to=q.society[i],good=(to>from)===(i%2===1)
   const unit=i===2?' 点':'%'
   return '<div><small>'+name+'</small> '+(to===from?to+unit:from+unit+' → '+label(to+unit,good?'green':'red'))+'</div>'

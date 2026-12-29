@@ -102,6 +102,7 @@ function check(g,[income,cost]=[0,0]){
 }
 {
  const g=company(),k=g.pool[0]
+ g.skills[0]=30 // First breakthrough opens alignment research.
  assert.ok(D.assign(g,4,k))
  assert.ok(D.start(g,4,2,3))
  g.candidates[k][1][4]=99

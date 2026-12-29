@@ -28,7 +28,7 @@ function resourceBreakdown(c,staff,hover=false){
  }
  const mix=loadMix(c,staff)
  const perJob=jobs.map((_,i)=>[i,staff?a.used[i].human:c.fixed[i]])
- if(!staff){
+ if(!staff&&(c.users||access().industry)){
   const items=c.inference.map((v,id)=>[D.productJob(id),v])
   line(0,'用户推理',c.users,items,mix[0])
  }
@@ -36,7 +36,7 @@ function resourceBreakdown(c,staff,hover=false){
  if(!staff&&c.self)labs.push([-1,c.self,'自我改进'])
  line(1,staff?'研究院':'模型研究',staff?mix[1]:c.lab,labs,mix[1])
  line(2,staff?'产品工坊':'产品研发',staff?mix[2]:c.product,perJob.slice(D.labCount),mix[2])
- if(!staff)line(3,'AI 员工',c.staff,jobs.flatMap((t,i)=>[
+ if(!staff&&(c.staff||D.canBot(g)||devMode))line(3,'AI 员工',c.staff,jobs.flatMap((t,i)=>[
   [i,a.used[i].bots*D.aiCost(g),title(i)+' · AI 工程师 ×'+a.used[i].bots],
   [i,D.leadCards(t,i),title(i)+' · AI 负责人']
  ]))
@@ -47,7 +47,7 @@ function resourceHint(staff){
  const f=D.economic(g),c=f.load
  return '<div class="capacityHint">'+pair('<strong>'+(staff?'工程师':'算力')+'</strong>','<b>'+(staff?c.engineers+' / '+g.people:c.demand+' / '+c.total)+'</b>')+
   loadBar(c,staff)+resourceBreakdown(c,staff,true)+
-  (staff?orderProgress(0,true)+(c.bots?pair('AI 工程师','<b>'+c.bots+' 名 · '+c.workers+' 卡</b>'):''):pair('自有 '+c.owned,'<span>云端 '+c.rented+'</span>')+
+  (staff?orderProgress(0,true)+(c.bots?pair('AI 工程师','<b>'+c.bots+' 名 · '+c.workers+' 卡</b>'):''):(c.rented?pair('自有 '+c.owned,'<span>云端 '+c.rented+'</span>'):'')+
    (c.short?pair(label('缺口 '+c.short,'red'),'服务 '+utilization(c.service)+' · 研发 '+utilization(c.pace)):'')+orderProgress(2,true))+
   pair(staff?'工程师周薪':'每周成本','<b class="gold">'+dollars(staff?-g.people*.46:-f.power,true)+'</b>')+'</div>'
 }
@@ -112,14 +112,15 @@ function serverRoom(c){
 }
 function computePanel(){
  const {policy,auto,budget}=D.capacity.online(g)
+ const dispatch=!!g.compute
  popup('算力中心','<div class="resourceDesk"><section id="rackStats"></section><section>'+
- '<div id="dispatchPolicy"><h3>算力不足时</h3><div class="policyRow">'+D.capacity.policies.map((name,i)=>
+ (dispatch?'<div id="dispatchPolicy"><h3>算力不足时</h3><div class="policyRow">'+D.capacity.policies.map((name,i)=>
  '<label><input type="radio" name="policy" value="'+i+'" '+(i===policy?'checked':'')+'><span>'+name+'</span></label>').join('')+'</div>'+
  '<div class="loadRates" id="loadRates"></div>'+
  '<label class="rentSwitch"><input type="checkbox" id="autoRent" '+(auto?'checked':'')+'> 自动租用云算力 <small>$5K / 卡 / 周</small></label>'+
  '<div id="rentLimit">'+pair('每周上限','<b class="gold" id="capAmount"></b>')+
  '<input type="range" aria-label="每周租金上限" min="0" max="'+Math.max(200,budget*2)+'" step="1" value="'+budget*2+'" id="capBudget"></div>'+
- '<div id="rentResult"></div>'+B('savePower','保存策略','btn wide')+'</div>'+
+ '<div id="rentResult"></div>'+B('savePower','保存策略','btn wide')+'</div>':'')+
  orderProgress(2)+resourceOrder(2)+'</section></div>')
  quoteOrder();showCapacity()
 }
@@ -127,16 +128,19 @@ function powerSettings(){
  return [+dialog.querySelector('[name=policy]:checked').value,$('autoRent').checked,+$('capBudget').value/2]
 }
 function showCapacity(){
- const [policy,auto,budget]=powerSettings(),draft={...g,compute:{policy,auto,budget}}
+ const dispatch=$('dispatchPolicy')
+ const [policy,auto,budget]=dispatch?powerSettings():[]
+ const draft=dispatch?{...g,compute:{policy,auto,budget}}:g
  const f=D.economic(draft),c=f.load
  const open=Array.from($('rackStats').querySelectorAll('details'),d=>d.open)
  $('rackStats').innerHTML=serverRoom(c)+pair('<b class="'+(c.short?'red':'')+'">'+(c.short?'需求 ':'使用 ')+c.demand+' / '+c.total+'</b>',
   c.short?label('缺 '+c.short+' 卡','red'):label('空闲 '+c.free+' 卡','green'),'gap')+
   loadBar(c)+(c.short?'<small>已分配 / 需求'+(c.staff?' · AI 员工优先':'')+'</small>':'')+resourceBreakdown(c,false)+
-  pair('自有 '+c.owned+' 卡','<span>云端 '+c.rented+' 卡</span>','gap')+
-  pair('每周成本',money(-f.power,true))+'<small>开工需自有算力。云算力按周补缺，需求下降时自动退租。</small>'
+  (dispatch?pair('自有 '+c.owned+' 卡','<span>云端 '+c.rented+' 卡</span>','gap'):'')+
+  pair('每周成本',money(-f.power,true))+(dispatch?'<small>开工需自有算力。云算力按周补缺，需求下降时自动退租。</small>':'')
  $('rackStats').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i])
  draw($('rackStats'));readOnly($('rackStats'))
+ if(!dispatch)return
  $('loadRates').innerHTML=pair('用户服务率',label(utilization(c.service),c.service<1?'red':'green'))+
   pair('研发速度',label(utilization(c.pace),c.pace<1?'red':'green'))
  $('rentLimit').hidden=!auto

@@ -13,7 +13,7 @@ function calendar(g,week=g.week){
  return (g.startYear+Math.floor(index/4))+' Q'+(index%4+1)
 }
 const {
-  PRODUCT, MARKET, SKILL, labCount, productJob, productId, stages, skills, research,
+  PRODUCT, MARKET, SKILL, labCount, productJob, productId, startingSkills, stages, skills, research,
   markets, products, paths, milestones, maxLevel, increments, stageFor, combos, endings, scales,
   legacyBudgets, productBudget, acquisitionBonus
 } = (typeof module !== 'undefined' ? require('./content/catalog.js') : GameCatalog)
@@ -107,7 +107,7 @@ function founding(seed){
 }
 function fresh(seed=Date.now()){
  const g={version:2,productStages:maxLevel,seed:seed>>>0,name:'星核',...openingDate,week:1,cash:240,people:8,cards:14,
- skills:[18,15,14,12,84],stage:0,control:100,will:[5,4,3],principle:-1,amend:0,rights:rights.map(()=>false),plan:planDefaults(),boardOnly:[],rec:0,
+ skills:[...startingSkills],stage:0,control:100,will:[5,4,3],principle:-1,amend:0,rights:rights.map(()=>false),plan:planDefaults(),boardOnly:[],rec:0,
  labs:skills.map((_,i)=>({...job(),h:i===SKILL.ALIGNMENT?2:3,c:i===SKILL.ALIGNMENT?3:5,pity:0})),lines:products.map(job),team:[],morale:{},ban:{},firstMarkets:markets.map(()=>false),jobCrisis:false,
  markets:markets.map((_,i)=>({use:[16,11,8,14,6,5][i],share:0,delta:0})),
  foes:rivals.map((v,i)=>({power:26-i*2,gen:1,next:v[4]-2})),support:65,unemployment:4,reg:14,laws:[],bill:null,
@@ -195,6 +195,7 @@ const recursionEffect=g=>mod(g,'recurse')-(g.company.protocol==='review'?1:2)
 const improvement=g=>mod(g,'self')+(g.stage>=2?2:5)+(lv(g,PRODUCT.SCIENCE)>=3?2:0)
 function gate(g,i){
  const t=project(g,i)
+ if(i===SKILL.ALIGNMENT&&!tree.progress(g).alignment)return '先取得研究突破或发布产品'
  if(i<4&&halted(g))return '停研 · 对齐度需达到 80%'
  if(i<labCount)return g.skills[i]>=100&&(i!==4||g.control>=100)?'已达到上限':''
  if(!discovered(g,productId(i)))return '尚未开放'
@@ -280,6 +281,7 @@ function leadRole(g,i,k){
 function assign(g,i,k){
  const t=project(g,i)
  if(!t||!Number.isInteger(k)||k< -2||i>=labCount&&!discovered(g,productId(i)))return false
+ if(i===SKILL.ALIGNMENT&&!tree.progress(g).alignment)return false
  if(k===t.lead)return true
  if(k===-2&&(!g.rights[POWER.STAFF]||leadActive(t,i)&&allocation(g).cards<2))return false
  if(k>=0){

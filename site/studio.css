@@ -118,7 +118,7 @@ dialog[data-layer=start] h2{font-size:14px;letter-spacing:.2em;color:var(--pale)
 .speech span{font-weight:500}
 #view:is([data-page="1"],[data-page="2"],[data-page="5"]){max-width:1040px}
 .stationPicker{display:grid;gap:9px;margin:14px 0 20px}
-.topics{grid-template-columns:repeat(5,1fr)}
+.topics{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .apps{grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
 .station{background:#232844;border:1px solid #494e74;display:flex;flex-direction:column;gap:5px;padding:12px 4px;min-width:0;align-items:center;position:relative;border-radius:8px}
 .station[aria-pressed=true]{color:#fff0b7;border-color:#ffce8c;background:linear-gradient(#554365,#373050);box-shadow:inset 0 -3px #ffa572}
@@ -375,7 +375,7 @@ html{scroll-padding-block:calc(var(--hud-height) + 8px) calc(var(--dock) + 12px)
 .ideaHeader h2{font-size:18px}
 .ideaHeader>span{margin-left:auto;font-size:13px;color:#c3c8e1}
 .ideaHeader b{color:var(--peach);font-size:18px}
-.paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;align-items:start}
 .ideaPath{padding:14px;background:linear-gradient(#282b49,#161b33);border:1px solid var(--seam);border-radius:10px}
 .ideaPath h3{text-align:center;color:#ffe1af;font-size:15px;margin-bottom:13px}
 .ideaChoices,.ideaBranch{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
