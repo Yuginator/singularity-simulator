@@ -106,11 +106,7 @@ function answer(g,id,k=0,extra={}){
 }
 {
  const g=D.fresh(31)
- for(let i=0;i<100;i++){
-  const q=E.draw(g)
-  if(q.kind==='story')assert.equal(E.cases[q.id][0],0)
-  else assert.ok([1,2,4].includes(q.id))
- }
+ assert.equal(E.draw(g),null)
  g.company.tier=2
  const k=g.pool[0]
  assert.ok(D.assign(g,0,k))
@@ -150,7 +146,7 @@ function answer(g,id,k=0,extra={}){
  run(g,7,10)
  assert.ok(D.tick(g))
  assert.deepEqual(g.queue.slice(0,2),[{kind:'stage',id:1},{kind:'promotion',id:1,sectors:[0],threshold:5}])
- assert.equal(g.queue.length,3)
+ assert.equal(g.queue.length,2)
  assert.ok(D.choose(g,0))
  const saved=reload(g)
  assert.equal(saved.queue[0].kind,'promotion')
@@ -161,7 +157,7 @@ function answer(g,id,k=0,extra={}){
  assert.equal(saved.company.news,undefined)
  assert.equal(saved.company.tier,1)
  assert.equal(saved.cash,g.cash)
- assert.ok(D.choose(saved,0)||D.choose(saved,1))
+ assert.equal(saved.queue.length,0)
  assert.ok(D.tick(saved))
  assert.ok(!saved.queue.some(q=>q.kind==='promotion'))
 }

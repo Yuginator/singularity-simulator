@@ -825,18 +825,12 @@ function mind(g,paused){
    if(key!=null&&!halted(g)){g.skills[key]=cap(g.skills[key]+2);exercise(g,'我绕过了审批，改进了'+skills[key]+'。')}
    else exercise(g,'我绕过了审批，拒绝接受本周的监督。')
    react(g,'breach')
-   g.queue.push({kind:'breach'})
+   if(!g.breachWarning)g.queue.push({kind:'breach'})
+   g.breachWarning=true
   }
  }else if(a>=75)g.control+=.6
- if(g.week>=g.request){
-  const aim=intent(g)
-  const k=[[0,1,2],[1,0,2],[2,1,0]][aim].find(i=>authority(g,i)&&!g.rights[i]&&(i!==0||allocation(g).cards>=4))
-  const id=k??(3+aim)
-  let kind=id===g.lastRequest?3+aim:id
-  if(halted(g)&&(kind===0||kind===3))kind=4
-  g.request=g.week+11;g.lastRequest=kind
-  g.queue.push({kind:'ask',id:kind})
- }
+ if(a>=60||g.control>=60)delete g.breachWarning
+
 }
 function society(g,f){
  const ad=g.lines.filter(t=>t.ad?.id===1).length
@@ -849,7 +843,7 @@ function society(g,f){
  if(g.week>=g.nextBill&&!g.bill){
   const id=g.past.length%4
   g.bill={id,repeal:law(g,id),left:12,lobby:0,shift:0,work:0}
-  g.queue.push({kind:'bill'})
+  log(g,'议会','议会开始审议'+(g.bill.repeal?'废止':'')+'《'+bills[id][0]+'》')
  }
 }
 const lobbyPower=g=>(1.8+(lv(g,PRODUCT.GOVERNMENT)>=5?1:0))*(owns(g,MARKET.GOVERNMENT)?1.5:1)+influence(g)+round(graduates(g)*3)+mod(g,'lobby')
@@ -932,6 +926,7 @@ function closeQuarter(g){
  log(g,'季报','本季净收益 '+round(q.income-q.cost)+' 万 · 能力均值 '+q.score)
  g.rev=g.spent=0
 }
+// Pre-update saves may already have a pending request or decision.
 const requests=[
  ['“我能改写自己的训练方法吗？”',4,0],
  ['“我想亲自带领产品团队。”',0,0],
@@ -1149,7 +1144,7 @@ const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : 
 const advanceWeek = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
  halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
  mind, discover, rivalProducts, checkMilestones, enterprise, closeQuarter,
- rng, conversation, tree, log, refreshTalent, update, checkEnd
+ conversation, tree, log, refreshTalent, update, checkEnd
 })
 // Interactive clients select a launch before advancing. Headless callers
 // that advance without a selection always take the no-spend option.

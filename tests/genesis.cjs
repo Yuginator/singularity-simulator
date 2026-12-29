@@ -329,11 +329,11 @@ function play(seed){
  function buy(i){if(g.cash>D.prices(g)[i]+22)D.purchase(g,i)}
  function act(){
   while(g.queue.length){
-   const q=g.queue[0]
-   const k=q.kind==='ask'?+(q.id!==0||g.skills[4]<70):q.kind==='event'?[1,1,0,0,0,1][q.id]:0
-   if(!D.choose(g,k)&&!D.choose(g,1-k))throw Error('stuck')
+   if(!D.choose(g,0)&&!D.choose(g,1))throw Error('stuck')
   }
   if(g.end)return
+  // Grant self-improvement from the permissions panel once we trust the AI.
+  if(g.stage&&!g.rights[0]&&g.skills[4]>=70)D.permit(g,0)
   if(D.allocation(g).cards<0)buy(2)
   if(D.economic(g).net>10&&g.cash>200){
    if(g.cards<40)buy(2)

@@ -151,6 +151,7 @@ function Partners({
     m.history.unshift([g.week,next-m.value,moments[event]])
     m.history.length=Math.min(4,m.history.length)
     if(next<50&&m.value>=50)log(g,'团队',g.candidates[k][0]+'感到不满 · '+moments[event])
+    if(next>=50&&m.topic==='retain')delete m.topic
     m.value=next
    }
   }
@@ -187,18 +188,16 @@ function Partners({
    stalled:['项目卡住了。能给团队发一笔留任奖金吗？','发放奖金','继续等',6,9,-13]
   }
   function conversation(g){
-   if(g.week%13===0||g.queue.some(q=>q.kind!=='promotion')||!g.team.length)return
-   const unhappy=founders(g).filter(k=>g.morale[k].value<50&&g.week>=(g.morale[k].talk||0)+7)
-   if(!unhappy.length&&g.week<(g.nextTalk??9))return
-   const pool=unhappy.length?unhappy:founders(g).filter(k=>g.morale[k].promise?.status!=='active'&&g.week-(g.morale[k].joined||1)>=6)
-   if(!pool.length)return
-   const id=pool.sort((x,y)=>(g.morale[x].talk||0)-(g.morale[y].talk||0)||g.morale[x].value-g.morale[y].value)[0]
-   const m=g.morale[id],i=post(g,id),tags=g.partners[id][3]
-   let topic=m.value<50?'retain':tags.includes('AI 安全主义者')&&g.rights.some(Boolean)?'safety':
-    tags.includes('人道主义者')&&g.unemployment>6?'public':i<0?'idle':project(g,i).wait?'stalled':i<labCount?'lab':'release'
-   if(topic!=='retain'&&(topic===m.topic||talentRoll(g)<.23))topic='offer'
-   m.talk=g.week;m.topic=topic;g.nextTalk=g.week+8+Math.floor(talentRoll(g)*4)
-   g.queue.push({kind:'talk',id,topic})
+   if(g.week%13===0||g.queue.length)return
+   const unhappy=founders(g).filter(k=>{
+    const m=g.morale[k]
+    return m.value<50&&m.topic!=='retain'&&g.week>=(m.talk||0)+7
+   })
+   if(!unhappy.length)return
+   const id=unhappy.sort((a,b)=>g.morale[a].value-g.morale[b].value)[0]
+   g.morale[id].talk=g.week
+   g.morale[id].topic='retain'
+   g.queue.push({kind:'talk',id,topic:'retain'})
   }
   function quarterMood(g,report){
    for(const k of g.team){

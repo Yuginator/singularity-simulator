@@ -17,9 +17,10 @@ const checkpoints=[
   levels:[7,7,7,7,7,7,7,7],shares:[62,42,27,59,38,24],
   speech:'我准备好了。你想把怎样的世界交给我？'}
 ]
-function createCheckpoint(D,id){
+function createCheckpoint(D,id,atWeek){
  const spec=checkpoints.find(s=>s.id===id)
- const {week,skills,cash,people,cards,speech}=spec
+ const {skills,cash,people,cards,speech}=spec
+ const week=atWeek??spec.week
  const state=D.fresh(84+id)
  Object.assign(state,{week,skills:skills.slice(),cash,people,cards,speech,principle:id===8?1:0,
   nextBill:week+7,nextEvent:week+5,request:week+9})
@@ -81,6 +82,7 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===17)return createCheckpoint(D,8,221) // Last week of 2026
  if([13,14,15,16].includes(trial)){
   const demo=createCheckpoint(D,1)
   Object.assign(demo,{cash:1400,nextTalk:52,nextEvent:48,nextBill:47,request:43})

@@ -24,6 +24,7 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
    const tier=ranks.reduce((best,_,i)=>qualifies(row,i)?i:best,0)
    g.company={name:'星河智能',tier,history:[],down:0,recent:[]}
   }
+  g.company.recent??=[]
   g.company.skyline??=g.company.tier
   if(!valid(g.company.name))g.company.name='星河智能'
   if(g.bill&&g.company.tier<2)g.bill.lobby=0
@@ -69,8 +70,8 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
   return true
  }
 
- // Each choice carries its immediate effects. Delayed cases occupy a normal
- // event slot, so a follow-up never adds a second random interruption.
+ // Retain old descriptions and settlements for pending decisions in saves.
+ // Only draw() determines which situations can still arise in a new game.
  const active=g=>g.markets.some(m=>m.share>0)
  const lead=g=>founders(g).filter(k=>post(g,k)>=0).sort((a,b)=>g.morale[a].value-g.morale[b].value)[0]
  const cases={
@@ -165,23 +166,22 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
    delete c.follow
    return {kind:'story',id:follow.id,follow}
   }
-  const pool=[]
-  for(const [id,[tier,,,,,test]] of Object.entries(cases)){
-   if(tier>c.tier||tier===0&&c.tier>=2||test&&!test(g))continue
-   pool.push(id)
-   if(tier===Math.min(2,c.tier))pool.push(id)
+  // These are one-time turning points. No eligible story means no prompt.
+  const history=c.recent
+  if(c.tier>=1&&!history.includes('poach')){
+   const k=founders(g).filter(k=>post(g,k)>=0&&g.candidates[k][1][4]>=70&&
+    g.week-(g.morale[k].joined||1)>=13&&g.morale[k].promise?.status!=='active')
+    .sort((a,b)=>g.candidates[b][1][4]-g.candidates[a][1][4])[0]
+   if(k!=null){
+    history.push('poach')
+    return {kind:'story',id:'poach',k}
+   }
   }
-  for(const id of [0,1,2,3,4,5]){
-   if(id===0&&!g.lines[3].lv||id===3&&g.unemployment<7||id===5&&!active(g))continue
-   pool.push(id)
+  if(c.tier>=2&&!history.includes('standard')&&g.markets.some(m=>coverage(m)>=20)){
+   history.push('standard')
+   return {kind:'story',id:'standard'}
   }
-  const pick=pool.filter(id=>id!==g.lastEvent&&!c.recent.includes(id))
-  const items=pick.length?pick:pool.filter(id=>id!==g.lastEvent)
-  const id=items[Math.floor(rng(g)*items.length)]
-  g.lastEvent=id
-  c.recent=[id,...c.recent.slice(0,5)]
-  if(typeof id==='number')return {kind:'event',id}
-  return id==='poach'?{kind:'story',id,k:lead(g)}:{kind:'story',id}
+  return null
  }
  function resolve(g,q,index){
   const {name,choices}=describe(g,q)

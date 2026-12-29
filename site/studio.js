@@ -82,7 +82,7 @@ function headquarters(){
   B('page 5',term('对齐度')+' '+g.skills[4]+'%　'+term('人类控制权','控制权')+' '+g.control+'%','skyLink trust')+'</div>'+
   industryPanel(lines)+
   (g.stage?'<div class="hello">'+B('pet','<b>'+g.name+'</b><span>'+moneyInText(g.speech,dollars)+'</span>','speech')+'</div>':'')+
-  (news?B('page 7',I('pulse')+news,'dispatchNews'):'')+trialLink+'</section>'
+  worldWire(news,story?.[1])+trialLink+'</section>'
 }
 function mountTower(){
  const city=CityArt.mount($('city'),g.company.skyline)

@@ -3,7 +3,7 @@
 function WeeklyCycle({
   halted, releaseStalled, all, launch, advance, deadlines, settleOperations, settleWorld,
   mind, discover, rivalProducts, checkMilestones, enterprise, closeQuarter,
-  rng, conversation, tree, log, refreshTalent, update, checkEnd
+  conversation, tree, log, refreshTalent, update, checkEnd
 }) {
   function resumePaid(g, jobs) {
     jobs.forEach((t, i) => { if (t.interrupted) launch(g, i) })
@@ -23,11 +23,16 @@ function WeeklyCycle({
   }
 
   function nextWeek(g, paused) {
-    if (g.week >= g.nextEvent) {
-      g.queue.push(enterprise.draw(g))
-      g.nextEvent = g.week + 8 + Math.floor(rng(g) * 5)
-    }
+    // Honor existing follow-ups on their promised date. New situations
+    // wait for a quiet week and never fill a slot just because time passed.
     conversation(g)
+    if (g.week >= g.nextEvent && (g.company.follow || (!g.queue.length && g.week % 13))) {
+      const story = enterprise.draw(g)
+      if (story) {
+        g.queue.push(story)
+        g.nextEvent = g.week + 13
+      }
+    }
     g.week++
     if ((g.week - 1) % 4 === 0 && tree.available(g)) log(g, '理念', '理念点 +1 · 可以选择新理念。')
     refreshTalent(g)
