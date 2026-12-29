@@ -262,7 +262,7 @@ function productBench(i,line,single){
   noteLine(story)+effects(unlockStats(id,j))+futureStatus(id)+
   (why||t.wait?'<div class="productBlock">'+(clue||why||'下周自动续研')+
     (t.wait?'<small>资源已归还，满足条件后自动复工。</small>':'')+'</div>':'')+
-  '<div class="flex workActions">'+primary+ad+'</div>'+
+  premiereStatus(id)+'<div class="flex workActions">'+primary+ad+'</div>'+
   (control?pair(label(t.stop?'本阶段后暂停':t.wait?'等待复工':'自动续研',t.stop?'gold':'muted'),control,'routeActions'):'')+'</div></section>'
 }
 function workbench(lab){

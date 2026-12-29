@@ -29,7 +29,7 @@ function tick(g){
  delete old.plan;delete old.boardOnly
  old.rights=[true,false,true]
  const back=D.restore(old)
- assert.deepEqual(back.rights,[true,false,false,false,false,false,false,false])
+ assert.deepEqual(back.rights,[true,false,false,false,false,false,false,false,false])
  assert.ok(!D.autonomous(back))
  assert.deepEqual(D.restore(structuredClone(back)),back)
 }

@@ -34,7 +34,7 @@ const GameCatalog = (() => {
 
   const definitions = [
     {
-      id: PRODUCT.CHAT, name: '对话助手', market: MARKET.INFORMATION,
+      id: PRODUCT.CHAT, premieres: [1,4,6,7], name: '对话助手', market: MARKET.INFORMATION,
       skill: SKILL.REASONING, minimum: 10, displacement: .2,
       unlock: [], scope: [1,1,1.15,1.1],
       acquisition: [[2, 1.25]],
@@ -49,7 +49,7 @@ const GameCatalog = (() => {
       ]
     },
     {
-      id: PRODUCT.CODE, name: '编程助手', market: MARKET.INDUSTRY,
+      id: PRODUCT.CODE, premieres: [1,3,6,7], name: '编程助手', market: MARKET.INDUSTRY,
       skill: SKILL.REASONING, minimum: 12, displacement: .65,
       unlock: [[SKILL.REASONING,28],[SKILL.ACTION,22]], scope: [1,1.05,1.1,1.2],
       acquisition: [[0, 1]],
@@ -64,7 +64,7 @@ const GameCatalog = (() => {
       ]
     },
     {
-      id: PRODUCT.TUTOR, name: '私人导师', market: MARKET.EDUCATION,
+      id: PRODUCT.TUTOR, premieres: [1,3,6,7], name: '私人导师', market: MARKET.EDUCATION,
       skill: SKILL.REASONING, minimum: 14, displacement: .18,
       unlock: [[SKILL.REASONING,28]], scope: [1.05,1,1.2,1.25],
       acquisition: [[2, 1.25]],
@@ -79,7 +79,7 @@ const GameCatalog = (() => {
       ]
     },
     {
-      id: PRODUCT.MEDICINE, name: '生物医学', market: MARKET.HEALTH,
+      id: PRODUCT.MEDICINE, premieres: [1,4,6,7], name: '生物医学', market: MARKET.HEALTH,
       skill: SKILL.PERCEPTION, minimum: 14, displacement: .3,
       unlock: [[SKILL.PERCEPTION,32],[SKILL.REASONING,24]], scope: [1.25,1.3,1.45,1.4],
       acquisition: [[3, 1.2], [5, 1.45]],
@@ -94,7 +94,7 @@ const GameCatalog = (() => {
       ]
     },
     {
-      id: PRODUCT.SCIENCE, name: '科研助手', market: MARKET.SCIENCE,
+      id: PRODUCT.SCIENCE, premieres: [1,3,6,7], name: '科研助手', market: MARKET.SCIENCE,
       skill: SKILL.REASONING, minimum: 20, displacement: .28,
       unlock: [[SKILL.REASONING,42],[SKILL.EFFICIENCY,30]], scope: [1.35,1.45,1.6,1.75],
       acquisition: [[0, 1]],
@@ -109,7 +109,7 @@ const GameCatalog = (() => {
       ]
     },
     {
-      id: PRODUCT.GOVERNMENT, name: '政务助手', market: MARKET.GOVERNMENT,
+      id: PRODUCT.GOVERNMENT, premieres: [1,3,6,7], name: '政务助手', market: MARKET.GOVERNMENT,
       skill: SKILL.ACTION, minimum: 22, displacement: .45,
       unlock: [[SKILL.ACTION,36],[SKILL.EFFICIENCY,24]], scope: [1.1,1.15,1.25,1.3],
       acquisition: [[2, 1.35]],
@@ -124,7 +124,7 @@ const GameCatalog = (() => {
       ]
     },
     {
-      id: PRODUCT.COMPANION, name: '情感伴侣', market: MARKET.INFORMATION,
+      id: PRODUCT.COMPANION, premieres: [1,3,6,7], name: '情感伴侣', market: MARKET.INFORMATION,
       skill: SKILL.PERCEPTION, minimum: 12, displacement: .08,
       unlock: [[SKILL.PERCEPTION,24]], scope: [1,1,1,1],
       acquisition: [[0, 1]],
@@ -139,7 +139,7 @@ const GameCatalog = (() => {
       ]
     },
     {
-      id: PRODUCT.ROBOTICS, name: '工业机器人', market: MARKET.INDUSTRY,
+      id: PRODUCT.ROBOTICS, premieres: [1,3,5,7], name: '工业机器人', market: MARKET.INDUSTRY,
       skill: SKILL.ACTION, minimum: 18, displacement: .95,
       unlock: [[SKILL.ACTION,44],[SKILL.PERCEPTION,36]], scope: [1.2,1.35,1.4,1.5],
       acquisition: [[3, 1.5]],
@@ -158,6 +158,7 @@ const GameCatalog = (() => {
   // Preserve the original tuple API for existing screens and simulations.
   const products = definitions.map(p => [p.name, p.market, p.skill, p.minimum, p.displacement, p.stages])
   const paths = definitions.map(p => p.unlock)
+  const milestones = definitions.map(p => p.premieres)
   function acquisitionBonus(id, level) {
     let factor = 1
     for (const [threshold, bonus] of definitions[id].acquisition) {
@@ -226,7 +227,7 @@ const GameCatalog = (() => {
 
   return {
     PRODUCT, MARKET, SKILL, labCount, productJob, productId, stages, skills, research,
-    markets, products, paths, maxLevel, increments, stageFor, combos, endings, scales,
+    markets, products, paths, milestones, maxLevel, increments, stageFor, combos, endings, scales,
     legacyBudgets, productBudget, acquisitionBonus
   }
 })()

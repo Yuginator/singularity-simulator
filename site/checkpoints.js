@@ -81,6 +81,19 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===12){
+  const demo=createCheckpoint(D,1)
+  const k=demo.team[2]
+  Object.assign(demo,{cash:1200,skills:[62,49,54,55,87],nextTalk:45,nextEvent:49,nextBill:42,request:39})
+  demo.candidates[k][1][4]=84
+  demo.lines[D.PRODUCT.CODE].lv=2
+  const i=D.productJob(D.PRODUCT.CODE)
+  D.assign(demo,i,k)
+  D.start(demo,i,4,9)
+  demo.lines[D.PRODUCT.CODE].p=.999
+  D.tick(demo)
+  return demo
+ }
  if(trial===11)return quarterDemo(D)
  if(trial===9){
   const demo=D.fresh(41)

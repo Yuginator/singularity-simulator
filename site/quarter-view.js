@@ -80,6 +80,8 @@ function quarterPanel(q,reveal=false){
  })
  const goods=rows.length?'<section class="qGoods"><div class="qItem qLabels"><b>产品表现</b><span data-tip="本季带队时间最长的人">负责人</span><span></span><span>营收</span><span>净利润</span></div>'+
   rows.slice(0,3).join('')+(rows.length>3?'<details><summary>其余 '+(rows.length-3)+' 条产品线</summary>'+rows.slice(3).join('')+'</details>':'')+'</section>':''
+ const launches=q.launches?.length?'<details class="qOther"><summary>发布成绩 · '+q.launches.length+' 场　'+
+  D.launches.grades[Math.max(...q.launches.map(x=>x.grade))]+'</summary>'+q.launches.map(premiereSummary).join('')+'</details>':''
  const society=q.tier<2?'':'<section class="qSociety">'+['失业率','公众支持','监管强度','人类控制权'].map((name,i)=>{
   const from=q.start.society[i],to=q.society[i],good=(to>from)===(i%2===1)
   return '<div><small>'+name+'</small> '+(to===from?to+'%':from+'% → '+label(to+'%',good?'green':'red'))+'</div>'
@@ -87,7 +89,7 @@ function quarterPanel(q,reveal=false){
  const changes=q.people.map(p=>pair('<span>'+p.name+'　'+p.events.map(e=>e.reason+' '+signed(e.delta)).join('、')+'</span>',
   label(p.before+' → '+p.after,p.after>=p.before?'gold':'red')))
  const notes=changes.length?'<details class="qOther"><summary>声望明细 · '+changes.length+' 人</summary>'+changes.join('')+'</details>':''
- popup(title,'<article class="quarterReview'+(reveal?' reveal':'')+'">'+banner+'<div class="qBody">'+finances+ranking+goods+society+notes+
+ popup(title,'<article class="quarterReview'+(reveal?' reveal':'')+'">'+banner+'<div class="qBody">'+finances+ranking+goods+launches+society+notes+
   '<div class="qFoot"><small>'+(q.full?(compare?'与上季度相比':'第 '+q.since+'–'+q.week+' 周'):'产品与走势从第 '+q.since+' 周起记录')+'　·　季末现金 '+money(q.cash)+'</small>'+finish+'</div></div></article>',false,reveal)
  dialog.dataset.layer='quarter'
 }

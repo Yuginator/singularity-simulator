@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity'))
 const saveKey=id=>'adventIV.genesis.1'+(id>0?'.trial'+id+([2,8,10].includes(id)?'.seven':''):'')
 const D=IV,$=id=>document.getElementById(id),dialog=$('modal'),key=saveKey(trial)
@@ -10,7 +10,7 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'市场竞争',5:'股权融资',9:'总部工位',11:'季度报告'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'市场竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布'})[trial]??'创业起点'
 if(trial===8)selectedWork[2]=12
 let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#markets'||showTrends||trial===4?3:trial===3||trial===8?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
@@ -524,6 +524,8 @@ function pending(){
   return popup(n,'<p class="gap">'+s+'</p>'+row('经营时间',g.week-1+' 周')+row('已完成产品线',g.lines.filter(t=>t.lv===D.maxLevel).length+' 条')+row('人类控制权',g.control+'%')+B('reset','重新开始','wide gap')+B('page 0','总部 ›','primary wide'))
  }
  const q=g.queue[0]
+ if(!q&&g.launchNews?.length)return premiereReview(g.launchNews[0],true)
+ if(!q&&g.premieres?.length)return premiereChoice(g.premieres[0])
  if(!q&&g.unreadQuarter){
   const report=g.reports?.find(r=>r.week===g.unreadQuarter)
   delete g.unreadQuarter
@@ -634,7 +636,7 @@ function returnToProject(i,msg){
 function done(msg=''){
  dialog.close();render()
  if(msg)toast(msg)
- if(g.end||g.queue.length||g.unreadQuarter){stop();pending()}
+ if(g.end||g.queue.length||g.unreadQuarter||g.premieres?.length||g.launchNews?.length){stop();pending()}
  else if(D.canHandover(g)&&!g.offeredHandover){
   g.offeredHandover=true;save();popup('让 AI 接管世界',goals())
  }
@@ -672,6 +674,7 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
+  '<a href="?trial=launch" class="link wide gap">★ 新品发布会试玩 ›</a>'+
   noteLine(storageOK?'测试档与正式存档互不影响。':'浏览器无法保存进度。')+
   (trial>0?trialExit('正式存档'):''),start,false)
  if(start)dialog.dataset.layer='start'
@@ -722,6 +725,15 @@ function respond(act,i,k){
  }
  if(g.end&&!['bulletin','dismiss','inbox','clearInbox','locate','trends','sector','ranking','quarter','ledger','accounts','menu','manual','reset','new','close','page','goal'].includes(act))return pending()
  switch(act){
+  case 'premiere':
+   if(!D.launches.present(g,i,k))return
+   D.launches.automate(g)
+   return done('已选择'+D.launches.modes[k])
+  case 'review':return premiereReview(g.lines[i].lastPremiere)
+  case 'finishReview':
+   g.launchNews.shift()
+   if(!g.launchNews.length)delete g.launchNews
+   return done()
   case 'bulletin':return readBulletin(i,k)
   case 'inbox':return bulletinInbox()
   case 'dismiss':return dismissBulletin(i,k)
@@ -904,7 +916,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!e.defaultPrevented&&!dialog.open&&inspecting){e.preventDefault();respond('resume')}
 })
 dialog.addEventListener('click',e=>{
- if(recovery||e.target!==dialog||g.queue.length&&!inspecting)return
+ if(recovery||e.target!==dialog||$('close').hidden||g.queue.length&&!inspecting)return
  const r=dialog.getBoundingClientRect()
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
 })
@@ -957,5 +969,5 @@ if(!reducedMotion)setInterval(()=>{
 installHints()
 if(atFounding())page=0
 render();pending()
-if(location.hash==='#goals'&&!g.end&&!g.queue.length)respond('goal')
-if(trial===5&&location.hash==='#capital'&&!g.end&&!g.queue.length)capitalPanel()
+if(!dialog.open&&location.hash==='#goals'&&!g.end&&!g.queue.length)respond('goal')
+if(!dialog.open&&trial===5&&location.hash==='#capital'&&!g.end&&!g.queue.length)capitalPanel()

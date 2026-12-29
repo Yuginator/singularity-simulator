@@ -68,6 +68,7 @@ function Quarterly({round,cents,cap,researchScore,modelRank,dominates,productJob
   const report={week:g.week,since,full,income:round(g.rev),cost:round(g.spent),cash:g.cash,
    count:dominates(g),stage:g.stage,tier:g.company.tier,name:g.name,
    start,...snapshot(g),weekly,lines:active,people}
+  if(g.period.launches)report.launches=g.period.launches
   delete g.period
   return report
  }

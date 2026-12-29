@@ -27,10 +27,10 @@ function team(){
  const board='<div class="listItem">'+art('face12',40)+'<div class="grow"><b>你 · 创始人</b><br><small>'+term('人类控制权')+' '+g.control+'%</small></div>'+chip(D.humans(g)?'最终决策':'控制不稳',D.humans(g)?'green':'gold')+'</div>'+
  D.founders(g).map(k=>{
   return '<div class="listItem member"><div class="memberline">'+portrait(k,40)+'<div class="grow">'+
-   '<div class="identity"><b>'+g.candidates[k][0]+'</b>'+moraleTag(k)+'</div><small>'+(post(g,k)<0?term('监督董事'):positionName(k))+' · 周薪 '+money(g.partners[k][2])+'</small></div>'+tool('profile '+k,'chevron','管理 · '+g.candidates[k][0])+'</div>'+badgesFor(k)+teamVoice(k)+'</div>'
+   '<div class="identity"><b>'+g.candidates[k][0]+'</b>'+starTag(k)+moraleTag(k)+'</div><small>'+(post(g,k)<0?term('监督董事'):positionName(k))+' · 周薪 '+money(g.partners[k][2])+'</small></div>'+tool('profile '+k,'chevron','管理 · '+g.candidates[k][0])+'</div>'+badgesFor(k)+teamVoice(k)+'</div>'
  }).join('')
  const outside=g.capital.stakes.map(({k,firm,share})=>{
-  return '<div class="listItem member"><div class="memberline">'+portrait(k,40)+'<div class="grow"><div class="identity"><b>'+g.candidates[k][0]+'</b>'+moraleTag(k)+'</div><small>'+firmTitle(firm)+' '+pct(share)+' · '+positionName(k)+'</small></div>'+tool('profile '+k,'chevron','管理 · '+g.candidates[k][0])+'</div>'+badgesFor(k)+teamVoice(k)+'</div>'
+  return '<div class="listItem member"><div class="memberline">'+portrait(k,40)+'<div class="grow"><div class="identity"><b>'+g.candidates[k][0]+'</b>'+starTag(k)+moraleTag(k)+'</div><small>'+firmTitle(firm)+' '+pct(share)+' · '+positionName(k)+'</small></div>'+tool('profile '+k,'chevron','管理 · '+g.candidates[k][0])+'</div>'+badgesFor(k)+teamVoice(k)+'</div>'
  }).join('')
  return '<div class="councilRoom">'+roomView(-1,true)+'</div>'+panel('创始团队　'+(seats+1)+'/7'+(seats<6?'<small>　空缺 '+(6-seats)+'</small>':''),board,seats<6?B('pool','＋ 招募','btn compact',false,'招募合伙人 · 空缺 '+(6-seats)+' 席'):chip('满席'))+(outside?panel('投资董事',outside+backing(),B('shop 0','股权与回购 ›','link'),'gap'):'')+fold('directors',I('team')+'董事监督<small>'+count+' 人</small>',
  row(term('监督董事'),count+' 人')+row('参与研发',g.team.filter(k=>D.working(g,k)).length+' 人')+
@@ -61,8 +61,10 @@ function pool(i){
   const position=positionName(k)
   const fee='签约 '+dollars(c)
   const difference=direct&&job!==i?assignmentPreview(k,i).filter(r=>r&&r[2]!=='muted'&&['预计工期','剩余时间','成功率','商业能力','研发速度'].includes(r[0])):[]
+  const fame=g.candidates[k][1][4]
+  const badge=fame>=70?' <span class="starTag">★ '+D.launches.fame(fame)+'</span>':''
   const card='<div class="recruit">'+B('profile '+k+' '+i,portrait(k,39)+
-   '<span class="grow"><b>'+n+'</b><small>'+(signed?position:bio)+'</small></span><span class="quotePrice">'+(signed?direct&&job>=0&&job!==i?'调任 ›':'›':fee)+'<small>周薪 '+dollars(salary)+'</small></span>','candidate')+ratings(g.candidates[k][1])+badgesFor(k)+(difference.length?effects(difference):'')+'</div>'
+   '<span class="grow"><b>'+n+'</b>'+badge+'<small>'+(signed?position:bio)+'</small></span><span class="quotePrice">'+(signed?direct&&job>=0&&job!==i?'调任 ›':'›':fee)+'<small>周薪 '+dollars(salary)+'</small></span>','candidate')+ratings(g.candidates[k][1])+badgesFor(k)+(difference.length?effects(difference):'')+'</div>'
   groups.set(group,(groups.get(group)||'')+card)
  }
  if(!available.length)s+=hint('正在联系新人，'+(3-(g.week-1)%3)+' 周后再来看看。')
@@ -111,7 +113,7 @@ function retireStats(t,i){
 }
 function profile(k,i=-1){
  const signed=g.team.includes(k),job=post(g,k),applying=i>=0&&job!==i
- let s=personal(k)
+ let s=personal(k)+credits(k)
  if(signed&&(lv(g,D.PRODUCT.TUTOR)>=6||lv(g,D.PRODUCT.MEDICINE)===D.maxLevel))s+=noteLine('含产品加成')+ratings(D.sharedSkills(g,k))
  if(applying){
   s+='<h3 class="gap">'+title(i)+' · 任命前后</h3>'
@@ -136,5 +138,6 @@ function jobs(k){
  ).join(''))
 }
 function dismissal(k){
- return [good('空出席位','+1'),good('节省周薪',money(g.partners[k][2],true)+' / 周'),bad('公众支持','−3'),info('可回聘','13 周后')]
+ const loss=D.launches.departure(g,k)
+ return [good('空出席位','+1'),good('节省周薪',money(g.partners[k][2],true)+' / 周'),bad('公众支持','−'+loss.support),...loss.products.map(id=>bad(products[id][0]+'获客','−25% · 8 周')),info('可回聘','13 周后')]
 }

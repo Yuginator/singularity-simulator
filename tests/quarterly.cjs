@@ -33,7 +33,7 @@ function check(g,[income,cost]=[0,0]){
  assert.ok(D.start(g,5,2,3))
  g.lines[0].p=.999
  play(g,1)
- assert.equal(g.candidates[k][1][4],53)
+ assert.equal(g.candidates[k][1][4],51)
  assert.ok(D.commercial(g,0)>before)
  assert.ok(D.campaign(g,0,0))
  play(g,6)
@@ -143,7 +143,7 @@ function check(g,[income,cost]=[0,0]){
  assert.ok(D.start(g,6,3,6))
  g.lines[1].p=.999
  play(g,1)
- assert.equal(reload(g).candidates[k][1][4],32)
+ assert.equal(reload(g).candidates[k][1][4],29)
  assert.match(g.reputation[k].events[0].reason,/全球首发/)
 }
 console.log('Quarterly ledger, history, reputation, recognition and migration passed')

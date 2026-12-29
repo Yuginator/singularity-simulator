@@ -28,7 +28,8 @@ function Reputation({cap, products, skills, stages, markets, maxLevel, stage, mo
 
   function release(g, id, t) {
     const first = t.lv === 1 && t.debut?.rival === -1
-    const points = first ? 6 : t.lv === maxLevel ? 5 : t.lv === 1 ? 3 : 1
+    const points = first ? 3 : t.lv === maxLevel ? 2 : t.lv === 1 ? 1 : 0
+    if (!points) return
     const [name, , , , , route] = products[id]
     const reason = first ? '全球首发' : t.lv === 1 ? '上线' : ' · ' + route[t.lv - 1][0]
     credit(g, t.lead, productJob(id), points, name + reason)
@@ -47,6 +48,10 @@ function Reputation({cap, products, skills, stages, markets, maxLevel, stage, mo
     credit(g, lead, productJob(id), 4, markets[market][0] + '市场份额首次过半')
   }
 
-  return {experiment, release, failure, marketLead, profitLeader}
+  function review(g,k,id,change,grade) {
+    credit(g,k,productJob(id),change,products[id][0]+' · '+grade)
+  }
+
+  return {experiment, release, failure, marketLead, profitLeader, review}
 }
 if (typeof module !== 'undefined') module.exports = Reputation

@@ -14,7 +14,7 @@ function calendar(g,week=g.week){
 }
 const {
   PRODUCT, MARKET, SKILL, labCount, productJob, productId, stages, skills, research,
-  markets, products, paths, maxLevel, increments, stageFor, combos, endings, scales,
+  markets, products, paths, milestones, maxLevel, increments, stageFor, combos, endings, scales,
   legacyBudgets, productBudget, acquisitionBonus
 } = (typeof module !== 'undefined' ? require('./content/catalog.js') : GameCatalog)
 function linked(g,key){
@@ -74,10 +74,10 @@ const rights=[
  ['自我改进','允许星核在实验间隙修改自己。','占用 4 张卡。每 4 周提高一项能力，ASI 起每 8 周一次','每次损失 2 点对齐度，星核自己选方向'],
  ['人事任免','允许星核接手产品团队。','星核可以出任多条线的负责人，每条线占用 2 张卡','每 8 周可能替换一名负责人。人类合伙人会回到待命席'],
  ['自动营销','允许星核为上线产品办活动。','每 6 周最多一场，按经营目标挑产品','每次花费 6–12 万'],
- ['安排合伙人'],['启动研究'],['调配闲置资源'],['开发新产品'],['按需采购']
+ ['安排合伙人'],['启动研究'],['调配闲置资源'],['开发新产品'],['按需采购'],['新品发布']
 ]
 const ads=[
- ['新品发布会','邀请行业客户试用新版本。','8 周内，获客能力翻倍','花费 12 万',12],
+ ['广告投放','向潜在客户展示产品。','8 周内，获客能力翻倍','花费 12 万',12],
  ['公益试用','向社区免费开放产品。','8 周内，每周公众支持率提高 1 点，市场渗透加快','花费 6 万，该行业收入暂时降低 30%',6],
  ['年度合约','预售一整年的企业服务。','8 周内，该行业收入增加 65%','花费 9 万，获客能力减少 25%',9]
 ]
@@ -461,6 +461,7 @@ function advance(g,i){
  if(t.lv===maxLevel)react(g,'finish',[t.lead])
  if(t.lv===1)debut(g,id,-1)
  if(t.lv===1)g.speech='有人开始用我们的'+name+'了！'
+ launches.queue(g,id)
  reputation.release(g,id,t)
  bulletin(g,i,{level:t.lv})
  log(g,t.lv===1?'上线':'升级',name+' · '+route[t.lv-1][0])
@@ -539,6 +540,7 @@ const tasks=[
  [6,'开发新产品','从第一阶段开始，自动续研到完成。','box'],
  [5,'调配闲置资源','给项目增派人手和算力，不抽调在岗团队。','chip'],
  [7,'按需采购','扩建机房或招工程师，每周最多一次。','cash'],
+ [8,'新品发布','按预算选发布方式，保留现金。ASI 起可办全球发布会。','launch'],
  [2,'自动营销','每 6 周最多办一场活动，花费 6–12 万。','launch']
 ]
 const planDefaults=()=>({cash:100,reserve:10,focus:0,history:[],status:''})
@@ -907,6 +909,7 @@ function settleWorld(g,f){
  boardWeek(g)
  politics(g)
  compete(g,f)
+ launches.settle(g,f.outputs)
  society(g,f)
  for(const t of g.lines)if(t.ad&&!--t.ad.left)t.ad=null
  communities(g)
@@ -1084,7 +1087,7 @@ const {
   initTalent, refreshTalent
 } = (typeof module !== 'undefined' ? require('./systems/partners.js') : Partners)({
   cap, sum, round, researchScore, all, allocation, founders, investor, log, spend,
-  project, releaseStalled, rng, intent, motives, values, labCount
+  project, releaseStalled, rng, intent, motives, values, labCount, departure:(g,k)=>launches.departure(g,k)
 })
 const {
   funds, newCapital, migrateCapital, ownership, valuation, offers, raise, signOffer,
@@ -1103,7 +1106,7 @@ const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarket
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({
     PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
     commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
-    traitBonus, mod, echoes, law, leadWeeks, halted, faithful
+    traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion:(...args)=>launches.promotion(...args)
  })
 const reports=(typeof module!=='undefined'?require('./quarterly.js'):Quarterly)({
  round,cents,cap,researchScore,modelRank,dominates,productJob
@@ -1118,6 +1121,10 @@ const {
   sum, cents, economic, allocation, all, labCount, products, productId, leadCards,
   researchBill, directors, selfCards, reports, spend
 })
+const launches = (typeof module !== 'undefined' ? require('./systems/launches.js') : ProductLaunches)({
+ products, productJob, milestones, cap, round, economic, books, spend, log, reputation,
+ dispatchNote, allowed, target
+})
 const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterprise)({
  rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly
 })
@@ -1126,14 +1133,23 @@ const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : 
   initPortfolios, maxLevel, initShares, migrateCapital, enterprise, all, title,
   prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivals
 })
-const tick = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
+const advanceWeek = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
  halted, releaseStalled, all, launch, advance, settleOperations, settleWorld,
  mind, discover, rivalProducts, checkMilestones, enterprise, closeQuarter,
  rng, conversation, tree, log, refreshTalent, update, checkEnd
 })
+// Interactive clients select a launch before advancing. Headless callers
+// that advance without a selection always take the no-spend option.
+function tick(g){
+ if(g.end||g.queue.length)return false
+ while(g.premieres?.length && launches.present(g,g.premieres[0].id,0)){}
+ if(!advanceWeek(g))return false
+ launches.automate(g)
+ return true
+}
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
-  PRODUCT, MARKET, SKILL, productJob, productId, labCount, enterprise, tree,
+  PRODUCT, MARKET, SKILL, productJob, productId, labCount, launches, enterprise, tree,
   maxLevel, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,

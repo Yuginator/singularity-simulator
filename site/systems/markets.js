@@ -1,7 +1,7 @@
 function MarketCompetition({
   PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
   commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
-  traitBonus, mod, echoes, law, leadWeeks, halted, faithful
+  traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion
 }) {
   // Index 0 is our firm, 1–6 are the labs, and the final bucket is older specialist software.
   const otherFirm=rivals.length+1
@@ -60,7 +60,10 @@ function MarketCompetition({
    const parts=[strength,round(t.lv*100/maxLevel),value,trust,business]
    const score=round(sum(parts.map((n,k)=>n*weights[k])))
    // Campaigns change the chance of winning a customer, never the score of an existing account.
-   let interest=Math.exp((score-50)/12)*(ad===0?2:ad===2?.75:1)*acquisitionBonus(id,t.lv)
+   let reach=ad===0?2:ad===2?.75:1
+   if(leadWeeks(g,id))reach*=g.lines[id].debut.rival===firm-1?1.5:.75
+   if(!firm)reach=promotion(g,id,reach,score)
+   let interest=Math.exp((score-50)/12)*reach*acquisitionBonus(id,t.lv)
    if(firm&&monopoly(g))interest*=.7
    if(!firm){
     const sell=garrisoned(g,m)||m===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=6?1:cap(1-(g.reg-25)*.009,.22,1)
@@ -68,7 +71,6 @@ function MarketCompetition({
     interest*=sell*(1+traitBonus(g,t.lead,'sales'))*(1+(mod(g,'reach')+echoes(g)*mod(g,'inherit'))/100)
     if(!garrisoned(g,m)&&law(g,2)&&g.markets[m].share>50)interest*=.5
    }
-   if(leadWeeks(g,id))interest*=g.lines[id].debut.rival===firm-1?1.5:.75
    return {firm,id,key,lv:t.lv,ad:t.ad,strength,parts,score,interest}
   }
   function demand(g,i,ours){

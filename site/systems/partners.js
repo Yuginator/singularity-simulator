@@ -1,6 +1,6 @@
 function Partners({
   cap, sum, round, researchScore, all, allocation, founders, investor, log, spend,
-  project, releaseStalled, rng, intent, motives, values, labCount
+  project, releaseStalled, rng, intent, motives, values, labCount, departure
 }) {
   const legacyCandidates=[
    ['沈知微',[99,95,46,94,76],'极光研究院前院长','用全院一年的算力，训练出首个跨学科推理模型。'],
@@ -72,7 +72,9 @@ function Partners({
    const size=Math.max(0,g.people-8)+Math.max(0,g.cards-14)/2
    const reach=sum(g.markets.map(m=>m.share*m.use/100))
    const output=sum(g.lines.map(t=>t.lv))
-   return cap((g.company?.tier ? .10 : 0)+.25*size/(size+21)+.30*reach/(reach+46)+.32*output/(output+7)+.33*Math.max(0,researchScore(g)-15)/85,0,1)
+   const fame=Math.max(0,...g.team.map(k=>g.candidates[k][1][4]))
+   const network=fame>=90?.14:fame>=70?.08:0
+   return cap(network+(g.company?.tier ? .10 : 0)+.25*size/(size+21)+.30*reach/(reach+46)+.32*output/(output+7)+.33*Math.max(0,researchScore(g)-15)/85,0,1)
   }
   function prospect(g,focus){
    const pick=a=>a[Math.floor(talentRoll(g)*a.length)]
@@ -92,6 +94,8 @@ function Partners({
    do{look=100+Math.floor(talentRoll(g)*900000)}while(current.some(c=>c[4]===look))
    const q=cap(.10+.76*attraction(g)+.45*(talentRoll(g)+talentRoll(g)-1),0,1)
    const stats=specialties.map((_,j)=>Math.min(99,Math.round(j===specialty?74+q*23+talentRoll(g)*6:32+q*36+talentRoll(g)*34)))
+   // New specialists can be exceptional at their job before they are widely known.
+   stats[4]=Math.round(stats[4]*(.65+.35*q))
    const aim=pick([[0,0,1],[0,2,2],[2,2,1],[2,0,1],[1,1,0]][specialty])
    const tags=[ability]
    if(talentRoll(g)<.67+q*.33)tags.push(pick([['技术加速主义者','开源支持者','完美主义者'],['人道主义者','AI 安全主义者','开源支持者'],['野心勃勃','技术加速主义者','忠诚']][aim]))
@@ -157,13 +161,15 @@ function Partners({
   }
   function leave(g,k,reason='解约'){
    if(!g.team.includes(k)||investor(g,k))return false
+   const loss=departure(g,k)
    const i=post(g,k)
    if(i>=0){project(g,i).lead=-1;delete project(g,i).autoLead}
    g.boardOnly=g.boardOnly.filter(n=>n!==k)
    g.team=g.team.filter(n=>n!==k);g.ban[k]=g.week+13;delete g.morale[k]
-   g.support=cap(g.support-3)
+   g.support=cap(g.support-loss.support)
+   for(const id of loss.products)g.lines[id].prLossWeeks=8
    releaseStalled(g)
-   log(g,'离任',g.candidates[k][0]+' '+reason+'，公众支持 −3。')
+   log(g,'离任',g.candidates[k][0]+' '+reason+'，公众支持 −'+loss.support+'。'+(loss.products.length?'相关产品获客能力下降 8 周。':''))
    return true
   }
   const conversations={
