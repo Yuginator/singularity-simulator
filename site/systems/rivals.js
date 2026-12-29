@@ -1,6 +1,6 @@
 function RivalCompanies({
   PRODUCT, products, paths, increments, maxLevel, ready, debut, log, rng, sum, round,
-  cap, halted, researchScore, mod, intent, motives, openBooks
+  cap, halted, researchScore, mod, intent, motives, openBooks, researchRate
 }) {
   const rivals=[
    ['顶峰实验室','Apex','闭源旗舰',4,11,7],['云渊科技','澜','开源社区',1,8,5],['矩阵集团','M','企业渠道',0,10,6],
@@ -38,6 +38,7 @@ function RivalCompanies({
   }
   function initRivals(g){
    g.foes.forEach((r,i)=>{
+    r.reg??=14
     openBooks(r,i)
     if(r.skills)return
     r.seed=(g.seed+Math.imul(i+1,2654435761))>>>0
@@ -95,7 +96,7 @@ function RivalCompanies({
     const [name,model,,,period,strength]=rivals[i]
     if(r.business.closed)return
     if(halted(g)||!r.business.pace){r.next++;return}
-    r.next=round(r.next+1-r.business.pace)
+    r.next=round(r.next+1-r.business.pace*researchRate(g,r))
     if(g.week<r.next)return
     const community=i===1||i===5
     const derived=community||r.power<researchScore(g)

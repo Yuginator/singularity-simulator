@@ -25,7 +25,6 @@ const {chromium}=require('playwright')
   await p.reload()
   await click('week')
   assert.match(await badge(5).textContent(),/明星企业↓/)
-  await click('close') // Quarter ends as the first rival falls.
   await click('week')
   assert.match(await badge(2).textContent(),/科技巨头↑/)
   assert.match(await cards.nth(2).innerText(),/友好/)

@@ -108,7 +108,7 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
  assert.equal(D.world.billOpen(g,4),false)
  assert.equal(D.decree(g,4),false)
  g.week++
- assert.equal(D.world.agenda(g),4)
+ assert.ok(D.parliament.issues(g)[4].ready)
  g.nextBill=g.week
  assert.ok(D.tick(g))
  assert.equal(g.bill.id,4)
@@ -127,7 +127,7 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
  g.skills[4]=74
  assert.ok(Math.abs(D.speed(g,0)/baseline[0]-.75)<1e-6)
  assert.equal(D.speed(g,5),baseline[2])
- assert.equal(D.world.agenda(g),0)
+ assert.ok(!D.parliament.issues(g)[4].ready)// Enactment no longer schedules repeal.
 }
 {
  let g=at('pilot')

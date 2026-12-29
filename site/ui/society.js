@@ -33,3 +33,44 @@ function socialScene(){
  const impact=offers?panel('产品需求',offers,term('经济影响','与平时相比')):''
  return {banner,impact,causes:causes?panel('社会反馈',causes,'','civicCauses'):''}
 }
+
+// Show which firms are paying this week. Click a firm for its accounts.
+function coalitions(b){
+ const firms=(b.delegates||[]).flatMap(d=>{
+  const action=D.parliament.campaign(g,d)
+  if(!action&&!d.work)return []
+  const note=action?dollars(action.fee)+' / 周':d.work===8?'游说结束':'已暂停'
+  return [{...d,action,note}]
+ })
+ const side=dir=>{
+  const group=firms.filter(d=>d.dir===dir)
+  if(!group.length)return ''
+  return '<div class="lobbySide"><strong class="'+(dir>0?'green':'red')+'">'+(dir>0?'支持':'反对')+'</strong>'+
+   group.map(d=>'<span data-tip="'+d.why+' · '+d.note+'">'+
+    B('rivalBook '+d.i,art('r'+(d.i+1),18)+rivals[d.i][0],d.action?'lobbyFirm':'lobbyFirm retired')+'</span>').join('')+'</div>'
+ }
+ const shifts=(b.industry?'同行 '+signed(b.industry):'')+(b.shift?'　我方 '+signed(b.shift):'')
+ return (firms.length?'<div class="coalitions">'+side(1)+side(-1)+'</div>':'')+
+  (shifts?pair('<small>游说累计影响</small>','<small>'+shifts+' 个百分点</small>'):'')
+}
+function motion(b){
+ const [,story]=bills[b.id]
+ const chance=D.vote(g)
+ const controls=g.company.tier<2?'':'<div class="lobbyAction">'+
+  pair('<span>'+term('游说','我方游说')+' · '+b.work+' / 8 周</span>',b.work>=8?'已结束':'<small>'+dollars(1)+' / 周 · ±'+round(D.lobbyPower(g))+' 点</small>')+
+  (b.work>=8?'':'<div class="lobbyButtons">'+[-1,1].map(k=>B('lobby '+k,b.lobby===k?(k===1?'暂停支持':'暂停反对'):k===1?'争取通过':'争取否决',b.lobby===k?'selected':'btn')).join('')+'</div>')+'</div>'
+ return noteLine(b.reason||story)+effects(lawEffects(b.id,b.repeal))+
+  '<div class="odds">'+row(term('预计通过率'),chance+'%')+bar(chance,'blue')+'</div>'+coalitions(b)+controls+
+  (lv(g,D.PRODUCT.GOVERNMENT)>=6?order('buy 5','行使否决权','tower','终止审议，保留现行规定。',[bad('公众支持','−5')],15,short(15)):'')
+}
+function senate(){
+ const b=g.bill
+ const laws=bills.map(([n,s],i)=>!D.world.billOpen(g,i)?'':fold('law'+i,n+(D.law(g,i)?label('已生效','green'):''),
+  noteLine(s)+effects(lawEffects(i)))).join('')
+ const {banner,impact,causes}=socialScene()
+ const hearing=b?motion(b):noteLine(g.verdict?'第 '+g.verdict.week+' 周 · '+g.verdict.result:'议会休会中')
+ const parliament=panel(b?(b.repeal?'废止':'')+'《'+bills[b.id][0]+'》':'议会',(lv(g,D.PRODUCT.GOVERNMENT)===D.maxLevel?commandButton(5):'')+hearing,
+  label(b?b.left+' 周后表决':g.verdict?'休会中':'',b?'gold':'muted'),'hearing')
+ const rules=panel(term('行业监管'),fold('laws','法律清单<small>'+g.laws.length+' 项生效</small>',laws),label(D.parliament.climate(g),'blue'))
+ return banner+'<div class="cols civicColumns"><div>'+parliament+'</div><div>'+rules+impact+causes+'</div></div>'
+}

@@ -1,6 +1,6 @@
 // Prices are relative to each industry's going rate. Existing products and
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
-function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,recordMove,relations}){
+function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,relations}){
  // Keep the shipped price IDs. Retire 1 (the old 25% subsidy) on load.
  const tiers={
   0:['免费开放',0,40,1.65],2:['低价普及',.6,18,1.22],
@@ -68,7 +68,7 @@ function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,r
   const best=Math.max(0,...o.board.filter(x=>x!==row).map(x=>x.best?.strength||0))
   return revenue(row,m,base,erosion(best))*(1+Math.max(...row.items.map(p=>p.lv))*.085)*(m===3&&law(g,0)?.75:1)
  }
- function statement(g,i,outputs,flow){
+ function statement(g,i,outputs,flow,lobby=0){
   const r=g.foes[i],b=r.business,[,fixed,budget,grant]=profiles[i]
   let sales=0,usage=0
   for(const [m,o] of outputs.entries()){
@@ -83,9 +83,10 @@ function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,r
   const backing=g.week<=104?grant:0
   sales=round(sales);usage=round(usage)
   const transfer=flow?(flow.kind==='buy'?flow.amount:-flow.amount):0
-  const cost=round(payroll+research+usage-Math.min(0,transfer))
+  const compliance=parliament.fees(g,sales,r.power,r.portfolio.some(p=>p.id===PRODUCT.GOVERNMENT&&p.lv>=4))
+  const cost=round(payroll+research+usage+compliance+lobby-Math.min(0,transfer))
   const net=round(sales+backing+Math.max(0,transfer)-cost)
-  const report={sales,usage,payroll,research,backing,cost,net}
+  const report={sales,usage,payroll,research,backing,compliance,lobby,cost,net}
   if(flow)report.cooperation={kind:flow.kind,transfer}
   return report
  }
@@ -162,12 +163,12 @@ function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,r
    }
   }
  }
- function settle(g,outputs,flows=[]){
+ function settle(g,outputs,flows=[],lobby=[]){
   // All firms use the same pre-switch market snapshot.
   for(const [i,r] of g.foes.entries()){
    const b=r.business
    if(b.closed)continue
-   const f=statement(g,i,outputs,flows.find(x=>x.i===i))
+   const f=statement(g,i,outputs,flows.find(x=>x.i===i),lobby[i])
    const name=rivals[i][0]
    b.last=f
    b.cash=round(b.cash+f.net)

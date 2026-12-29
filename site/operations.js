@@ -173,7 +173,8 @@ function accounts(){
   row('产品线成本',money(totalOf(apps,'cost')))+row('研究院投入',money(totalOf(labs,'cost')))+
   row(term('公共开支'),money(overhead))+
   '<details><summary>公共开支明细</summary>'+row('待命员工和董事薪酬',money(idleWage))+
-  row('未分配算力和自我改进',money(sharedPower))+row('运营、法案和游说',money(f.other))+'</details></details>'+
+  row('未分配算力和自我改进',money(sharedPower))+row('日常运营',money(round(f.other-f.compliance-f.lobby)))+
+  (f.compliance?row('法定缴费',money(f.compliance)):'')+(f.lobby?row('游说经费',money(f.lobby)):'')+'</details></details>'+
   (g.powerDeal?.through>=g.week?row('机房折扣 · 余 '+(g.powerDeal.through-g.week+1)+' 周',label('算力费 −'+g.powerDeal.discount+'%','green')):'')+
   '<div class="cashHistory">'+profitGraph(history)+'</div>'+noteLine('不含一次性支出。'))
  browseProfit(history)

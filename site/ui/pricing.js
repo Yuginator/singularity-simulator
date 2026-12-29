@@ -92,9 +92,14 @@ function rivalEstimate(n){
 function rivalBook(i){
  const r=g.foes[i],b=r.business,f=b.last,[name,,style]=rivals[i]
  const value=n=>money(rivalEstimate(n))
+ const delegate=g.bill?.delegates?.find(d=>d.i===i)
+ const action=delegate&&D.parliament.campaign(g,delegate)
+ const position=delegate&&(action||delegate.work)?row((delegate.dir>0?'支持':'反对')+(g.bill.repeal?'废止':'')+'《'+bills[g.bill.id][0]+'》',
+  action?'游说中':delegate.work===8?'游说结束':'暂停游说')+noteLine(delegate.why):''
  const runway=f?.net<0&&!b.closed?Math.ceil(b.cash/-f.net):0
  const details=f?'<details class="firmCosts"><summary>每周成本　'+value(f.cost)+'</summary>'+
   row('研发',value(f.research))+row('薪酬与运营',value(f.payroll))+row('推理',value(f.usage))+
+  (f.compliance?row('法定缴费',value(f.compliance)):'')+(f.lobby?row('游说经费',money(f.lobby)):'')+
   (f.cooperation?.transfer<0?row('支付授权费',value(-f.cooperation.transfer)):'')+'</details>':''
  const productsHere=r.portfolio.map(t=>{
   const m=products[t.id][1]
@@ -105,6 +110,7 @@ function rivalBook(i){
   '<div class="quoteBanner">'+art('r'+(i+1),44)+'<div><small>现金储备</small><b>'+value(Math.max(0,b.cash))+'</b></div>'+
   '<div><small>企业规模</small>'+sizeBadge(r)+'</div>'+
   '<div><small>研发投入</small><b>'+paceLabel(b)+'</b></div></div>'+
+  (!b.closed?row('监管压力',round(r.reg)+' / 100'):'')+position+
   (!b.closed&&!g.end?dealButton(i):'')+
   (b.closed?noteLine('第 '+b.closed+' 周资金耗尽，全部产品停运。'):'')+
   (f?'<div class="gap">'+pair('<small>上周财务 · '+(devMode?'实际':'估算')+'</small>',runway?label('现金约够 '+runway+' 周',runway<=13?'red':'muted'):'')+

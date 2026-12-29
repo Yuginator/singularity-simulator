@@ -4,17 +4,12 @@ function WorldResponse({reached,PRODUCT,SKILL,law}){
  const government=g=>g.lines[PRODUCT.GOVERNMENT]
  const SAFETY=4
  const billOpen=(g,id)=>id!==SAFETY||law(g,id)||g.bill?.id===id||
-  (g.stage>0&&reached(g,'review'))
- function agenda(g){
-  // Put the new proposal on the next free agenda. Resume the original rotation
-  // where it stopped, with a new hearing after four other votes.
-  if(billOpen(g,SAFETY)&&!g.past.slice(-4).some(([id])=>id===SAFETY))return SAFETY
-  return g.past.filter(([id])=>id!==SAFETY).length%4
- }
+  g.breachWarning||['pending','auto'].includes(g.company.protocol)||
+  (reached(g,'review')&&(g.stage>0||g.foes.some(r=>!r.business.closed&&Math.min(...r.skills)>=30)))
  function labRate(g,i){
   if(!law(g,SAFETY))return 1
   if(i===SKILL.ALIGNMENT)return 1.35
-  return g.skills[SKILL.ALIGNMENT]<75?.75:1
+  return g.skills[SKILL.ALIGNMENT]<75||g.reg>=45?.75:1
  }
  const canPilot=(g,id)=>id===PRODUCT.GOVERNMENT&&!!government(g).lv&&!government(g).pilot&&reached(g,'pilot')
  function govSales(g){
@@ -44,6 +39,6 @@ function WorldResponse({reached,PRODUCT,SKILL,law}){
   if(e.protocol)g.company.protocol=e.protocol
   if(e.policy)government(g).pilot=e.policy
  }
- return {billOpen,agenda,labRate,canPilot,govSales,improvement,decision,cases,settle}
+ return {billOpen,labRate,canPilot,govSales,improvement,decision,cases,settle}
 }
 if(typeof module!=='undefined')module.exports=WorldResponse

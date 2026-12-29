@@ -65,14 +65,18 @@ const billStats=[
  [good('所有实验速度','+30%'),bad('机房维护费',money(-2)+' / 周')],
  [good('监管强度','−0.6 / 周'),bad('份额过半后 · 获客能力','−50%')],
  [good('失业率','−0.2 个百分点 / 周'),good('消费能力','缓解下滑'),bad('基金缴费',money(-1.5)+' / 周')],
- [good('对齐研究速度','+35%'),bad('对齐度低于 75% 时 · 其余研究','−25%')]
+ [good('对齐研究速度','+35%'),bad('压力 ≥ 45 或对齐度 < 75% · 其他模型研究','−25%')],
+ [good('消费能力损失','−40%'),bad('产品收入税','8%')],
+ [info('持证门槛','模型 ≥ 60 分'),bad('持证企业许可费',money(-3)+' / 周')]
 ]
 const repealStats=[
  [good('工商业收入','取消限价'),bad('新增失业','不再减半')],
  [good('节省维护费',money(2,true)+' / 周'),bad('实验速度','取消加速')],
  [good('获客能力','取消限制'),bad('监管强度','不再每周下降')],
  [good('节省缴费',money(1.5,true)+' / 周'),bad('失业率','失去培训效果'),bad('消费能力','失去保障')],
- [good('其余研究','取消审查减速'),bad('对齐研究','取消加速')]
+ [good('其余研究','取消审查减速'),bad('对齐研究','取消加速')],
+ [good('产品收入税','取消'),bad('居民补贴','停止发放')],
+ [good('模型许可费','取消')]
 ]
 function rightsStats(i){
  return [
@@ -82,6 +86,10 @@ function rightsStats(i){
 }
 function lawEffects(i,repeal=false){
  const stats=(repeal?repealStats:billStats)[i]
+ if(i===5&&D.law(g,i)===repeal){
+  const after={...g,laws:repeal?g.laws.filter(id=>id!==i):[...g.laws,i]}
+  return [compare('消费能力',round(D.labour.outlook(g).power),round(D.labour.outlook(after).power),'%'),stats[repeal?0:1]]
+ }
  return i===1&&lv(g,5)>=4?[stats[repeal?1:0],info('财政管理','免维护费')]:stats
 }
 function unlockStats(id,j){

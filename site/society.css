@@ -38,3 +38,25 @@
 .civicColumns .fold{margin-top:6px}
 .civicColumns .heading{margin-bottom:5px}
 .civicColumns summary{font-size:14px}
+.hearing .heading h2{color:var(--gold);margin-left:-4px}
+.hearing .lobbySide strong{font-size:14px;top:7px}
+.hearing .odds .row{padding:0}
+.hearing .odds{padding-top:0}
+.hearing .odds .row b{line-height:1.2}
+.odds,.lobbyAction{border-top:1px solid #384461;padding-top:9px;margin-top:10px}
+.odds .row b{font-size:22px;color:#92cdff}
+.coalitions{display:grid;gap:6px;margin:12px 0;font-size:14px}
+.lobbySide{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding-left:40px;position:relative}
+.lobbySide strong{position:absolute;left:0;top:6px}
+.hearing .lobbyFirm{display:inline-flex;gap:5px;align-items:center;background:#262f4e;color:#edf2ff;border:1px solid #455276;padding:5px 7px;border-radius:5px;font-size:13px;min-height:33px}
+.hearing .lobbyFirm.retired{opacity:.65;border-style:dashed}
+.hearing .lobbyFirm:hover{background:#38486d}
+.lobbyAction{font-size:14px}
+.lobbyButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.lobbyButtons button{padding:9px 5px}
+.lobbyButtons .selected{color:var(--gold);border:1px solid currentColor}
+@media(max-width:450px){
+ .lobbyAction,.lobbyAction small,.hearing .between small{font-size:12px}
+ .hearing .heading h2{font-size:15px}
+ .hearing .heading>span{font-size:12px;white-space:nowrap}
+}

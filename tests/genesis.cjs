@@ -216,7 +216,7 @@ function step(g,n=1){
 }
 {
  const g=game()
- g.lines[0].lv=1;g.nextBill=g.week
+ g.lines[0].lv=1;g.nextBill=g.week;g.unemployment=14
  const comparison=structuredClone(g)
  assert.ok(D.pricing.change(g,0,2))
  step(g);step(comparison)

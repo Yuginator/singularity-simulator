@@ -70,7 +70,10 @@ function MarketCompetition({
    if(!firm)reach=promotion(g,id,reach,score)
    let interest=Math.exp((score-50)/12)*reach*acquisitionBonus(id,t.lv)*terms[3]**sensitivity
    if(firm&&monopoly(g))interest*=.7
-   if(!firm){
+   if(firm){
+    interest*=cap(1-(g.foes[firm-1].reg-25)*.009,.22,1)
+    if(law(g,2)&&g.markets[m].others[firm-1]>50)interest*=.5
+   }else{
     const sell=garrisoned(g,m)||m===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=6?1:cap(1-(g.reg-25)*.009,.22,1)
     interest*=(1+teaching(g,2)/100)*(m===MARKET.INFORMATION?1:1+referrals(g)/100)
     interest*=sell*(1+traitBonus(g,t.lead,'sales'))*(1+(mod(g,'reach')+echoes(g)*mod(g,'inherit'))/100)

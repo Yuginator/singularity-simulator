@@ -83,6 +83,14 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===25){
+  const demo=initialCompany(D,24)
+  Object.assign(demo,{laws:[2],bill:null,nextBill:demo.week,nextEvent:demo.week+14})
+  demo.foes.forEach((r,i)=>r.reg=[32,18,54,48,16,24][i])
+  D.parliament.begin(demo)
+  demo.speech='给每户人家发钱，多出来的税由谁来付？'
+  return demo
+ }
  if(trial===24){
   const demo=createCheckpoint(D,8)
   Object.assign(demo,{unemployment:25,support:44,reg:43,jobCrisis:true,
@@ -205,7 +213,7 @@ function initialCompany(D,trial){
  }
  if(trial===4||trial===20){
   // Replay normal market turns so the size trial starts mid-streak.
-  const size=trial===20,demo=D.fresh(size?57:1),weeks=size?63:67
+  const size=trial===20,demo=D.fresh(size?57:1),weeks=size?65:66
   Object.assign(demo,{cash:size?5600:1600,people:16,cards:36,compute:{policy:1,auto:true,budget:50}})
   for(let i=0;i<weeks;i++){
    while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo

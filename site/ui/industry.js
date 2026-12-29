@@ -14,6 +14,7 @@ function industryPage(){
 function moveText(i,[week,kind,id,from,to]){
  const product=products[id]?.[0]
  switch(kind){
+  case 'lobby':return (from>0?'支持':'反对')+(to?'废止':'')+'《'+bills[id][0]+'》'
   case 'scale':return (id>from?'晋升为':'降为')+D.enterprise.ranks[id].name
   case 'sell':return '向你购买'+product+'的模型授权'
   case 'buy':return '向你的'+product+'提供模型'
@@ -90,9 +91,10 @@ function rivalCard(i,a){
   art('r'+(i+1),40)+'<span class="firmIdentity"><b>'+rivals[i][0]+'</b><small>'+sizeBadge(r)+(b.closed?'':' · '+state)+'</small></span>'+stanceBadge(a)+'</span>'
  const stat=(name,value)=>'<span><small>'+name+'</small><b>'+value+'</b></span>'
  const cash=dollars(rivalEstimate(Math.max(0,b.cash)))
+ const pressure=stat('监管压力',round(r.reg))
  const facts=b.closed?'':f?'<span class="firmFacts" data-tip="现金为当前余额。上周净现金流包含资助，不含融资。'+(devMode?'':'对手财务为估算值。')+'">'+
-  stat(devMode?'现金':'现金估算',cash)+stat('周收入',dollars(rivalEstimate(f.sales)))+stat('周净现金流',shortProfit(rivalEstimate(f.net)))+'</span>':
-  '<span class="firmFacts">'+stat(devMode?'现金':'现金估算',cash)+stat('在售产品',r.portfolio.length+' 款')+stat('模型能力',r.power)+'</span>'
+  stat(devMode?'现金':'现金估算',cash)+stat('周收入',dollars(rivalEstimate(f.sales)))+stat('周净现金流',shortProfit(rivalEstimate(f.net)))+pressure+'</span>':
+  '<span class="firmFacts">'+stat(devMode?'现金':'现金估算',cash)+stat('在售产品',r.portfolio.length+' 款')+stat('模型能力',r.power)+pressure+'</span>'
  const fallback=b.closed?'第 '+b.closed+' 周停运':rivals[i][1]+' '+r.gen+'.0'+(r.portfolio.length?' · '+r.portfolio.map(t=>products[t.id][0]).join('、'):'')
  const call=!b.closed&&!g.end&&(r.deal||!a.refusal)?dealButton(i,true,a.mood==='友好'):''
  return '<div class="firmTile">'+B('rivalBook '+i,artPanel+facts+'<span class="firmMoves">'+(firmMoves(i,2)||'<small>'+fallback+'</small>')+'</span>','rivalCard'+(b.closed?' inactive':''))+call+'</div>'

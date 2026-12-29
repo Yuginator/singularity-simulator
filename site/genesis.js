@@ -83,9 +83,11 @@ const tasks=rights.flatMap((right,i)=>right.board?[]:[i])
 const bills=[
  ['自动化复核法','工厂裁员前必须接受审查。','自动化造成的新增失业减半','工商业收入降低 25%'],
  ['公共算力计划','政府向研究机构开放机房。','所有实验加快 30%','每周交 2 万维护费'],
- ['市场公平法','限制大型平台签订独家合约。','每周监管强度下降 0.6 点','份额过半的市场，获客能力减半'],
+ ['市场公平法','限制大型平台签订独家合约。','每周公司监管压力下降 0.6 点','份额过半的市场，获客能力减半'],
  ['再就业基金','企业共同资助职业培训。','每周失业率降低 0.2 个百分点','每周支付 1.5 万'],
- ['前沿模型安全法','为对齐实验开放公共评测设施。未达到安全标准的模型须接受额外审查。','对齐研究加快 35%','对齐度低于 75% 时，其余研究减速 25%']
+ ['前沿模型安全法','高风险实验室须接受额外审查。','对齐研究加快 35%','对齐度不足 75% 或监管压力达到 45，其他模型研究减速 25%'],
+ ['全民基本收入法','从 AI 产品收入中征税，按月发给居民。','消费能力损失减少 40%','征收产品收入的 8%'],
+ ['前沿模型许可法','模型达到 60 分的公司必须持证运营。','提高行业门槛','每周缴纳 3 万许可费']
 ]
 const stories=[
  ['数据泄露','一家医院把未匿名的病历送进了训练库。', ['销毁样本','公开调查经过。','公众支持 +7，对齐度 +3','调查花费 8 万'],['继续使用','让星核学习辨认影像中的病灶。','感知 +2','监管 +7，公众支持 −5']],
@@ -361,7 +363,7 @@ const decreeWait=g=>Math.max(0,(g.lines[PRODUCT.GOVERNMENT].nextDecree||0)-g.wee
 function decree(g,i){
  if(g.end||g.queue.length||lv(g,PRODUCT.GOVERNMENT)!==maxLevel||decreeWait(g)||!Number.isInteger(i)||!bills[i]||!world.billOpen(g,i))return false
  const repeal=law(g,i)
- if(g.bill?.id===i)closeBill(g,true)
+ if(g.bill?.id===i)parliament.close(g,true)
  else g.laws=repeal?g.laws.filter(k=>k!==i):[...g.laws,i]
  g.lines[PRODUCT.GOVERNMENT].nextDecree=g.week+13
  g.support-=8
@@ -553,13 +555,30 @@ function economic(g){
  const power=round((g.cards*.135+raw)*(1-saving)*(g.powerDeal?.through>=g.week?1-g.powerDeal.discount/100:1)+load.fee)
  const wage=round(g.people*.46+sum(g.team.map(k=>g.partners[k][2])))
  const dev=allocation(g).cards<0?0:round(sum(all(g).map((_,i)=>researchBill(g,i,load.pace))))
- const other=round(.35+(law(g,1)&&lv(g,PRODUCT.GOVERNMENT)<4?2:0)+(law(g,3)?1.5:0)+(g.company.tier>=2&&g.bill?.lobby?1:0))
+ const compliance=parliament.fees(g,round(income-royalties),score,lv(g,PRODUCT.GOVERNMENT)>=4)
+ const lobby=g.company.tier>=2&&g.bill?.lobby?1:0
+ const other=round(.4+compliance+lobby)
  const expense=round(power+wage+dev+other+licenses)
- return {outputs,growth,load,income,expense,net:round(income-expense),wage,power,dev,other,social,flows,royalties,licenses}
+ return {outputs,growth,load,income,expense,net:round(income-expense),wage,power,dev,other,compliance,lobby,social,flows,royalties,licenses}
 }
 const cents=n=>Math.round(n*100)/100
+// Quote the tax once at filing. Each company compares the same customer
+// base with and without the benefit, including any change in statutory fees.
+function taxPositions(g){
+ const laws=g.laws.filter(id=>id!==5)
+ function receipts(rules){
+  const state={...g,laws:rules}
+  const {outputs}=forecastMarkets(state)
+  return g.foes.map((r,i)=>{
+   const sales=round(sum(outputs.map((o,m)=>pricing.sectorSale(state,i,m,o))))
+   return sales-parliament.fees(state,sales,r.power)
+  })
+ }
+ const before=receipts(laws)
+ return receipts([...laws,5]).map((n,i)=>round(n-before[i]))
+}
 function compete(g,f){
- pricing.settle(g,f.outputs,f.flows)
+ pricing.settle(g,f.outputs,f.flows,parliament.lobby(g))
  cooperation.settle(g,f.flows)
  f.outputs.forEach((o,i)=>settleMarket(g,i,o))
  if(lv(g,PRODUCT.COMPANION)>=6)convert(g,f.outputs[MARKET.INFORMATION])
@@ -850,30 +869,21 @@ function mind(g,paused,ratio){
 function society(g,f){
  g.unemployment=cap(g.unemployment+f.social.change,2,50)
  g.support+=mod(g,'support')+(owns(g,MARKET.HEALTH)?.6:0)+.02*(65-g.support)+f.social.approval
- g.reg+=.015*(18-g.reg)+.08*Math.max(0,g.unemployment-5)+.08*dominates(g)+mod(g,'reg')-(owns(g,MARKET.GOVERNMENT)?.35:0)-(lv(g,PRODUCT.GOVERNMENT)>=3?.4:0)-(law(g,2)?.6:0)
+ g.recovery=g.unemployment<7?(g.recovery||0)+1:0
+ parliament.scrutiny(g,f.social)
+ g.reg+=mod(g,'reg')-(owns(g,MARKET.GOVERNMENT)?.35:0)-(lv(g,PRODUCT.GOVERNMENT)>=3?.4:0)
  g.control+=mod(g,'control')
  g.skills[SKILL.ALIGNMENT]+=mod(g,'align')
  if(lv(g,PRODUCT.COMPANION)===maxLevel)g.skills[SKILL.ALIGNMENT]-=.3
- if(g.week>=g.nextBill&&!g.bill){
-  const id=world.agenda(g)
-  g.bill={id,repeal:law(g,id),left:12,lobby:0,shift:0,work:0}
-  log(g,'议会','议会开始审议'+(g.bill.repeal?'废止':'')+'《'+bills[id][0]+'》')
- }
+ parliament.begin(g)
 }
 const lobbyPower=g=>(1.8+(lv(g,PRODUCT.GOVERNMENT)>=5?1:0))*(owns(g,MARKET.GOVERNMENT)?1.5:1)+influence(g)+round(graduates(g)*3)+mod(g,'lobby')
-const vote=g=>cap(Math.round(47+(g.reg-20)*.43+(g.unemployment-5)*1.5+(60-g.support)*.21+g.bill.shift),3,97)
-function closeBill(g,pass){
- const b=g.bill
- if(pass)g.laws=b.repeal?g.laws.filter(i=>i!==b.id):g.laws.concat(b.id)
- log(g,'议会',(b.repeal?'废止':'通过')+'《'+bills[b.id][0]+'》 · '+(pass?'动议通过':'动议未通过'))
- g.past.push([b.id,pass]);g.bill=null;g.nextBill=g.week+10
-}
 function politics(g){
  const b=g.bill
  if(!b)return
  if(g.company.tier<2)b.lobby=0
  if(b.lobby){b.shift+=b.lobby*lobbyPower(g);if(++b.work>=8)b.lobby=0}
- if(--b.left===0)closeBill(g,rng(g)*100<vote(g))
+ if(--b.left===0)parliament.close(g,rng(g)*100<parliament.vote(g))
 }
 function checkMilestones(g){
  // First milestones are recorded even if nobody currently benefits.
@@ -919,8 +929,8 @@ function checkEnd(g){
 }
 function settleWorld(g,f){
  boardWeek(g)
- politics(g)
  compete(g,f)
+ politics(g)
  launches.settle(g,f.outputs)
  initiative.introductions(g)
  society(g,f)
@@ -1078,7 +1088,7 @@ function purchase(g,i,count=1){
   case 0:if(robots(g))return false;capacity.schedule(g,i,count);break
   case 2:capacity.schedule(g,i,count);break
   case 3:return false // Equity requires a selected offer.
-  case 5:if(!g.bill||lv(g,PRODUCT.GOVERNMENT)<6)return false;g.support-=5;closeBill(g,false);break
+  case 5:if(!g.bill||lv(g,PRODUCT.GOVERNMENT)<6)return false;g.support-=5;parliament.close(g,false);break
   default:return false
  }
  spend(g,n);update(g);return true
@@ -1107,10 +1117,13 @@ const {
   recordMove, rivals, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
 } = (typeof module !== 'undefined' ? require('./systems/rivals.js') : RivalCompanies)({
   PRODUCT, products, paths, increments, maxLevel, ready, debut, log, rng, sum, round,
-  cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i)
+  cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i),researchRate:(g,r)=>parliament.researchRate(g,r)
+})
+const parliament=(typeof module!=='undefined'?require('./systems/parliament.js'):Parliament)({
+ cap,round,rng,log,bills,law,world,products,MARKET,rivals,taxPositions,POWER,oversight,researchScore,recordMove
 })
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
- PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,recordMove,
+ PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,
  relations:(...args)=>cooperation.relations(...args)
 })
 const cooperation=(typeof module!=='undefined'?require('./systems/cooperation.js'):Cooperation)({
@@ -1198,7 +1211,7 @@ return {
   intent, law, title, reserved, leadActive, leadCards, robots, aiCost, allocation,
   canBot, fieldBonus, gate, cost, launchCheck, block, start, role, assign, odds,
   duration, speed, eta, startPilot, researchScore, operations, economic, humans,
-  authority, permit, lobbyPower, vote, checkEnd, choose, prices, purchase
+  authority, permit, lobbyPower, parliament, vote:parliament.vote, checkEnd, choose, prices, purchase
 }
 })()
 if(typeof module!=='undefined')module.exports=IV

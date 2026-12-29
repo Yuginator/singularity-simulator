@@ -8,7 +8,7 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
    const [x,y]=curve[i], [prev,base]=curve[i-1]
    if(u<=x){
     const loss=100-base+(base-y)*(u-prev)/(x-prev)
-    return 100-loss*(law(g,3)?.8:1)
+    return 100-loss*(law(g,3)?.8:1)*(law(g,5)?.6:1)
    }
   }
  }
@@ -34,7 +34,7 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
  const scale=[0,.04,.09,.19,.35,.57,.81,1]
  function impact(g,outputs,service,economy){
   let own=0,others=0,retraining=0,care=0,access=0
-  const bySector=[]
+  const bySector=[],byFirm=Array(g.foes.length+1).fill(0)
   for(const [m,o] of outputs.entries()){
    let displaced=0
    for(const row of o.board){
@@ -45,6 +45,7 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
      const jobs=users*products[p.id][4]*scale[p.lv]*29
      const pressure=jobs*(row.firm?1:1+mod(g,'jobs')/100)
      displaced+=pressure
+     byFirm[row.firm]+=pressure
      if(row.firm)others+=pressure
      else own+=pressure
      if(p.id===PRODUCT.TUTOR&&p.lv>=5)retraining+=users*(p.lv>=6?.32:.12)
@@ -69,7 +70,7 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
   const hardship=Math.max(0,g.unemployment-5)
   const backlash=hardship*(.026+.16*own/Math.max(pressure,1))*(1-graduates(g)*.5-teaching(g,1)/100)
   const approval=care+access*economy.loss*4-backlash
-  return {...economy,own,others,bySector,retraining,change,approval,backlash}
+  return {...economy,own,others,byFirm,bySector,retraining,change,approval,backlash}
  }
  return {outlook,terms,impact}
 }
