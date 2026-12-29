@@ -709,7 +709,7 @@ dialog:has(.outcomes){width:min(640px,94%)}
 @media(min-width:960px) and (max-height:960px){
  #view[data-page="3"],#view[data-page="6"]{margin-top:12px;padding-block:12px}
  #view:is([data-page="3"],[data-page="6"]) :is(.sampleBar,.pageTitle,.marketGoal){margin-bottom:7px}
- .districtArt canvas{height:clamp(80px,calc(50dvh - 268px),152px);object-fit:cover}
+ .districtArt canvas{height:clamp(80px,calc(50dvh - 285px),152px);object-fit:cover}
  .trendCard .sharePlot{height:clamp(60px,calc(50dvh - 312px),122px);margin-top:12px}
  .trendCard .plotHeader{padding-block:5px}
  .trendCard .plotLeader{margin-top:3px}

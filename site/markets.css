@@ -1,14 +1,41 @@
-.marketGoal,.marketFoe,.marketNumbers,.sectorEntry,.sectorAction{display:flex;align-items:center}
+.marketGoal,.marketFoe,.marketNumbers,.sectorAction{display:flex;align-items:center}
 .marketGoal{gap:10px;margin-bottom:15px;color:#d9e3fa}
 .marketGoal>b{color:var(--gold)}
 .marketGoal .sigil{width:20px;height:20px}
 .marketGoal small{margin-left:4px}
 .districts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .district{display:block;text-align:left;min-width:0;overflow:hidden;-webkit-tap-highlight-color:transparent;padding:0;border:1px solid #293852;border-radius:6px;background:#151f33;font-weight:450}
-.district:active{filter:brightness(1.18)}
+.districtOpen,.sectorReward{width:100%;border:0;border-radius:0;padding:0;background:none;font:inherit;text-align:left;outline-offset:-3px}
+.districtOpen{display:block}
+.sectorReward{display:flex;align-items:center;gap:7px;padding:6px 14px;color:#b2bfd6;background:#0c1425a1;border-top:1px solid #354159;font-size:14px}
+.sectorReward .sigil,.rewardTitle .sigil{width:17px;height:17px;flex:none}
+.sectorReward small{color:inherit;margin-left:auto;font-size:12px}
+.sectorReward b{border-bottom:1px dotted currentColor;line-height:1.35}
+.district.ruled .sectorReward{background:#42312988;color:#ffdc8c;border-top-color:#806244}
+.district.ruled .sectorReward:hover{background:#594233}
+.sectorReward .sigil path:first-child,.rewardTitle .sigil path:first-child{fill:currentColor}
+.shareDelta{white-space:nowrap;font-size:.86em;cursor:help}
+.rewardReport{display:grid;gap:10px}
+.rewardChange{display:flex;align-items:center;overflow:hidden;gap:14px;background:#10182d;border:1px solid #384665;border-radius:8px}
+.rewardChange canvas{align-self:stretch;object-fit:cover;width:26%;image-rendering:pixelated}
+.rewardChange>div{padding:12px 14px 12px 0;flex:1}
+.rewardTitle{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:700;margin:4px 0;color:var(--gold)}
+.rewardChange.lost .rewardTitle{color:var(--red)}
+.rewardChange.lost canvas{filter:saturate(.3)}
+.rewardEffect{margin-top:4px;font-size:14px;color:#dae4ff}
+@media(max-width:600px){
+ .sectorReward{padding:7px;gap:4px;font-size:12px;min-height:36px}
+ .sectorReward .sigil{width:14px;height:14px}
+ .sectorReward small{font-size:10px}
+ .rewardChange{gap:9px}
+ .rewardChange canvas{width:17%}
+ .rewardChange>div{padding:10px 8px 10px 0;font-size:13px}
+ .rewardTitle{font-size:15px}
+}
+@media(max-width:365px){.sectorReward small{font-size:0}.ruled .sectorReward small:after{content:"✓";font-size:12px}}
 .district.ruled{border-color:#52cfae}
 .district.losing{border-color:#dd816e}
-.district:not(:disabled):hover{border-color:var(--brass);background:#24334e}
+.district:hover{border-color:var(--brass);background:#24334e}
 .districtArt,.districtBody,.districtTitle,.shareTrack{display:block;position:relative}
 .districtArt{isolation:isolate}
 .districtArt canvas{width:100%;display:block;image-rendering:pixelated}
@@ -19,8 +46,8 @@
 .districtTitle b{display:block;font-size:21px;letter-spacing:.05em}
 .districtTitle>span{font-size:13px;color:#deeafa}
 .sectorState{background:#08142bda;border:1px solid #cde2ff40;right:11px;top:12px;font-size:12px;border-radius:3px;padding:2px 7px;font-weight:650}
-.districtBody{padding:11px 16px 14px;display:grid;align-content:center;gap:7px;height:84px}
-.marketNumbers,.sectorEntry{justify-content:space-between;gap:4px}
+.districtBody{padding:11px 16px 14px;display:grid;align-content:center;gap:7px;height:65px}
+.marketNumbers{justify-content:space-between;gap:4px}
 .marketNumbers>span:last-child{text-align:right}
 .marketNumbers small{display:block}
 .marketNumbers b{font-size:20px}
@@ -28,8 +55,7 @@
 .shareTrack{display:flex;background:#40506b;height:6px;border-radius:2px}
 .shareTrack i{display:block;height:100%;background:var(--blue);border-radius:2px}
 .shareTrack:after{content:"";position:absolute;top:-3px;bottom:-3px;left:50%;width:2px;background:var(--gold)}
-.sectorEntry{border-bottom:1px solid #394660;padding:2px 0 9px}
-.sectorEntry b{color:var(--brass)}
+
 .marketFoe{gap:7px;font-size:14px}
 .marketFoe small{margin-left:auto}
 .marketCompare{margin:12px 0}
@@ -44,7 +70,7 @@
  .districts{gap:10px}
  .districtTitle{left:11px;top:8px}
  .districtTitle b{font-size:18px}
- .districtBody{padding:8px 11px 12px;height:87px}
+ .districtBody{padding:8px 11px 12px;height:64px}
  .sectorState{top:8px;right:8px}
  .marketNumbers b{font-size:17px}
 }
@@ -61,9 +87,8 @@
  .districtArt canvas{height:clamp(76px,22vw,106px);object-fit:cover;object-position:63% center}
  .districtArt:after{background:linear-gradient(90deg,#090e23d9,transparent 64%)}
  .sectorState{font-size:11px;top:auto;right:4px;bottom:4px;padding:1px 4px}
- .districtBody{height:70px;padding:7px 9px 10px;gap:4px}
- .sectorEntry,.marketFoe{font-size:12px}
- .sectorEntry{padding:0 0 5px}
+ .districtBody{height:55px;padding:6px 8px;gap:4px}
+ .marketFoe{font-size:12px}
  .marketFoe{gap:4px}
  .districtBody small{font-size:11px}
  .marketNumbers{align-items:start}
@@ -73,7 +98,7 @@
 }
 @media(max-width:365px){
  .marketFoe canvas{display:none}
- .districtBody{height:76px}
+ .districtBody{height:59px}
  .marketNumbers b{font-size:13px}
  .marketNumbers>span>span{display:block;line-height:1;margin:0}
  .marketNumbers small,.districtBody small{font-size:10px}

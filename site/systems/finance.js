@@ -8,11 +8,11 @@ function Finance({
    // Fund, specialty, motive, second trait, premium, voting condition
    ['云帆创投',2,2,'野心勃勃',20,'本周不亏损',g=>economic(g).net>=0],
    ['天穹科技',0,0,'技术加速主义者',30,'支持两项授权',()=>true],
-   ['明日基金',4,1,'AI 安全主义者',10,'对齐度达到 85%',g=>g.skills[4]>=85],
+   ['明日基金',4,1,'AI 安全主义者',10,'对齐度 ≥85%',g=>g.skills[4]>=85],
    ['远山工业',1,2,'野心勃勃',25,'主导至少一个市场',g=>dominates(g)>0],
-   ['灯塔公益',4,1,'人道主义者',10,'失业率不超过 5%',g=>g.unemployment<=5],
+   ['灯塔公益',4,1,'人道主义者',10,'失业率 ≤5%',g=>g.unemployment<=5],
    ['银河研究社',0,0,'开源支持者',15,'模型进入全球前三',g=>modelRank(g)<=3],
-   ['临海资本',3,2,'完美主义者',20,'公众支持达到 70%',g=>g.support>=70]
+   ['临海资本',3,2,'完美主义者',20,'公司支持率 ≥70%',g=>g.support>=70]
   ]
   const newCapital=g=>({seed:(g.seed^0x21a9b21)>>>0,round:0,stakes:[],sales:[]})
   const ownership=g=>1-sum(g.capital.stakes.map(s=>s.share))

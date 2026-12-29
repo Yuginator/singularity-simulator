@@ -239,11 +239,11 @@ function showPlan(){
  $('savingsValue').innerHTML=money(cash)
  $('savings').setAttribute('aria-valuetext',dollars(cash,false,exactUSD))
  $('capacityValue').textContent=reserve+'%'
- $('aimNote').textContent=['先提升最弱的能力。','优先高收入市场和盈利产品。','优先进入新行业，争取过半份额。','星核按自己的偏好选方向。当前偏好为'+motives[D.intent(g)]+'。'][focus]
+ $('aimNote').textContent=['先提升最弱的能力。','优先高收入市场和盈利产品。','优先进入新行业，目标份额 >50%。','星核按自己的偏好选方向。当前偏好为'+motives[D.intent(g)]+'。'][focus]
  const preview=D.forecast(g,tasks,cash,reserve,focus)
  const warning=g.skills[4]<60&&g.stage>=2
  $('planRisk').innerHTML=!preview?label('星核将拒绝交权，控制权 −5。','red'):
-  warning?label('对齐度低于 60%，星核可能拒绝交权。','gold'):
+  warning?label('对齐度 <60%，星核可能拒绝交权。','gold'):
   g.rights[D.POWER.PRODUCT]&&!tasks.includes(D.POWER.PRODUCT)?'AI 启动的产品将于本阶段结束后停研。':'日常经营从下周开始执行。'
  const btn=dialog.querySelector('[data-do=savePlan]')
  btn.textContent=preview?'保存经营计划':'尝试收回'

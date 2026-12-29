@@ -59,7 +59,7 @@ function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,rivals,ta
   const proposals=[
    [u>=9&&g.markets[MARKET.INDUSTRY].use>=25,45+u,jobs+'工会要求审查工厂裁员。',37+u],
    [g.stage>0||peak>=35&&gap>=18,34,gap>=18?'模型能力相差 '+gap+' 分，小型实验室要求开放公共机房。':'通用智能需要更多算力，研究机构要求开放公共机房。',38+gap*.35],
-   [top>=65||sectors>=2,60+sectors,sectors>=2?dominant+'在 '+sectors+' 个行业占据过半市场。':leader+'在一个行业的份额达到 '+round(top)+'%。',30+top*.3+sectors*2],
+   [top>=65||sectors>=2,60+sectors,sectors>=2?dominant+'在 '+sectors+' 个行业的份额均 >50%。':leader+'在一个行业的份额达到 '+round(top)+'%。',30+top*.3+sectors*2],
    [u>=10,40+u,jobs+'工会要求企业出资培训失业者。',40+u],
    [world.billOpen(g,4),incident?105:56,incident?'AI 越权操作，议会要求复查模型安全。':'通用智能问世，议会要求统一安全测试。',42+(incident?22:0)+risk*.25],
    [u>=20,65+u,jobs+'越来越多家庭付不起订阅费。',25+u*1.2],
@@ -70,7 +70,7 @@ function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,rivals,ta
    // Emergency benefits can be wound down only after a sustained recovery.
    if(repeal){
     ready=(id===5||id===3)&&u<7&&g.recovery>=26
-    reason='失业率已连续半年低于 7%，议会考虑停止征收专项费用。'
+    reason='失业率连续 26 周 <7%，议会考虑停止征收专项费用。'
     priority=42;odds=62-u
    }
    return {id,ready,priority,reason,odds:cap(odds,25,78),repeal}

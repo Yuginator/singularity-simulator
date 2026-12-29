@@ -15,7 +15,7 @@ function labs(){
  const target=[30,60,90,100][g.stage]
  const next=g.stage===3?'能力上限':term(stages[g.stage+1])
  const progress=g.skills.slice(0,4).filter(n=>n>=target).length
- return '<div class="labGoal"><b>'+next+'</b>　四项能力各达 '+target+' 点　'+progress+' / 4</div>'+workbench(true)
+ return '<div class="labGoal"><b>'+next+'</b>　四项能力均 ≥'+target+'　'+progress+' / 4</div>'+workbench(true)
 }
 function researchEffects(i,state=g){
  const t=project(state,i),current=state.skills[i],extra=D.fieldBonus(state,i),rate=D.world.labRate(state,i)

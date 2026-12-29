@@ -14,7 +14,7 @@ function backing(state=g,caption='股东表决'){
  if(!votes.length)return ''
  return '<details class="ballot"><summary>'+term('股东表决',caption)+'　'+label('赞成 '+pct(support),passed?'green':'gold')+'</summary>'+
   pair('你的票',label(pct(D.ownership(state)),'green'))+
-  votes.map(v=>pair('<span>'+v.name+' · '+pct(v.share)+'<small>'+(v.happy?v.rule:'满意度不足 50')+'</small></span>',label(v.yes?'赞成':'反对',v.yes?'green':'gold'))).join('')+'</details>'
+  votes.map(v=>pair('<span>'+v.name+' · '+pct(v.share)+'<small>'+(v.happy?v.rule:'满意度 <50')+'</small></span>',label(v.yes?'赞成':'反对',v.yes?'green':'gold'))).join('')+'</details>'
 }
 function capitalPanel(){
  const report=D.operations(g),{f}=report,v=D.valuation(g),held=g.capital.stakes
@@ -91,7 +91,7 @@ function offerPanel(i){
   row('董事偏好',belief(terms[0]))+row('支持 AI 授权的条件',rule)+
   noteLine(term('投资董事','董事职责'))+
   effects([good('到账',money(amount,true)),info('融资后现金',money(copy.cash)),bad('新股东持股',pct(share)),bad('你的持股',change(founderPct(),pct(remaining))),info('13 周后可回购','溢价 '+premium+'%'),...moodChanges(copy)])+
-  (remaining<=.5+1e-10?hint('你的持股不过半，部分授权需要其他股东支持。')+backing(copy,'融资后表决'):'')+
+  (remaining<=.5+1e-10?hint('你的持股 ≤50%，部分授权需要其他股东支持。')+backing(copy,'融资后表决'):'')+
   (deficit?hint(deficit):'')+B(locked?'answer '+i:'raise '+firm,atFounding()?'接受投资并开局 · '+dollars(copy.cash):'接受投资 · +'+dollars(amount),'primary wide',!!copy.end&&copy.cash<0),locked,true)
 }
 function repurchasePanel(k){

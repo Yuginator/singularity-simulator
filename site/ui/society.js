@@ -65,7 +65,7 @@ function coalitions(b){
  }
  const shifts=(b.industry?'同行 '+signed(b.industry):'')+(b.shift?'　我方 '+signed(b.shift):'')
  return (firms.length?'<div class="coalitions">'+side(1)+side(-1)+'</div>':'')+
-  (shifts?pair('<small>游说累计影响</small>','<small>'+shifts+' 个百分点</small>'):'')
+  (shifts?pair('<small>游说累计影响</small>','<small>'+shifts+' 点</small>'):'')
 }
 function motion(b){
  const [,story]=bills[b.id]

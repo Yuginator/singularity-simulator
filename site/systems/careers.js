@@ -4,13 +4,13 @@ function Careers({tree,founders,post,labCount,products,modelRank,react,log}){
   model:['世界第一','带队研究时，模型登上全球榜首',[4,1]],
   singularity:['见证奇点','和公司一起走到奇点',[1,4]],
   signature:['传世之作','亲自发布一款现象级产品',[5]],
-  industry:['行业第一','负责的产品占据过半市场',[5,3]],
+  industry:['行业第一','所带产品的行业份额 >50%',[5,3]],
   profit:['商业帝国','带队至少半季，拿下产品季度利润第一',[5,3]],
-  fame:['行业传奇','个人声望达到 95',[5,2]],
+  fame:['行业传奇','个人声望 ≥95',[5,2]],
   giant:['缔造巨头','见证公司晋升科技巨头',[3,5]],
-  safe:['人类至上','实现 ASI，对齐度和人类控制权都达到 90%',[0]],
+  safe:['人类至上','实现 ASI，对齐度和人类控制权均 ≥90%',[0]],
   open:['技术共享','公司公开模型，走完开源路线',[2,4]],
-  public:['共同繁荣','实现 ASI，失业率不超过 6%，公众支持达到 70%',[0,2]]
+  public:['共同繁荣','实现 ASI，失业率 ≤6%，公司支持率 ≥70%',[0,2]]
  }
  const traits={'野心勃勃':'fame','开源支持者':'open','AI 安全主义者':'safe','人道主义者':'public','技术加速主义者':'singularity'}
  const fields=[['model','singularity','open'],['signature','industry','fame'],['profit','industry','giant'],['giant','profit','model'],['safe','public','open']]

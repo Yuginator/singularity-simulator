@@ -56,7 +56,7 @@ function pricePanel(id){
  const incomeChange=recent.at(-1)-recent.at(-5)
  const metric=(name,value,change)=>'<div><small>'+name+'</small><b>'+value+'</b>'+(change?'<small>较 4 周前 '+change+'</small>':'')+'</div>'
  const stats='<div class="quoteBanner">'+appArt(id,40)+
-  metric(markets[m][0]+'市场份额',market.share+'%',history.length>=4&&diff(shareChange,signed(shareChange)+' 点'))+
+  metric(markets[m][0]+'市场份额',market.share+'%',history.length>=4&&(shareDelta(market.share,shareChange)||'持平'))+
   metric('产品上周收入',recent.length?money(recent.at(-1)):'—',recent.length>=5&&diff(incomeChange,money(incomeChange,true)))+'</div>'
  const sensitivity=price.sensitivity[id]
  const sensitive=sensitivity>1?'用户很在意价格':sensitivity<.7?'用户不太在意价格':'用户会权衡价格和性能'

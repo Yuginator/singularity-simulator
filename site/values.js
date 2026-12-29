@@ -40,7 +40,7 @@ function plan(g,id){
  const removed=current.filter(k=>nodes[k].group===group&&nodes[k].depth>=depth)
  const revision=removed.length>0
  const reason=current.includes(id)?'已生效':
-  !known&&!progress(g).ideas[group]?(group===0?'两项能力达到 30 点':'先取得研究突破或发布产品'):
+  !known&&!progress(g).ideas[group]?(group===0?'两项能力 ≥30':'先取得研究突破或发布产品'):
   parent>=0&&!current.includes(parent)?'先选择「'+nodes[parent].name+'」':
   charter&&g.stage<1?'达到 AGI 后开放':
   revision&&g.week<g.amend?'第 '+g.amend+' 周可改选':

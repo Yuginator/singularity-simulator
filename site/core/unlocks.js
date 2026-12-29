@@ -8,13 +8,13 @@ const Unlocks=(()=>{
    list.push({id,icon,title,reason,impact,place,action,intel})
   const tier=Math.max(g.company.tier,g.company.skyline||0)
   const company='公司成为'+D.enterprise.ranks[tier].name
-  const stage='四项能力都达到 '+g.stage*30+' 点，AI 已达到'+(g.stage===3?'奇点':' '+D.stages[g.stage])
+  const stage='四项能力均 ≥'+g.stage*30+'，AI 已达到'+(g.stage===3?'奇点':' '+D.stages[g.stage])
   const live=g.lines.findIndex(t=>t.lv)
   const launch=live>=0?'「'+products[live][0]+'」上线了':'签下首份模型授权合同'
   const result=g.bulletins?.find(b=>b.i<4&&!b.failed&&b.week===g.week-1)
   const discovery=result?skills[result.i]+'研究取得突破，能力从 '+result.before+' 提升到 '+result.after:
    p.breakthrough?'模型能力首次提升':p.industry?launch:'对齐度 '+g.skills[4]+'%，人类控制权 '+g.control+'%'
-  const intelligence=p.near?'至少两项能力达到 30 点':g.rights.some(Boolean)?'你向 AI 开放了经营权限':'人类控制权降至 '+g.control+'%'
+  const intelligence=p.near?'两项能力 ≥30':g.rights.some(Boolean)?'你向 AI 开放了经营权限':'人类控制权降至 '+g.control+'%'
   const data=p.industry?'page 3 0':'page 3 2'
   const rivals=p.industry?'行业竞争':'全球模型榜'
   if(p.valuation)add('valuation','cash','估值与股权','公司完成了第一笔股权融资',
@@ -57,7 +57,7 @@ const Unlocks=(()=>{
    (g.skills[1]<45?company+'，':'')+'感知能力达到 '+g.skills[1]+' 点',
    '查看各家公司在六个市场的份额。','全球市场','page 3 1',true)
   const trend=g.markets.findIndex((_,i)=>p.trend(i))
-  if(p.industry&&trend>=0)add('trends','earth','市场份额走势',markets[trend][0]+'市场已有至少 4 周的份额记录',
+  if(p.industry&&trend>=0)add('trends','earth','市场份额走势',markets[trend][0]+'市场已有 4 周的份额记录',
    '按周对比你和对手的市场份额。','全球市场','trends',true)
 
   const crisis=g.jobCrisis?'失业率曾达到 10%':g.reg>25?'对公司的监管升至 '+D.round(g.reg)+' 点':'公司支持率降至 '+D.round(g.support)+'%'
@@ -76,7 +76,7 @@ const Unlocks=(()=>{
    if(id===D.PRODUCT.CHAT)continue
    const line=g.lines[id],first=line.debut?.rival
    const reason=line.discovery?.source==='market'&&first>=0?D.rivals[first][0]+'率先推出了同类产品':
-    D.paths[id].map(([k,n])=>skills[k]+'达到 '+n+' 点').join('，')
+    D.paths[id].map(([k,n])=>skills[k]+' ≥'+n).join('，')
    const job=D.productJob(id)
    const gaps=D.productNeeds(g,id,0).filter(([k,n])=>g.skills[k]<n)
    const entry='「'+products[id][5][0][0]+'」'

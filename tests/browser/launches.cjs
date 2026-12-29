@@ -32,6 +32,8 @@ const {chromium}=require('playwright')
    assert.equal(await p.evaluate(()=>g.lines[1].premiere.samples.length),i)
    await click('week')
   }
+  assert.match(await text(),/获得「规模采购」/)
+  await click('answer 0')
   assert.match(await text(),/大获成功/)
   assert.match(await text(),/声望 \+6/)
   assert.equal(await p.locator('.keyGraph i').count(),4)

@@ -43,6 +43,7 @@ const {chromium}=require('playwright')
   await click('page 6')
   for(let i=0;i<11;i++){
    await click('week')
+   if(await panel.locator('.rewardReport').isVisible())await click('answer 0')
    if(await panel.isVisible())await click('close')
   }
   assert.match(await bill.innerText(),/全民基本收入法.*获通过/)
