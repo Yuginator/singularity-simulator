@@ -279,7 +279,7 @@ function assign(g,i,k){
   if(!g.candidates[k]||post(g,k)>=0)return false
   if(!g.team.includes(k)&&!hire(g,k))return false
  }
- if(t.lead>=0)react(g,k===-2?'replaced':'retire',[t.lead])
+ if(t.lead>=0&&!commitments.removed(g,t.lead,i))react(g,k===-2?'replaced':'retire',[t.lead])
  if(k===-1&&t.lead>=0)g.boardOnly.push(t.lead)
  if(k>=0)g.boardOnly=g.boardOnly.filter(id=>id!==k)
  delete t.autoLead
@@ -297,6 +297,7 @@ function move(g,i,k){
  if(from===i)return true
  if(from>=0){
   const old=project(g,from)
+  commitments.removed(g,k,from)
   old.lead=-1;delete old.autoLead
  }
  return assign(g,i,k)
@@ -419,7 +420,7 @@ function advance(g,i){
  const t=project(g,i)
  if(!t.run)return
  t.p+=speed(g,i)/duration(g,i)
- interviews.worked(g,i,t.lead,t.p>=1-1e-8)
+ commitments.worked(g,i,t.lead,t.p>=1-1e-8)
  if(t.p<1-1e-8)return
  const chance=i<labCount?odds(g,i):0
  t.p=0;t.run=false
@@ -610,7 +611,7 @@ function launchPlan(g,i){
 }
 function staff(g,order){
  // Only rotate leads appointed by this scheduler, never displace a player's appointment.
- for(const t of g.labs)if(!t.manual&&t.autoLead&&!t.run&&!t.wait){
+ for(const t of g.labs)if(!t.manual&&t.autoLead&&!t.run&&!t.wait&&!commitments.active(g,t.lead)){
   t.lead=-1;delete t.autoLead
  }
  const available=directors(g).filter(k=>!g.boardOnly.includes(k))
@@ -626,7 +627,7 @@ function staff(g,order){
  }))
  for(const {i,k} of pairs.sort((a,b)=>b.score-a.score)){
   const t=project(g,i)
-  const promised=interviews.owner(g,i),expected=interviews.active(g,k)
+  const promised=commitments.owner(g,i),expected=commitments.active(g,k)
   if((promised!=null&&promised!==k)||(expected&&expected.job!==i))continue
   if(t.lead!==-1||post(g,k)!==-1)continue
   if(assign(g,i,k)){
@@ -781,7 +782,7 @@ function exercise(g,text){
 }
 function director(g){
  if(spare(g)<2)return false
- const list=g.lines.flatMap((t,i)=>!t.manual&&!t.noLead&&interviews.owner(g,productJob(i))==null&&t.lead!==-2&&(t.lv||reserved(t))?[i]:[])
+ const list=g.lines.flatMap((t,i)=>!t.manual&&!t.noLead&&commitments.owner(g,productJob(i))==null&&t.lead!==-2&&(t.lv||reserved(t))?[i]:[])
  const order=[
   [PRODUCT.SCIENCE, PRODUCT.CODE, PRODUCT.CHAT],
   [PRODUCT.MEDICINE, PRODUCT.TUTOR, PRODUCT.COMPANION],
@@ -980,7 +981,7 @@ function choose(g,k){
   g.will[focus]=round(g.will[focus]+2)
   log(g,'选择',stories[i][0]+' · '+stories[i][2+k][0])
  }else if(q.kind==='promise'){
-  if(!interviews.decide(g,i,k))return false
+  if(!commitments.decide(g,i,k))return false
  }else if(q.kind==='talk'){
   const [,,,price,up,down]=conversations[q.topic]
   if(!k&&g.cash<price)return false
@@ -1126,8 +1127,12 @@ const {
   sum, cents, economic, allocation, all, labCount, products, productId, leadCards,
   researchBill, directors, selfCards, reports, spend
 })
+const commitments=(typeof module!=='undefined'?require('./systems/commitments.js'):Commitments)({project,title,react,log})
+const careers=(typeof module!=='undefined'?require('./systems/careers.js'):Careers)({
+ tree,founders,post,labCount,products,modelRank,react,log
+})
 const interviews = (typeof module !== 'undefined' ? require('./systems/interviews.js') : Interviews)({
- labCount, project, title, gate, hireBlock, hire, assign, spend, log, react, portfolio:(g,k)=>launches.portfolio(g,k)
+ labCount, project, gate, hireBlock, hire, assign, log, commitments, careers, tree, available, portfolio:(g,k)=>launches.portfolio(g,k)
 })
 const launches = (typeof module !== 'undefined' ? require('./systems/launches.js') : ProductLaunches)({
  products, productJob, milestones, cap, round, economic, books, spend, log, reputation,
@@ -1142,7 +1147,7 @@ const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : 
   prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivals
 })
 const advanceWeek = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
- halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:interviews.deadlines,
+ halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
  mind, discover, rivalProducts, checkMilestones, enterprise, closeQuarter,
  rng, conversation, tree, log, refreshTalent, update, checkEnd
 })
@@ -1153,11 +1158,12 @@ function tick(g){
  while(g.premieres?.length && launches.present(g,g.premieres[0].id,0)){}
  if(!advanceWeek(g))return false
  launches.automate(g)
+ if(!g.end)careers.weekly(g)
  return true
 }
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
-  PRODUCT, MARKET, SKILL, productJob, productId, labCount, interviews, launches, enterprise, tree,
+  PRODUCT, MARKET, SKILL, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree,
   maxLevel, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,

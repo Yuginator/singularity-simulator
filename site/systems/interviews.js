@@ -1,87 +1,122 @@
-// Candidate preferences are derived without consuming a simulation roll.
-// A commitment lives on the employment record, never on a reusable roster slot.
-function Interviews({labCount, project, title, gate, hireBlock, hire, assign, spend, log, react, portfolio}) {
- const weeks=13, work=4, extension=6, reward=12
- const active=(g,k)=>g.morale[k]?.promise?.status==='active'?g.morale[k].promise:null
- const owner=(g,i)=>g.team.find(k=>active(g,k)?.job===i)
+// Negotiations are saved per candidate. Changing tabs or returning from
+// a project does not reroll their expectations or restore a spent counteroffer.
+function Interviews({labCount,project,gate,hireBlock,hire,assign,log,portfolio,careers,commitments,tree,available}){
+ const current=(g,k)=>{
+  const d=g.talks?.[k]
+  return d&&d.face===g.candidates[k]?.[4]?d:null
+ }
+ function range(g,k){
+  const salary=g.partners[k][2]
+  return {low:Math.max(3,Math.round(salary*7)),high:Math.max(9,Math.round(salary*16.5))}
+ }
+ function fit(g,k){
+  const id=careers.record(g,k)?.key||careers.identity(g,k).key
+  const [,,aim,roots]=careers.goals[id]
+  const values=tree.active(g)
+  const shared=roots.filter(n=>values.includes(n))
+  const clashes=roots.filter(n=>values.includes(n^1))
+  return {aim,shared,clashes,score:Math.sign(shared.length-clashes.length)}
+ }
  function offer(g,k){
-  const candidate=g.candidates[k]
-  if(!candidate||g.team.includes(k))return null
-  const [,stats,,,face,specialty]=candidate
-  const [,fee,,traits]=g.partners[k]
-  const ambitious=traits.includes('野心勃勃')
-  const works=portfolio(g,k)?.works||{}
-  const prior=Object.keys(works).map(Number).filter(id=>!gate(g,labCount+id))
-   .sort((a,b)=>works[b]-works[a])[0]
-  if(prior==null&&stats[4]<70&&!ambitious&&face%3!==0)return null
-  const lab=prior==null&&(specialty===0||specialty===3||specialty===4)
-  const options=lab?g.labs.map((_,i)=>i):g.lines.map((_,id)=>id+labCount)
-  const choices=options.filter(i=>!gate(g,i))
-  if(!choices.length)return null
-  const favorite=lab?(traits.includes('AI 安全主义者')?4:specialty===3?3:null):null
-  const job=prior!=null?labCount+prior:choices.includes(favorite)?favorite:choices[face%choices.length]
-  const conflict=owner(g,job)
-  return {job,returning:prior!=null,fee,flex:fee+Math.ceil(fee*(ambitious?1:.5)),conflict,
-   penalty:ambitious?50:40,delay:traits.includes('忠诚')?4:8}
+  if(!g.candidates[k]||g.team.includes(k)||!available(g).includes(k))return null
+  const {face,key,style}=careers.identity(g,k)
+  const [,fee]=g.partners[k]
+  const prior=Object.entries(portfolio(g,k)?.works||{}).filter(([id])=>!gate(g,labCount+Number(id)))
+   .sort((a,b)=>b[1]-a[1])[0]
+  const lab=['model','singularity','safe','open'].includes(key)
+  const jobs=[...g.labs,...g.lines].map((_,i)=>i).filter(i=>!gate(g,i))
+  const choices=jobs.filter(i=>(i<labCount)===lab)
+  const pool=choices.length?choices:jobs
+  const favorite=key==='safe'?4:g.candidates[k][5]===3&&lab?3:null
+  const job=prior?labCount+Number(prior[0]):pool.includes(favorite)?favorite:pool[face%pool.length]??-1
+  return {face,fee,job,style,returning:!!prior,...range(g,k)}
  }
- // A project-specific hire retains the requested post. Board hires may take
- // a vacant promised post, but never silently displace an incumbent.
- function placement(g,entry,deal,commit){
-  return entry>=0?entry:commit&&project(g,deal.job).lead===-1?deal.job:-1
- }
- function sign(g,k,entry,commit){
-  const deal=offer(g,k)
-  if(g.queue.length||g.end||!deal||hireBlock(g,k)||typeof commit!=='boolean'||
-   !Number.isInteger(entry)||entry< -1||(commit?deal.conflict!=null:g.cash<deal.flex))return false
-  const job=placement(g,entry,deal,commit)
-  const hired=job>=0?assign(g,job,k):hire(g,k)
-  if(!hired)return false
-  if(!commit){
-   spend(g,deal.flex-deal.fee)
-   log(g,'团队',g.candidates[k][0]+'接受自由调岗，签约费 '+deal.flex+' 万。')
-   return true
-  }
-  const p=g.morale[k].promise={job:deal.job,progress:0,due:g.week+weeks-1,status:'active',
-   penalty:deal.penalty,delay:deal.delay}
-  log(g,'承诺','答应让'+g.candidates[k][0]+'带队做'+title(p.job)+'，期限到第 '+p.due+' 周。')
-  return true
- }
- function finish(g,k,p,kept){
-  p.status=kept?'kept':'broken'
-  const before=g.morale[k].value
-  react(g,kept?'kept':'broken',[k],kept?reward:-p.penalty)
-  const change=g.morale[k].value-before
-  log(g,'承诺',g.candidates[k][0]+' · '+title(p.job)+(kept?'已兑现':'已失约')+' · 满意度 '+(change>0?'+':'')+change)
-  if(!kept)g.morale[k].talk=g.week
- }
- // Called only after actual project progress, including the last week of
- // a short experiment. A failed experiment still counts as a chance to lead.
- function worked(g,i,leader,completed){
-  const p=active(g,leader)
-  if(!p||p.job!==i)return
-  p.progress++
-  if(completed||p.progress>=work)finish(g,leader,p,true)
- }
- function deadlines(g){
-  for(const k of g.team){
-   const p=active(g,k)
-   if(!p||g.week<p.due)continue
-   if(p.extended)finish(g,k,p,false)
-   else g.queue.push({kind:'promise',id:k})
-  }
- }
- function decide(g,k,choice){
-  const p=active(g,k)
-  if(!p||p.extended||g.week<=p.due||![0,1].includes(choice))return false
-  if(choice===1)finish(g,k,p,false)
-  else{
-   p.extended=true
-   p.due=g.week+extension-1
-   react(g,'delayed',[k],-p.delay)
-   log(g,'承诺',g.candidates[k][0]+'同意再等 '+extension+' 周 · '+title(p.job))
+ function begin(g,k){
+  if(g.queue.length||g.end)return false
+  const d=offer(g,k)
+  if(!d)return false
+  if(!current(g,k)){
+   ;(g.talks??={})[k]={...d,step:'question'}
   }
   return true
  }
- return {weeks,work,extension,reward,active,owner,offer,placement,sign,worked,deadlines,decide}
+ function roleOptions(g,k,entry){
+  const {job,face}=current(g,k)
+  const choices=[...g.labs,...g.lines].map((_,i)=>i).filter(i=>i!==job&&!gate(g,i)&&(i<labCount)===(job<labCount))
+  const alternative=entry>=0&&entry!==job?entry:choices[face%choices.length]
+  return [job,alternative,-1]
+ }
+ function blocked(g,k,i){
+  if(i===-1)return ''
+  if(!project(g,i)||gate(g,i))return '暂时无法开工'
+  const other=commitments.owner(g,i)
+  return other==null?'':'已答应'+g.candidates[other][0]
+ }
+ function answer(g,k,step,value,entry=-1){
+  const d=current(g,k)
+  if(g.end||g.queue.length||!d||d.step!==step||!Number.isInteger(value)||!available(g).includes(k))return false
+  if(step==='question'){
+   if(value<0||value>2)return false
+   d.topic=value
+   if(d.style==='direct')careers.disclose(g,k,careers.identity(g,k).key,'面试')
+   d.step='vision'
+  }else if(step==='vision'){
+   if(value<0||value>3)return false
+   d.pitch=value
+   d.fit=fit(g,k)
+   // A conflicting adopted policy makes even a well-matched pitch less credible.
+   d.match=value===d.fit.aim
+   d.step='role'
+  }else if(step==='role'){
+   if(!roleOptions(g,k,entry).includes(value)||blocked(g,k,value))return false
+   d.role=value
+   d.preferred=value>=0&&value===d.job
+   const span=d.high-d.low
+   const fraction=.89-(d.match ? .29 : 0)-.18*d.fit.score-(d.preferred ? .30 : value>=0 ? .15 : 0)
+   d.ask=Math.min(d.high,Math.max(d.low,d.low+Math.round(span*fraction)))
+   d.step='pay'
+  }else if(step==='pay'){
+   if(value<d.low||value>d.high)return false
+   const leeway=(d.match?1:0)+(d.preferred?1:0)+(d.fit.score>0?1:0)
+   const floor=Math.max(d.low,d.ask-leeway)
+   d.bid=value
+   if(value>=floor){
+    d.pay=value
+    d.step='agreed'
+   }else if(value<floor-Math.ceil((d.high-d.low)*.44)){
+    d.step='declined'
+   }else{
+    d.pay=Math.max(floor,d.ask-1)
+    d.step='counter'
+   }
+  }else return false
+  return true
+ }
+ function placement(g,d,entry){
+  if(entry>=0)return entry
+  return d.role>=0&&project(g,d.role).lead===-1?d.role:-1
+ }
+ function reason(g,k,entry){
+  const d=current(g,k)
+  if(!d||!['agreed','counter'].includes(d.step)||g.queue.length||g.end)return '尚未谈妥'
+  if(!Number.isInteger(entry)||entry< -1||entry>=labCount+g.lines.length)return '岗位不可用'
+  return hireBlock(g,k)||blocked(g,k,d.role)
+ }
+ function sign(g,k,entry){
+  if(reason(g,k,entry))return false
+  const d=current(g,k),job=placement(g,d,entry)
+  if(!(job>=0?assign(g,job,k):hire(g,k)))return false
+  const m=g.morale[k]
+  m.marketPay=g.partners[k][2]
+  g.partners[k][2]=d.pay/10
+  const goodwill=(d.match?4:0)+3*d.fit.score+(d.pay>d.ask?8:d.pay<d.ask?-3:0)
+  m.value=75+goodwill
+  if(goodwill)m.history.push([g.week,goodwill,'面试与薪资'])
+  if(d.role>=0)commitments.issue(g,k,d.role)
+  delete g.talks[k]
+  log(g,'签约',g.candidates[k][0]+' · 周薪 '+g.partners[k][2]+' 万')
+  return true
+ }
+ return {range,current,fit,offer,begin,roleOptions,blocked,answer,placement,reason,sign}
 }
 if(typeof module!=='undefined')module.exports=Interviews

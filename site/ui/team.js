@@ -40,8 +40,8 @@ function personal(k){
  const [,stats,bio,story]=g.candidates[k],[v,c,s]=g.partners[k],j=post(g,k),signed=g.team.includes(k)
  return '<div class="flex">'+portrait(k,56)+'<div><b>'+bio+'</b><br><small>影响 AI 偏好　'+belief(v,k)+'</small></div></div>'+noteLine(story)+badgesFor(k)+
  '<div class="stats gap">'+stats.map((x,i)=>'<div><small>'+term(skillNames[i],skillNames[i],i===4?k:false)+'</small><b>'+x+'</b>'+bar(x,tones[i])+'</div>').join('')+'</div>'+
- row(term('满意度',signed?'满意度':'入职满意度',k),moraleTag(k))+
- (signed?row('当前岗位',j<0?term('监督董事'):positionName(k)):row('签约费',coin(c,true)))+row('周薪',money(s))+(D.investor(g,k)?noteLine(firmTitle(D.investor(g,k).firm)+' 指派，不占创始席位。回购后离任。'):'')
+ (signed?row(term('满意度','满意度',k),moraleTag(k)):'')+
+ (signed?row('当前岗位',j<0?term('监督董事'):positionName(k)):row('签约费',coin(c,true)))+row(signed?'周薪':'期望周薪',signed?money(s):payRange(k))+(D.investor(g,k)?noteLine(firmTitle(D.investor(g,k).firm)+' 指派，不占创始席位。回购后离任。'):'')
 }
 function pool(i){
  const direct=i>=0
@@ -62,10 +62,10 @@ function pool(i){
   const fee='签约 '+dollars(c)
   const difference=direct&&job!==i?assignmentPreview(k,i).filter(r=>r&&r[2]!=='muted'&&['预计工期','剩余时间','成功率','商业能力','研发速度'].includes(r[0])):[]
   const fame=g.candidates[k][1][4]
-  const request=signed?null:D.interviews.offer(g,k)
+  const talk=signed?null:D.interviews.current(g,k)
   const badge=fame>=70?' <span class="starTag">★ '+D.launches.fame(fame)+'</span>':''
   const card='<div class="recruit">'+B('profile '+k+' '+i,portrait(k,39)+
-   '<span class="grow"><b>'+n+'</b>'+badge+'<small>'+(signed?position:bio)+(request?' · 想负责'+title(request.job):'')+'</small></span><span class="quotePrice">'+(signed?direct&&job>=0&&job!==i?'调任 ›':'›':fee)+'<small>周薪 '+dollars(salary)+'</small></span>','candidate')+ratings(g.candidates[k][1])+badgesFor(k)+(difference.length?effects(difference):'')+'</div>'
+   '<span class="grow"><b>'+n+'</b>'+badge+'<small>'+(signed?position:bio)+(talk?.step==='declined'?' · 已谢绝':talk?' · 面谈中':'')+'</small></span><span class="quotePrice">'+(signed?direct&&job>=0&&job!==i?'调任 ›':'›':fee)+'<small>周薪 '+(signed?dollars(salary):payRange(k))+'</small></span>','candidate')+ratings(g.candidates[k][1])+badgesFor(k)+(difference.length?effects(difference):'')+'</div>'
   groups.set(group,(groups.get(group)||'')+card)
  }
  if(!available.length)s+=hint('正在联系新人，'+(3-(g.week-1)%3)+' 周后再来看看。')
@@ -99,7 +99,8 @@ function assignmentPreview(k,i,full=false){
  const changes=[...moodChanges(copy),...projectImpact(copy,i)]
  if(full){
   const a=D.economic(g),b=D.economic(copy)
-  if(a.expense!==b.expense)changes.push((b.expense<a.expense?good:bad)('公司周支出',change(money(a.expense),money(b.expense))))
+  if((k<0||g.team.includes(k))&&a.expense!==b.expense)changes.push((b.expense<a.expense?good:bad)('公司周支出',change(money(a.expense),money(b.expense))))
+  for(const id of [t.lead,k])if(id>=0&&D.commitments.active(g,id)?.started&&!D.commitments.active(copy,id))changes.push(bad('违反任职承诺',g.candidates[id][0]))
   if(t.lead>=0&&t.lead!==k)changes.push(info(lead(t),'转任监督董事'))
   if(from>=0&&from!==i)changes.push(bad(title(from),'负责人空缺'))
   all(copy).forEach((job,j)=>{
@@ -114,20 +115,16 @@ function retireStats(t,i){
 }
 function profile(k,i=-1){
  const signed=g.team.includes(k),job=post(g,k),applying=i>=0&&job!==i
- let s=personal(k)+credits(k)+(applying?'':promiseRow(k,true))
+ let s=personal(k)+goalBadge(k)+credits(k)+(applying?'':promiseRow(k,true))
  if(signed&&(lv(g,D.PRODUCT.TUTOR)>=6||lv(g,D.PRODUCT.MEDICINE)===D.maxLevel))s+=noteLine('含产品加成')+ratings(D.sharedSkills(g,k))
  if(applying){
   s+='<h3 class="gap">'+title(i)+' · 任命前后</h3>'
   s+=effects(assignmentPreview(k,i,true))
  }
  if(!signed){
-  const why=D.hireBlock(g,k)
-  const request=D.interviews.offer(g,k)
-  if(request)s+=B('interview '+k+' '+i,'面试 · 想负责'+title(request.job)+' ›','primary wide')
-  else{
-   if(i<0)s+=noteLine('签约后先担任'+term('监督董事')+'，可随时安排岗位。')
-   s+=B('hire '+k+' '+i,why||(i>=0?'签约并负责'+title(i):'邀请加入董事会'),'primary wide',!!why)
-  }
+  const session=D.interviews.current(g,k)
+  const why=D.hireBlock(g,k)||(session?.step==='declined'?'对方谢绝了报价':'')
+  s+=B('interview '+k+' '+i,why||(session?'继续面试':'邀请面试')+' ›','primary wide',!!why)
  }else if(applying){
   s+=B('move '+k+' '+i,(job<0?'负责':'调任')+title(i),'primary wide')
  }else{

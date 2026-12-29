@@ -1,4 +1,4 @@
-// Full-state regression fingerprints with launch histories and opt-in publishing.
+// Full-state regression fingerprints including personal goals and launch histories.
 // No wall clock, browser, or external fixtures. Replay all five companies on save/reload.
 const assert=require('node:assert/strict')
 const {createHash}=require('node:crypto')
@@ -25,8 +25,8 @@ function replay(id){
 const actual=[0,1,2,8,10].map(replay)
 assert.deepEqual(actual,[
  [0, 53, "950ad9e423b631f2f45ececb9a39e12c44ed1043d63207702760caeccbc3e396"],
- [1, 70, "e486bf78bffaa70ca005e0039fab6bd94efd37c873a7e02d08d74d66dbc656f7"],
- [2, 120, "8042a1680ff1d07a8e6af9f7e87fbcb830f0a4e01ffd2790f540227fd46bc8e4"],
- [8, 153, "e5fc7c1799ba1537bc61c68faf2c1a8a5e1af077ce3cd20f893284247d10d1c7"],
- [10, 197, "61f3378ad329fc84b68506546a1f182310d88307d7126baab2710acf25a09855"]
+ [1, 70, "a52c402c0da49a91ca5cb66dacb9fb30b8b753f87dbe82ae1542eaed7f0f5a43"],
+ [2, 120, "e0288dba19b6a20c5e8e98f47b8af5b23c9f4ac1db460772e553a749bc48d426"],
+ [8, 153, "69cb6d047c9406d98f11256b348ef0ffc38d8e6c4f3e79108d9a53086d6a6aa0"],
+ [10, 197, "1de0a8a291e781dec2e420c9f98c688ecf076fe35a884c73b73238b60e386ab9"]
 ])

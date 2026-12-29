@@ -34,8 +34,8 @@ function boardSeats(){
  const seats=B('boardDesk',art('face12',25),'seat founder',false,'你 · 创始人')+
   partners.map(k=>{
    const {value}=g.morale[k],chance=D.quitChance(g,k)
-   const p=D.interviews.active(g,k),urgent=p&&p.due-g.week<4
-   const caption=g.candidates[k][0]+(p?' · 承诺带队'+D.title(p.job)+'，余 '+(p.due-g.week+1)+' 周':'')+' · 满意度 '+value+' · '+D.mood(value)[1]+(chance?' · 季末离职概率 '+chance+'%':'')
+   const p=D.commitments.active(g,k),urgent=p&&!p.started&&p.due-g.week<4
+   const caption=g.candidates[k][0]+(p?' · '+promiseText(p):'')+' · 满意度 '+value+' · '+D.mood(value)[1]+(chance?' · 季末离职概率 '+chance+'%':'')
    return B('profile '+k,portrait(k,25)+(chance||urgent?'<i>!</i>':'')+'<small>'+value+'</small>','seat '+moodClass(value)+(chance?' atRisk':urgent?' promised':''),false,caption)
   }).join('')+
   Array.from({length:free},(_,j)=>B('pool','＋','seat free',false,'招募合伙人 · 空位 '+(j+1))).join('')
