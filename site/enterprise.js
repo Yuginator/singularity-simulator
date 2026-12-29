@@ -1,6 +1,6 @@
 // Company reach is measured in percentage points of the whole sector.
 // Each promotion needs the same sector(s) to qualify throughout the period.
-function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world}){
+function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,rivals,recordMove}){
  const ranks=[
   {name:'初创企业',weeks:0,paths:[]},
   {name:'明星企业',weeks:8,paths:[[1,5]]},
@@ -8,7 +8,47 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
   {name:'超级企业',weeks:13,paths:[[2,30]]},
   {name:'全球霸权',weeks:13,paths:[[3,50]]}
  ]
- const coverage=m=>Math.round(m.use*m.share*100)/10000
+ const reach=(use,share)=>Math.round(use*share*100)/10000
+ const coverage=m=>reach(m.use,m.share)
+ // Rivals must sustain the same reach as the player and earn recurring revenue.
+ // Sales and incoming royalties count. Financing and grants do not.
+ const revenueFloor=[0,2,14,40,80]
+ function rivalReach(g,i){
+  const served=new Set(g.foes[i].portfolio.map(t=>products[t.id][1]))
+  return g.markets.map((m,j)=>served.has(j)?reach(m.use,m.others[i]):0)
+ }
+ const income=f=>f.sales+Math.max(0,f.cooperation?.transfer||0)
+ const average=s=>s.sales.reduce((a,b)=>a+b,0)/s.sales.length
+ function initSize(g,r,i){
+  if(r.size)return
+  const f=r.business.last,row=rivalReach(g,i)
+  const tier=ranks.reduce((best,_,t)=>qualifies(row,t)&&(!f||income(f)>=revenueFloor[t])?t:best,0)
+  r.size={tier,history:[],sales:f?[income(f)]:[],down:0}
+ }
+ function scaleProgress(s){
+  const next=ranks[s.tier+1]
+  return next?Math.max(...next.paths.map(path=>streak(s.history,path))):0
+ }
+ function settleSize(g,r,i){
+  if(r.business.closed||!r.business.last)return
+  const s=r.size,from=s.tier,next=ranks[from+1],row=rivalReach(g,i)
+  s.sales.push(income(r.business.last))
+  if(s.sales.length>4)s.sales.shift()
+  const revenue=average(s)
+  // Falling slightly below the promotion revenue floor does not force cuts.
+  s.down=qualifies(row,from)&&revenue>=revenueFloor[from]*.75?0:s.down+1
+  if(next&&revenue>=revenueFloor[from+1]){
+   s.history.push(row)
+   if(s.history.length>next.weeks)s.history.shift()
+  }else s.history=[]
+  const up=next&&scaleProgress(s)>=next.weeks
+  if(!up&&s.down<13)return
+  s.tier+=up?1:-1
+  s.change={week:g.week,from}
+  s.history=[];s.down=0
+  recordMove(g,i,'scale',s.tier,from)
+  log(g,'竞争',rivals[i][0]+(up?'晋升为':'降为')+ranks[s.tier].name+'。')
+ }
  const meets=(row,[count,threshold])=>row.filter(n=>n>=threshold).length>=count
  const qualifies=(row,tier)=>!tier||ranks[tier].paths.some(path=>meets(row,path))
  const valid=name=>typeof name==='string'&&/^[\p{L}\p{N} ·._-]{1,12}$/u.test(name)&&/[\p{L}\p{N}]/u.test(name)
@@ -24,6 +64,7 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
    const tier=ranks.reduce((best,_,i)=>qualifies(row,i)?i:best,0)
    g.company={name:'星河智能',tier,history:[],down:0,recent:[]}
   }
+  if(g.markets.every(m=>m.others))g.foes.forEach((r,i)=>initSize(g,r,i))
   g.company.recent??=[]
   g.company.skyline??=g.company.tier
   if(!valid(g.company.name))g.company.name='星河智能'
@@ -43,6 +84,7 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
   return next?next.paths.map(path=>({path,weeks:streak(history,path)})):[]
  }
  function settle(g){
+  g.foes.forEach((r,i)=>settleSize(g,r,i))
   const c=g.company,row=g.markets.map(coverage),next=ranks[c.tier+1]
   c.history.push(row)
   if(c.history.length>13)c.history.shift()
@@ -216,6 +258,6 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
   log(g,'选择',name+' · '+action)
   return true
  }
- return {ranks,coverage,rename,init,progress,settle,lobby,cases,describe,draw,resolve}
+ return {ranks,coverage,scaleProgress,rename,init,progress,settle,lobby,cases,describe,draw,resolve}
 }
 if(typeof module!=='undefined')module.exports=Enterprise

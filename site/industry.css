@@ -9,7 +9,21 @@
 .firmBanner:before{content:'';background:linear-gradient(90deg,#11162ef7,#12182fd6 38%,transparent 72%);z-index:-1}
 .firmIdentity{display:grid;gap:5px;margin-right:auto;text-shadow:0 2px 3px #080c20}
 .firmIdentity b{font-size:19px}
-.firmIdentity small{color:#e2e7fd;font-size:13px}
+.firmIdentity small{color:#e2e7fd;font-size:13px;white-space:nowrap}
+.firmSize{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:750;white-space:nowrap;color:#d9dff8;vertical-align:bottom}
+.firmSize.size1{color:#87e8d6}
+.firmSize.size2{color:#9ccaff}
+.firmSize.size3{color:#dbb4ff}
+.firmSize.size4{color:var(--gold)}
+.sizeBars{display:inline-flex;align-items:end;gap:1px}
+.sizeBars i{width:3px;background:#48516b}
+.sizeBars .lit{background:currentColor}
+.firmSize strong{font-size:17px;line-height:1}
+@media(max-width:380px),(min-width:1021px) and (max-width:1140px){
+ .firmBanner{padding-inline:8px;gap:5px}
+ .firmIdentity small,.firmSize{font-size:12px}
+ .sizeBars{display:none}
+}
 .stance{font-size:14px;white-space:nowrap;padding:3px 8px;border-radius:6px;border:1px solid currentColor;background:#13162feb;font-weight:bold}
 .firmBanner .stance{align-self:flex-start}
 .firmFacts{display:flex;align-items:center;justify-content:space-between;gap:6px}

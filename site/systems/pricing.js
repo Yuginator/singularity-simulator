@@ -5,6 +5,10 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
   ['免费',0,40,1.65],['补贴',.25,26,1.37],['低价',.6,15,1.16],
   ['标准',1,0,1],['高端',1.6,-25,.68]
  ]
+ // Larger firms have more fixed overhead but commit more of their reserves
+ // to price campaigns and expand research sooner when profitable.
+ const overhead=[0,.5,1.5,3,5]
+ const reserves=[20,16,14,12,10]
  const standard=3
  const tier=t=>t.price??standard
  const lock=t=>t.reprice??0
@@ -55,7 +59,7 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
    usage+=inference(base,r.power,r.skills[3])
    marketing+=sum(row.items.map(p=>p.ad?[1.5,.75,1.125][p.ad.id]:0))
   }
-  const payroll=round(fixed+r.portfolio.length*.5)
+  const payroll=round(fixed+r.portfolio.length*.5+overhead[r.size.tier])
   const research=round((budget*(1+r.power/100)+r.portfolio.length*.65)*b.pace*(halted(g) ? .35 : 1))
   const backing=g.week<=104?grant:0
   sales=round(sales);usage=round(usage);marketing=round(marketing)
@@ -85,18 +89,21 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
   }
   shared.sort((a,b)=>b.base-a.base)
   const exposure=theirs?exposed/theirs:0
-  const bigger=ours>1.75*theirs
+  const gap=g.company.tier-g.foes[i].size.tier
+  // After catching up in size, a rival needs a bigger customer gap to fear us.
+  const bigger=ours>theirs*(gap>=2 ? .75 : gap===1 ? 1.25 : 1.9)
+  const minor=ours<theirs*(gap<=-2 ? .7 : gap===-1 ? .5 : .35)
   const pressure=shared.find(s=>s.share>=8&&(s.lost||s.undercut)&&s.base>=theirs*.2)
   const threat=shared.some(s=>s.share>=15||s.close)
   let mood='观望'
   if(g.foes[i].business.closed)mood='已停运'
   else if(shared.length){
-   if(ours<theirs*.35&&!threat)mood='轻视'
+   if(minor&&!threat&&!pressure)mood='轻视'
    else if(pressure&&exposure>=.45)mood='敌对'
    else if(bigger&&threat)mood='忌惮'
    else if(threat||pressure)mood='竞争'
   }
-  return relations(g,i,outputs,{mood,shared,ours,theirs,exposure,focus:pressure||shared[0]})
+  return relations(g,i,outputs,{mood,gap,shared,ours,theirs,exposure,focus:pressure||shared[0]})
  }
  function reprice(g,i,t,out,urgent,attitude){
   if(wait(g,t)>1)return
@@ -114,13 +121,14 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
    // A subsidy is a campaign, never an endless default. Recovery is funded
    // by cash or by paying products; the firm cannot count its next raise.
    const runway=b.cash/Math.max(1,b.last.cost-b.last.backing)
-   const push=(falling||row.share<20)&&runway>14&&g.markets[m].use>=18
+   const reserve=reserves[r.size.tier]
+   const push=(falling||row.share<20)&&runway>reserve&&g.markets[m].use>=18
    if(old<=1||old===2&&b.last.net<0&&!falling)p=standard
    else if(ahead&&row.share>38&&!falling&&!defend)p=4
    else if(push&&!r.portfolio.some(line=>tier(line)<=1)&&g.week>=(t.nextSubsidy||0)&&[1,2,5].includes(i)){
-    p=runway>25&&(i===2||cheap)?0:1
+    p=runway>reserve+11&&(i===2||cheap)?0:1
     t.nextSubsidy=g.week+48
-   }else if(defend&&runway>14&&b.last.net>=0)p=2
+   }else if(defend&&runway>reserve&&b.last.net>=0)p=2
    else if((push||cheap&&row.share<28)&&runway>10&&[1,2,3,5].includes(i))p=2
   }else if(!urgent&&row.share>50)p=4
   if(old===p)return
@@ -159,7 +167,7 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
    }
    const runway=f.net<0?b.cash/-f.net:Infinity
    if(g.week%13===0||runway<10){
-    const pace=runway<5?0:runway<14 ? .5 : f.net>f.cost*.3&&b.cash>f.cost*26?1.08:1
+    const pace=runway<5?0:runway<14 ? .5 : f.net>f.cost*.3&&b.cash>f.cost*(reserves[r.size.tier]+12)?1.08:1
     if(pace!==b.pace){
      recordMove(g,i,'pace',pace)
      log(g,'竞争',name+(pace===0?'暂停研发。':pace<1?'削减研发预算。':pace>1?'增加研发预算。':'恢复常规研发。'))

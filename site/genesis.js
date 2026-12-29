@@ -1188,7 +1188,7 @@ const launches = (typeof module !== 'undefined' ? require('./systems/launches.js
  dispatchNote, allowed, target
 })
 const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterprise)({
- rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world
+ rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,rivals,recordMove
 })
 const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : SaveMigration)({
   log, openingDate, planDefaults, rights, initTalent, discover, initRivals,

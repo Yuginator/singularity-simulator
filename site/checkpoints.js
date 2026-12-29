@@ -38,6 +38,7 @@ function createCheckpoint(D,id,atWeek){
  })
  // Give rivals models and products from the same era, with staggered launches.
  state.foes.forEach((f,i)=>{
+  delete f.size
   const base=D.round(D.researchScore(state)+({1:5,2:1,8:3,10:-1})[id]-i*2)
   f.skills=[1,-2,2,-1].map(n=>base+n)
   f.power=base;f.next=week+3+i;f.gen=1+Math.floor(week/14)
@@ -91,7 +92,10 @@ function initialCompany(D,trial){
   demo.markets[2].use=33
   demo.markets[2].others=[0,0,22,0,68,0,10]
   demo.markets[4].others=[0,0,0,0,0,0,100]
-  demo.skills[1]=47
+  // Keep the licensed model useful through the first renewal window.
+  demo.skills[1]=49
+  delete demo.foes[4].size
+  D.enterprise.init(demo)
   demo.ethos={version:2,active:[4],spent:1}
   demo.nextEvent=demo.week+9
   D.tick(demo)
@@ -160,11 +164,11 @@ function initialCompany(D,trial){
   }
   return demo
  }
- if(trial===4){
-  // Fund a demo company and simulate its first 68 weeks with the normal market rules.
-  const demo=D.fresh(1)
-  Object.assign(demo,{cash:1600,people:16,cards:36})
-  for(let i=0;i<68;i++){
+ if(trial===4||trial===20){
+  // Replay normal market turns so the size trial starts mid-streak.
+  const size=trial===20,demo=D.fresh(size?5:1),weeks=size?69:68
+  Object.assign(demo,{cash:size?5600:1600,people:16,cards:36})
+  for(let i=0;i<weeks;i++){
    while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo
    for(const j of [5,7,6,8,9,10,0,2,1,3])D.start(demo,j,j<5?4:2,j<5?8:3)
    if(i%18===0)D.campaign(demo,0,0)

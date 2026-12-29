@@ -14,6 +14,7 @@ function industryPage(){
 function moveText(i,[week,kind,id,from,to]){
  const product=products[id]?.[0]
  switch(kind){
+  case 'scale':return (id>from?'晋升为':'降为')+D.enterprise.ranks[id].name
   case 'sell':return '向你购买'+product+'的模型授权'
   case 'buy':return '向你的'+product+'提供模型'
   case 'renew':return product+'续约 26 周'
@@ -42,11 +43,11 @@ function firmMoves(i,limit){
    }).join('')
  }
  // Highlight actual cuts and releases ahead of same-week advertisements.
- const order=move=>move[1]==='campaign'?2:move[1]==='price'?move[4]-move[3]:0
+ const order=move=>move[1]==='scale'?-5:move[1]==='campaign'?2:move[1]==='price'?move[4]-move[3]:0
  return [...moves].sort((a,b)=>b[0]-a[0]||order(a)-order(b)).slice(0,limit).map(move=>{
   const [week,kind,id,from,to]=move
   const icon=['price','campaign','launch','upgrade'].includes(kind)?appArt(id,20):
-    art(kind==='model'?'r'+(i+1):kind==='pace'?'flask':'cash',20)
+    art(kind==='scale'?'office':kind==='model'?'r'+(i+1):kind==='pace'?'flask':'cash',20)
   return '<span class="firmMove'+(kind==='price'&&to<from?' gold':'')+'">'+icon+
    '<span>'+moveText(i,move)+'</span><small>'+(week===g.week-1?'上周':'第 '+week+' 周')+'</small></span>'
  }).join('')
@@ -62,18 +63,33 @@ function stanceText(a){
  const overlap='你们在 '+a.shared.length+' 个市场交手。'+(a.theirs?'对方约 '+Math.round(a.exposure*100)+'% 的客户来自这些市场。':'')
  const reason=lost?'上周你从对方手中抢走了一批'+where+'客户。':undercut?'你在'+where+'的最低价比对方低。':''
  const action={敌对:'资金充足且不亏损时，更可能在'+where+'降价反击。',轻视:'不会因为你降价就跟价。',观望:'暂时不跟你的价格。',竞争:'定价时会考虑你的报价。',忌惮:'定价时会考虑你的报价。'}[a.mood]
- return size+'。'+overlap+reason+action+reasons
+ const gap=a.gap>0?'你的公司规模更大。':a.gap<0?'对方的公司规模更大。':''
+ return gap+size+'。'+overlap+reason+action+reasons
 }
 function stanceBadge(a){
  const tone={友好:'green',敌对:'red',竞争:'gold',忌惮:'purple',轻视:'blue'}[a.mood]||'muted'
  return '<span class="stance '+tone+'" data-tip="'+stanceText(a)+'">'+a.mood+'</span>'
+}
+function sizeBadge(r){
+ const s=r.size,{tier,change,down}=s,{ranks,scaleProgress}=D.enterprise
+ const next=ranks[tier+1],weeks=scaleProgress(s)
+ const bars=Array.from({length:ranks.length},(_,j)=>'<i style="height:'+(5+j*3)+'px"'+(j<=tier?' class="lit"':'')+'></i>').join('')
+ const recent=change&&g.week-change.week<=4&&!r.business.closed
+ const up=recent&&change.from<tier
+ const arrow=recent?'<strong class="'+(up?'green':'red')+'">'+(up?'↑':'↓')+'</strong>':''
+ const trend=recent?'第 '+change.week+' 周从'+ranks[change.from].name+(up?'晋升。':'降级。'):''
+ const outlook=down?'连续 '+down+' 周未达标，再过 '+(13-down)+' 周仍未恢复就会降级。':
+  weeks?'再保持 '+(next.weeks-weeks)+' 周可晋升为'+next.name+'。':''
+ const rule='规模取决于行业用户覆盖率和近期营收。规模越大，固定开支越高，也越敢降价和扩大研发。'
+ return '<span class="firmSize size'+tier+'" data-tip="'+(r.business.closed?'停运前的规模':trend+outlook+rule)+'">'+
+  '<span class="sizeBars" aria-hidden="true">'+bars+'</span>'+ranks[tier].name+arrow+'</span>'
 }
 function rivalCard(i,a){
  const r=g.foes[i],b=r.business,f=b.last
  const runway=f?.net<0?Math.ceil(b.cash/-f.net):Infinity
  const state=runway<=13&&!b.closed?'现金仅够 '+runway+' 周':paceLabel(b)
  const artPanel='<span class="firmBanner"><canvas data-firm-sky="'+i+'" width="176" height="42" aria-hidden="true"></canvas>'+
-  art('r'+(i+1),40)+'<span class="firmIdentity"><b>'+rivals[i][0]+'</b><small>'+rivals[i][2]+(b.closed?'':' · '+state)+'</small></span>'+stanceBadge(a)+'</span>'
+  art('r'+(i+1),40)+'<span class="firmIdentity"><b>'+rivals[i][0]+'</b><small>'+sizeBadge(r)+(b.closed?'':' · '+state)+'</small></span>'+stanceBadge(a)+'</span>'
  const stat=(name,value)=>'<span><small>'+name+'</small><b>'+value+'</b></span>'
  const cash=dollars(rivalEstimate(Math.max(0,b.cash)))
  const facts=b.closed?'':f?'<span class="firmFacts" data-tip="现金为当前余额。上周净现金流包含资助，不含融资。'+(devMode?'':'对手财务为估算值。')+'">'+

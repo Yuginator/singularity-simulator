@@ -3,7 +3,7 @@ function RivalCompanies({
   cap, halted, researchScore, mod, intent, motives, openBooks
 }) {
   const rivals=[
-   ['顶峰实验室','Apex','闭源旗舰',4,11,7],['云渊科技','澜','开源社区',1,8,5],['矩阵集团','M','渠道巨头',0,10,6],
+   ['顶峰实验室','Apex','闭源旗舰',4,11,7],['云渊科技','澜','开源社区',1,8,5],['矩阵集团','M','企业渠道',0,10,6],
    ['映界','Prism','工业视觉',3,9,6],['月港研究所','Luna','医学研究',2,13,9],['车库联盟','Seed','公共服务',5,7,4]]
   // Focus, secondary specialty and preferred product directions. No product is tied to a date.
   const strategies=[

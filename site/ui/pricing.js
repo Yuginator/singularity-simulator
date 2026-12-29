@@ -61,6 +61,7 @@ function rivalBook(i){
  }).join('')
  popup(name+' · '+style,
   '<div class="quoteBanner">'+art('r'+(i+1),44)+'<div><small>现金储备</small><b>'+value(Math.max(0,b.cash))+'</b></div>'+
+  '<div><small>企业规模</small>'+sizeBadge(r)+'</div>'+
   '<div><small>研发投入</small><b>'+paceLabel(b)+'</b></div></div>'+
   (!b.closed&&!g.end?dealButton(i):'')+
   (b.closed?noteLine('第 '+b.closed+' 周资金耗尽，全部产品停运。'):'')+
