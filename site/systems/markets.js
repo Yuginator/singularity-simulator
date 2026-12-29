@@ -60,7 +60,8 @@ function MarketCompetition({
    const parts=[strength,round(t.lv*100/maxLevel),value,trust,business]
    const score=round(sum(parts.map((n,k)=>n*weights[k])))
    // Campaigns change the chance of winning a customer, never the score of an existing account.
-   let reach=ad===0?2:ad===2?.75:1
+   let reach=ad===3?4:ad===0?2:ad===2?.75:1
+   if(!firm&&id===PRODUCT.GOVERNMENT&&t.pilot==='civil')reach*=1.5
    if(leadWeeks(g,id))reach*=g.lines[id].debut.rival===firm-1?1.5:.75
    if(!firm)reach=promotion(g,id,reach,score)
    let interest=Math.exp((score-50)/12)*reach*acquisitionBonus(id,t.lv)

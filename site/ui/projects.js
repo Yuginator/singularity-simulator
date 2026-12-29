@@ -18,12 +18,13 @@ function labs(){
  return '<div class="labGoal"><b>'+next+'</b>　四项能力各达 '+target+' 点　'+progress+' / 4</div>'+workbench(true)
 }
 function researchEffects(i,state=g){
- const t=project(state,i),current=state.skills[i],extra=D.fieldBonus(state,i)
+ const t=project(state,i),current=state.skills[i],extra=D.fieldBonus(state,i),rate=D.world.labRate(state,i)
  const points=i===4?16+D.traitBonus(state,t.lead,'align'):12+(lv(state,4)===D.maxLevel?3:0)+D.tree.mod(state,'gain')
  return [
   compare(skills[i],current,cap(current+points),i===4?'%':''),
   extra>0&&good(['每日简报','深空探索','','火星殖民地','信息市场'][i]+' · 研发速度','+'+extra+'%'),
-  i===4?compare('人类控制权',g.control,cap(g.control+8),'%'):bad('成功时 · 对齐度','−1'),
+  rate!==1&&(rate>1?good:bad)('安全法 · 研发速度',signed(Math.round((rate-1)*100))+'%'),
+  i===4?state.control<100&&compare('人类控制权',state.control,cap(state.control+8),'%'):bad('成功时 · 对齐度','−1'),
   i<4&&lv(state,4)===D.maxLevel&&good('戴森云 · '+skills[D.weakestOther(state,i)],'最多 +6'),
   i===3&&current<60&&current+points>=60&&good('每名 AI 占用',change(2,1,' 卡'))
  ]
@@ -159,15 +160,17 @@ function resourceFix(i,check){
 }
 function marketing(i){
  const t=g.lines[i]
- const sample=structuredClone(g)
- sample.cash=Math.max(sample.cash,ads[0][4])
- if(!t.ad){
-  sample.lines[i].lv ||= 1
-  D.campaign(sample,i,0)
- }
  const m=products[i][1],out=D.economic(g).outputs[m]
- const duration=t.ad?'剩余 '+t.ad.left+' 周':'持续 '+sample.lines[i].ad.left+' 周'
- popup(products[i][0]+' · 营销活动',productOrigin(i)+wallet(I('clock')+term('营销活动',duration))+
+ const duration=t.ad?I('clock')+ads[t.ad.id][0]+' · 余 '+t.ad.left+' 周':markets[m][0]+'市场'
+ const pilot=D.world.canPilot(g,i)||t.ad?.id===3
+ const impact=t.pilot==='civil'?'民用合同 · 获客 ×1.5':t.pilot==='full'?'扩大采购 · 收入 +25%':''
+ popup(products[i][0]+' · 营销活动',wallet(term('营销活动',duration))+
  pair(markets[m][0]+'份额 '+g.markets[m].share+'%',term('新客选择')+' '+round(out.board[0].choice*100)+'%')+
- ads.map(([name,s,,,p],j)=>order('campaign '+i+' '+j,name,['launch','gift','scroll'][j],s,adStats[j],p,!t.lv?'产品上线后开放':t.ad?(t.ad.id===j?'进行中':'已有其他活动'):short(p),t.ad?.id===j)).join(''))
+ (impact?noteLine(impact):'')+
+  (t.ad?[t.ad.id]:pilot?[3,0,1,2]:[0,1,2]).map(j=>{
+   const [name,s,,,p]=ads[j]
+   const weeks=D.campaignWeeks(g,i,j)
+   if(t.ad)return effects(adStats[j])
+   return order('campaign '+i+' '+j,name+' · '+weeks+' 周',['launch','gift','scroll','tower'][j],s,adStats[j],p,!t.lv?'产品上线后开放':short(p))
+  }).join(''))
 }

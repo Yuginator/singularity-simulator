@@ -12,9 +12,11 @@ assert.equal(archive(calendar(13)).length,1)
 assert.equal(archive(calendar(18))[0].date,'2023-02-03')
 assert.equal(archive(calendar(19))[0].date,'2023-02-07')
 const stories=archive(demo)
-assert.equal(stories.length,192)
+assert.equal(stories.length,130)
 assert.equal(new Set(stories.map(s=>s.date+s.url)).size,stories.length)
-assert.deepEqual([1,2,3].map(g=>stories.filter(s=>s.year>=2023&&s.group===g).length),[93,31,67])
+assert.deepEqual([2023,2024,2025,2026].map(y=>stories.filter(s=>s.year===y).length),[31,28,31,39])
+assert.deepEqual(stories.filter(s=>s.key).map(s=>s.key),['incident','contract','pilot','review'])
+assert.ok(stories.every(s=>/^[apis]+$/.test(s.tags)))
 for(const s of stories){
  assert.equal(new URL(s.url).protocol,'https:')
  assert.equal(new Date(s.date).toISOString().slice(0,10),s.date)
@@ -87,4 +89,93 @@ assert.equal(archive({...start,startYear:2027,startQuarter:1}).length,stories.le
  const reload=D.restore(JSON.parse(JSON.stringify(g)))
  assert.equal(E.draw(reload).follow.id,'fork')
  assert.equal(E.draw(reload),null)
+}
+
+// The public date only unlocks an opportunity. No reading or clicking required.
+const DATES=require('../site/content/chronicle.js')
+const at=key=>{
+ const g=D.fresh(507)
+ while(!DATES.reached(g,key))g.week++
+ Object.assign(g,{cash:10000,skills:[65,65,65,65,84],stage:2})
+ g.nextEvent=1
+ return g
+}
+const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
+{
+ const g=at('review')
+ g.lines[5].lv=D.maxLevel
+ g.week--
+ assert.equal(D.world.billOpen(g,4),false)
+ assert.equal(D.decree(g,4),false)
+ g.week++
+ assert.equal(D.world.agenda(g),4)
+ g.nextBill=g.week
+ assert.ok(D.tick(g))
+ assert.equal(g.bill.id,4)
+ assert.equal(g.bill.left,12)
+ assert.equal(g.laws.length,0)
+ const baseline=[0,4,5].map(i=>D.speed(g,i))
+ g.bill.shift=100
+ g.seed=1
+ for(let j=0;j<12;j++){
+  while(g.queue.length)assert.ok(D.choose(g,0))
+  assert.ok(D.tick(g))
+ }
+ assert.ok(D.law(g,4))
+ assert.equal(D.speed(g,0),baseline[0])
+ assert.ok(Math.abs(D.speed(g,4)/baseline[1]-1.35)<1e-6)
+ g.skills[4]=74
+ assert.ok(Math.abs(D.speed(g,0)/baseline[0]-.75)<1e-6)
+ assert.equal(D.speed(g,5),baseline[2])
+ assert.equal(D.world.agenda(g),0)
+}
+{
+ let g=at('pilot')
+ assert.ok(!D.campaign(g,5,3))
+ g.lines[5].lv=2
+ g.lines[0].lv=1
+ g.week--
+ assert.ok(!D.campaign(g,5,3))
+ g.week++
+ assert.ok(!D.campaign(g,0,3))
+ const before=D.economic(g).growth[5]
+ assert.ok(D.campaign(g,5,3))
+ assert.equal(D.economic(g).growth[5],before*4)
+ assert.ok(!D.campaign(g,5,0))
+ for(let j=0;j<13;j++){
+  assert.equal(D.economic(g).outputs[5].sales,0)
+  assert.ok(D.tick(g))
+  while(g.queue.length)assert.ok(D.choose(g,0))
+  if(j===6)g=reload(g)
+ }
+ assert.ok(!g.lines[5].ad&&D.economic(g).outputs[5].sales>0)
+ assert.ok(!D.campaign(g,5,3))
+ assert.equal(D.world.decision(g),undefined)
+ g.week=at('contract').week
+ assert.ok(D.tick(g))
+ assert.equal(g.queue[0].id,'renewal')
+ const civil=reload(g),full=reload(g)
+ assert.ok(D.choose(civil,0)&&D.choose(full,1))
+ assert.ok(civil.support>full.support)
+ assert.ok(D.economic(civil).growth[5]>D.economic(full).growth[5])
+ assert.ok(D.economic(civil).income<D.economic(full).income)
+ assert.ok(!D.world.decision(reload(full))&&!D.world.decision(reload(civil)))
+}
+{
+ const g=at('incident')
+ g.skills[4]=69
+ g.rec=D.cycle(g)-1
+ const safe=reload(g)
+ safe.rights[0]=true
+ safe.skills[4]=90
+ assert.ok(D.tick(safe)&&!safe.company.protocol)
+ assert.ok(D.tick(g)&&!g.company.protocol)
+ assert.ok(D.permit(g,0))
+ assert.ok(D.tick(g))
+ assert.equal(g.queue[0].id,'evaluation')
+ const auto=reload(g)
+ assert.ok(D.choose(auto,1)&&D.choose(g,0))
+ assert.equal(D.cycle(g),D.cycle(auto)+2)
+ assert.equal(D.recursionEffect(g),D.recursionEffect(auto)+1)
+ assert.ok(!D.world.decision(reload(g))&&!D.world.decision(reload(auto)))
 }

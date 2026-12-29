@@ -1,6 +1,6 @@
 // Company reach is measured in percentage points of the whole sector.
 // Each promotion needs the same sector(s) to qualify throughout the period.
-function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly}){
+function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world}){
  const ranks=[
   {name:'初创企业',weeks:0,paths:[]},
   {name:'明星企业',weeks:8,paths:[[1,5]]},
@@ -75,6 +75,7 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
  const active=g=>g.markets.some(m=>m.share>0)
  const lead=g=>founders(g).filter(k=>post(g,k)>=0).sort((a,b)=>g.morale[a].value-g.morale[b].value)[0]
  const cases={
+  ...world.cases,
   garage:[0,'房东来涨租','楼下的咖啡店想租下整层楼。房东给了你们一天时间。',
    ['续租两年',{cash:-6,mood:6}],['搬去郊区',{cash:4,mood:-6},'房租便宜了，通勤多了一小时。'],g=>founders(g).length>0],
   nights:[0,'机房的夜班','隔壁实验室愿意对半分夜间电费，条件是两队共用测试结果。',
@@ -167,6 +168,8 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
    return {kind:'story',id:follow.id,follow}
   }
   // These are one-time turning points. No eligible story means no prompt.
+  const id=world.decision(g)
+  if(id)return {kind:'story',id}
   const history=c.recent
   if(c.tier>=1&&!history.includes('poach')){
    const k=founders(g).filter(k=>post(g,k)>=0&&g.candidates[k][1][4]>=70&&
@@ -201,6 +204,7 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
    transfer(g.markets[market],e.share)
   }
   if(e.mood)react(g,'office',founders(g),e.mood)
+  world.settle(g,e)
   if(e.raise)g.partners[k][2]=Math.round((g.partners[k][2]+e.raise)*100)/100
   if(e.personal)react(g,'poach',[k],e.personal)
   if(e.exit)leave(g,k,'接受了竞争对手的聘书')

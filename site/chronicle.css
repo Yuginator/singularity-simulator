@@ -52,3 +52,7 @@ body:has(dialog[open][data-layer=start]) .wireDock{display:none}
  .wireStory small{font-size:11px}
  .wireStory>div{padding:0 6px 14px}
 }
+.wireGroup4{--accent:#d2adff}
+.wireStory em{font-style:normal;color:var(--accent);font-weight:700;margin-right:10px}
+.wireStory aside{color:#80edcb;margin-bottom:9px;font-size:14px}
+.wireControls{flex:none}

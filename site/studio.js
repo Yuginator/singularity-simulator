@@ -98,7 +98,7 @@ function mountTower(){
   const t=empty?null:project(g,i)
   const caption=empty?(lab?'选择研究课题':'选择产品'):
    [title(i),Math.floor(t.p*100)+'%',stateText(i,'还需 '),
-    t.stop?'阶段后暂停':'',t.lead===-1?'暂无负责人':lead(t)].filter(Boolean).join(' · ')
+    t.stop?'阶段后暂停':'',t.lead===-1?'':lead(t)].filter(Boolean).join(' · ')
   button.setAttribute('aria-label',caption)
   button.setAttribute('aria-haspopup','dialog')
   const targets=[button]
@@ -249,7 +249,7 @@ function productBench(i,line,single){
  const duration=done?'':t.run||t.interrupted?'还需 '+D.eta(g,i)+' 周':why?'':'工期 '+workTime(D.workWeeks(g,i))
  const caption=t.wait?why?'查看原因':'项目配置':t.run?'管理项目':why?'查看条件':t.lv?'继续研发':'开发产品'
  const primary=done?commandButton(id)||B('route '+id,'研发进度 ›','primary grow'):B('project '+i,caption+' ›','primary grow')
- const ad=t.lv?B('ad '+id,t.ad?'营销余 '+t.ad.left+' 周':'营销','btn'):''
+ const ad=t.lv?B('ad '+id,t.ad?(t.ad.id===3?'试点余 ':'营销余 ')+t.ad.left+' 周':D.world.canPilot(g,id)?'营销 · 可试点':'营销','btn'):''
  const goal=comboButton(id)
  const control=renewalButton(i,'link')
  const preview=done||devMode&&j===D.maxLevel-1&&!t.run&&!t.wait
@@ -291,7 +291,7 @@ function workbench(lab){
   pair('<h2>'+title(i)+'</h2>',label(current,why?'gold':'muted'))+
   B('project '+i,roomView(i),'zoomRoom',false,'查看'+title(i)+'工位和资源')+
   (t.run||t.interrupted?bar(t.p*100,why?'gold':'green',i):'')+
-  pair(headBtn(i),B('ledger '+i,'周投入 '+dollars(report.cost)+' ›','link'),'crew')+'</div>'+
+  pair(headBtn(i),B('ledger '+i,report.cost?'周投入 '+dollars(report.cost)+' ›':'项目账单 ›','link'),'crew')+'</div>'+
   '<div class="workInfo"><h3>'+D.research[i][0]+'</h3>'+noteLine(D.research[i][2].replace('推理开销',term('推理费')))+
   effects([...researchEffects(i),info('成功率',D.odds(g,i)+'%')])+
   (clue?'<div class="clues">'+clue+'</div>':'')+
@@ -345,6 +345,7 @@ function powerPanel(id){
   const wait=D.decreeWait(g)
   popup('机器主权',noteLine(term('直接立法')+' · 每 13 周一次')+effects([bad('公众支持','−8')])+
    bills.map(([name],i)=>{
+    if(!D.world.billOpen(g,i))return ''
     const repeal=D.law(g,i)
     return order('decree '+i,(repeal?'废止':'颁布')+'《'+name+'》','tower','',lawEffects(i,repeal),0,wait?'还需 '+wait+' 周':'')
    }).join(''))

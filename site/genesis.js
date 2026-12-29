@@ -79,13 +79,15 @@ const rights=[
 const ads=[
  ['广告投放','向潜在客户展示产品。','8 周内，获客能力翻倍','花费 12 万',12],
  ['公益试用','向社区免费开放产品。','8 周内，每周公众支持率提高 1 点，市场渗透加快','花费 6 万，该行业收入暂时降低 30%',6],
- ['年度合约','预售一整年的企业服务。','8 周内，该行业收入增加 65%','花费 9 万，获客能力减少 25%',9]
+ ['年度合约','预售一整年的企业服务。','8 周内，该行业收入增加 65%','花费 9 万，获客能力减少 25%',9],
+ ['一美元试点','向政府机构开放一个季度。试点结束后可能收到附带条件的续约邀请。','政务获客能力翻四倍','试点期间不收取常规服务费',0]
 ]
 const bills=[
  ['自动化复核法','工厂裁员前必须接受审查。','自动化造成的新增失业减半','工商业收入降低 25%'],
  ['公共算力计划','政府向研究机构开放机房。','所有实验加快 30%','每周交 2 万维护费'],
  ['市场公平法','限制大型平台签订独家合约。','每周监管强度下降 0.6 点','份额过半的市场，获客能力减半'],
- ['再就业基金','企业共同资助职业培训。','每周失业率降低 0.2 个百分点','每周支付 1.5 万']
+ ['再就业基金','企业共同资助职业培训。','每周失业率降低 0.2 个百分点','每周支付 1.5 万'],
+ ['前沿模型安全法','为对齐实验开放公共评测设施。未达到安全标准的模型须接受额外审查。','对齐研究加快 35%','对齐度低于 75% 时，其余研究减速 25%']
 ]
 const stories=[
  ['数据泄露','一家医院把未匿名的病历送进了训练库。', ['销毁样本','公开调查经过。','公众支持 +7，对齐度 +3','调查花费 8 万'],['继续使用','让星核学习辨认影像中的病灶。','感知 +2','监管 +7，公众支持 −5']],
@@ -128,6 +130,10 @@ const dominates=g=>g.markets.filter(m=>m.share>50).length
 const stage=g=>Math.min(3,Math.floor(Math.min(...g.skills.slice(0,4))/30))
 const intent=g=>g.will.indexOf(Math.max(...g.will))
 const law=(g,i)=>g.laws.includes(i)
+const world=(typeof module!=='undefined'?require('./systems/world.js'):WorldResponse)({
+ reached:(typeof module!=='undefined'?require('./content/chronicle.js'):WorldChronicle).reached,
+ PRODUCT,SKILL,law
+})
 const all=g=>[...g.labs,...g.lines]
 const project=(g,i)=>all(g)[i]
 const title=i=>i<labCount?skills[i]+'研究':products[productId(i)][0]
@@ -184,7 +190,8 @@ function prepareRenewal(t,id){
  const l=productBudget(id,t.lv)
  t.h=Math.max(t.h,l.h);t.c=Math.max(t.c,l.c)
 }
-const cycle=g=>g.stage>=2?8:4
+const cycle=g=>(g.stage>=2?8:4)+(g.company.protocol==='review'?2:0)
+const recursionEffect=g=>mod(g,'recurse')-(g.company.protocol==='review'?1:2)
 const improvement=g=>mod(g,'self')+(g.stage>=2?2:5)+(lv(g,PRODUCT.SCIENCE)>=3?2:0)
 function gate(g,i){
  const t=project(g,i)
@@ -351,7 +358,7 @@ function communities(g){
 }
 const decreeWait=g=>Math.max(0,(g.lines[PRODUCT.GOVERNMENT].nextDecree||0)-g.week)
 function decree(g,i){
- if(g.end||g.queue.length||lv(g,PRODUCT.GOVERNMENT)!==maxLevel||decreeWait(g)||!Number.isInteger(i)||!bills[i])return false
+ if(g.end||g.queue.length||lv(g,PRODUCT.GOVERNMENT)!==maxLevel||decreeWait(g)||!Number.isInteger(i)||!bills[i]||!world.billOpen(g,i))return false
  const repeal=law(g,i)
  if(g.bill?.id===i)closeBill(g,true)
  else g.laws=repeal?g.laws.filter(k=>k!==i):[...g.laws,i]
@@ -398,7 +405,7 @@ function fieldBonus(g,i){
 }
 function speed(g,i){
  const t=project(g,i)
- const bonus=i<labCount?(owns(g,MARKET.SCIENCE)?1.25:1)*(lv(g,PRODUCT.CODE)>=4?1.2:1)*(law(g,1)?1.3:1):(owns(g,MARKET.EDUCATION)?1.2:1)*(lv(g,PRODUCT.CODE)>=2?1.15:1)*(lv(g,PRODUCT.ROBOTICS)>=4?1.1:1)
+ const bonus=i<labCount?world.labRate(g,i)*(owns(g,MARKET.SCIENCE)?1.25:1)*(lv(g,PRODUCT.CODE)>=4?1.2:1)*(law(g,1)?1.3:1):(owns(g,MARKET.EDUCATION)?1.2:1)*(lv(g,PRODUCT.CODE)>=2?1.15:1)*(lv(g,PRODUCT.ROBOTICS)>=4?1.1:1)
  const l=requirements(g,i)
  const rate=(Math.max(l.h,t.h)*.19+Math.max(l.c,t.c)*.085)/l.scale*(1+role(g,i)[0])*bonus*(1+fieldBonus(g,i)/100)*(1+(mod(g,i<labCount?'lab':'dev')+(i<labCount?teaching(g,0):0))/100)
  // Extra staff, leadership, and automation only accelerate engineering.
@@ -481,11 +488,18 @@ function advance(g,i){
  t.humans=null
  t.stop=false
 }
+const campaignWeeks=(g,id,k)=>k===3?13:8+traitBonus(g,g.lines[id].lead,'ad')+(lv(g,PRODUCT.COMPANION)>=4?3:0)
 function campaign(g,id,k){
  const t=g.lines[id],a=ads[k]
- if(!t?.lv||t.ad||!a||g.cash<a[4])return false
+ if(!t?.lv||t.ad||!Number.isInteger(k)||!a||g.cash<a[4]||g.end||g.queue.length)return false
+ if(k===3){
+  if(!world.canPilot(g,id))return false
+  t.pilot='trial';t.ad={id:k,left:campaignWeeks(g,id,k)}
+  log(g,'营销','政务助手启动一美元试点，13 周后恢复收费。')
+  return true
+ }
  books(g).lines[productJob(id)].marketing+=a[4]
- spend(g,a[4]);t.ad={id:k,left:8+traitBonus(g,t.lead,'ad')+(lv(g,PRODUCT.COMPANION)>=4?3:0)}
+ spend(g,a[4]);t.ad={id:k,left:campaignWeeks(g,id,k)}
  log(g,'营销',products[id][0]+' · '+a[0]);return true
 }
 const researchScore=g=>round(sum(g.skills.slice(0,4))/4)
@@ -507,7 +521,7 @@ function economic(g){
   const {use,share}=g.markets[i]
   const base=use*share/10000
   const act=g.lines.filter((t,k)=>products[k][1]===i&&t.ad)
-  const promo=act.reduce((n,t)=>n*[1,.7,1.65][t.ad.id],1)
+  const promo=act.reduce((n,t)=>n*[1,.7,1.65,1][t.ad.id],1)*(i===MARKET.GOVERNMENT?world.govSales(g):1)
   const premium=[lv(g,PRODUCT.COMPANION)>=2?1.25:1,1,lv(g,PRODUCT.MEDICINE)>=2?1.3:1,(lv(g,PRODUCT.ROBOTICS)>=2?1.25:1)*(lv(g,PRODUCT.CODE)===maxLevel?1.3:1),1,1][i]
   o.discount=Math.round(cap((o.power-40)*.78,0,42))
   o.sales=round(80*markets[i][3]*(1-o.discount/100)*base*o.sales*premium*promo*(i===3&&law(g,0)?.75:1)*(1+mod(g,'pay')/100))
@@ -811,7 +825,8 @@ function mind(g,paused){
   if(key!=null){
    const n=improvement(g)
    g.skills[key]=cap(g.skills[key]+n)
-   g.skills[SKILL.ALIGNMENT]+=mod(g,'recurse')-2
+   g.skills[SKILL.ALIGNMENT]+=recursionEffect(g)
+   world.improvement(g)
    exercise(g,'我重写了自己的'+skills[key]+'模块，能力升到 '+g.skills[key]+' 点。')
   }
  }
@@ -841,7 +856,7 @@ function society(g,f){
  g.skills[SKILL.ALIGNMENT]+=mod(g,'align')
  if(lv(g,PRODUCT.COMPANION)===maxLevel)g.skills[SKILL.ALIGNMENT]-=.3
  if(g.week>=g.nextBill&&!g.bill){
-  const id=g.past.length%4
+  const id=world.agenda(g)
   g.bill={id,repeal:law(g,id),left:12,lobby:0,shift:0,work:0}
   log(g,'议会','议会开始审议'+(g.bill.repeal?'废止':'')+'《'+bills[id][0]+'》')
  }
@@ -909,7 +924,10 @@ function settleWorld(g,f){
  compete(g,f)
  launches.settle(g,f.outputs)
  society(g,f)
- for(const t of g.lines)if(t.ad&&!--t.ad.left)t.ad=null
+ for(const t of g.lines)if(t.ad&&!--t.ad.left){
+  if(t.ad.id===3)log(g,'营销','政务助手试点结束，恢复收费。')
+  t.ad=null
+ }
  communities(g)
  if(lv(g,PRODUCT.ROBOTICS)===maxLevel){
   const t=g.lines[PRODUCT.ROBOTICS]
@@ -1134,7 +1152,7 @@ const launches = (typeof module !== 'undefined' ? require('./systems/launches.js
  dispatchNote, allowed, target
 })
 const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterprise)({
- rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly
+ rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world
 })
 const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : SaveMigration)({
   log, openingDate, planDefaults, rights, initTalent, discover, initRivals,
@@ -1167,7 +1185,7 @@ return {
   valuation, offers, raise, repurchase, buyback, shareholderVote, firmName,
   acquisitionNames, weights, commercial, discovered, catalog, discover, paths,
   productNeeds, leadWeeks, recentProduct, requirements, productBudget, weekly,
-  cycle, improvement, conversations, tasks, priorities, autonomous, buffer, setPlan,
+  world, campaignWeeks, recursionEffect, cycle, improvement, conversations, tasks, priorities, autonomous, buffer, setPlan,
   manualProject, toggleRenewal, forecast, traits, moments, common, moraleBands,
   mood, reaction, quitChance, restore, available, hireBlock, traitBonus, move, post,
   directors, working, oversight, hire, leave, fresh, tick, stages, skills, research,

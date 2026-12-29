@@ -143,19 +143,19 @@ function ledger(i){
  const t=project(g,i),l=D.operations(g).lines[i],lab=i<D.labCount
  const past=g.books?.lines[i],history=past||{income:0,cost:0,opening:0,marketing:0}
  const invested=history.cost+history.opening+history.marketing
+ const charge=(label,n)=>n?row(label,money(n)):''
  const sharing=!lab&&t.lv&&g.lines.some((other,id)=>other!==t&&other.lv&&products[id][1]===products[D.productId(i)][1])
  const margin=l.income?' · 利润率 '+String(round(l.net/l.income*100)).replace('-','−')+'%':''
  popup(title(i)+' · 项目账单',
   '<h3>本周预计</h3>'+
   (lab?'':row(term('周收入'),money(l.income))+
    (sharing?noteLine('分得'+markets[products[D.productId(i)][1]][0]+'市场收入的 '+round(l.fraction*100)+'%。')+splitNote():''))+
-  row('员工和负责人薪酬',money(l.wage))+row(lab?'算力费':'算力和推理费',money(l.power))+row('研发费',money(l.dev))+
+  charge('员工和负责人薪酬',l.wage)+charge(lab?'算力费':'算力和推理费',l.power)+charge('研发费',l.dev)+
   row(term(lab?'周投入':'周成本'),money(l.cost))+(lab?'':row(term('周净利'),profit(l.net)+margin))+
-  '<h3 class="gap">累计收支 <small>从第 '+(g.books?.since??g.week)+' 周起</small></h3>'+
-  row('已结算周成本',money(history.cost))+row('开工费',money(history.opening))+
-  (lab?'':row('营销费',money(history.marketing))+row('累计收入',money(history.income)))+
-  row('累计投入',money(invested))+(lab?'':row('累计盈亏',profit(history.income-invested)))+
-  (g.books?.since>1||!g.books&&g.week>1?noteLine('仅统计开始记账后的投入和收入。'):'')+
+  (invested||history.income?'<h3 class="gap">累计收支 <small>从第 '+(g.books?.since??g.week)+' 周起</small></h3>'+
+  charge('已结算周成本',history.cost)+charge('开工费',history.opening)+
+  (lab?'':charge('营销费',history.marketing)+row('累计收入',money(history.income)))+
+  row('累计投入',money(invested))+(lab?'':row('累计盈亏',profit(history.income-invested))):'')+
   pair(B('project '+i,lab?'研究项目 ›':'产品项目 ›','btn grow'),B('lead '+i,'安排负责人','btn grow'),'gap'))
 }
 

@@ -240,9 +240,9 @@ function sector(i){
   pair(term('周收入'),money(income))+
   pair(term('周成本'),money(cost))+
   pair(term('行业周净利','周净利'),profit(net))+
-  row(term('行业降价')+' · 已计入售价',out.discount?'−'+out.discount+'%':'无')+'</div>':''
+  (out.discount?row(term('行业降价'),'−'+out.discount+'%'):'')+'</div>':''
  popup(markets[i][0]+'市场',(m.garrison?noteLine(D.cities[i]+'驻军中 · 豁免监管限售与市场公平法'):'')+pair(term('AI 渗透率'),label(m.use+'%','blue'))+details+
-  '<div class="marketProducts">'+(actions||noteLine('尚无可用产品。'))+'</div>'+
+  (actions?'<div class="marketProducts">'+actions+'</div>':'')+
   (finances?'<details><summary>行业周净利　'+shortProfit(net)+'</summary>'+finances+'</details>':'')+
   '<div class="perk">'+label('◆ '+markets[i][1]+' · '+(owned?'已生效':'份额超过 50% 后生效'),owned?'green':'gold')+effects(marketStats[i])+'</div>')
  mountTrend(m,out)

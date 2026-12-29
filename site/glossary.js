@@ -110,13 +110,15 @@ function definition(key){
 for(const [name,t] of Object.entries(IV.traits))glossary[name]=[name,t.desc]
 function moodHelp(k){
  const m=g.morale[k]
- if(!m&&k!=null)return '<b>入职时为 75 点</b><span>满意度低于 50 点，才可能在季末辞职。特质会影响对公司决策的反应。</span>'
- if(!m)return '<b>入职时为 75 点</b><span>只有低于 50 点，合伙人才可能在季末辞职。理念不同不会每周扣分。</span>'+
-  '<div class="changes">'+D.moraleBands.map(([min,name,p],i)=>'<div><span>'+min+'–'+(i?D.moraleBands[i-1][0]-1:100)+'　'+name+'</span><b>'+p+'%</b></div>').join('')+'</div><small>右侧为每季度离职概率。「忠诚」使概率减半。</small>'
+ if(!m&&k!=null)return '<b>入职满意度 75</b>'
+ if(!m)return '<b>满意度与季末离职概率</b>'+
+  '<div class="changes">'+D.moraleBands.map(([min,name,p],i)=>'<div><span>'+min+'–'+(i?D.moraleBands[i-1][0]-1:100)+'　'+name+'</span><b>'+p+'%</b></div>').join('')+'</div><small>「忠诚」使离职概率减半。</small>'
  const value=m.value,chance=D.quitChance(g,Number(k))
- return '<b>'+g.candidates[k][0]+' · '+value+' / 100　'+D.mood(value)[1]+'</b>'+
-  '<div class="changes">'+(m.history.map(([week,n,event])=>'<div><span>第 '+week+' 周 · '+event+'</span><b class="'+(n>0?'green':'red')+'">'+signed(n)+'</b></div>').join('')||'<span>入职满意度 75，暂无变化。</span>')+'</div>'+
-  '<span>'+(chance?'按当前分数，第 '+Math.ceil(g.week/13)*13+' 周末离职概率 '+chance+'%'+(D.traitBonus(g,k,'loyal')?'（忠诚已减半）':''):D.investor(g,Number(k))?'投资董事不会辞职。满意度低于 50 时投反对票。':'满意度 ≥ 50，季末不会主动辞职。')+'</span>'
+ const history=m.history.filter(([,n])=>n).map(([week,n,event])=>'<div><span>第 '+week+' 周 · '+event+'</span><b class="'+(n>0?'green':'red')+'">'+signed(n)+'</b></div>').join('')
+ const risk=value>=50?'':D.investor(g,Number(k))?'授权表决时投反对票':
+  '第 '+Math.ceil(g.week/13)*13+' 周末离职概率 '+chance+'%'+(D.traitBonus(g,k,'loyal')?'（忠诚已减半）':'')
+ return '<b>'+g.candidates[k][0]+' · '+value+'/100　'+D.mood(value)[1]+'</b>'+
+  (history?'<div class="changes">'+history+'</div>':'')+(risk?'<span class="red">'+risk+'</span>':'')
 }
 function traitHelp(t){
  const reactions=Object.entries(t.react||{}).map(([event,n])=>{
@@ -136,7 +138,7 @@ function helpBody(key,person){
  const [short,desc]=definition(key)
  if(key==='声望'){
   const h=g.reputation?.[person]
-  const details=h&&h.face===g.candidates[person]?.[4]?'<div class="changes">'+h.events.map(e=>
+  const details=h?.events.length&&h.face===g.candidates[person]?.[4]?'<div class="changes">'+h.events.map(e=>
    '<div><span>第 '+e.week+' 周 · '+e.reason+'</span><b class="'+(e.delta>0?'green':'red')+'">'+signed(e.delta)+'</b></div>').join('')+'</div>':''
   const rank=g.candidates[person]?.[1]?.[4]
   return '<b>'+(rank==null?short:D.launches.fame(rank)+' · 声望 '+rank)+'</b><span>'+desc+'</span>'+details

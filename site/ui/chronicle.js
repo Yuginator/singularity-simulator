@@ -1,6 +1,16 @@
 'use strict'
-// The wire and the archive read the calendar only. They never enter the event
-// queue, consume a random draw, save a click or grant an in-game modifier.
+// Reading a story is passive. Gameplay uses its publication date, not clicks.
+const worldTopics=[['','全部'],['a','Anthropic'],['p','政策与法规'],['i','行业'],['s','安全研究']]
+function localImpact(key){
+ const t=g.lines[D.PRODUCT.GOVERNMENT]
+ switch(key){
+  case 'review':return !D.world.billOpen(g,4)?'':D.law(g,4)?'前沿模型安全法已生效':g.bill?.id===4?'议会正在审议前沿模型安全法':'议会可审议前沿模型安全法'
+  case 'pilot':return D.world.canPilot(g,D.PRODUCT.GOVERNMENT)?'政务助手可申请一美元试点':t.ad?.id===3?'一美元试点还剩 '+t.ad.left+' 周':''
+  case 'contract':return t.pilot==='trial'?'试点客户可能要求修改合同':t.pilot==='civil'?'仅限民用 · 政务获客 ×1.5':t.pilot==='full'?'扩大采购 · 政务收入 +25%':''
+  case 'incident':return g.company.protocol==='review'?'自我改进已加入人工复核':g.company.protocol==='auto'?'自我改进保留自动放行':g.rights[0]?'对齐度偏低时，自我改进可能越界':''
+  default:return ''
+ }
+}
 function worldWire(news,category){
  const items=WorldChronicle.archive(g),latest=items[0]
  const local=news?B(category==='议会'&&g.bill?'page 6':'page 7',I('pulse')+'<span>'+news+'</span>','localWire'):''
@@ -18,20 +28,23 @@ function openChronicle(year,group=0){
  const items=WorldChronicle.archive(g)
  const years=[...new Set(items.map(s=>s.year))].reverse()
  const current=years.includes(year)?year:years.at(-1)
- const rows=items.filter(s=>s.year===current&&(!group||s.group===group))
+ const rows=items.filter(s=>s.year===current&&(!group||s.tags.includes(worldTopics[group][0])))
  const tabs=years.map(y=>B('chronicle '+y+' '+group,y,'wireYear'+(y===current?' selected':''))).join('')
- const filters=['全部','Anthropic','政策与法规','其他公司'].map((name,i)=>
+ const filters=worldTopics.map(([,name],i)=>
   B('chronicle '+current+' '+i,name,'wireFilter'+(i===group?' selected':''))).join('')
  const entries=rows.map((s,index)=>{
+  const impact=localImpact(s.key)
   const date=s.date.slice(5).replace('-',' / ')
-  return '<details class="wireStory wireGroup'+s.group+'"'+(index?'':' open')+'>'+
+  return '<details class="wireStory wireGroup'+(s.tags.includes('s')?4:s.tags.includes('p')?2:s.tags.includes('a')?1:3)+'"'+(index?'':' open')+'>'+
    '<summary><time datetime="'+s.date+'">'+date+'</time><b>'+s.title+'</b><small>'+s.source+'</small></summary>'+
-   '<div><p>'+s.body+'</p><a href="'+s.url+'" target="_blank" rel="noopener noreferrer">查看原文 ↗</a></div></details>'
+   '<div><p>'+(s.context?'<em>'+s.context+'</em>':'')+s.body+'</p>'+
+    (impact?'<aside>本局 · '+impact+'</aside>':'')+'<a href="'+s.url+'" target="_blank" rel="noopener noreferrer">查看原文 ↗</a></div></details>'
  }).join('')
+ const theme={2024:'从聊天机器人到政府供应商',2025:'谁在为 AI 买单？',2026:'谁能叫停下一轮训练？'}
  const hero='<div class="wireHero"><canvas width="390" height="56" aria-hidden="true"></canvas><div>'+
-  '<small>科技与社会　/　新闻档案</small><b>'+(current||'2022')+'<span> 年</span></b></div></div>'
+  '<small>'+(theme[current]||'世界编年史')+'</small><b>'+(current||'2022')+'<span> 年</span></b></div></div>'
  const controls='<div class="wireControls"><div>'+tabs+'</div><div>'+filters+'</div></div>'
- const empty=items.length?'这段时间没有收录相关新闻。':'还没有新闻。'
+ const empty=items.length?'本年没有匹配的新闻。':'还没有新闻。'
  popup('世界编年史',hero+(items.length?controls:'')+
   '<section class="wireArchive">'+(entries||noteLine(empty))+'</section>')
  dialog.dataset.layer='chronicle'
