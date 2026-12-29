@@ -15,6 +15,19 @@ const businessNote=k=>[
  '更容易吸引新用户。没有订阅收入，仍要付算力费。',null,
  '每位用户少收四成，更容易吸引新用户。','按行业标准价收费，兼顾收入和用户增长。','模型领先时，更容易让用户接受高价。'
 ][k]
+function serviceNote(id,lv,k){
+ if(k>=3)return k===4&&[0,2,3,6].includes(id)?'失业潮中，高价会让更多人放弃订阅。':businessNote(k)
+ const reason=[
+  '更多人用得起信息服务。','企业省下人力成本，更多岗位会消失。',
+  lv>=5?'帮失业者转岗。岗位越少，培训越难奏效。':'减轻家庭的教育负担。',
+  lv>=6?'更多家庭用得起延寿治疗。':'减轻家庭的医疗负担。',
+  '研究成果公开，下一周所有公司的模型研发都能提速。',
+  '公共服务更普及，能减轻公司监管压力。',
+  lv>=6?'陪伴更多人，信徒增长更快。':'更多人能负担长期陪伴。',
+  '日用品更便宜，工厂会裁掉更多工人。'
+ ][id]
+ return (k===0?'免订阅费，仍要付算力费。':'按六折收费。')+reason
+}
 function rivalPricing(competitors,news){
  const rows=competitors.map(p=>B('rivalBook '+(p.firm-1),firmArt(p)+'<span>'+D.firmName(p.firm)+'</span>'+
   '<small>'+products[p.id][0]+'</small>'+label(D.pricing.tiers[p.price][0]+' ›',p.price<3?'gold':''),'pricePeer'))
@@ -43,8 +56,8 @@ function pricePanel(id){
  const incomeChange=recent.at(-1)-recent.at(-5)
  const metric=(name,value,change)=>'<div><small>'+name+'</small><b>'+value+'</b>'+(change?'<small>较 4 周前 '+change+'</small>':'')+'</div>'
  const stats='<div class="quoteBanner">'+appArt(id,40)+
-  metric('公司 · '+markets[m][0]+'市场份额',market.share+'%',history.length>=4&&diff(shareChange,signed(shareChange)+' 点'))+
-  metric('产品 · 上周收入',recent.length?money(recent.at(-1)):'—',recent.length>=5&&diff(incomeChange,money(incomeChange,true)))+'</div>'
+  metric(markets[m][0]+'市场份额',market.share+'%',history.length>=4&&diff(shareChange,signed(shareChange)+' 点'))+
+  metric('产品上周收入',recent.length?money(recent.at(-1)):'—',recent.length>=5&&diff(incomeChange,money(incomeChange,true)))+'</div>'
  const sensitivity=price.sensitivity[id]
  const sensitive=sensitivity>1?'用户很在意价格':sensitivity<.7?'用户不太在意价格':'用户会权衡价格和性能'
  const locked=wait>0||inspecting||g.end
@@ -75,13 +88,27 @@ function previewPrice(id,k){
  const warning=risk?label(affected.cancel>=.45?'大量老用户会离开':affected.cancel>=.2?'部分老用户会离开':'少量老用户会离开','red'):''
  const load=report.f.load
  const shock=affected&&demandLabel(affected)
- const cost=pair('推理需求','<b>'+load.inference[id]+' 卡</b>')+(load.short?pair('用户服务率',label(utilization(load.service),'red')):'')+pair('本周收入',money(line.income))+pair('本周成本',money(-line.cost,true))
- const profit=pair('<b>预计周净利</b>',shortProfit(line.net))
- const delta=k===current?0:line.net-D.operations(g).lines[line.i].net
- const comparison=k===current?'':pair('<small>相比当前定价，周净利</small>',Math.abs(delta)<.005?'持平':shortProfit(delta),'priceDelta')
+ const old=k===current?report:D.operations(g)
+ const sample=(n,previous,unit,lower=false)=>{
+  const to=round(n),from=round(previous)
+  if(to===from)return '<b>'+to+unit+'</b>'
+  return '<span>'+from+(unit==='%'?'%':'')+' → '+label(to+unit,(to>from)!==lower?'green':'red')+'</span>'
+ }
+ const cost=pair('推理需求',sample(load.inference[id],old.f.load.inference[id],' 卡',true))+
+  pair('本周收入',money(line.income))+pair('本周成本',money(-line.cost,true))
+ const service=load.short?pair('全公司算力',label('缺 '+load.short+' 卡','red'))+pair('用户服务率',label(utilization(load.service),'red')):''
+ const welfare=report.f.social
+ const jobs=D.sum(g.team.map(k=>D.working(g,k)?D.traitBonus(g,k,'jobs'):0))
+ const unemployment=s=>cap(g.unemployment+s.change-jobs,2,85)
+ const impact=pair(term('生活水平'),sample(welfare.living,old.f.social.living,'%'))+
+  (id===D.PRODUCT.TUTOR&&t.lv>=5||id===D.PRODUCT.ROBOTICS||id===D.PRODUCT.CODE?
+   pair('预计失业率',sample(unemployment(welfare),unemployment(old.f.social),'%',true)):'')
+ const before=k===current?'':money(old.f.net,true)+' → '
+ const profit=pair('产品周净利',shortProfit(line.net))+pair('<b>公司周净利</b>','<span>'+before+shortProfit(report.f.net)+'</span>','companyProfit')
  const action=k===current?'':B('setPrice '+id+' '+k,'改为'+price.tiers[k][0],'primary wide')
- quote.innerHTML='<div class="priceAdvice">'+(warning||businessNote(k))+'</div>'+
-  (shock?pair(term('经济影响'),shock,'socialQuote'):'')+'<div class="priceBill">'+cost+profit+'</div>'+comparison+action
+ quote.innerHTML='<div class="priceAdvice">'+(warning||serviceNote(id,t.lv,k))+'</div>'+
+  (shock?pair(term('经济影响'),shock,'socialQuote'):'')+'<div class="priceBill">'+cost+'</div>'+
+  '<div class="serviceQuote">'+impact+service+profit+'</div>'+action
 }
 const paceLabel=b=>b.closed?'已停运':b.pace===0?'暂停研发':b.pace<1?'缩减研发':b.pace>1?'加大研发':'正常研发'
 function rivalEstimate(n){

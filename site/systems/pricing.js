@@ -49,7 +49,13 @@ function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,r
   const unit=80*markets[m][3]*(1-discount/100)*base
   return unit*(row.paidInterest/row.interest)
  }
- const inference=(base,score,efficiency)=>base*(8+base*45+score*.22)*(1-.007*efficiency)
+ // Public deployments serve more requests per user, especially advanced services.
+ const intensity=p=>({0:1.7,2:1.25,3:1,4:.8}[p.price]+Math.max(0,p.lv-2)*(p.price===0?.26:p.price===2?.04:0))
+ function inference(row,base,score,efficiency){
+  if(!row.interest||!base)return 0
+  const unit=base*(8+base*45+score*.22)*(1-.007*efficiency)
+  return unit*sum(row.items.map(p=>p.interest*intensity(p)))/row.interest
+ }
  const erosion=power=>Math.round(cap((power-40)*.78,0,42))
  // Opening funds, fixed payroll, research, outside weekly backing, financing limit.
  // Money uses the same $10k unit as the player. Backing ends after two years.
@@ -76,7 +82,7 @@ function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,r
    if(!row.items.length)continue
    const base=g.markets[m].use*row.billable/10000
    sales+=sectorSale(g,i,m,o)
-   usage+=inference(base,r.power,r.skills[3])
+   usage+=inference(row,base,r.power,r.skills[3])
   }
   const payroll=round(fixed+r.portfolio.length*.5+overhead[r.size.tier])
   const research=round((budget*(1+r.power/100)+r.portfolio.length*.65)*b.pace*(halted(g) ? .35 : 1))
@@ -200,6 +206,6 @@ function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,r
    }
   }
  }
- return {sectorSale,tiers,modes,standard,sensitivity,cancellations,tier,wait,change,stance,revenue,inference,erosion,init,settle}
+ return {sectorSale,tiers,modes,standard,sensitivity,cancellations,tier,wait,change,stance,revenue,inference,intensity,erosion,init,settle}
 }
 if(typeof module!=='undefined')module.exports=Pricing

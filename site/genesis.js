@@ -317,16 +317,15 @@ function move(g,i,k){
 const cities=['霓虹港','万卷城','长生湾','熔炉城','天穹站','首都区']
 const garrisoned=(g,i)=>!!g.markets[i].garrison
 const brigades=g=>lv(g,PRODUCT.ROBOTICS)===maxLevel?Math.max(0,1+Math.floor((g.lines[PRODUCT.ROBOTICS].weeks||0)/3)-g.markets.filter(m=>m.garrison).length):0
-const patients=g=>lv(g,PRODUCT.MEDICINE)>=4?Math.floor(g.markets[MARKET.HEALTH].share*g.markets[MARKET.HEALTH].use):0
+const patients=(g,social)=>lv(g,PRODUCT.MEDICINE)>=4?Math.floor((social||economic(g).social).coverage[PRODUCT.MEDICINE]*10000):0
 // All customer counts use the simulation's existing 10,000-person market sample.
 const faithful=g=>lv(g,PRODUCT.COMPANION)>=6?Math.min(g.lines[PRODUCT.COMPANION].faithful||0,Math.floor(g.markets[MARKET.INFORMATION].share*g.markets[MARKET.INFORMATION].use)):0
 const influence=g=>Math.min(3,Math.floor(faithful(g)/250)*.5)*(linked(g,'faith')?2:1)
-function convert(g,output){
- const t=g.lines[PRODUCT.COMPANION],row=output.board[0]
- const fraction=row.items.find(p=>p.id===PRODUCT.COMPANION).interest/row.interest
- const current=faithful(g)
- const eligible=Math.floor(g.markets[MARKET.INFORMATION].share*g.markets[MARKET.INFORMATION].use*fraction)
- t.faithful=current+Math.ceil(Math.max(0,eligible-current)*(t.lv===maxLevel?.05:.02))
+function convert(g,social){
+ const t=g.lines[PRODUCT.COMPANION],current=faithful(g)
+ const eligible=Math.floor(social.coverage[PRODUCT.COMPANION]*10000)
+ const rate=(t.lv===maxLevel?.05:.02)*(1+social.benefits[PRODUCT.COMPANION]*20)
+ t.faithful=current+Math.ceil(Math.max(0,eligible-current)*rate)
  if(t.faithful&&current===0)log(g,'教团','第一批伴侣用户宣誓效忠。')
 }
 // Social reach uses the same market sample as patients and followers.
@@ -340,11 +339,11 @@ const teaching=(g,aim)=>intent(g)===aim?round(graduates(g)*30):0
 const colonists=g=>lv(g,PRODUCT.SCIENCE)>=6?g.lines[PRODUCT.SCIENCE].settlers||100:0
 const arrivals=g=>linked(g,'settlers')?300:100
 const supplyWeeks=g=>13-(g.lines[PRODUCT.SCIENCE].weeks||0)%13
-function communities(g){
+function communities(g,social){
  const school=g.lines[PRODUCT.TUTOR],mars=g.lines[PRODUCT.SCIENCE]
  if(school.lv>=3){
   const old=school.pupils||0
-  school.pupils=old+Math.max(0,reach(g,1)*10000-old)/(school.lv>=4?13:26)*(linked(g,'press')?2:1)
+  school.pupils=old+Math.max(0,social.coverage[PRODUCT.TUTOR]*10000-old)/(school.lv>=4?13:26)*(linked(g,'press')?2:1)*(1+social.benefits[PRODUCT.TUTOR]*3)
  }
  if(g.week%4===0){
   if(mars.lv>=5)g.cards+=linked(g,'orbit')?6:2
@@ -408,7 +407,7 @@ function fieldBonus(g,i){
 }
 function speed(g,i,ratio){
  const t=project(g,i)
- const bonus=i<labCount?world.labRate(g,i)*(owns(g,MARKET.SCIENCE)?1.25:1)*(lv(g,PRODUCT.CODE)>=4?1.2:1)*(law(g,1)?1.3:1):(owns(g,MARKET.EDUCATION)?1.2:1)*(lv(g,PRODUCT.CODE)>=2?1.15:1)*(lv(g,PRODUCT.ROBOTICS)>=4?1.1:1)
+ const bonus=i<labCount?world.labRate(g,i)*(1+(g.openResearch||0))*(owns(g,MARKET.SCIENCE)?1.25:1)*(lv(g,PRODUCT.CODE)>=4?1.2:1)*(law(g,1)?1.3:1):(owns(g,MARKET.EDUCATION)?1.2:1)*(lv(g,PRODUCT.CODE)>=2?1.15:1)*(lv(g,PRODUCT.ROBOTICS)>=4?1.1:1)
  const l=requirements(g,i)
  const rate=(Math.max(l.h,t.h)*.19+Math.max(l.c,t.c)*.085)/l.scale*(1+role(g,i)[0])*bonus*(1+fieldBonus(g,i)/100)*(1+(mod(g,i<labCount?'lab':'dev')+(i<labCount?teaching(g,0):0))/100)
  // Extra staff, leadership, and automation only accelerate engineering.
@@ -544,7 +543,7 @@ function economic(g){
   }
   o.sales=round(load.service*pricing.revenue(o.board[0],i,base,o.discount)*o.sales*premium*contract*(i===3&&law(g,0)?.75:1)*(1+mod(g,'pay')/100))
   // Larger deployments use longer contexts and more simultaneous sessions.
-  o.inference=pricing.inference(base*load.service,score,g.skills[3])
+  o.inference=pricing.inference(o.board[0],base*load.service,score,g.skills[3])
   raw+=o.inference
  })
  const flows=cooperation.transfers(g,outputs)
@@ -581,7 +580,7 @@ function compete(g,f){
  pricing.settle(g,f.outputs,f.flows,parliament.lobby(g))
  cooperation.settle(g,f.flows)
  f.outputs.forEach((o,i)=>settleMarket(g,i,o))
- if(lv(g,PRODUCT.COMPANION)>=6)convert(g,f.outputs[MARKET.INFORMATION])
+ if(lv(g,PRODUCT.COMPANION)>=6)convert(g,f.social)
  rivalModels(g)
 }
 const humans=g=>g.control>=60&&g.skills[SKILL.ALIGNMENT]>=60
@@ -867,8 +866,11 @@ function mind(g,paused,ratio){
 
 }
 function society(g,f){
- g.unemployment=cap(g.unemployment+f.social.change,2,50)
+ g.unemployment=cap(g.unemployment+f.social.change,2,85)
  g.support+=mod(g,'support')+(owns(g,MARKET.HEALTH)?.6:0)+.02*(65-g.support)+f.social.approval
+ g.support=Math.max(g.support,f.social.medicalFloor)
+ // Published results speed up every lab the following week.
+ g.openResearch=f.social.science*.3
  g.recovery=g.unemployment<7?(g.recovery||0)+1:0
  parliament.scrutiny(g,f.social)
  g.reg+=mod(g,'reg')-(owns(g,MARKET.GOVERNMENT)?.35:0)-(lv(g,PRODUCT.GOVERNMENT)>=3?.4:0)
@@ -900,9 +902,8 @@ function checkMilestones(g){
 }
 function update(g){
  for(const k of ['control','support','reg'])g[k]=round(cap(g[k]))
- if(lv(g,PRODUCT.MEDICINE)>=6)g.support=Math.max(round(Math.min(60,240*reach(g,MARKET.HEALTH))),g.support)
  g.skills[SKILL.ALIGNMENT]=round(cap(g.skills[SKILL.ALIGNMENT]))
- g.unemployment=cap(g.unemployment,2,50)
+ g.unemployment=cap(g.unemployment,2,85)
 }
 // Early loss of the company and deliberately handing over the world are distinct outcomes.
 const canHandover=g=>!g.end&&!g.queue.length&&g.cash>=0&&g.control>0&&g.stage===3&&eligible(g).length>0
@@ -938,7 +939,7 @@ function settleWorld(g,f){
  if(gov.pilotLeft&&!--gov.pilotLeft){
   log(g,'政务','政务助手试点结束，恢复收费。')
  }
- communities(g)
+ communities(g,f.social)
  if(lv(g,PRODUCT.ROBOTICS)===maxLevel){
   const t=g.lines[PRODUCT.ROBOTICS]
   t.weeks=(t.weeks||0)+1
@@ -1117,7 +1118,7 @@ const {
   recordMove, rivals, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
 } = (typeof module !== 'undefined' ? require('./systems/rivals.js') : RivalCompanies)({
   PRODUCT, products, paths, increments, maxLevel, ready, debut, log, rng, sum, round,
-  cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i),researchRate:(g,r)=>parliament.researchRate(g,r)
+  cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i),researchRate:(g,r)=>parliament.researchRate(g,r)*(1+(g.openResearch||0))
 })
 const parliament=(typeof module!=='undefined'?require('./systems/parliament.js'):Parliament)({
  cap,round,rng,log,bills,law,world,products,MARKET,rivals,taxPositions,POWER,oversight,researchScore,recordMove
@@ -1139,7 +1140,7 @@ const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarket
     traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion:(...args)=>launches.promotion(...args)
  })
 const capacity=(typeof module!=='undefined'?require('./systems/capacity.js'):Capacity)({
- all,allocation,aiCost,leadCards,selfCards,labCount,robots,log,sum,forecastMarkets
+ all,allocation,aiCost,leadCards,selfCards,labCount,robots,log,sum,forecastMarkets,intensity:pricing.intensity
 })
 const reports=(typeof module!=='undefined'?require('./quarterly.js'):Quarterly)({
  round,cents,cap,researchScore,modelRank,dominates,productJob
@@ -1154,7 +1155,7 @@ const initiative=(typeof module!=='undefined'?require('./systems/initiative.js')
 const {
   books, operations, settleOperations
 } = (typeof module !== 'undefined' ? require('./systems/ledger.js') : Ledger)({
-  sum, cents, economic, allocation, all, labCount, products, productId, leadCards,
+  sum, cents, economic, intensity:pricing.intensity, allocation, all, labCount, products, productId, leadCards,
   researchBill, directors, selfCards, reports, spend
 })
 const commitments=(typeof module!=='undefined'?require('./systems/commitments.js'):Commitments)({project,title,react,log})

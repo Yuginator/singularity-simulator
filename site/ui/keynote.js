@@ -34,7 +34,7 @@ function premiereStage(show,caption,body,locked){
 function updateDebutPrice(draft){
  const selected=draft.price??D.pricing.tier(g.lines[draft.id])
  for(const b of dialog.querySelectorAll('.debutMode'))b.setAttribute('aria-pressed',Number(b.value)===selected)
- $('debutHint').textContent=businessNote(selected)
+ $('debutHint').textContent=serviceNote(draft.id,1,selected)
 }
 function debutPicker(id){
  const buttons=D.pricing.modes.map(k=>

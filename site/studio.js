@@ -348,9 +348,9 @@ function commandButton(id){
  const caption=id===D.PRODUCT.GOVERNMENT?'直接立法':'调遣军团 · '+D.brigades(g)+' 支待命'
  return B('powers '+id,caption+' ›','primary grow powerAction')
 }
-function socialImpact(){
+function socialImpact(social){
  const med=lv(g,D.PRODUCT.MEDICINE)
- return (med>=4?row(med===4?'绝症治疗':term('延寿覆盖'),D.patients(g)+' 人 / 万人'):'')+
+ return (med>=4?row(med===4?'绝症治疗':term('延寿覆盖'),D.patients(g,social)+' 人 / 万人'):'')+
   (lv(g,D.PRODUCT.COMPANION)>=6?row(term('教团信徒'),D.faithful(g)+' 人 / 万人'):'')+
   (lv(g,D.PRODUCT.ROBOTICS)===D.maxLevel?row(term('直属军团'),D.brigades(g)+' 支待命'):'')
 }

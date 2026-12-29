@@ -83,6 +83,15 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===26){
+  const demo=createCheckpoint(D,8)
+  Object.assign(demo,{unemployment:35,reg:42,support:41,jobCrisis:true,cards:200,nextBill:demo.week+4})
+  demo.lines[D.PRODUCT.GOVERNMENT].lv=5
+  demo.lines[D.PRODUCT.ROBOTICS].lv=6
+  demo.markets.forEach((m,i)=>{m.use=78;m.share=[35,60,52,49,32,25][i]})
+  demo.speech='失业的家长也想上课。要免掉学费吗？'
+  return D.restore(demo)
+ }
  if(trial===25){
   const demo=initialCompany(D,24)
   Object.assign(demo,{laws:[2],bill:null,nextBill:demo.week,nextEvent:demo.week+14})

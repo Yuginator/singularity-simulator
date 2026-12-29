@@ -99,8 +99,9 @@ for(let id=2;id<8;id++){
  audience(g,0,70)
  assert.equal(D.faithful(g),0)
  const initial=D.lobbyPower(g)
+ const audienceAtStart=g.markets[0].use*g.markets[0].share
  step(g)
- assert.equal(D.faithful(g),Math.ceil(g.markets[0].share*g.markets[0].use*.05))
+ assert.equal(D.faithful(g),Math.ceil(audienceAtStart*.05))
  const ordinary=reload(g)
  ordinary.lines[6].faithful=0
  step(ordinary);step(g)

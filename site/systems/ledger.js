@@ -1,5 +1,5 @@
 function Ledger({
-  sum, cents, economic, allocation, all, labCount, products, productId, leadCards,
+  sum, cents, economic, intensity, allocation, all, labCount, products, productId, leadCards,
   researchBill, directors, selfCards, reports, spend
 }) {
   // Attribute the existing company settlement, without charging anything twice.
@@ -21,11 +21,13 @@ function Ledger({
     const used=a.used[i],market=i<labCount?-1:products[productId(i)][1]
     const fraction=i<labCount||!f.outputs[market].growth?0:f.growth[productId(i)]/f.outputs[market].growth
     const row=market<0?null:f.outputs[market].board[0]
-    const salesShare=t.lv&&row?.paidInterest?row.items.find(p=>p.id===productId(i)).paid/row.paidInterest:0
+    const traffic=row?sum(row.items.map(p=>p.interest*intensity(p))):0
+    const item=row?.items.find(p=>p.id===productId(i))
+    const salesShare=t.lv&&row?.paidInterest?item.paid/row.paidInterest:0
     return {i,...used,cards:used.cards+leadCards(t,i),fraction,
      sales:salesShare? salesShare*f.outputs[market].sales:0,
      salary:used.human*.46+(g.partners[t.lead]?.[2]||0),
-     usage:fraction?fraction*f.outputs[market].inference:0,
+     usage:item&&traffic?item.interest*intensity(item)/traffic*f.outputs[market].inference:0,
      research:researchBill(g,i,f.load.pace)}
    })
    const income=apportion(cents(f.income-f.royalties),lines.map(l=>l.sales))

@@ -1,6 +1,6 @@
 // Only owned cards can be locked into a project. A burst of traffic must
 // never make an engineer or a committed card available to another team.
-function Capacity({all,allocation,aiCost,leadCards,selfCards,labCount,robots,log,sum,forecastMarkets}){
+function Capacity({all,allocation,aiCost,leadCards,selfCards,labCount,robots,log,sum,forecastMarkets,intensity}){
  const policies=['研发优先','均衡分配','用户优先']
  const rent=.5 // $5,000 per card-week
  const defaults=()=>({policy:1,auto:false,budget:10})
@@ -25,7 +25,6 @@ function Capacity({all,allocation,aiCost,leadCards,selfCards,labCount,robots,log
   return {demand,owned,total,staff,work,users,free,short,rented,fee:rented*rent,
    service,pace,served:Math.round(served),running:pool-Math.round(served)}
  }
- const intensity={0:1.7,2:1.25,3:1,4:.8}
  const efficiency=skill=>Math.max(.25,1.2-skill/100)
  function snapshot(g,outputs=forecastMarkets(g).outputs){
   const a=allocation(g),jobs=all(g),self=selfCards(g)
@@ -39,7 +38,7 @@ function Capacity({all,allocation,aiCost,leadCards,selfCards,labCount,robots,log
    if(!row.interest)continue
    const audience=g.markets[m].use*row.billable/10000
    for(const p of row.items){
-    const load=audience*(p.interest/row.interest)*intensity[p.price]*(24+12*p.lv)*efficiency(g.skills[3])
+    const load=audience*(p.interest/row.interest)*intensity(p)*(24+12*p.lv)*efficiency(g.skills[3])
     inference[p.id]=Math.round(load*10)/10
    }
   }

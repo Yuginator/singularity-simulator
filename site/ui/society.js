@@ -11,26 +11,35 @@ function socialScene(){
   '<div class="civicBar"><i style="width:'+cap(n)+'%"></i></div></div>'
  const top=s.bySector.indexOf(Math.max(...s.bySector))
  const pressure=s.own+s.others,ours=pressure?Math.round(100*s.own/pressure):0
+ const living=round(s.living),extra=round(s.living-s.power)
+ const condition=s.power<75&&living>=85?'生活有保障':s.phase
+ const standard='<div class="living">'+pair(term('生活水平'),'<b>'+living+'%</b>')+
+  '<div class="livingTrack"><i style="width:'+s.power+'%"></i><i style="width:'+(s.living-s.power)+'%"></i></div>'+
+  '<div class="livingKey"><span>'+term('消费能力')+' '+round(s.power)+'%</span>'+
+  (extra?'<span>'+term('普惠服务')+' +'+extra+' 点</span>':'')+'</div></div>'
  const banner='<div class="societyHero"><div class="civicArt"><canvas data-district="5" width="176" height="72"></canvas>'+
-  '<strong>'+s.phase+'</strong></div><div class="civicStats">'+
+  '<strong>'+condition+'</strong></div><div class="civicStats">'+
   meter('失业率',g.unemployment,g.unemployment>=10?'red':'')+
-  meter('消费能力',s.power,s.power<85?'gold':'green')+
+  standard+
   meter('公众支持',g.support,g.support<35?'red':'green')+
   meter('监管强度',g.reg,g.reg>60?'red':'blue')+'</div></div>'
  const burden=pressure<.5?'':pair('岗位替代最多的行业','<b>'+markets[top][0]+'</b>')+
   pair(term('本公司占比','本公司替代的岗位占比'),'<b>'+ours+'%</b>')+
   '<div class="blameBar" aria-hidden="true"><i style="width:'+ours+'%"></i></div>'
  const causes=burden+(s.retraining>=.01?row('培训和康复服务',label('减轻失业压力','green')):'')+
-  (D.law(g,3)?row('再就业基金',label('缓解消费下滑','green')):'')+socialImpact()
- const list=outputs.flatMap(o=>o.board[0].items).filter(p=>!p.pilotLeft&&demandLabel(p))
- list.sort((a,b)=>Math.abs(b.appeal-1)-Math.abs(a.appeal-1))
+  (D.law(g,3)?row('再就业基金',label('缓解消费下滑','green')):'')+socialImpact(s)
+ const list=outputs.flatMap(o=>o.board[0].items).filter(p=>!p.pilotLeft&&(demandLabel(p)||s.benefits[p.id]))
+ list.sort((a,b)=>s.relief[b.id]-s.relief[a.id]||Math.abs(b.appeal-1)-Math.abs(a.appeal-1))
  const gain=list.findIndex(p=>p.volume>1)
- if(gain>=4)list.splice(3,0,...list.splice(gain,1))
- const offer=p=>B('pricing '+p.id,appArt(p.id,24)+'<b>'+products[p.id][0]+'</b>'+
-  '<small>'+priceName(g.lines[p.id])+'</small>'+demandLabel(p)+I('chevron'),'socialOffer')
+ if(gain>=4&&!s.relief[list[3].id])list.splice(3,0,...list.splice(gain,1))
+ const offer=p=>{
+  const relief=round(s.relief[p.id])
+  return B('pricing '+p.id,appArt(p.id,24)+'<b>'+products[p.id][0]+'</b>'+
+   '<small>'+priceName(g.lines[p.id])+'</small>'+(relief?label('生活水平 +'+relief+' 点','green'):demandLabel(p))+I('chevron'),'socialOffer')
+ }
  const offers=list.slice(0,4).map(offer).join('')+(list.length>4?
   fold('socialProducts','其余 '+(list.length-4)+' 款产品',list.slice(4).map(offer).join('')):'')
- const impact=offers?panel('产品需求',offers,term('经济影响','与平时相比')):''
+ const impact=offers?panel('产品与民生',offers,'<small>点击产品调价</small>'):''
  return {banner,impact,causes:causes?panel('社会反馈',causes,'','civicCauses'):''}
 }
 
@@ -72,5 +81,5 @@ function senate(){
  const parliament=panel(b?(b.repeal?'废止':'')+'《'+bills[b.id][0]+'》':'议会',(lv(g,D.PRODUCT.GOVERNMENT)===D.maxLevel?commandButton(5):'')+hearing,
   label(b?b.left+' 周后表决':g.verdict?'休会中':'',b?'gold':'muted'),'hearing')
  const rules=panel(term('行业监管'),fold('laws','法律清单<small>'+g.laws.length+' 项生效</small>',laws),label(D.parliament.climate(g),'blue'))
- return banner+'<div class="cols civicColumns"><div>'+parliament+'</div><div>'+rules+impact+causes+'</div></div>'
+ return banner+'<div class="cols civicColumns"><div>'+parliament+rules+'</div><div>'+impact+causes+'</div></div>'
 }

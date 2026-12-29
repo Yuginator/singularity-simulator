@@ -15,13 +15,14 @@ function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,rivals,ta
    const power=firm?r.power:researchScore(g)
    const dominanceRisk=dominance(g,firm)*10
    const jobs=s.byFirm[firm]
-   const fallout=Math.min(35,jobs*2+Math.max(0,g.unemployment-8)*jobs/Math.max(1,s.own+s.others))
+   const fallout=Math.min(35,jobs*2+Math.max(0,g.unemployment-8)*(1-s.covered)*jobs/Math.max(1,s.own+s.others))
    let risk=14+dominanceRisk+fallout+Math.max(0,power-45)*.25
    if(!firm){
     risk+=g.markets.filter(m=>m.garrison).length*12+(g.breachWarning?25:0)
     risk+=(g.rights[POWER.SELF]?8:0)+(g.rights[POWER.STAFF]?5:0)
     risk+=Math.max(0,60-g.control)*.35-oversight(g)*3
     if(g.company.protocol==='review')risk-=5
+    risk-=s.government*90
    }
    r.reg=round(cap(r.reg+.05*(cap(risk)-r.reg)-(law(g,2)?.6:0)))
   }
