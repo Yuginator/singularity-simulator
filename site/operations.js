@@ -144,36 +144,29 @@ function weeklyBreakdown({f,lines}){
  ])
  return [{side:'收入',sign:1,total:f.income,items:income},{side:'支出',sign:-1,total:f.expense,items:expense}]
 }
-function weeklyHighlights(groups){
- return '<span class="cashLeaders">'+groups.map(({side,sign,total,items})=>{
-  const top=items[0],share=top?Math.round(100*top.amount/total):0
-  const tied=top&&items[1]?.amount===top.amount
-  const label=top?(tied?'并列':'')+'最大'+side:'周'+side
-  return '<span class="cashLeader '+(sign>0?'inflow':'outflow')+'">'+
-   '<span class="between"><small>'+label+'</small>'+(top?'<b>'+share+'%</b>':'')+'</span>'+
-   '<span class="cashSource">'+art(top?.icon||'cash',26)+(top?.name||'尚无'+side)+'</span>'+
-   '<strong>'+money(top?sign*top.amount:0,true)+'</strong>'+
-   '<span class="cashShare"><i style="width:'+share+'%"></i></span>'+
-   (top?'<small>周'+side+'　'+money(total)+'</small>':'')+'</span>'
- }).join('')+'</span>'
-}
-function weeklyDetails(groups){
- return groups.map(({side,sign,total,items})=>{
-  if(!items.length)return ''
-  const list=items.map(({name,icon,act,amount})=>{
-   const link=act&&(!g.end||act.startsWith('ledger '))
-   const text=art(icon,22)+'<span class="grow">'+name+(link?' ›':'')+'</span>'+profit(sign*amount)
-   return link?B(act,text,'cashItem'):'<div class="cashItem">'+text+'</div>'
-  }).join('')
-  return '<div class="cashList">'+row(side+'合计',profit(sign*total))+list+'</div>'
- }).join('')
+// The HUD preview and both finance panels use the same sorted weekly ledger.
+function weeklyRanking(groups,interactive=false){
+ return '<div class="cashRanks">'+groups.map(({side,sign,total,items})=>{
+  function entry({name,icon,act,amount}){
+   const link=interactive&&act&&(!g.end||act.startsWith('ledger '))
+   const text=art(icon,21)+'<span class="cashName">'+name+(link?' ›':'')+'</span>'+
+    '<b>'+(interactive?money(sign*amount,true):dollars(sign*amount,true))+'</b>'
+   return '<li>'+(link?B(act,text,'cashItem'):'<div class="cashItem">'+text+'</div>')+'</li>'
+  }
+  const more=items.length-5
+  const rest=more<=0?'':!interactive?'<small>另有 '+more+' 项</small>':
+   '<details><summary>其余 '+more+' 项</summary><ol start="6">'+
+   items.slice(5).map(entry).join('')+'</ol></details>'
+  return '<section class="cashList '+(sign>0?'inflow':'outflow')+'">'+
+   '<div class="cashTotal">周'+side+'<b>'+dollars(sign*total,true)+'</b></div>'+
+   (items.length?'<ol>'+items.slice(0,5).map(entry).join('')+'</ol>':'<small>尚无'+side+'</small>')+rest+'</section>'
+ }).join('')+'</div>'
 }
 function accounts(){
  const report=D.operations(g),{f,lines,overhead,idleWage,sharedPower}=report
  const labs=lines.slice(0,D.labCount),apps=lines.slice(D.labCount)
  const history=g.books?.trend||[],groups=weeklyBreakdown(report)
- popup('公司收支',wallet('本周预计净利 '+profit(f.net))+weeklyHighlights(groups)+
-  '<details class="cashDetails"><summary>收支明细</summary>'+weeklyDetails(groups)+'</details>'+
+ popup('公司收支',weeklyRanking(groups,true)+
   '<details><summary>按部门看支出</summary>'+
   row('产品线成本',money(totalOf(apps,'cost')))+row('研究院投入',money(totalOf(labs,'cost')))+
   row(term('公共开支'),money(overhead))+

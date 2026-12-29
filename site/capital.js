@@ -19,7 +19,7 @@ function backing(state=g,caption='股东表决'){
 function capitalPanel(){
  const report=D.operations(g),{f}=report,v=D.valuation(g),held=g.capital.stakes
  const slices=[D.ownership(g),...held.map(s=>s.share)]
- const runway=f.net<0?'可维持约 '+Math.max(0,Math.floor(g.cash/-f.net))+' 周':'每周结余 '+dollars(f.net)
+ const runway=f.net<0?'可维持约 '+Math.max(0,Math.floor(g.cash/-f.net))+' 周':'本周预计收支'
  const list=held.map(({k,firm,share})=>{
   const q=D.repurchase(g,k)
   return B('repurchase '+k,portrait(k,32)+'<span class="grow"><b>'+firmTitle(firm)+'　'+pct(share)+'</b><small>'+g.candidates[k][0]+' · '+(q.left?q.left+' 周后可回购':'回购价 '+dollars(q.price))+'</small></span>回购 ›','stake')
@@ -29,8 +29,8 @@ function capitalPanel(){
   '<div class="equityBar">'+slices.map(n=>'<i style="width:'+100*n+'%"></i>').join('')+'</div>'+
   '<details><summary>估值明细</summary>'+row('技术 · 全球第 '+v.rank,money(v.tech))+row('市场覆盖',money(v.reach))+row('近期收入与增速',money(v.business))+
   row('投资环境','× '+v.climate)+row('加上现金',money(g.cash))+noteLine('估值下限 $1M。')+'</details>'+
-  B('accounts','<span class="between">本周预计收支<small>查看明细 ›</small></span>'+
-   weeklyHighlights(weeklyBreakdown(report)),'cashPreview')+
+  weeklyRanking(weeklyBreakdown(report))+
+  B('accounts','收支明细与盈利曲线 ›','link cashPreview')+
   (list?'<div class="stakes">'+list+'</div>'+backing():'')+
   B('offers',held.length===3?'已有 3 家机构，回购后可再融资':'投资提案 · 3 份 ›','primary wide',held.length===3))
 }

@@ -173,7 +173,13 @@ function installHints(){
   target=el;pinned=pin
   const k=el.dataset.term||el.dataset.help
   tip.classList.toggle('exactUSD',!!el.dataset.usd||!!el.dataset.tip)
-  if(el.dataset.tip)tip.textContent=el.dataset.tip
+  const cash=el.matches('#stock [data-do="shop 0"]')
+  tip.classList.toggle('cashHint',cash)
+  if(cash){
+   tip.innerHTML='<div class="cashHintTitle">资金　'+dollars(g.cash,false,exactUSD)+'</div>'+
+    weeklyRanking(weeklyBreakdown(D.operations(g)))
+   draw(tip)
+  }else if(el.dataset.tip)tip.textContent=el.dataset.tip
   else if(el.dataset.usd){
    tip.textContent=el.dataset.usd
    // Only link to read-only detail views. Tapping a price must never confirm a purchase.

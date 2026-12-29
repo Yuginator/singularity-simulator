@@ -1,8 +1,8 @@
 // Time is a view over the current turn. Only crossing a boundary can call
 // the simulation. Save files never contain a running clock or partial money.
 function weekClock(initial=3){
- const periods=[3000,2000,1000,500,200]
- let speed=periods[initial-1]?initial:3,running=false,part=0,last=null
+ const periods=[3000,2000,1000,500]
+ let speed=Number.isInteger(initial)?Math.max(1,Math.min(periods.length,initial)):3,running=false,part=0,last=null
  function pause(reset=false){
   running=false;last=null
   if(reset)part=0

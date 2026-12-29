@@ -252,7 +252,7 @@ function paintClock(){
 function resources(){
  const a=allocation(g),net=D.economic(g).net,auto=robots(g)
  const stock=[
-  ['cash','资金',money(g.cash),label(money(net,true)+'/周',net>=0?'green rate':'gold rate')],
+  ['cash','资金',dollars(g.cash),label(dollars(net,true)+'/周',net>=0?'green rate':'gold rate')],
   ['people',auto?'AI 员工':'空闲人才',auto?a.bots:a.people,auto?'名':' / '+g.people],
   ['chip','可用算力',a.cards,' / '+g.cards],
  ]
@@ -697,7 +697,7 @@ function menu(){
  const toggle='<button class="modeSwitch" role="switch" aria-checked="'+devMode+'" data-do="devMode">'+
   '<span>开发模式<small>显示后续路线、组合、结局和详细数值</small></span><i></i></button>'
  const shortcuts='<details class="oldGames"><summary>时间快捷键</summary>'+
-  row('播放 / 暂停','空格')+row('加速 / 减速','＋ / −')+row('选择速度','1 – 5')+row('单走一周','→')+'</details>'
+  row('播放 / 暂停','空格')+row('加速 / 减速','＋ / −')+row('选择速度','1 – '+clock.periods.length)+row('单走一周','→')+'</details>'
  popup('Singularity Simulator',stack(toggle+checkpointEntry()+shortcuts+B('manual',I('log')+' 概念速查')+
   '<details class="oldGames"><summary>旧版游戏</summary><a href="company.html">创业纪元 ›</a><a href="classic.html">经典模式 ›</a></details>'+
   B('reset',trial>0?'重置当前测试档':'重新开始','danger')+hint(storageOK?'进度自动保存在本机。':'无法保存，请检查浏览器设置。')))
@@ -1012,7 +1012,7 @@ document.addEventListener('keydown',e=>{
  if(e.target.isContentEditable||e.target.closest('input,textarea,select,[role=slider]'))return
  if(e.key===' '&&e.target.closest('summary,[data-term]'))return
  const key=e.key
- if(![' ','ArrowRight','+','=','-'].includes(key)&&!(/^[1-5]$/.test(key)))return
+ if(![' ','ArrowRight','+','=','-'].includes(key)&&!clock.periods[Number(key)-1])return
  e.preventDefault()
  if(e.repeat)return
  if(key===' ')toggleClock()
@@ -1024,7 +1024,7 @@ if(!reducedMotion)setInterval(()=>{
  // Keep a little ambient life while paused. Time acceleration affects motion
  // less than the simulation so a fast week still leaves readable sprites.
  const previous=frame
- sceneTime=(sceneTime+(dialog.open?1:clock.running?[0,.75,1,1.25,1.75,2.5][clock.speed]:.5))%6000
+ sceneTime=(sceneTime+(dialog.open?1:clock.running?[0,.75,1,1.25,1.75][clock.speed]:.5))%6000
  frame=Math.floor(sceneTime)
  if(previous===frame)return
  const updateRooms=Math.floor(previous/3)!==Math.floor(frame/3)
