@@ -11,34 +11,61 @@ function Interviews({labCount,project,gate,hireBlock,hire,assign,log,portfolio,c
  }
  function fit(g,k){
   const id=careers.record(g,k)?.key||careers.identity(g,k).key
-  const [,,aim,roots]=careers.goals[id]
+  const [,,roots]=careers.goals[id]
   const values=tree.active(g)
   const shared=roots.filter(n=>values.includes(n))
   const clashes=roots.filter(n=>values.includes(n^1))
-  return {aim,shared,clashes,score:Math.sign(shared.length-clashes.length)}
+  return {shared,clashes,score:Math.sign(shared.length-clashes.length)}
  }
  function offer(g,k){
   if(!g.candidates[k]||g.team.includes(k)||!available(g).includes(k))return null
-  const {face,key,style}=careers.identity(g,k)
-  const [,fee]=g.partners[k]
+  const {face,style,key:preferred}=careers.identity(g,k)
+  const [,fee,,traits]=g.partners[k]
   const prior=Object.entries(portfolio(g,k)?.works||{}).filter(([id])=>!gate(g,labCount+Number(id)))
    .sort((a,b)=>b[1]-a[1])[0]
+  const deal={face,fee,style,returning:!!prior,...range(g,k)}
+  // A returning lead, a star or an ambitious hire may ask for a team.
+  if(prior)return {...deal,job:labCount+Number(prior[0])}
+  if(g.candidates[k][1][4]<70&&!traits.includes('野心勃勃'))return {...deal,job:-1}
+  const key=careers.record(g,k)?.key||preferred
   const lab=['model','singularity','safe','open'].includes(key)
   const jobs=[...g.labs,...g.lines].map((_,i)=>i).filter(i=>!gate(g,i))
   const choices=jobs.filter(i=>(i<labCount)===lab)
   const pool=choices.length?choices:jobs
   const favorite=key==='safe'?4:g.candidates[k][5]===3&&lab?3:null
-  const job=prior?labCount+Number(prior[0]):pool.includes(favorite)?favorite:pool[face%pool.length]??-1
-  return {face,fee,job,style,returning:!!prior,...range(g,k)}
+  const job=pool.includes(favorite)?favorite:pool[face%pool.length]??-1
+  return {...deal,job}
+ }
+ function quote(d,role){
+  const discount=role<0 ? 0 : role===d.job ? .30 : .15
+  const fraction=.60-.18*d.fit.score-discount
+  return Math.max(d.low,d.low+Math.round((d.high-d.low)*fraction))
+ }
+ function setRole(d,role){
+  d.role=role
+  d.ask=quote(d,role)
+  d.step='pay'
  }
  function begin(g,k){
   if(g.queue.length||g.end)return false
-  const d=offer(g,k)
-  if(!d)return false
-  if(!current(g,k)){
-   ;(g.talks??={})[k]={...d,step:'question'}
-  }
+  if(!available(g).includes(k))return false
+  const saved=current(g,k)
+  // Keep pending quotes and spent bids from the former four-step interview.
+  if(saved&&['pay','agreed','counter','declined'].includes(saved.step))return true
+  const offerNow=offer(g,k)
+  if(!offerNow)return false
+  if(offerNow.style==='direct')careers.disclose(g,k,careers.identity(g,k).key,'面试')
+  const d={...offerNow,step:'role',fit:fit(g,k)}
+  if(d.job<0)setRole(d,-1)
+  g.talks??={}
+  g.talks[k]=d
   return true
+ }
+ function revisitRole(g,k){
+  const d=current(g,k)
+  if(!d||d.step!=='pay'||d.job<0||g.queue.length||g.end)return false
+  d.step='role'
+  return begin(g,k)
  }
  function roleOptions(g,k,entry){
   const {job,face}=current(g,k)
@@ -55,29 +82,12 @@ function Interviews({labCount,project,gate,hireBlock,hire,assign,log,portfolio,c
  function answer(g,k,step,value,entry=-1){
   const d=current(g,k)
   if(g.end||g.queue.length||!d||d.step!==step||!Number.isInteger(value)||!available(g).includes(k))return false
-  if(step==='question'){
-   if(value<0||value>2)return false
-   d.topic=value
-   if(d.style==='direct')careers.disclose(g,k,careers.identity(g,k).key,'面试')
-   d.step='vision'
-  }else if(step==='vision'){
-   if(value<0||value>3)return false
-   d.pitch=value
-   d.fit=fit(g,k)
-   // A conflicting adopted policy makes even a well-matched pitch less credible.
-   d.match=value===d.fit.aim
-   d.step='role'
-  }else if(step==='role'){
+  if(step==='role'){
    if(!roleOptions(g,k,entry).includes(value)||blocked(g,k,value))return false
-   d.role=value
-   d.preferred=value>=0&&value===d.job
-   const span=d.high-d.low
-   const fraction=.89-(d.match ? .29 : 0)-.18*d.fit.score-(d.preferred ? .30 : value>=0 ? .15 : 0)
-   d.ask=Math.min(d.high,Math.max(d.low,d.low+Math.round(span*fraction)))
-   d.step='pay'
+   setRole(d,value)
   }else if(step==='pay'){
    if(value<d.low||value>d.high)return false
-   const leeway=(d.match?1:0)+(d.preferred?1:0)+(d.fit.score>0?1:0)
+   const leeway=(d.role>=0&&d.role===d.job?1:0)+(d.fit.score>0?1:0)
    const floor=Math.max(d.low,d.ask-leeway)
    d.bid=value
    if(value>=floor){
@@ -98,18 +108,18 @@ function Interviews({labCount,project,gate,hireBlock,hire,assign,log,portfolio,c
  }
  function reason(g,k,entry){
   const d=current(g,k)
-  if(!d||!['agreed','counter'].includes(d.step)||g.queue.length||g.end)return '尚未谈妥'
+  if(!d||!['pay','agreed','counter'].includes(d.step)||g.queue.length||g.end)return '尚未谈妥'
   if(!Number.isInteger(entry)||entry< -1||entry>=labCount+g.lines.length)return '岗位不可用'
   return hireBlock(g,k)||blocked(g,k,d.role)
  }
  function sign(g,k,entry){
   if(reason(g,k,entry))return false
-  const d=current(g,k),job=placement(g,d,entry)
+  const d=current(g,k),job=placement(g,d,entry),pay=d.pay??d.ask
   if(!(job>=0?assign(g,job,k):hire(g,k)))return false
   const m=g.morale[k]
   m.marketPay=g.partners[k][2]
-  g.partners[k][2]=d.pay/10
-  const goodwill=(d.match?4:0)+3*d.fit.score+(d.pay>d.ask?8:d.pay<d.ask?-3:0)
+  g.partners[k][2]=pay/10
+  const goodwill=3*d.fit.score+(pay>d.ask?8:pay<d.ask?-3:0)
   m.value=75+goodwill
   if(goodwill)m.history.push([g.week,goodwill,'面试与薪资'])
   if(d.role>=0)commitments.issue(g,k,d.role)
@@ -117,6 +127,6 @@ function Interviews({labCount,project,gate,hireBlock,hire,assign,log,portfolio,c
   log(g,'签约',g.candidates[k][0]+' · 周薪 '+g.partners[k][2]+' 万')
   return true
  }
- return {range,current,fit,offer,begin,roleOptions,blocked,answer,placement,reason,sign}
+ return {range,current,fit,offer,quote,begin,revisitRole,roleOptions,blocked,answer,placement,reason,sign}
 }
 if(typeof module!=='undefined')module.exports=Interviews

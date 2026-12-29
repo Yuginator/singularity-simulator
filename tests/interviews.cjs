@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const D=require('../site/genesis')
 const {opening}=require('../site/checkpoints')
-const demo=()=>opening(D,14)
+const demo=()=>opening(D,15)
 const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
 const I=D.interviews,C=D.commitments,k=4,job=6
 function play(g,n){
@@ -10,14 +10,14 @@ function play(g,n){
   assert.ok(D.tick(g))
  }
 }
-function negotiate(g,role=job,pitch=1){
+function negotiate(g,role=job){
  assert.ok(I.begin(g,k))
- for(const [step,value] of [['question',0],['vision',pitch],['role',role]])assert.ok(I.answer(g,k,step,value))
+ assert.equal(I.current(g,k).step,'role')
+ assert.ok(I.answer(g,k,'role',role))
  return I.current(g,k)
 }
 function sign(g,entry=-1,role=job){
- const d=negotiate(g,role)
- assert.ok(I.answer(g,k,'pay',d.ask))
+ negotiate(g,role)
  assert.ok(I.sign(g,k,entry))
 }
 {
@@ -27,8 +27,8 @@ function sign(g,entry=-1,role=job){
  assert.deepEqual(o,I.offer(reload(g),k))
  assert.deepEqual(g,before)
  assert.ok(!I.sign(g,k,-1))
- const d=negotiate(g,-1,0)
- assert.equal(d.ask,17)
+ const d=negotiate(g,-1)
+ assert.equal(d.ask,14)
  assert.ok(!I.answer(g,k,'pay',19))
  assert.ok(I.answer(g,k,'pay',d.low))
  const copy=reload(g)
@@ -50,7 +50,7 @@ function sign(g,entry=-1,role=job){
  assert.ok(I.sign(g,k,-1))
  assert.equal(g.cash,0)
  assert.equal(g.morale[k].promise,undefined)
- assert.equal(g.morale[k].value,87)
+ assert.equal(g.morale[k].value,83)
  assert.equal(D.post(g,k),-1)
  assert.ok(!I.sign(g,k,-1))
  assert.equal(g.partners[k][2],1.8)
@@ -68,10 +68,11 @@ function sign(g,entry=-1,role=job){
  const copy=reload(g)
  assert.equal(I.current(copy,k).step,'counter')
  assert.equal(I.current(copy,k).pay,10)
+ assert.ok(!I.revisitRole(copy,k))
  assert.ok(!I.answer(copy,k,'pay',9))
  assert.ok(I.sign(copy,k,-1))
  assert.equal(reload(copy).partners[k][2],1)
- assert.equal(copy.morale[k].value,76)
+ assert.equal(copy.morale[k].value,72)
  assert.equal(C.active(copy,k).source,'interview')
 }
 {
@@ -80,7 +81,7 @@ function sign(g,entry=-1,role=job){
  sign(g)
  assert.equal(g.cash,cash-22)
  assert.equal(D.post(g,k),job)
- assert.equal(g.morale[k].value,79)
+ assert.equal(g.morale[k].value,75)
  play(g,2)
  assert.equal(C.active(g,k).progress,0)
  assert.ok(D.start(g,job,2,3))
@@ -218,9 +219,8 @@ function sign(g,entry=-1,role=job){
  assert.equal(g.morale[k].history.filter(h=>h[2]==='达成个人目标').length,1)
  const a=demo()
  a.candidates[k][4]=348972
- assert.ok(I.begin(a,k))
  assert.ok(!D.careers.record(a,k))
- assert.ok(I.answer(a,k,'question',2))
+ assert.ok(I.begin(a,k))
  assert.equal(D.careers.record(reload(a),k).reason,'面试')
  a.credits={[k]:{face:a.candidates[k][4],works:{1:1},shows:1,hits:1}}
  assert.equal(I.offer(a,k).job,6)
@@ -234,5 +234,61 @@ function sign(g,entry=-1,role=job){
  play(a,1)
  assert.equal(D.careers.record(a,k).key,'public')
  assert.ok(!C.active(a,k))
+}
+{
+ // Flexible candidates can sign immediately. Appointing one still does not
+ // bind the company to a quarter-long promise.
+ for(const entry of [-1,6]){
+  const g=opening(D,16)
+  assert.ok(I.begin(g,3))
+  const d=I.current(g,3)
+  assert.deepEqual([d.step,d.ask,d.job],['pay',9,-1])
+  assert.ok(!I.answer(g,3,'role',job))
+  assert.ok(!I.revisitRole(g,3))
+  assert.ok(I.sign(g,3,entry))
+  assert.equal(D.post(g,3),entry)
+  assert.equal(g.partners[3][2],.9)
+  assert.equal(g.morale[3].value,75)
+  assert.ok(!C.active(g,3))
+ }
+}
+{
+ const g=demo()
+ assert.ok(I.begin(g,k))
+ const alt=I.roleOptions(g,k,-1)[1]
+ const d=I.current(g,k)
+ assert.deepEqual([job,alt,-1].map(i=>I.quote(d,i)),[11,13,14])
+ assert.ok(!I.answer(g,k,'vision',1))
+ assert.ok(!I.answer(g,k,'question',1))
+ assert.ok(I.answer(g,k,'role',alt))
+ assert.equal(d.ask,13)
+ assert.ok(I.revisitRole(g,k))
+ assert.ok(I.answer(g,k,'role',job))
+ assert.ok(I.answer(g,k,'pay',10))
+ assert.equal(I.current(g,k).step,'agreed')
+ assert.ok(!I.revisitRole(g,k))
+ assert.ok(!C.active(g,k))
+ assert.ok(I.sign(g,k,-1))
+ assert.equal(C.active(g,k).job,job)
+}
+{
+ // A half-finished old interview skips the removed questions. Existing
+ // prices, accepted counteroffers, rejections and signed deals stand.
+ for(const step of ['question','vision','role','pay','counter','agreed','declined']){
+  const g=demo()
+  g.talks={[k]:{...I.offer(g,k),step,fit:{score:0,shared:[],clashes:[],aim:1},
+   topic:0,match:false,ask:17,role:-1}}
+  if(['counter','agreed'].includes(step))g.talks[k].pay=16
+  const a=reload(g)
+  assert.ok(I.begin(a,k))
+  if(['question','vision','role'].includes(step)){
+   assert.equal(I.current(a,k).step,'role')
+   assert.ok(!I.sign(a,k,-1))
+  }else if(step==='declined')assert.ok(!I.sign(a,k,-1))
+  else{
+   assert.ok(I.sign(a,k,-1))
+   assert.equal(a.partners[k][2],step==='pay'?1.7:1.6)
+  }
+ }
 }
 console.log('Interview pay, personal goals, commitments, transfers, deadlines and legacy agreements passed')

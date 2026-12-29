@@ -81,7 +81,7 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
- if(trial===13||trial===14){
+ if([13,14,15,16].includes(trial)){
   const demo=createCheckpoint(D,1)
   Object.assign(demo,{cash:1400,nextTalk:52,nextEvent:48,nextBill:47,request:43})
   const k=4

@@ -9,7 +9,7 @@ function interviewScene(canvas,face,job){
   drawArt(el)
   return el
  }
- const person=sprite('face'+face),founder=sprite('face12'),icon=sprite('project'+job)
+ const person=sprite('face'+face),founder=sprite('face12'),icon=sprite(job<0?'child':'project'+job)
  const room=document.createElement('canvas')
  room.width=300;room.height=82
  const p=painter(room)

@@ -1,6 +1,7 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity'))
+const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.genesis.1'+(id>0?'.trial'+id+([2,8,10].includes(id)?'.seven':''):'')
 const D=IV,$=id=>document.getElementById(id),dialog=$('modal'),key=saveKey(trial)
 const {rivals,skills,markets,products,stages,ads,rights,bills,values,motives,round,cap,lv,all,project,allocation,reserved,role,title,gate,owns,post,robots}=D
@@ -10,7 +11,7 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'市场竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'市场竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判'})[trial]??'创业起点'
 if(trial===8)selectedWork[2]=12
 let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#markets'||showTrends||trial===4?3:trial===3||trial===8?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
@@ -679,7 +680,7 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
-  '<a href="?trial=negotiation" class="link wide gap">合伙人面试试玩 ›</a>'+
+  '<a href="?trial=hire" class="link wide gap">合伙人面试试玩 ›</a>'+
   '<a href="?trial=launch" class="link wide gap">★ 新品发布会试玩 ›</a>'+
   noteLine(storageOK?'测试档与正式存档互不影响。':'浏览器无法保存进度。')+
   (trial>0?trialExit('正式存档'):''),start,false)
@@ -824,7 +825,7 @@ function respond(act,i,k){
   case 'menu':return menu()
   case 'reset':return reset()
   case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();page=trial===4?3:trial===3||trial===8?2:0;window.scrollTo(0,0)
-   if((trial===13||trial===14)){dialog.close();render();return interview(4,-1)}
+   if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}
    break
   case 'company':return companyPanel()
   case 'firmName':
@@ -880,11 +881,14 @@ function respond(act,i,k){
   }
   case 'interview':return interview(i,k)
   case 'careerNote':return careerNote(i)
-  case 'talkquestion':case 'talkvision':case 'talkrole':case 'talkpay':{
+  case 'talkrole':case 'talkpay':{
    const entry=Number(dialog.dataset.entry)
    if(D.interviews.answer(g,i,act.slice(4),k,entry))return interview(i,entry)
    return
   }
+  case 'revisitRole':
+   if(D.interviews.revisitRole(g,i))return interview(i,Number(dialog.dataset.entry))
+   return
   case 'bid':return interview(i,Number(dialog.dataset.entry),k)
   case 'signDeal':{
    if(!D.interviews.sign(g,i,k))return toast('签约条件已变化')
@@ -1005,6 +1009,6 @@ if(!reducedMotion)setInterval(()=>{
 installHints()
 if(atFounding())page=0
 render();pending()
-if(!dialog.open&&(trial===13||trial===14)&&g.week===18&&g.pool.includes(4))interview(4,-1)
+if(!dialog.open&&interviewTrial!=null&&g.week===18&&g.pool.includes(interviewTrial))interview(interviewTrial,-1)
 if(!dialog.open&&location.hash==='#goals'&&!g.end&&!g.queue.length)respond('goal')
 if(!dialog.open&&trial===5&&location.hash==='#capital'&&!g.end&&!g.queue.length)capitalPanel()

@@ -5,17 +5,12 @@
 .meetingBody small,.careerGoal small{color:#bac7de;font-size:13px}
 .meetingHead,.careerGoal,.termsStrip,button.promiseRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .meetingHead{margin-bottom:10px}
-.meetingHead strong{font-size:15px;color:#ffe29d;margin-left:auto}
-.talkSteps,.bidList{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}
-.talkSteps{font-size:13px;color:#acb3d5;background:#10142b}
-.talkSteps span{padding:7px}
-.talkSteps .here{font-weight:700;color:#ffdf96;box-shadow:inset 0 -3px #ffbd76;background:#302d4a}
+.bidList{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}
 .interviewPitch{color:#ffe6a6;font-size:17px;line-height:1.6;margin:6px 0 12px}
-.talkGrid,.talkList{display:grid;gap:7px;margin-bottom:10px}
-.talkGrid{grid-template-columns:1fr 1fr}
-.questionLine{margin:12px 0;font-size:16px}
+.talkList{display:grid;gap:7px;margin-bottom:10px}
 button.talkOption,button.bid{display:flex;align-items:center;gap:8px;text-align:left;padding:12px;background:#242b48;border:1px solid #525c81;font-size:15px}
-.talkOption small{margin-left:auto}
+.meetingHead strong,.talkOption strong{margin-left:auto;color:#ffe29d;font-variant-numeric:tabular-nums}
+.talkOption:disabled strong{color:inherit}
 button.talkOption:before{content:'›';color:#ffdf96;font-size:19px}
 button.talkOption:is(:hover,:focus-visible):not(:disabled),button.bid:hover{background:#384064;border-color:#ffdc84}
 .bidList{gap:7px}
@@ -36,7 +31,6 @@ button.promiseRow{gap:8px;margin:8px 0;padding:7px 10px;text-align:left;width:10
 @media(max-height:740px){#modal[data-layer=meeting] #meeting{max-height:140px;object-fit:cover}}
 @media(max-width:540px){
  .meetingBody{padding:10px}
- .talkGrid{grid-template-columns:1fr}
  .interviewPitch{font-size:15px}
  button.talkOption{flex-wrap:wrap;padding:8px}
 }
