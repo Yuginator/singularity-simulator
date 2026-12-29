@@ -419,6 +419,7 @@ function advance(g,i){
  const t=project(g,i)
  if(!t.run)return
  t.p+=speed(g,i)/duration(g,i)
+ interviews.worked(g,i,t.lead,t.p>=1-1e-8)
  if(t.p<1-1e-8)return
  const chance=i<labCount?odds(g,i):0
  t.p=0;t.run=false
@@ -625,6 +626,8 @@ function staff(g,order){
  }))
  for(const {i,k} of pairs.sort((a,b)=>b.score-a.score)){
   const t=project(g,i)
+  const promised=interviews.owner(g,i),expected=interviews.active(g,k)
+  if((promised!=null&&promised!==k)||(expected&&expected.job!==i))continue
   if(t.lead!==-1||post(g,k)!==-1)continue
   if(assign(g,i,k)){
    t.autoLead=true
@@ -778,7 +781,7 @@ function exercise(g,text){
 }
 function director(g){
  if(spare(g)<2)return false
- const list=g.lines.flatMap((t,i)=>!t.manual&&!t.noLead&&t.lead!==-2&&(t.lv||reserved(t))?[i]:[])
+ const list=g.lines.flatMap((t,i)=>!t.manual&&!t.noLead&&interviews.owner(g,productJob(i))==null&&t.lead!==-2&&(t.lv||reserved(t))?[i]:[])
  const order=[
   [PRODUCT.SCIENCE, PRODUCT.CODE, PRODUCT.CHAT],
   [PRODUCT.MEDICINE, PRODUCT.TUTOR, PRODUCT.COMPANION],
@@ -976,6 +979,8 @@ function choose(g,k){
   const focus=[[1,0],[2,1],[0,1],[1,2],[0,1],[2,1]][i][k]
   g.will[focus]=round(g.will[focus]+2)
   log(g,'选择',stories[i][0]+' · '+stories[i][2+k][0])
+ }else if(q.kind==='promise'){
+  if(!interviews.decide(g,i,k))return false
  }else if(q.kind==='talk'){
   const [,,,price,up,down]=conversations[q.topic]
   if(!k&&g.cash<price)return false
@@ -1121,6 +1126,9 @@ const {
   sum, cents, economic, allocation, all, labCount, products, productId, leadCards,
   researchBill, directors, selfCards, reports, spend
 })
+const interviews = (typeof module !== 'undefined' ? require('./systems/interviews.js') : Interviews)({
+ labCount, project, title, gate, hireBlock, hire, assign, spend, log, react, portfolio:(g,k)=>launches.portfolio(g,k)
+})
 const launches = (typeof module !== 'undefined' ? require('./systems/launches.js') : ProductLaunches)({
  products, productJob, milestones, cap, round, economic, books, spend, log, reputation,
  dispatchNote, allowed, target
@@ -1134,7 +1142,7 @@ const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : 
   prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivals
 })
 const advanceWeek = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
- halted, releaseStalled, all, launch, advance, settleOperations, settleWorld,
+ halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:interviews.deadlines,
  mind, discover, rivalProducts, checkMilestones, enterprise, closeQuarter,
  rng, conversation, tree, log, refreshTalent, update, checkEnd
 })
@@ -1149,7 +1157,7 @@ function tick(g){
 }
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
-  PRODUCT, MARKET, SKILL, productJob, productId, labCount, launches, enterprise, tree,
+  PRODUCT, MARKET, SKILL, productJob, productId, labCount, interviews, launches, enterprise, tree,
   maxLevel, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,

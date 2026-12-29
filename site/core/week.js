@@ -1,7 +1,7 @@
 // The order is part of the simulation. Settle last week's contracts before
 // applying new abilities, then let automation use whatever remains free.
 function WeeklyCycle({
-  halted, releaseStalled, all, launch, advance, settleOperations, settleWorld,
+  halted, releaseStalled, all, launch, advance, deadlines, settleOperations, settleWorld,
   mind, discover, rivalProducts, checkMilestones, enterprise, closeQuarter,
   rng, conversation, tree, log, refreshTalent, update, checkEnd
 }) {
@@ -50,6 +50,7 @@ function WeeklyCycle({
     const accounts = settleOperations(g)
     settleWorld(g, accounts)
     finishProjects(g, jobs, waiting)
+    deadlines(g)
     mind(g, paused)
     discover(g)
     rivalProducts(g)

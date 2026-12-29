@@ -81,6 +81,14 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===13){
+  const demo=createCheckpoint(D,1)
+  Object.assign(demo,{cash:1400,nextTalk:52,nextEvent:48,nextBill:47,request:43})
+  const k=4
+  demo.candidates[k]=['傅竹',[78,95,87,72,82],'前云帆编程工具负责人','她带队做的代码编辑器，至今还有六十万名程序员在用。',348971,1]
+  demo.partners[k]=[2,22,1.1,['工程高手','商业奇才','野心勃勃']]
+  return demo
+ }
  if(trial===12){
   const demo=createCheckpoint(D,1)
   const k=demo.team[2]

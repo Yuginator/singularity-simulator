@@ -1,0 +1,29 @@
+#modal[data-layer=meeting]{width:min(648px,96vw);max-height:96dvh;background:#181c36}
+#modal[data-layer=meeting] #content{padding:0}
+#meeting{display:block;width:100%;height:auto;image-rendering:pixelated}
+.meetingBody{padding:16px 20px 10px}
+.meetingBody small,.offerChoice small{color:#bac7de;font-size:13px}
+.interviewPitch{color:#ffe6a6;font-size:17px;line-height:1.55;min-height:55px;padding:8px 0 0}
+.askCandidate,.offerChoices,.interviewTerms,button.promiseRow{display:flex;align-items:center;gap:12px}
+.askCandidate button{font-size:13px;padding:6px 0;color:#9ecdff}
+.askCandidate button:is(:hover,.asked){color:#ffe49f}
+.interviewTerms{margin:8px 0 14px;padding:12px 0;border-block:1px solid #404864;font-size:14px}
+.interviewTerms .grow>div{color:#ced6eb;margin-top:4px}
+.interviewTerms>div:last-child{font-size:13px;text-align:right;white-space:nowrap}
+.offerChoices{align-items:stretch;margin-bottom:8px}
+button.offerChoice{flex:1;display:grid;grid-template-columns:1fr auto;gap:4px;text-align:left;padding:13px;background:#242b48;border:1px solid #525c81}
+.offerChoice strong{color:#ffde8d}
+.offerChoice small{grid-column:1/-1}
+button.offerChoice:first-child{background:#244147;border-color:#4b928e}
+button.offerChoice:is(:hover,:focus-visible):not(:disabled){background:#384064;border-color:#ffdc84}
+button.promiseRow{flex-wrap:wrap;gap:8px;margin:8px 0;padding:7px 10px;text-align:left;width:100%;font-size:13px;color:#b7c6e1}
+.promiseRow b{color:#edf3ff}
+.promiseRow b:last-child{margin-left:auto;color:#83c9ff}
+.seat.promised i{background:#ffda82}
+@media(max-width:540px){
+ .meetingBody{padding:10px}
+ .offerChoices{flex-direction:column;gap:5px}
+ .interviewTerms{gap:5px}
+ .interviewPitch{font-size:15px}
+ .askCandidate{flex-wrap:wrap;gap:8px}
+}

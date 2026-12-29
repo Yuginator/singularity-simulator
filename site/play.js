@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity'))
 const saveKey=id=>'adventIV.genesis.1'+(id>0?'.trial'+id+([2,8,10].includes(id)?'.seven':''):'')
 const D=IV,$=id=>document.getElementById(id),dialog=$('modal'),key=saveKey(trial)
@@ -10,7 +10,7 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'市场竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'市场竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试'})[trial]??'创业起点'
 if(trial===8)selectedWork[2]=12
 let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#markets'||showTrends||trial===4?3:trial===3||trial===8?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
@@ -85,7 +85,7 @@ function toast(s){$('toast').textContent=s;clearTimeout(notice);notice=setTimeou
 let inspecting=null,trail=[],parentView=null
 // Keep the live controls, not a copy of the game. Only drill-down actions
 // can push a view. Decisions and purchases always leave the dialog stack.
-const subviews=new Set('offers offer decline repurchase profile lead pool jobs retire fire idea manual checkpoints reset firmName project route destination powers plan ad sector ledger accounts combos ending goal shop ranking report'.split(' '))
+const subviews=new Set('interview followPromise offers offer decline repurchase profile lead pool jobs retire fire idea manual checkpoints reset firmName project route destination powers plan ad sector ledger accounts combos ending goal shop ranking report'.split(' '))
 function captureView(){
  return {name:$('heading').textContent,project:dialog.dataset.project,layer:dialog.dataset.layer,locked:$('close').hidden,
   minimizable:!$('minimize').hidden,nodes:[...$('content').childNodes],scroll:dialog.scrollTop,
@@ -567,6 +567,7 @@ function pending(){
    order('answer 1','拒绝申请','shield',low?'星核不愿接受这项决定。':'星核会服从你的决定。',consequences(1));break
   }
   case 'breach':n=g.name+'绕过了审批';s=wallet('紧急决策')+hint(g.lastAction)+order('answer 0','紧急复核','shield','核查自主决策记录。',consequences(0,12),12,short(12))+order('answer 1','暂不干预','clock','星核可能再次绕过审批。',[info('支出',money(0))]);break
+  case 'promise':return promiseDecision(id)
   case 'talk':{
    const [story,yes,no,cost]=D.conversations[q.topic]
    n=g.candidates[id][0]+(q.topic==='retain'?'提出离职意向':'想和你聊聊')
@@ -653,6 +654,10 @@ function next(automatic=false){
  done()
  if(!g.queue.length&&!g.end&&!dialog.open){
   if(autoPause)return toast((final?title(final.i)+' · 全线完成':'资金告急')+' · 已暂停')
+  const promise=g.log.find(([w,k])=>w===g.week-1&&k==='承诺')
+  if(promise)return toast(promise[2])
+  const due=g.team.filter(k=>D.interviews.active(g,k)?.due===g.week+3)
+  if(due.length)return toast('入职承诺还剩 4 周 · '+due.map(k=>g.candidates[k][0]+' · '+title(g.morale[k].promise.job)).join('、'))
   if(g.log.some(([w,k])=>w===g.week-1&&k==='企业'))return toast(g.company.news)
   const news=g.log.filter(([w,k])=>w===(k==='理念'?g.week:g.week-1)&&['组合','新品','首发','理念','主导','市场','议会','自主'].includes(k))
   const urgent=news.filter(([,k])=>k==='组合'||k==='新品'||k==='首发'||k==='理念'&&g.week===5)
@@ -674,6 +679,7 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
+  '<a href="?trial=interview" class="link wide gap">合伙人面试试玩 ›</a>'+
   '<a href="?trial=launch" class="link wide gap">★ 新品发布会试玩 ›</a>'+
   noteLine(storageOK?'测试档与正式存档互不影响。':'浏览器无法保存进度。')+
   (trial>0?trialExit('正式存档'):''),start,false)
@@ -817,7 +823,9 @@ function respond(act,i,k){
   case 'manual':return manual()
   case 'menu':return menu()
   case 'reset':return reset()
-  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();page=trial===4?3:trial===3||trial===8?2:0;window.scrollTo(0,0);break
+  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();page=trial===4?3:trial===3||trial===8?2:0;window.scrollTo(0,0)
+   if(trial===13){dialog.close();render();return interview(4,-1)}
+   break
   case 'company':return companyPanel()
   case 'firmName':
    popup('公司名称','<input class="wide" maxlength="12" aria-label="公司名称" id="firmInput">'+B('saveFirm','保存','primary wide'))
@@ -865,7 +873,24 @@ function respond(act,i,k){
   case 'lead':
    if(i>=0&&page===(i<D.labCount?1:2)&&selectedWork[page]!==i){selectedWork[page]=i;render()}
    return pool(i)
-  case 'hire':if(!(k>=0?D.assign(g,k,i):D.hire(g,i)))return;return returnToProject(k,g.candidates[i][0]+'已加入')
+  case 'followPromise':{
+   const p=D.interviews.active(g,i)
+   if(!p)return
+   return post(g,i)===p.job?projectForm(p.job):profile(i,p.job)
+  }
+  case 'interview':return interview(i,k)
+  case 'askCandidate':return askCandidate(i)
+  case 'commitHire':case 'flexHire':{
+   if(!D.interviews.sign(g,i,k,act==='commitHire'))return toast('签约条件已变化')
+   const p=D.interviews.active(g,i)
+   if(k<0&&p&&post(g,i)===p.job){
+    trail=[];render()
+    return projectForm(p.job)
+   }
+   return returnToProject(k,g.candidates[i][0]+'已加入')
+  }
+  case 'hire':if(D.interviews.offer(g,i))return interview(i,k)
+   if(!(k>=0?D.assign(g,k,i):D.hire(g,i)))return;return returnToProject(k,g.candidates[i][0]+'已加入')
   case 'retire':return popup('卸任负责人',order('assign '+i+' -1','卸任'+title(i),'tower','项目继续。',retireStats(project(g,i),i)))
   case 'assign':if(!D.assign(g,i,k))return;return returnToProject(i)
   case 'jobs':return jobs(i)
@@ -960,7 +985,7 @@ if(!reducedMotion)setInterval(()=>{
  const updateRooms=Math.floor(previous/3)!==Math.floor(frame/3)
  if(dialog.open){
   if(dialog.dataset.layer==='start'&&painting)painting(frame)
-  if(modalFrame&&updateRooms)modalFrame(frame)
+  if(modalFrame&&(updateRooms||dialog.dataset.layer==='meeting'))modalFrame(frame)
   return
  }
  if(painting&&(!$('sky')||$('sky').getBoundingClientRect().bottom>0))painting(frame)
@@ -969,5 +994,6 @@ if(!reducedMotion)setInterval(()=>{
 installHints()
 if(atFounding())page=0
 render();pending()
+if(!dialog.open&&trial===13&&g.week===18&&g.pool.includes(4))interview(4,-1)
 if(!dialog.open&&location.hash==='#goals'&&!g.end&&!g.queue.length)respond('goal')
 if(!dialog.open&&trial===5&&location.hash==='#capital'&&!g.end&&!g.queue.length)capitalPanel()
