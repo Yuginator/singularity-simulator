@@ -263,7 +263,8 @@ function productBench(i,line,single){
   noteLine(story)+effects(unlockStats(id,j))+futureStatus(id)+
   (why||t.wait?'<div class="productBlock">'+(clue||why||'下周自动续研')+
     (t.wait?'<small>资源已归还，满足条件后自动复工。</small>':'')+'</div>':'')+
-  premiereStatus(id)+'<div class="flex workActions">'+primary+ad+'</div>'+
+  (t.referral?.through>=g.week?label(t.referral.name+'推荐 · 获客 +'+t.referral.boost+'% · 余 '+(t.referral.through-g.week+1)+' 周','green'):'')+
+  premiereStatus(id)+'<div class="flex workActions">'+primary+ad+contestLink(id)+'</div>'+
   (control?pair(label(t.stop?'本阶段后暂停':t.wait?'等待复工':'自动续研',t.stop?'gold':'muted'),control,'routeActions'):'')+'</div></section>'
 }
 function workbench(lab){

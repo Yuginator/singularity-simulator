@@ -82,6 +82,19 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===18){
+  const demo=createCheckpoint(D,1)
+  const k=demo.lines[0].lead
+  demo.candidates[k][2]='前云渊科技 · 企业产品经理'
+  demo.candidates[k][6]=2
+  demo.candidates[k][1][2]=84
+  demo.lines[0].humans=null
+  demo.lines[0].run=false
+  demo.lines[0].p=0
+  demo.labs[0].p=0
+  demo.nextEvent=demo.week+12
+  return demo
+ }
  if(trial===17)return createCheckpoint(D,8,221) // Last week of 2026
  if([13,14,15,16].includes(trial)){
   const demo=createCheckpoint(D,1)

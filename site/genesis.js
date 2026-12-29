@@ -289,6 +289,8 @@ function assign(g,i,k){
  if(t.lead>=0&&!commitments.removed(g,t.lead,i))react(g,k===-2?'replaced':'retire',[t.lead])
  if(k===-1&&t.lead>=0)g.boardOnly.push(t.lead)
  if(k>=0)g.boardOnly=g.boardOnly.filter(id=>id!==k)
+ if(t.lead>=0)delete g.morale[t.lead].clientWeeks
+ delete t.reviewWeeks
  delete t.autoLead
  if(k===-1)t.noLead=true
  else delete t.noLead
@@ -305,6 +307,7 @@ function move(g,i,k){
  if(from>=0){
   const old=project(g,from)
   commitments.removed(g,k,from)
+  delete g.morale[k].clientWeeks;delete old.reviewWeeks
   old.lead=-1;delete old.autoLead
  }
  return assign(g,i,k)
@@ -426,6 +429,7 @@ function bulletin(g,i,outcome){
 function advance(g,i){
  const t=project(g,i)
  if(!t.run)return
+ if(i<4&&t.lead>=0)t.reviewWeeks=(t.reviewWeeks||0)+1
  t.p+=speed(g,i)/duration(g,i)
  commitments.worked(g,i,t.lead,t.p>=1-1e-8)
  if(t.p<1-1e-8)return
@@ -436,7 +440,15 @@ function advance(g,i){
   delete t.base
  }
  if(i<labCount){
-  if(rng(g)*100>=chance){
+  const failed=rng(g)*100>=chance
+  const rescued=failed&&initiative.rescue(g,i,t)
+  delete t.reviewWeeks
+  if(rescued){
+   t.pity+=16;t.retry=true;t.run=true;t.p=.75
+   bulletin(g,i,{failed:true,retry:true,rescued:g.candidates[t.lead][0]})
+   return
+  }
+  if(failed){
    react(g,'fail',[t.lead])
    reputation.failure(g,i,t.lead)
    t.pity+=16
@@ -524,7 +536,7 @@ function economic(g){
   const promo=act.reduce((n,t)=>n*[1,.7,1.65,1][t.ad.id],1)*(i===MARKET.GOVERNMENT?world.govSales(g):1)
   const premium=[lv(g,PRODUCT.COMPANION)>=2?1.25:1,1,lv(g,PRODUCT.MEDICINE)>=2?1.3:1,(lv(g,PRODUCT.ROBOTICS)>=2?1.25:1)*(lv(g,PRODUCT.CODE)===maxLevel?1.3:1),1,1][i]
   o.discount=Math.round(cap((o.power-40)*.78,0,42))
-  o.sales=round(80*markets[i][3]*(1-o.discount/100)*base*o.sales*premium*promo*(i===3&&law(g,0)?.75:1)*(1+mod(g,'pay')/100))
+  o.sales=round(80*markets[i][3]*(1-o.discount/100)*base*o.sales*premium*promo*rivalry.discount(g,i)*(i===3&&law(g,0)?.75:1)*(1+mod(g,'pay')/100))
   // Larger deployments use longer contexts and more simultaneous sessions.
   o.inference=base*(8+base*45+score*.22)*(1-.007*g.skills[3])
   raw+=o.inference
@@ -532,7 +544,7 @@ function economic(g){
  })
  const income=round(sum(outputs.map(o=>o.sales)))
  const saving=Math.max(0,...g.team.map(k=>working(g,k)?traitBonus(g,k,'saving'):0))
- const power=round((g.cards*.135+raw)*(1-saving))
+ const power=round((g.cards*.135+raw)*(1-saving)*(g.powerDeal?.through>=g.week?1-g.powerDeal.discount/100:1))
  const wage=round(g.people*.46+sum(g.team.map(k=>g.partners[k][2])))
  const dev=allocation(g).cards<0?0:round(sum(all(g).map((_,i)=>researchBill(g,i))))
  const other=round(.35+(law(g,1)&&lv(g,PRODUCT.GOVERNMENT)<4?2:0)+(law(g,3)?1.5:0)+(g.company.tier>=2&&g.bill?.lobby?1:0))
@@ -922,7 +934,9 @@ function settleWorld(g,f){
  boardWeek(g)
  politics(g)
  compete(g,f)
+ rivalry.finish(g)
  launches.settle(g,f.outputs)
+ initiative.introductions(g)
  society(g,f)
  for(const t of g.lines)if(t.ad&&!--t.ad.left){
   if(t.ad.id===3)log(g,'营销','政务助手试点结束，恢复收费。')
@@ -938,6 +952,7 @@ function settleWorld(g,f){
 function closeQuarter(g){
  const q=reports.close(g,reputation.profitLeader)
  reviewBoard(g,q)
+ initiative.relief(g,q)
  g.reports??=[]
  g.reports.unshift(q)
  if(g.reports.length>12)g.reports.pop()
@@ -1106,7 +1121,7 @@ const {
   initTalent, refreshTalent
 } = (typeof module !== 'undefined' ? require('./systems/partners.js') : Partners)({
   cap, sum, round, researchScore, all, allocation, founders, investor, log, spend,
-  project, releaseStalled, rng, intent, motives, values, labCount, departure:(g,k)=>launches.departure(g,k)
+  project, releaseStalled, rng, intent, motives, values, labCount, requirements, employers:()=>rivals, departure:(g,k)=>launches.departure(g,k)
 })
 const {
   funds, newCapital, migrateCapital, ownership, valuation, offers, raise, signOffer,
@@ -1124,7 +1139,7 @@ const {
 const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarkets, settleMarket} =
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({
     PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
-    commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
+    contest:(...args)=>rivalry.settle(...args),commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
     traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion:(...args)=>launches.promotion(...args)
  })
 const reports=(typeof module!=='undefined'?require('./quarterly.js'):Quarterly)({
@@ -1133,6 +1148,12 @@ const reports=(typeof module!=='undefined'?require('./quarterly.js'):Quarterly)(
 const reputation = (typeof module !== 'undefined' ? require('./systems/reputation.js') : Reputation)({
  cap, products, skills, stages, markets, maxLevel, stage, modelRank, productJob,
  onChange: reports.recordReputation
+})
+const initiative=(typeof module!=='undefined'?require('./systems/initiative.js'):PartnerInitiative)({
+ founders,post,products,productId,labCount,title,log,react
+})
+const rivalry=(typeof module!=='undefined'?require('./systems/rivalry.js'):Rivalry)({
+ products,markets,firmName,round,log,react,founders,reputation,initiative,forecastMarkets
 })
 const {
   books, operations, settleOperations
@@ -1172,11 +1193,12 @@ function tick(g){
  if(!advanceWeek(g))return false
  launches.automate(g)
  if(!g.end)careers.weekly(g)
+ rivalry.challenge(g)
  return true
 }
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
-  PRODUCT, MARKET, SKILL, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree,
+  PRODUCT, MARKET, SKILL, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, rivalry,
   maxLevel, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,

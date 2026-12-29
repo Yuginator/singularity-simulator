@@ -1,4 +1,4 @@
-// Full-state regression fingerprints with milestone-only prompts and passive news.
+// Full-state regression fingerprints including rival campaigns and partner contributions.
 // No wall clock, browser, or external fixtures. Replay all five companies on save/reload.
 const assert=require('node:assert/strict')
 const {createHash}=require('node:crypto')
@@ -24,9 +24,9 @@ function replay(id){
 }
 const actual=[0,1,2,8,10].map(replay)
 assert.deepEqual(actual,[
- [0, 53, "c8b47ae06b37f383e5f4a8fa61debdb5a155355d49a22ece1fd1a36dc48eb2a4"],
- [1, 70, "369a78004ee3324ecf34d18eaa190dc2f18dffa3d56575bbb51c4c481f82b36c"],
- [2, 120, "ea04058ecaa8a464ccbbe84cf1a431ccafda895a01cda96caa2114d94568b6ff"],
- [8, 153, "adaecce215e2ff42e9ed3280c2ba38386f4020499cf5fca61459284f40f6d840"],
- [10, 197, "db7905d5b1584de0cadd43401cd0cf81cabe318eeb9eb7bf911d941429f734e2"]
+ [0, 53, "c04f9b196326c27a0e58cdd4b79cf6c969a30a2e503050896033554e6bd98d08"],
+ [1, 70, "bf85fb6d0d8c1f96f874b1e34aea584f8e08b722b88dc011f4382482b6dde0a4"],
+ [2, 120, "66ff0b0841b8f863ccd9f9168432da0e9eeda9d5127ab658a5b1b479b36611e4"],
+ [8, 153, "6d6576ae843d026a5aa398b04d55aa6d36753b6db46f104ca00e7b33a2a70c04"],
+ [10, 197, "9b09f115e5d3cbf438afba67bf306194c9510dc35e55bb75b53915a38779f981"]
 ])

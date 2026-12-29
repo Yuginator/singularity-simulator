@@ -233,7 +233,7 @@ function sector(i){
   const t=g.lines[id],j=D.productJob(id),why=gate(g,j)
   const state=t.wait?stateText(j):t.run?'研发中 · '+stateText(j):t.lv?'已上线 · '+t.lv+'/'+D.maxLevel:why||'可立项'
   return '<div class="sectorAction">'+appArt(id,27)+'<div class="grow"><b>'+title(j)+'</b><small>'+state+'</small>'+productOrigin(id)+'</div>'+
-   (t.lv?B('ad '+id,t.ad?'推广中 · '+t.ad.left+' 周':'营销','btn compact'):'')+
+   contestLink(id,out)+(t.lv?B('ad '+id,t.ad?'推广中 · '+t.ad.left+' 周':'营销','btn compact'):'')+
    B('project '+j,t.run||t.wait?'查看':t.lv===D.maxLevel?'路线':why?'条件':'研发',!why&&!t.run&&!t.wait&&!t.lv?'primary compact':'btn compact')+'</div>'
  }).join('')
  const finances=live||cost?'<div class="industryMoney">'+
@@ -242,6 +242,7 @@ function sector(i){
   pair(term('行业周净利','周净利'),profit(net))+
   (out.discount?row(term('行业降价'),'−'+out.discount+'%'):'')+'</div>':''
  popup(markets[i][0]+'市场',(m.garrison?noteLine(D.cities[i]+'驻军中 · 豁免监管限售与市场公平法'):'')+pair(term('AI 渗透率'),label(m.use+'%','blue'))+details+
+  (g.lastContest?.market===i?B('duelResult','上次交手 · '+D.firmName(g.lastContest.firm)+' ›','link'):'')+
   (actions?'<div class="marketProducts">'+actions+'</div>':'')+
   (finances?'<details><summary>行业周净利　'+shortProfit(net)+'</summary>'+finances+'</details>':'')+
   '<div class="perk">'+label('◆ '+markets[i][1]+' · '+(owned?'已生效':'份额超过 50% 后生效'),owned?'green':'gold')+effects(marketStats[i])+'</div>')

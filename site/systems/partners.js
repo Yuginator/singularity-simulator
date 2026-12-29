@@ -1,6 +1,6 @@
 function Partners({
   cap, sum, round, researchScore, all, allocation, founders, investor, log, spend,
-  project, releaseStalled, rng, intent, motives, values, labCount, departure
+  project, releaseStalled, rng, intent, motives, values, labCount, departure, requirements, employers
 }) {
   const legacyCandidates=[
    ['沈知微',[99,95,46,94,76],'极光研究院前院长','用全院一年的算力，训练出首个跨学科推理模型。'],
@@ -32,7 +32,7 @@ function Partners({
    '忠诚':{icon:'♜',desc:'公司陷入困境时也愿意留下来。',loyal:true,benefit:'季度离职概率减半'}
   }
   const moments={
-   achieved:'达成个人目标',kept:'兑现入职承诺',delayed:'入职承诺延期',broken:'未兑现入职承诺',
+   referral:'向客户推荐产品',wonClients:'赢得客户争夺战',achieved:'达成个人目标',kept:'兑现入职承诺',delayed:'入职承诺延期',broken:'未兑现入职承诺',
    office:'办公室搬迁决定',poach:'收到竞争对手的聘书',
    stage:'AI 进入新阶段',finish:'负责的产品完成研发路线',market:'负责的产品首次主导行业',
    grant0:'授权 AI 自我改进',revoke0:'收回自我改进权',grant2:'授权 AI 营销',revoke2:'收回营销权',
@@ -67,7 +67,7 @@ function Partners({
    ['工程高手','推理引擎工程师','万卡集群总架构师','重写了推理引擎，让老显卡也能跑实时语音。','在一次跨区断电中保住了整场万卡训练。'],
    ['商业奇才','企业产品经理','跨国软件公司创始人','说服第一批工厂按实际节省的工时付费。','把一套内部工具卖进了三十个国家。'],
    ['精打细算','训练平台负责人','算力交易所创始人','让三个团队在同一座机房错峰训练。','把分散各地的闲置机房连成了算力交易网。'],
-   ['公共事务专家','算法审计员','国际模型评估委员会主席','发现了招聘模型对转行求职者的偏见。','主持起草了多国共用的模型事故通报标准。']
+   ['公共事务专家','AI 合规顾问','国际模型评估委员会主席','发现了招聘模型对转行求职者的偏见。','主持起草了多国共用的模型事故通报标准。']
   ]
   function attraction(g){
    const size=Math.max(0,g.people-8)+Math.max(0,g.cards-14)/2
@@ -102,8 +102,9 @@ function Partners({
    if(talentRoll(g)<.67+q*.33)tags.push(pick([['技术加速主义者','开源支持者','完美主义者'],['人道主义者','AI 安全主义者','开源支持者'],['野心勃勃','技术加速主义者','忠诚']][aim]))
    if(tags.length===2&&talentRoll(g)<.14+q*.65)tags.push(pick(['忠诚','野心勃勃','完美主义者',...specialties.map(x=>x[0])].filter(t=>!tags.includes(t))))
    const seniority=q>.60
-   const employer=pick(['云帆','天河','栖山','观澜','灯塔','松原','明镜','银河','飞鸟','远星'])
-   g.candidates[k]=[name,stats,seniority?senior:employer+junior,seniority?achievement:story,look,specialty]
+   const firm=pick(employers().map((_,j)=>j+1))
+   const bio=seniority?senior:'前'+employers()[firm-1][0]+' · '+junior
+   g.candidates[k]=[name,stats,bio,seniority?achievement:story,look,specialty,seniority?0:firm]
    g.partners[k]=[aim,Math.round(5+q*15+tags.length),Math.round(8+q*15+tags.length)/20,tags]
    g.pool.push(k)
   }
@@ -167,7 +168,7 @@ function Partners({
    if(g.morale[k].marketPay!=null)g.partners[k][2]=g.morale[k].marketPay
    if(g.careerNews)delete g.careerNews[k]
    const i=post(g,k)
-   if(i>=0){project(g,i).lead=-1;delete project(g,i).autoLead}
+   if(i>=0){delete project(g,i).reviewWeeks;project(g,i).lead=-1;delete project(g,i).autoLead}
    if(g.morale[k]?.promise)g.queue=g.queue.filter(q=>q.kind!=='promise'||q.id!==k)
    g.boardOnly=g.boardOnly.filter(n=>n!==k)
    g.team=g.team.filter(n=>n!==k);g.ban[k]=g.week+13;delete g.morale[k]
@@ -206,7 +207,10 @@ function Partners({
     if(report.cost>report.income)react(g,'loss',[k])
     else if(report.income>report.cost)react(g,'profit',[k])
     if(job?.wait)react(g,'stalled',[k])
-    else if(job?.run&&job.h>=5&&job.c>=8)react(g,'crunch',[k])
+    else if(job?.run&&job.h>=5&&job.c>=8){
+     const base=requirements(g,i)
+     if(job.h>=base.h*2&&job.c>=base.c*2)react(g,'crunch',[k])
+    }
     else if(!job)react(g,'bench',[k])
    }
   }

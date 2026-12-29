@@ -47,6 +47,11 @@ function SaveMigration({
    }
    for(const k of g.team)delete g.ban[k]
    if(!g.pool)initTalent(g)
+   // Strip generated placeholder employers without inventing ties to a rival.
+   for(const person of g.candidates){
+    if(person?.length!==6)continue
+    person[2]=person[2].replace(/^(云帆|天河|栖山|观澜|灯塔|松原|明镜|银河|飞鸟|远星)(模型架构师|推理引擎工程师|企业产品经理|训练平台负责人|算法审计员)$/,'$2').replace(/^算法审计员$/,'AI 合规顾问')
+   }
    g.boardOnly??=[]
    while(g.rights.length<rights.length)g.rights.push(false)
    // Import the old rollout once. Keep known directions, staffing and unfinished investments.

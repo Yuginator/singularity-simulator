@@ -1,6 +1,6 @@
 function MarketCompetition({
   PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
-  commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
+  contest, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
   traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion
 }) {
   // Index 0 is our firm, 1–6 are the labs, and the final bucket is older specialist software.
@@ -63,6 +63,7 @@ function MarketCompetition({
    let reach=ad===3?4:ad===0?2:ad===2?.75:1
    if(!firm&&id===PRODUCT.GOVERNMENT&&t.pilot==='civil')reach*=1.5
    if(leadWeeks(g,id))reach*=g.lines[id].debut.rival===firm-1?1.5:.75
+   if(!firm&&t.referral?.through>=g.week)reach*=1+t.referral.boost/100
    if(!firm)reach=promotion(g,id,reach,score)
    let interest=Math.exp((score-50)/12)*reach*acquisitionBonus(id,t.lv)
    if(firm&&monopoly(g))interest*=.7
@@ -135,14 +136,16 @@ function MarketCompetition({
    })
    const pool=o.adoption*100+sum(moving)
    const customers=rows.map((r,k)=>r.share*m.use-moving[k]+pool*r.choice)
+   const duel=g.contest,shift=contest(g,i,o,moving,customers)
    const next=splitShare(100,customers)
    m.use=round(m.use+o.adoption)
    m.share=next[0];m.others=next.slice(1)
    m.delta=round(m.share-before)
    const fresh=o.adoption*100*rows[0].choice
    const exchanges=rows.slice(1).map((r,k)=>moving[k+1]*rows[0].choice-moving[0]*r.choice)
-   m.flow={fresh:round(fresh),incoming:round((sum(moving)-moving[0])*rows[0].choice),
-    outgoing:round(moving[0]*(1-rows[0].choice)),exchanges:exchanges.map(round),
+   if(shift)exchanges[duel.firm-1]+=shift
+   m.flow={fresh:round(fresh),incoming:round((sum(moving)-moving[0])*rows[0].choice+Math.max(shift,0)),
+    outgoing:round(moving[0]*(1-rows[0].choice)-Math.min(shift,0)),exchanges:exchanges.map(round),
     changes:rows.map((r,k)=>round(next[k]-r.share)),net:round(fresh+sum(exchanges))}
    if(m.share>50&&before<=50)log(g,'主导',markets[i][0]+' · '+markets[i][2])
    if(m.share<=50&&before>50)log(g,'市场',markets[i][0]+'份额跌至 '+m.share+'%，行业奖励暂停。')
