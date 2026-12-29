@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.genesis.2'+(id>0?'.trial'+id:'')
@@ -11,11 +11,11 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮'})[trial]??'创业起点'
 if(trial===8)selectedWork[2]=12
 const industryStart=location.hash==='#ranking'?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
-let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart||trial===19||trial===20?3:[3,8,22].includes(trial)?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
+let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart||trial===19||trial===20?3:trial===24?6:[3,8,22].includes(trial)?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
 const loaded=slot.load()
 let recovery=loaded.problem
@@ -347,8 +347,11 @@ function senate(){
  const hearing=b?motion()+(g.company.tier<2?'':row(term('游说'),b.work+' / 8 周')+effects([info('通过率变化','约 ±'+round(D.lobbyPower(g))+' 点 / 周'),bad('游说经费',money(-1)+' / 周')])+
  '<div class="wrap gap">'+[-1,1].map(k=>B('lobby '+k,b.lobby===k?'暂停游说':k===1?'争取通过':'争取否决',b.lobby===k?'selected':'btn',b.work>=8)).join('')+'</div>')+
  (lv(g,D.PRODUCT.GOVERNMENT)>=6?order('buy 5','行使否决权','tower','终止审议，保留现行规定。',[bad('公众支持','−5')],15,short(15)):''):noteLine((g.nextBill-g.week+1)+' 周后提出新法案。')
- return '<div class="parliamentArt"><canvas data-district="5" width="176" height="72"></canvas></div><div class="cols">'+panel('社会反馈',societyRows())+
- panel('议会',(lv(g,D.PRODUCT.GOVERNMENT)===D.maxLevel?commandButton(5):'')+hearing)+'</div>'+fold('laws','法律<small>'+bills.filter((_,i)=>D.law(g,i)).length+' 项生效</small>',laws)
+ const {banner,impact,causes}=socialScene()
+ const parliament=panel('议会',(lv(g,D.PRODUCT.GOVERNMENT)===D.maxLevel?commandButton(5):'')+hearing)
+ const statutes=fold('laws','法律<small>'+bills.filter((_,i)=>D.law(g,i)).length+' 项生效</small>',laws)
+ return banner+'<div class="cols civicColumns"><div>'+(impact||causes||parliament)+(impact?causes:'')+'</div><div>'+
+  (impact||causes?parliament:'')+statutes+'</div></div>'
 }
 function records(){
  const reports=(g.reports||[]).map(q=>B('quarter '+q.week,D.calendar(g,q.week)+'<small>'+profit(q.income-q.cost)+'</small>'+I('chevron'),'qArchive')).join('')
@@ -653,6 +656,7 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
+  '<a href="?trial=society" class="link wide gap">失业潮 · 订阅缩水 ›</a>'+
   '<a href="?trial=compute" class="link wide gap">算力告急 · 研发还是用户 ›</a>'+
   '<a href="?trial=size" class="link wide gap">企业规模 · 对手的兴衰 ›</a>'+
   '<a href="?trial=partners" class="link wide gap">公司合作 · 模型授权 ›</a>'+
@@ -835,7 +839,7 @@ function respond(act,i,k,j){
   case 'manual':return manual()
   case 'menu':return menu()
   case 'reset':return reset()
-  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4||trial===19||trial===20?3:[3,8,22].includes(trial)?2:0;window.scrollTo(0,0)
+  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4||trial===19||trial===20?3:trial===24?6:[3,8,22].includes(trial)?2:0;window.scrollTo(0,0)
    if(trial===18){dialog.close();render();return pricePanel(0)}
    if(trial===17){dialog.close();render();return openChronicle()}
    if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}

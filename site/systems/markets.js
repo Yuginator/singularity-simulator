@@ -1,6 +1,6 @@
 function MarketCompetition({
   PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
-  pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
+  labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
   traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion
 }) {
   // Index 0 is our firm, 1–6 are the labs, and the final bucket is older specialist software.
@@ -52,7 +52,7 @@ function MarketCompetition({
     prev.forEach((v,i)=>m.flow.changes[i+1]=round(m.flow.changes[i+1]+m.others[i]-v))
    }
   }
-  function offer(g,firm,id,t,model){
+  function offer(g,firm,id,t,model,economy){
    const [,m,key]=products[id]
    model=cooperation.model(g,firm,id,model)
    const strength=cooperation.strength(model,key)
@@ -76,13 +76,15 @@ function MarketCompetition({
     interest*=sell*(1+traitBonus(g,t.lead,'sales'))*(1+(mod(g,'reach')+echoes(g)*mod(g,'inherit'))/100)
     if(!garrisoned(g,m)&&law(g,2)&&g.markets[m].share>50)interest*=.5
    }
+   const {volume,appeal}=labour.terms(economy,m,price)
+   interest*=appeal
    const from=t.renewal?.week===g.week?t.renewal.from:price
-   return {firm,id,key,price,from,lv:t.lv,pilotLeft:t.pilotLeft,strength,parts,score,interest}
+   return {firm,id,key,price,volume,appeal,from,lv:t.lv,pilotLeft:t.pilotLeft,strength,parts,score,interest}
   }
-  function demand(g,i,ours){
+  function demand(g,i,ours,economy){
    const m=g.markets[i],offers=ours.slice()
    g.foes.forEach((r,k)=>{
-    for(const t of r.portfolio)if(products[t.id][1]===i)offers.push(offer(g,k+1,t.id,t,r.skills))
+    for(const t of r.portfolio)if(products[t.id][1]===i)offers.push(offer(g,k+1,t.id,t,r.skills,economy))
    })
    const shares=[m.share,...splitShare(100-m.share,m.others)]
    const board=shares.map((share,firm)=>({firm,share,items:[],interest:0,score:0}))
@@ -95,7 +97,9 @@ function MarketCompetition({
     if(p.from<p.price)p.cancel=pricing.cancellations(p.id,p.from,p.price,p.lv,lead)
     row.items.push(p)
     row.interest+=p.interest
-    row.paidInterest=(row.paidInterest||0)+p.interest*pricing.tiers[p.price][1]
+    p.paid=p.interest*pricing.tiers[p.price][1]*p.volume
+    row.paidInterest=(row.paidInterest||0)+p.paid
+    row.churn=(row.churn||0)+p.interest*Math.max(0,1-p.volume)*.12
     if(p.score>row.score){row.score=p.score;row.best=p}
    }
    const legacy=board[otherFirm]
@@ -111,7 +115,7 @@ function MarketCompetition({
      if(!p.cancel)return p.interest
      const t=row.firm?g.foes[row.firm-1].portfolio.find(t=>t.id===p.id):g.lines[p.id]
      const model=row.firm?g.foes[row.firm-1].skills:g.skills
-     return offer(g,row.firm,p.id,{...t,price:p.from},model).interest
+     return offer(g,row.firm,p.id,{...t,price:p.from},model,economy).interest
     })
     if(!sum(weights))continue
     const lost=sum(row.items.map((p,j)=>weights[j]*(p.cancel||0)))/sum(weights)
@@ -126,18 +130,19 @@ function MarketCompetition({
    const adoption=round(Math.max(0,potential-m.use)*.1)
    const rivalsWithProducts=board.slice(1).filter(r=>r.items.length)
    const leader=rivalsWithProducts.length?rivalsWithProducts.reduce((a,b)=>a.share>=b.share?a:b):legacy
-   return {growth:board[0].interest,board,leader,frontier,power,adoption,sales:0,jobs:0}
+   return {growth:board[0].interest,board,leader,frontier,power,adoption,sales:0}
   }
   function forecastMarkets(g){
+   const economy=labour.outlook(g)
    const growth=g.lines.map(()=>0),ours=markets.map(()=>[])
    g.lines.forEach((t,id)=>{
     if(!t.lv)return
-    const p=offer(g,0,id,t,g.skills)
+    const p=offer(g,0,id,t,g.skills,economy)
     ours[products[id][1]].push(p)
    })
-   const outputs=ours.map((items,m)=>demand(g,m,items))
+   const outputs=ours.map((items,m)=>demand(g,m,items,economy))
    for(const o of outputs)for(const p of o.board[0].items)growth[p.id]=p.interest
-   return {growth,outputs}
+   return {growth,outputs,economy}
   }
   // Only newly adopting customers and those willing to switch shop this week.
   // Work in customers per 10,000 people in the industry. Each basis point is one person.
@@ -155,7 +160,8 @@ function MarketCompetition({
     const pressure=cap((best-row.score)/225,0,.13)
     const shield=row.firm?1:lv(g,PRODUCT.COMPANION)===maxLevel?0:i===MARKET.INFORMATION&&lv(g,PRODUCT.CHAT)>=4?.5:1
     const launch=releasing.some(r=>r.firm!==row.firm)
-    const rate=cap(.078+pressure-loyalty-friction+(launch?.045*shield:0),.02,.28)*(row.firm?1:Math.max(0,1-mod(g,'guard')/100))
+    const churn=row.interest?(row.churn||0)/row.interest:0
+    const rate=cap(.078+churn+pressure-loyalty-friction+(launch?.045*shield:0),.02,.28)*(row.firm?1:Math.max(0,1-mod(g,'guard')/100))
     if(!row.firm&&i===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=5)return row.billable*m.use*rate*(lv(g,PRODUCT.MEDICINE)>=6?0:.5)
     const loyal=!row.firm&&i===MARKET.INFORMATION?faithful(g):0
     return Math.max(0,row.billable*m.use-loyal)*(rate+(row.firm?0:(1-o.service)*.18))*(!row.firm&&i===MARKET.INFORMATION?(lv(g,PRODUCT.COMPANION)>=5?.75:lv(g,PRODUCT.COMPANION)>=4?.85:1):1)

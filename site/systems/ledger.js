@@ -1,6 +1,6 @@
 function Ledger({
   sum, cents, economic, allocation, all, labCount, products, productId, leadCards,
-  researchBill, directors, selfCards, reports, spend, price
+  researchBill, directors, selfCards, reports, spend
 }) {
   // Attribute the existing company settlement, without charging anything twice.
   // Use cumulative cents so the displayed parts always add up to the actual bill.
@@ -21,7 +21,7 @@ function Ledger({
     const used=a.used[i],market=i<labCount?-1:products[productId(i)][1]
     const fraction=i<labCount||!f.outputs[market].growth?0:f.growth[productId(i)]/f.outputs[market].growth
     const row=market<0?null:f.outputs[market].board[0]
-    const salesShare=row?.paidInterest?f.growth[productId(i)]*price(t)/row.paidInterest:0
+    const salesShare=t.lv&&row?.paidInterest?row.items.find(p=>p.id===productId(i)).paid/row.paidInterest:0
     return {i,...used,cards:used.cards+leadCards(t,i),fraction,
      sales:salesShare? salesShare*f.outputs[market].sales:0,
      salary:used.human*.46+(g.partners[t.lead]?.[2]||0),

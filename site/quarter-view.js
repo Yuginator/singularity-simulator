@@ -82,9 +82,10 @@ function quarterPanel(q,reveal=false){
   rows.slice(0,3).join('')+(rows.length>3?'<details><summary>其余 '+(rows.length-3)+' 条产品线</summary>'+rows.slice(3).join('')+'</details>':'')+'</section>':''
  const launches=q.launches?.length?'<details class="qOther"><summary>发布成绩 · '+q.launches.length+' 场　'+
   D.launches.grades[Math.max(...q.launches.map(x=>x.grade))]+'</summary>'+q.launches.map(premiereSummary).join('')+'</details>':''
- const society=q.tier<2?'':'<section class="qSociety">'+['失业率','公众支持','监管强度','人类控制权'].map((name,i)=>{
+ const society=q.tier<2?'':'<section class="qSociety">'+['失业率','公司支持率','对本公司的监管','人类控制权'].map((name,i)=>{
   const from=q.start.society[i],to=q.society[i],good=(to>from)===(i%2===1)
-  return '<div><small>'+name+'</small> '+(to===from?to+'%':from+'% → '+label(to+'%',good?'green':'red'))+'</div>'
+  const unit=i===2?' 点':'%'
+  return '<div><small>'+name+'</small> '+(to===from?to+unit:from+unit+' → '+label(to+unit,good?'green':'red'))+'</div>'
  }).join('')+'</section>'
  const changes=q.people.map(p=>pair('<span>'+p.name+'　'+p.events.map(e=>e.reason+' '+signed(e.delta)).join('、')+'</span>',
   label(p.before+' → '+p.after,p.after>=p.before?'gold':'red')))

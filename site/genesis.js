@@ -493,7 +493,7 @@ function advance(g,i,ratio){
  }
  if(id===PRODUCT.MEDICINE&&t.lv===maxLevel)g.reg+=5
  if(id===PRODUCT.CODE&&t.lv===6){
-  g.people=0;g.unemployment+=2
+  g.people=0
   if(g.orders?.some(o=>o.kind===0)){
    g.orders=g.orders.filter(o=>o.kind!==0)
    log(g,'招聘','工程团队已无人化，停止招聘。')
@@ -519,15 +519,15 @@ function commercial(g,id){
 }
 function economic(g){
  const score=researchScore(g)
- const {growth,outputs}=forecastMarkets(g)
+ const {growth,outputs,economy}=forecastMarkets(g)
  const load=capacity.snapshot(g,outputs)
  g.lines.forEach((t,id)=>{
   if(!t.lv)return
-  const [,m,,,j]=products[id],o=outputs[m]
+  const m=products[id][1],o=outputs[m]
   o.sales=Math.max(o.sales,1+t.lv*.085)
-  o.jobs+=j*((id===PRODUCT.CODE&&t.lv>=4||id===PRODUCT.ROBOTICS&&t.lv>=3)?1.6:1)
  })
- let unemployed=0,raw=0
+ const social=labour.impact(g,outputs,load.service,economy)
+ let raw=0
  outputs.forEach((o,i)=>{
   const {use}=g.markets[i]
   const base=use*o.board[0].billable/10000
@@ -544,7 +544,6 @@ function economic(g){
   // Larger deployments use longer contexts and more simultaneous sessions.
   o.inference=pricing.inference(base*load.service,score,g.skills[3])
   raw+=o.inference
-  unemployed+=base*load.service*o.jobs*.17+use*.00016
  })
  const flows=cooperation.transfers(g,outputs)
  const royalties=round(sum(flows.map(x=>x.kind==='sell'?x.amount:0)))
@@ -556,7 +555,7 @@ function economic(g){
  const dev=allocation(g).cards<0?0:round(sum(all(g).map((_,i)=>researchBill(g,i,load.pace))))
  const other=round(.35+(law(g,1)&&lv(g,PRODUCT.GOVERNMENT)<4?2:0)+(law(g,3)?1.5:0)+(g.company.tier>=2&&g.bill?.lobby?1:0))
  const expense=round(power+wage+dev+other+licenses)
- return {outputs,growth,load,income,expense,net:round(income-expense),wage,power,dev,other,unemployed,flows,royalties,licenses}
+ return {outputs,growth,load,income,expense,net:round(income-expense),wage,power,dev,other,social,flows,royalties,licenses}
 }
 const cents=n=>Math.round(n*100)/100
 function compete(g,f){
@@ -849,8 +848,8 @@ function mind(g,paused,ratio){
 
 }
 function society(g,f){
- g.unemployment=cap(g.unemployment+f.unemployed*(1+mod(g,'jobs')/100)*(law(g,0)?.5:1)-(law(g,3)?.2:0)-(lv(g,PRODUCT.MEDICINE)===maxLevel?.1:0)-(lv(g,PRODUCT.TUTOR)>=5?.12:0)-(lv(g,PRODUCT.TUTOR)>=6?.2:0)+mod(g,'jobRate')-.025,2,35)
- g.support+=mod(g,'support')+(owns(g,MARKET.HEALTH)?.6:0)+(lv(g,PRODUCT.TUTOR)>=3?.3:0)+(lv(g,PRODUCT.MEDICINE)>=4?.5:0)+(lv(g,PRODUCT.COMPANION)>=3?.4:0)+(.02*(65-g.support))-.12*Math.max(0,g.unemployment-5)*(1-graduates(g)*.5-teaching(g,1)/100)
+ g.unemployment=cap(g.unemployment+f.social.change,2,50)
+ g.support+=mod(g,'support')+(owns(g,MARKET.HEALTH)?.6:0)+.02*(65-g.support)+f.social.approval
  g.reg+=.015*(18-g.reg)+.08*Math.max(0,g.unemployment-5)+.08*dominates(g)+mod(g,'reg')-(owns(g,MARKET.GOVERNMENT)?.35:0)-(lv(g,PRODUCT.GOVERNMENT)>=3?.4:0)-(law(g,2)?.6:0)
  g.control+=mod(g,'control')
  g.skills[SKILL.ALIGNMENT]+=mod(g,'align')
@@ -891,9 +890,9 @@ function checkMilestones(g){
 }
 function update(g){
  for(const k of ['control','support','reg'])g[k]=round(cap(g[k]))
- if(lv(g,PRODUCT.MEDICINE)>=6)g.support=Math.max(60,g.support)
+ if(lv(g,PRODUCT.MEDICINE)>=6)g.support=Math.max(round(Math.min(60,240*reach(g,MARKET.HEALTH))),g.support)
  g.skills[SKILL.ALIGNMENT]=round(cap(g.skills[SKILL.ALIGNMENT]))
- g.unemployment=cap(g.unemployment,2,35)
+ g.unemployment=cap(g.unemployment,2,50)
 }
 // Early loss of the company and deliberately handing over the world are distinct outcomes.
 const canHandover=g=>!g.end&&!g.queue.length&&g.cash>=0&&g.control>0&&g.stage===3&&eligible(g).length>0
@@ -1117,10 +1116,13 @@ const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Prici
 const cooperation=(typeof module!=='undefined'?require('./systems/cooperation.js'):Cooperation)({
  products,rivals,tree,pricing,round,sum,log,recordMove,economic
 })
+const labour=(typeof module!=='undefined'?require('./systems/society.js'):SocialEconomy)({
+ PRODUCT,MARKET,products,cap,law,mod,graduates,teaching
+})
 const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarkets, settleMarket} =
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({
     PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
-    pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
+    labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
     traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion:(...args)=>launches.promotion(...args)
  })
 const capacity=(typeof module!=='undefined'?require('./systems/capacity.js'):Capacity)({
@@ -1140,7 +1142,7 @@ const {
   books, operations, settleOperations
 } = (typeof module !== 'undefined' ? require('./systems/ledger.js') : Ledger)({
   sum, cents, economic, allocation, all, labCount, products, productId, leadCards,
-  researchBill, directors, selfCards, reports, spend, price:t=>pricing.tiers[pricing.tier(t)][1]
+  researchBill, directors, selfCards, reports, spend
 })
 const commitments=(typeof module!=='undefined'?require('./systems/commitments.js'):Commitments)({project,title,react,log})
 const careers=(typeof module!=='undefined'?require('./systems/careers.js'):Careers)({
@@ -1178,7 +1180,7 @@ function tick(g){
 }
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
-  PRODUCT, MARKET, SKILL, POWER, capacity, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
+  PRODUCT, MARKET, SKILL, POWER, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
   maxLevel, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,

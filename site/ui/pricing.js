@@ -74,13 +74,14 @@ function previewPrice(id,k){
  const risk=affected?.cancel&&row.billable<row.share
  const warning=risk?label(affected.cancel>=.45?'大量老用户会离开':affected.cancel>=.2?'部分老用户会离开':'少量老用户会离开','red'):''
  const load=report.f.load
+ const shock=affected&&demandLabel(affected)
  const cost=pair('推理需求','<b>'+load.inference[id]+' 卡</b>')+(load.short?pair('用户服务率',label(utilization(load.service),'red')):'')+pair('本周收入',money(line.income))+pair('本周成本',money(-line.cost,true))
  const profit=pair('<b>预计周净利</b>',shortProfit(line.net))
  const delta=k===current?0:line.net-D.operations(g).lines[line.i].net
  const comparison=k===current?'':pair('<small>相比当前定价，周净利</small>',Math.abs(delta)<.005?'持平':shortProfit(delta),'priceDelta')
  const action=k===current?'':B('setPrice '+id+' '+k,'改为'+price.tiers[k][0],'primary wide')
  quote.innerHTML='<div class="priceAdvice">'+(warning||businessNote(k))+'</div>'+
-  '<div class="priceBill">'+cost+profit+'</div>'+comparison+action
+  (shock?pair(term('经济影响'),shock,'socialQuote'):'')+'<div class="priceBill">'+cost+profit+'</div>'+comparison+action
 }
 const paceLabel=b=>b.closed?'已停运':b.pace===0?'暂停研发':b.pace<1?'缩减研发':b.pace>1?'加大研发':'正常研发'
 function rivalEstimate(n){

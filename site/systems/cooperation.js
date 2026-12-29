@@ -124,7 +124,7 @@ function Cooperation({products,rivals,tree,pricing,round,sum,log,recordMove,econ
    const m=products[id][1],o=outputs[m],row=o.board[kind==='sell'?i+1:0]
    const item=row.items.find(t=>t.id===id)
    const sales=kind==='sell'?pricing.sectorSale(g,i,m,o):o.sales
-   const fraction=row.paidInterest&&item?item.interest*pricing.tiers[item.price][1]/row.paidInterest:0
+   const fraction=row.paidInterest&&item?item.paid/row.paidInterest:0
    const amount=round(rate*sales*fraction)
    flows.push({i,kind,id,amount})
   })

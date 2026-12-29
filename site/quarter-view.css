@@ -68,3 +68,4 @@
  .qStats b,.qGap b{font-size:15px}.qStats,.qSociety{gap:6px}.qTech{grid-template-columns:1fr 2fr 1fr;padding:8px;gap:6px;font-size:12px}.qTech .qTrend{display:none}
  .qItem{grid-template-columns:24px 1.4fr 1fr .9fr;font-size:12px;gap:6px;padding-block:6px}.qLead,.qItem .qBadge,.qLabels>span:nth-child(-n+3){display:none}.qFoot button{min-width:100px}.qSociety{grid-template-columns:1fr 1fr}
 }
+@media(max-width:600px){.qSociety small{display:block}}

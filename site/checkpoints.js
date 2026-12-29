@@ -83,6 +83,19 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===24){
+  const demo=createCheckpoint(D,8)
+  Object.assign(demo,{unemployment:25,support:44,reg:43,jobCrisis:true,
+   bill:{id:3,repeal:false,left:10,lobby:0,shift:0,work:0}})
+  demo.lines[2].lv=5
+  demo.lines[3].lv=4
+  demo.lines[5].lv=4
+  demo.lines[7].lv=5
+  demo.lines[0].price=4
+  demo.lines[6].price=2
+  demo.speech='订阅少了。工厂倒是还在下单。'
+  return demo
+ }
  if(trial===23){
   const demo=createCheckpoint(D,1)
   demo.cards=24
