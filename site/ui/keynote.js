@@ -69,18 +69,18 @@ function premiereSummary(run){
  const {id,host,level,grade,customers,delta}=run
  return '<div class="keySummary">'+appArt(id,23)+'<b>'+products[id][5][level-1][0]+'</b>'+
   '<span>'+host.name+(delta?' ★ '+signed(delta):'')+'</span><b class="'+(grade<2?'red':grade>=4?'gold':'green')+'">'+D.launches.grades[grade]+'</b>'+
-  '<small>新客 '+audience(customers)+'</small></div>'
+  '<small>新客 '+headcount(customers)+'</small></div>'
 }
 function premiereReview(run,locked=false){
  const {grade,host,customers,before,mode,samples,gap,cost}=run
  const why=gap>0?'产品评分领先 '+gap+' 分':gap<0?'产品评分落后 '+Math.abs(gap)+' 分':'产品评分与竞品持平'
  const notes=['首批用户发现，直播里演示的功能很难复现。','尝鲜的人来了，很少有人推荐给朋友。','老客户更新了版本，圈外人没怎么注意。','首批用户把试用链接发给了同事。','用户录的演示视频，比官方广告传得还快。','发布才过四周，同行都在模仿这款产品。']
- const bars=samples.map((n,i)=>'<div><b>'+per100k(n)+'</b><i style="height:'+Math.max(2,Math.round(30*n/Math.max(...samples,1)))+'px"></i><small>第 '+(i+1)+' 周</small></div>').join('')
+ const bars=samples.map((n,i)=>'<div><b>'+headcount(n)+'</b><i style="height:'+Math.max(2,Math.round(30*n/Math.max(...samples,1)))+'px"></i><small>第 '+(i+1)+' 周</small></div>').join('')
  const effects=[run.delta&&label(host.name+' 声望 '+signed(run.delta),run.delta>0?'gold':'red'),run.signature&&term('代表作','★ 新代表作'),run.support&&label('公众支持 '+signed(round(run.support)),'red')].filter(Boolean)
  premiereStage(run,D.launches.modes[mode]+' · 四周后',
   '<div class="keyReview"><div><h2 class="'+(grade<2?'red':'gold')+'">'+D.launches.grades[grade]+'</h2>'+notes[grade]+
-  '<small>'+why+'　'+(cost?'支出 '+money(cost):'免费')+'</small></div><div><b>新客 '+audience(customers)+'</b>'+
-  '<div class="keyGraph">'+bars+'</div>'+(before!=null?'<small>此前每周约 '+audience(before/4)+'</small>':'')+'</div></div>'+
+  '<small>'+why+'　'+(cost?'支出 '+money(cost):'免费')+'</small></div><div><b>新客 '+headcount(customers)+'</b>'+
+  '<div class="keyGraph">'+bars+'</div>'+(before!=null?'<small>此前每周约 '+headcount(before/4)+'</small>':'')+'</div></div>'+
   (effects.length?'<div class="keyAwards">'+effects.join('　')+'</div>':'')+
   B(locked?'finishReview':'close','知道了','primary wide'),locked)
 }

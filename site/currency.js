@@ -20,13 +20,11 @@ function headcount(value,signed=false){
  const n=Math.round(value)
  return (n<0?'−':n&&signed?'+':'')+compactCount.format(Math.abs(n))
 }
-// The model stores audience sizes per 10,000. A 100K base keeps even
-// small weekly flows readable as whole people.
-function per100k(value,signed=false){
- return headcount(value*10,signed)
-}
-function audience(value){
- return per100k(value)+' / 100K 人'
+// Show aggregates compactly, with the full count available on hover.
+function userCount(n,signed=false){
+ const exact=Math.abs(n).toLocaleString('en-US')
+ const prefix=n<0?'−':n&&signed?'+':''
+ return '<span data-tip="'+prefix+exact+'">'+headcount(n,signed)+'</span>'
 }
 // Read existing log lines and narrative amounts without rewriting saved text.
 function moneyInText(text,format=money){
@@ -35,4 +33,4 @@ function moneyInText(text,format=money){
   return end?first+'–'+format(Number(end)):first
  })
 }
-if(typeof module!=='undefined')module.exports={headcount,per100k,audience,dollars,money,moneyInText,exactUSD}
+if(typeof module!=='undefined')module.exports={headcount,userCount,dollars,money,moneyInText,exactUSD}

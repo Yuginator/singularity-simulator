@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
 function world(level=0){
  const g=D.fresh(111)
- Object.assign(g,{week:40,cash:50000,people:40,cards:300,skills:[95,95,95,95,95],stage:3,
+ Object.assign(g,{week:40,cash:5e6,people:40,cards:300,skills:[95,95,95,95,95],stage:3,
   nextTalk:999,nextEvent:999,nextBill:999,request:999})
  D.discover(g,true)
  g.lines.forEach(t=>t.lv=level)

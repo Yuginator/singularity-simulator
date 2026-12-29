@@ -185,27 +185,30 @@ const rankNotice=text=>text.replace(/，(?:可以游说议员了|暂时无法游
 function companyPanel(){
  const {tier,name,down,news,follow}=g.company
  const {ranks,progress,coverage}=D.enterprise,next=ranks[tier+1]
- const sectors=g.markets.map((m,i)=>({i,value:coverage(m)})).sort((a,b)=>b.value-a.value)
- const requirement=([count,threshold])=>(count===1?'任一行业':count+' 个行业')+'覆盖率 ≥'+threshold+'%'
- const targets=progress(g).map(({path,weeks})=>{
-  return '<div class="reachGoal"><span>'+requirement(path)+'</span><i>'+Array.from({length:next.weeks},(_,i)=>'<b class="'+(i<weeks?'met':'')+'"></b>').join('')+'</i><strong>'+weeks+' / '+next.weeks+' 周</strong></div>'
- }).join('<small>或</small>')
+ const sectors=g.markets.map((m,i)=>({i,value:coverage(m,i)})).sort((a,b)=>b.value-a.value)
+ const users=D.enterprise.accounts(g),annual=D.enterprise.receipts(g)
+ const requirement=(r,ratio=1)=>r.accounts?'用户 ≥'+headcount(r.accounts*ratio):r.paths.map(([count,n])=>(count===1?'任一行业':count+' 个行业')+'覆盖率 ≥'+n+'%').join(' 或 ')
+ const targets=progress(g).map(({weeks})=>{
+  const reached=next.accounts?users>=next.accounts:sectors[next.paths[0][0]-1].value>=next.paths[0][1]
+  return pair(label(requirement(next),reached?'green':'muted'),label('年化营收 ≥'+dollars(next.annual),annual>=next.annual?'green':'muted'))+
+   '<div class="reachGoal"><span>连续达标</span><i><b class="met" style="flex:none;width:'+100*weeks/next.weeks+'%"></b></i><strong>'+weeks+' / '+next.weeks+' 周</strong></div>'
+ }).join('')
  const p=access()
  const rows=sectors.filter(({i})=>p.market(i)).map(({i,value})=>{
   const pct=value>0&&value<.1?'&lt;0.1':Math.floor(value*10+1e-8)/10
-  return '<div class="reachRow"><span>'+markets[i][0]+'</span><i><b style="width:'+value+'%"></b></i><strong>'+(devMode?value:pct)+'%</strong></div>'
+  return '<div class="reachRow"><span>'+markets[i][0]+'</span><i><b style="width:'+value+'%"></b></i><strong>'+(devMode?Number(value.toFixed(4)):pct)+'%</strong></div>'
  }).join('')
  const v=D.valuation(g),f=D.economic(g)
  const stats=[p.valuation?['估值',money(v.value)]:['资金',money(g.cash)],['周净利润',profit(f.net)],['已上线',g.lines.filter(t=>t.lv).length+' 款']]
  const skyline='<div class="companySky"><canvas data-district="0" width="176" height="72"></canvas>'+
   '<span><small>'+ranks[tier].name+'</small><b>'+name+'</b></span>'+
   (inspecting?'':tool('firmName','edit','修改公司名称'))+'</div>'
- const note=down?'<p class="red">还剩 '+(13-down)+' 周保住'+ranks[tier].name+'地位。'+ranks[tier].paths.map(requirement).join('，或')+'。</p>':
+ const note=down?'<p class="red">还剩 '+(13-down)+' 周保住'+ranks[tier].name+'地位。'+requirement(ranks[tier],.75)+'，年化营收 ≥'+dollars(ranks[tier].annual*.75)+'。</p>':
   news?'<p class="gold">'+rankNotice(news)+'</p>':''
  const due=follow&&({jobs:'记者回访 · 保留至少 '+follow.people+' 名员工',paper:follow.published?'联合研究 · 等待复核':'联合研究 · 完成一次能力突破',court:'专利纠纷 · 等待判决',fork:'行业接口 · 观察竞品动向'})[follow.id]
- const roadmap=devMode?'<div class="gap">'+ranks.slice(1).map(r=>row(r.name,r.paths.map(([count,n])=>count+' 行业 × '+n+'%').join(' 或 ')+' · '+r.weeks+' 周')).join('')+'</div>':''
+ const roadmap=devMode?'<div class="gap">'+ranks.slice(1).map(r=>row(r.name,requirement(r)+' · '+dollars(r.annual)+' · '+r.weeks+' 周')).join('')+'</div>':''
  popup('公司概况',skyline+'<div class="companyStats">'+stats.map(([k,v])=>'<span><small>'+k+'</small><b>'+v+'</b></span>').join('')+'</div>'+
-  note+(due?row(due,'第 '+(g.nextEvent+1)+' 周'):'')+(p.industry?pair('<b>'+term('用户覆盖率')+'</b>',B('page 3 1','全球市场 ›','link'))+rows:'')+
+  (users||annual?pair(term('用户数')+' '+userCount(users),term('年化营收')+' '+money(annual)):'')+note+(due?row(due,'第 '+(g.nextEvent+1)+' 周'):'')+(p.industry?pair('<b>'+term('用户覆盖率')+'</b>',B('page 3 1','全球市场 ›','link'))+rows:'')+
   (next?'<div class="reachNext"><b>下一阶段 · '+next.name+'</b>'+targets+'</div>':'')+roadmap)
  if(news&&!inspecting){delete g.company.news;head();save()}
 }

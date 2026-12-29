@@ -5,6 +5,7 @@ const stance=(g,i=0)=>P.stance(g,i,D.economic(g).outputs)
 function market(share=32){
  const g=opening(D,18)
  g.foes[0].portfolio.splice(1)
+ g.foes[0].business.cash=200000
  g.week=20
  for(const m of g.markets)m.share=0
  Object.assign(g.markets[0],{use:90,share,others:[52,0,0,0,0,0,48-share],flow:null})
@@ -21,7 +22,7 @@ function market(share=32){
  big.markets[3].use=95;big.markets[3].share=80
  assert.equal(stance(big).mood,'忌惮')
  const lost=market()
- lost.markets[0].flow={exchanges:[90,0,0,0,0,0,0]}
+ lost.markets[0].flow={exchanges:[D.audience.people(0,90),0,0,0,0,0,0]}
  assert.equal(stance(lost).mood,'敌对')
  // Identical customer losses matter less to a diversified company.
  lost.foes[0].portfolio.push({id:2,lv:2})

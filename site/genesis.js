@@ -1,5 +1,6 @@
 // One autonomous intelligence. All choices and weekly settlements go through this model.
 const IV=(()=>{
+const audience=typeof module!=='undefined'?require('./systems/audience.js'):MarketAudience
 const tree=typeof module!=='undefined'?require('./values.js'):ValueTree
 const mod=tree.mod
 const cap=(x,a=0,b=100)=>Math.min(b,Math.max(a,x))
@@ -377,7 +378,7 @@ function occupy(g,i){
   !g.lines.some((t,id)=>t.lv&&products[id][1]===i))return false
  const m=g.markets[i]
  m.garrison=true
- transfer(m,10)
+ transfer(m,10,i)
  g.support-=10;g.reg+=8
  if(linked(g,'empire'))g.lines[PRODUCT.GOVERNMENT].nextDecree=g.week
  log(g,'军团',cities[i]+'已被占领。'+markets[i][0]+'市场不再受监管限售和《市场公平法》限制。')
@@ -545,7 +546,7 @@ function economic(g){
   }
   o.sales=round(load.service*pricing.revenue(o.board[0],i,base,o.discount)*o.sales*premium*contract*(i===3&&law(g,0)?.75:1)*(1+mod(g,'pay')/100))
   // Larger deployments use longer contexts and more simultaneous sessions.
-  o.inference=pricing.inference(o.board[0],base*load.service,score,g.skills[3])
+  o.inference=pricing.inference(o.board[0],i,base*load.service,score,g.skills[3])
   raw+=o.inference
  })
  const flows=cooperation.transfers(g,outputs)
@@ -1001,7 +1002,7 @@ function choose(g,k){
    [()=>{g.skills[0]=cap(g.skills[0]+2);g.foes[1].power=Math.min(100,g.foes[1].power+5)},()=>g.skills[SKILL.ALIGNMENT]+=4],
    [()=>{g.unemployment-=1.5;g.support+=6},()=>{spend(g,-10);g.support-=8;g.reg+=5}],
    [()=>{g.skills[0]=cap(g.skills[0]+3);g.skills[SKILL.ALIGNMENT]-=3},()=>g.skills[SKILL.ALIGNMENT]+=5],
-   [()=>{spend(g,-22);const m=g.markets[strongest(g)];transfer(m,-5)},()=>g.support+=3]
+   [()=>{spend(g,-22);const j=strongest(g);transfer(g.markets[j],-5,j)},()=>g.support+=3]
   ]
   const before=g.support,filter=monopoly(g)
   effects[i][k]()
@@ -1036,7 +1037,7 @@ function choose(g,k){
    if(i===5){
     economic(g).outputs.forEach((o,j)=>{
      const m=g.markets[j]
-     if(o.growth)transfer(m,3)
+     if(o.growth)transfer(m,3,j)
     })
     g.reg+=3
    }
@@ -1131,7 +1132,7 @@ const parliament=(typeof module!=='undefined'?require('./systems/parliament.js')
  cap,round,rng,log,bills,law,world,products,MARKET,rivals,taxPositions,POWER,oversight,researchScore,recordMove
 })
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
- PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,
+ audience,PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,
  relations:(...args)=>cooperation.relations(...args)
 })
 const cooperation=(typeof module!=='undefined'?require('./systems/cooperation.js'):Cooperation)({
@@ -1142,7 +1143,7 @@ const labour=(typeof module!=='undefined'?require('./systems/society.js'):Social
 })
 const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarkets, settleMarket} =
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({
-    PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
+    audience, PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
     labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
     traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion:(...args)=>launches.promotion(...args)
  })
@@ -1162,7 +1163,7 @@ const initiative=(typeof module!=='undefined'?require('./systems/initiative.js')
 const {
   books, operations, settleOperations
 } = (typeof module !== 'undefined' ? require('./systems/ledger.js') : Ledger)({
-  sum, cents, economic, intensity:pricing.intensity, allocation, all, labCount, products, productId, leadCards,
+  sum, cents, economic, workload:pricing.workload, allocation, all, labCount, products, productId, leadCards,
   researchBill, directors, selfCards, reports, spend
 })
 const commitments=(typeof module!=='undefined'?require('./systems/commitments.js'):Commitments)({project,title,react,log})
@@ -1173,11 +1174,11 @@ const interviews = (typeof module !== 'undefined' ? require('./systems/interview
  labCount, project, gate, hireBlock, hire, assign, log, commitments, careers, tree, available, portfolio:(g,k)=>launches.portfolio(g,k)
 })
 const launches = (typeof module !== 'undefined' ? require('./systems/launches.js') : ProductLaunches)({
- products, productJob, milestones, pricing, cap, round, economic, books, spend, log, reputation,
+ audience, products, productJob, milestones, pricing, cap, round, economic, books, spend, log, reputation,
  dispatchNote, canPublish:g=>allowed(g,POWER.PRODUCT), target
 })
 const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterprise)({
- rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,rivals,recordMove
+ audience,rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,rivals,recordMove
 })
 const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : SaveMigration)({
   log, openingDate, planDefaults, rights, initTalent, discover, initRivals,
@@ -1201,7 +1202,7 @@ function tick(g){
 }
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
-  PRODUCT, MARKET, SKILL, POWER, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
+  PRODUCT, MARKET, SKILL, POWER, audience, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
   maxLevel, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,

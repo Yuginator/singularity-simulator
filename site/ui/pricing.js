@@ -56,7 +56,7 @@ function pricePanel(id){
  const incomeChange=recent.at(-1)-recent.at(-5)
  const metric=(name,value,change)=>'<div><small>'+name+'</small><b>'+value+'</b>'+(change?'<small>较 4 周前 '+change+'</small>':'')+'</div>'
  const stats='<div class="quoteBanner">'+appArt(id,40)+
-  metric(markets[m][0]+'市场份额',market.share+'%',history.length>=4&&(shareDelta(market.share,shareChange)||'持平'))+
+  metric(markets[m][0]+'市场份额',shareText(market,m),history.length>=4&&(shareDelta(market.share,shareChange)||'持平'))+
   metric('产品上周收入',recent.length?money(recent.at(-1)):'—',recent.length>=5&&diff(incomeChange,money(incomeChange,true)))+'</div>'
  const sensitivity=price.sensitivity[id]
  const sensitive=sensitivity>1?'用户很在意价格':sensitivity<.7?'用户不太在意价格':'用户会权衡价格和性能'
@@ -84,7 +84,7 @@ function previewPrice(id,k){
  const report=D.operations(copy),line=report.lines[D.productJob(id)]
  const m=products[id][1],row=report.f.outputs[m].board[0]
  const affected=row.items.find(p=>p.id===id)
- const risk=affected?.cancel&&row.billable<row.share
+ const risk=affected?.cancel&&row.users>Math.round(D.audience.total(m,g.markets[m].use)*row.billable/100)
  const warning=risk?label(affected.cancel>=.45?'大量老用户会离开':affected.cancel>=.2?'部分老用户会离开':'少量老用户会离开','red'):''
  const load=report.f.load
  const shock=affected&&demandLabel(affected)

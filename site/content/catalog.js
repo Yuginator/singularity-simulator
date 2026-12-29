@@ -175,10 +175,10 @@ const GameCatalog = (() => {
    // skill, jobs, cards, opening, weekly, workload
    [0,1,2,10,1.3,1],
    [36,2,4,24,2.8,1.4],
-   [50,3,6,65,6,2],
-   [65,5,12,240,18,3.2],
-   [78,9,22,390,26,5.5],
-   [90,14,36,850,60,8.5]
+   [50,3,6,160,10,2],
+   [65,5,12,3500,250,3.2],
+   [78,9,22,22000,1200,5.5],
+   [90,14,36,85000,6400,8.5]
   ].map(([skill,h,c,fee,weekly,scale])=>({skill,h,c,fee,weekly,scale,maxH:Math.ceil(5*scale),maxC:Math.ceil(9*scale)}))
   // The first two releases are software prototypes. Later levels require both
   // parallel engineering and time in the field (trials, rollout, construction).
@@ -188,10 +188,10 @@ const GameCatalog = (() => {
    [1,2,4,.65,4,0],
    [1,2,6,.65,6,0],
    [2,3,10,1,12,3],
-   [3,6,30,2.4,18,6],
-   [5,12,110,8,27,10],
-   [9,22,285,16,40,16],
-   [14,36,650,32,56,24]
+   [3,6,90,7,18,6],
+   [5,12,2700,220,27,10],
+   [9,22,32000,2200,40,16],
+   [14,36,180000,14500,56,24]
   ]
 
   for (const [id, p] of definitions.entries()) {

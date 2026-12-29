@@ -244,7 +244,7 @@ function productOffice(i,line,single){
  const finished=t.lv===D.maxLevel
  const preview=finished||devMode&&t.lv===D.maxLevel-1&&!t.run&&!t.wait
  const room=B('project '+i,preview?futureCanvas(id):roomView(i),'zoomRoom',false,'查看'+name+(finished?'路线':'工位和资源'))
- const market=access().industry&&access().market(m)?B('sector '+m,markets[m][0]+'市场 · 公司份额 '+g.markets[m].share+'% ›','link'):''
+ const market=access().industry&&access().market(m)?B('sector '+m,markets[m][0]+'市场 · '+headcount(D.audience.count(g.markets[m],m))+' 用户 ›','link'):''
  const identity='<h2>'+appArt(id,32)+name+'</h2>'+comboButton(id)
  const header=pair(identity,single?headBtn(i):market,'productHeadline')
  const ledger=B('ledger '+i,line.net||t.lv?'<span>周净利</span>'+shortProfit(line.net)+' ›':'项目账单 ›','lineProfit')
@@ -353,8 +353,8 @@ function commandButton(id){
 }
 function socialImpact(social){
  const med=lv(g,D.PRODUCT.MEDICINE)
- return (med>=4?row(med===4?'绝症治疗':term('延寿覆盖'),audience(D.patients(g,social))):'')+
-  (lv(g,D.PRODUCT.COMPANION)>=6?row(term('教团信徒'),audience(D.faithful(g))):'')+
+ return (med>=4?row(med===4?'绝症治疗':term('延寿覆盖'),headcount(D.audience.people(2,D.patients(g,social)))):'')+
+  (lv(g,D.PRODUCT.COMPANION)>=6?row(term('教团信徒'),headcount(D.audience.people(0,D.faithful(g)))):'')+
   (lv(g,D.PRODUCT.ROBOTICS)===D.maxLevel?row(term('直属军团'),D.brigades(g)+' 支待命'):'')
 }
 function futureStatus(id){
@@ -364,13 +364,13 @@ function futureStatus(id){
  if(id===D.PRODUCT.CODE&&level===D.maxLevel)body='每 4 周获得 '+Math.floor(g.markets[D.MARKET.INDUSTRY].share/10)+' 卡'
  if(id===D.PRODUCT.TUTOR&&level>=3){
   const aim=D.intent(g)
-  body=term('认同学生','认同 AI 的学生')+' '+audience(D.pupils(g))
+  body=term('认同学生','认同 AI 的学生')+' '+headcount(D.audience.people(1,D.pupils(g)))
   if(level===D.maxLevel)body+=' · '+belief(aim)+' · '+['实验速度 +','失业冲击 −','全线获客 +'][aim]+D.teaching(g,aim)+'%'
  }
- if(id===D.PRODUCT.MEDICINE&&level>=4)body=['绝症治疗','延寿至 150 岁','停止衰老','人体强化'][level-4]+' · '+audience(D.patients(g))
+ if(id===D.PRODUCT.MEDICINE&&level>=4)body=['绝症治疗','延寿至 150 岁','停止衰老','人体强化'][level-4]+' · '+headcount(D.audience.people(2,D.patients(g)))
  if(id===D.PRODUCT.SCIENCE&&level>=6)body='火星 '+headcount(D.colonists(g))+' 人 · '+D.supplyWeeks(g)+' 周后移民 +'+headcount(D.arrivals(g))+' 人'
  if(id===D.PRODUCT.GOVERNMENT&&level===D.maxLevel)body=D.decreeWait(g)?'还需 '+D.decreeWait(g)+' 周才能直接立法':'你现在可以改写一条法律'
- if(id===D.PRODUCT.COMPANION&&level>=6)body=term('教团信徒')+' '+audience(D.faithful(g))+'　游说 +'+D.influence(g)+' 点 / 周'
+ if(id===D.PRODUCT.COMPANION&&level>=6)body=term('教团信徒')+' '+headcount(D.audience.people(0,D.faithful(g)))+'　游说 +'+D.influence(g)+' 点 / 周'
  if(id===D.PRODUCT.ROBOTICS&&level===D.maxLevel)body='驻军 '+g.markets.filter(m=>m.garrison).length+' 城 · '+(3-(g.lines[D.PRODUCT.ROBOTICS].weeks||0)%3)+' 周后增编'
  return body?'<div class="powerReadout">'+body+'</div>':''
 }

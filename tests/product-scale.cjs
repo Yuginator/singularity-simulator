@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
 function company(){
  const g=D.fresh(31)
- Object.assign(g,{cash:50000,cards:500,people:60,skills:[95,95,95,95,90],stage:3,
+ Object.assign(g,{cash:5e6,cards:500,people:60,skills:[95,95,95,95,90],stage:3,
   nextTalk:999,nextEvent:999,nextBill:999,request:999})
  D.discover(g,true)
  return g
@@ -61,7 +61,7 @@ for(let id=0;id<8;id++){
  t.lv=5
  const l=D.requirements(g,12)
  assert.ok(D.start(g,12,l.h,l.c))
- t.p=.999;g.cash=100
+ t.p=.999;g.cash=D.weekly(g,12)+100
  assert.ok(D.tick(g))
  const next=D.requirements(g,12),check=D.launchCheck(g,12)
  assert.ok(t.wait&&!t.run&&check.cash>0)

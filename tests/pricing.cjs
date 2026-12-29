@@ -57,6 +57,7 @@ function step(g,n=1){
  const g=demo(),r=g.foes[3],b=r.business
  const initial=b.cash
  r.portfolio[0].price=0
+ r.portfolio[0].reprice=g.week+4 // Cannot escape the loss by repricing next week.
  step(g)
  const f=b.last
  assert.ok(f.usage>0&&f.research>0&&f.payroll>0)
@@ -78,6 +79,7 @@ function step(g,n=1){
 {
  const g=demo(),r=g.foes[1],b=r.business
  b.cash=1;r.portfolio.splice(1)
+ Object.assign(g.markets[0],{use:2,others:[22,.1,0,25,0,0,21.9]})
  step(g)
  assert.ok(b.raised&&!b.closed&&b.cash>0)
  assert.equal(b.cash,D.round(1+b.last.net+320))

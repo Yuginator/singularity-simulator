@@ -14,6 +14,21 @@ const {chromium}=require('playwright')
   const rewards=p.locator('.sectorReward')
   await p.goto(url+'?trial=markets#markets')
   assert.equal(await rewards.count(),6)
+  await click('company')
+  assert.match(await panel.innerText(),/用户数[\s\S]*年化营收[\s\S]*科技巨头[\s\S]*10%[\s\S]*\$1B[\s\S]*26 周/)
+  await click('close')
+  await click('sector 0')
+  const counts=await p.evaluate(()=>{
+   const m=g.markets[0],f=m.flow
+   return [m.accounts[0],f.fresh+f.incoming,-f.outgoing,f.net]
+  })
+  assert.deepEqual(await panel.locator('.userFlow b [data-tip]').evaluateAll(els=>
+   els.map(el=>Number(el.dataset.tip.replaceAll(',','').replace('−','-')))),counts)
+  for(const width of [320,390,1366]){
+   await p.setViewportSize({width,height:800})
+   assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  }
+  await click('close')
   for(const [i,effect] of ['+20%','+20%','+0.6','−40%','+25%','+50%'].entries()){
    await rewards.nth(i).hover()
    const text=await tip.innerText()
@@ -25,7 +40,8 @@ const {chromium}=require('playwright')
   await change.hover()
   assert.equal(await tip.innerText(),'47.9% → 46%')
   await click('sector 0')
-  assert.match(await panel.innerText(),/每 100K 人/)
+  assert.match(await panel.innerText(),/上周新增[\s\S]*上周流失/)
+  assert.doesNotMatch(await panel.innerText(),/每 100K 人/)
   await click('close')
   // A live decision can grant multiple rewards. Exactly 50% is not enough.
   await p.evaluate(()=>{

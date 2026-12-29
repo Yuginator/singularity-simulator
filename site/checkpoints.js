@@ -1,19 +1,19 @@
 // IDs 1, 2 and 8 reuse the original preview saves. Never renumber a slot.
 const checkpoints=[
  {id:1,name:'AGI 初醒',desc:'授权星核安排人手、启动研究。',stage:1,
-  week:18,skills:[39,32,30,35,87],cash:680,people:14,cards:32,
+  week:18,skills:[39,32,30,35,87],cash:25000,people:14,cards:32,
   levels:[2,1,0,0,0,0,0,0],shares:[31,0,0,27,0,0],
   speech:'我拟了一份计划。点「自主经营」看看吧。'},
  {id:2,name:'ASI 无人公司',desc:'AI 员工接手研发，试试财务管理和新品发布。',stage:2,
-  week:68,skills:[66,62,70,63,87],cash:2300,people:0,cards:90,
+  week:68,skills:[66,62,70,63,87],cash:110000,people:0,cards:90,
   levels:[3,6,2,1,2,0,2,1],shares:[38,18,12,45,20,0],
   speech:'研发部的灯关了。所有项目都在机房里跑。'},
  {id:8,name:'六条产品线满级',desc:'调动机械军团，或直接颁布法律。',stage:2,
-  week:101,skills:[78,72,74,70,87],cash:4800,people:34,cards:126,
+  week:101,skills:[78,72,74,70,87],cash:320000,people:34,cards:126,
   levels:[5,5,7,7,7,7,7,7],shares:[30,30,30,30,30,30],
   speech:'他们为我建了一座神殿。你要去看看吗？'},
  {id:10,name:'奇点 · 五种结局',desc:'八款产品全部完成。点击「接管世界」选择结局。',stage:3,
-  week:145,skills:[94,91,93,90,72],cash:6800,people:0,cards:196,
+  week:145,skills:[94,91,93,90,72],cash:950000,people:0,cards:196,
   levels:[7,7,7,7,7,7,7,7],shares:[62,42,27,59,38,24],
   speech:'我准备好了。你想把怎样的世界交给我？'}
 ]
@@ -45,8 +45,13 @@ function createCheckpoint(D,id,atWeek){
   const lines=id===1?[[0,1],[0,2],[1,3],[0],[4],[1]][i]:[[0,4,5],[2,3,7],[0,1,5],[1,3,6],[2,4],[3,5,7]][i]
   f.portfolio=lines.map(k=>({id:k,lv:id===1?2:id===2?3:id===8?5:4,progress:0}))
  })
- delete state.company // Seed the established company from the scenario markets.
+ // Authored scenarios start with an established operation.
+ state.company={name:state.company.name,tier:id===10?3:2,history:[],down:0,recent:[]}
  D.enterprise.init(state)
+ state.foes.forEach((f,i)=>{
+  f.size={tier:i===2?2:1,history:[],sales:[],down:0}
+  f.business.cash*=25
+ })
  for(const k of state.pool.slice(0,3))D.hire(state,k)
  const jobs=id===8?[[1,7,17],[5,3,5]]:id===10?[[4,3,5],[0,14,36]]:
   id===2?[[0,6,14],[5,2,3],[8,3,5]]:[[0,3,6],[5,2,3]]
@@ -95,7 +100,15 @@ function initialCompany(D,trial){
  if(trial===25){
   const demo=initialCompany(D,24)
   Object.assign(demo,{laws:[2],bill:null,nextBill:demo.week,nextEvent:demo.week+14})
-  demo.foes.forEach((r,i)=>r.reg=[32,18,54,48,16,24][i])
+  demo.foes.forEach((r,i)=>{
+   r.reg=[32,18,54,48,16,24][i]
+   r.size.tier=2
+  })
+  // A research and government contractor earns little from consumer relief.
+  demo.foes[0].portfolio.shift()
+  const info=demo.markets[0].others
+  info[info.length-1]+=info[0]
+  info[0]=0
   D.parliament.begin(demo)
   demo.speech='给每户人家发钱，多出来的税由谁来付？'
   return demo
@@ -143,6 +156,7 @@ function initialCompany(D,trial){
  if(trial===19){
   // Several complementary firms. No pre-signed deals or scripted opinions.
   const demo=createCheckpoint(D,1,25)
+  demo.foes[0].size.tier=2
   demo.foes[0].skills=[59,39,42,40]
   demo.foes[0].power=D.researchScore(demo.foes[0])
   demo.foes[4].portfolio[0].id=3
@@ -167,6 +181,7 @@ function initialCompany(D,trial){
   // Seed a genuine price cut using a low incumbent share and run
   // the previous week's settlement. No invented cash flow in this view.
   demo.markets[0].others=[22,12,0,25,0,0,10]
+  demo.foes[1].business.cash=90000
   D.tick(demo)
   return demo
  }
@@ -230,7 +245,14 @@ function initialCompany(D,trial){
    if(!D.tick(demo))break
   }
   // The size demo opens with one former market leader already in decline.
-  if(size)Object.assign(demo.foes[5].size,{tier:2,down:11,history:[]})
+  if(size){
+   demo.nextEvent=demo.week+9
+   demo.company.tier=2
+   Object.assign(demo.markets[0],{use:70,share:29,others:[0,50,20,0,0,0,1]})
+   delete demo.markets[0].accounts
+   Object.assign(demo.foes[2].size,{tier:1,history:Array.from({length:23},()=>[14,0,0,0,0,0])})
+   Object.assign(demo.foes[5].size,{tier:2,down:11,history:[]})
+  }
   return demo
  }
  if(trial===3){

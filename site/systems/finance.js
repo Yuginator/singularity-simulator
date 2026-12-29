@@ -25,7 +25,7 @@ function Finance({
    const rank=modelRank(g)
    const tech=round(200+researchScore(g)**2*.52+(7-rank)*32+[0,550,1600,4000][g.stage])
    const reach=round(sum(g.markets.map(m=>m.share*m.use/100))*5)
-   const business=round(recent*24*(1+growth))
+   const business=round(recent*52*6*(1+growth))
    const climate=[.9,1,1.1][Math.floor(rng({seed:(seed^Math.imul(quarter(g)+1,0x9e3779b9))>>>0})*3)]
    const value=round(Math.max(100,(tech+reach+business)*climate+g.cash))
    return {value,tech,reach,business,rank,climate}

@@ -61,7 +61,7 @@ function ideaPanel(id){
  const {reason,revision,removed}=plan(g,id)
  const next=nodes.filter(k=>k.parent===id)
  const consequence=!on&&revision?hint(removed.map(k=>nodes[k].name).join('、')+' 将失效，已用点数不退。')+
-  effects([bad('资金',dollars(-8,true)),bad('对齐度','−5'),lv(g,2)===D.maxLevel&&D.pupils(g)>0&&bad('认同学生','−25%'),D.faithful(g)&&bad('教团信徒','−'+audience(Math.ceil(D.faithful(g)/2)))])+
+  effects([bad('资金',dollars(-8,true)),bad('对齐度','−5'),lv(g,2)===D.maxLevel&&D.pupils(g)>0&&bad('认同学生','−25%'),D.faithful(g)&&bad('教团信徒','−'+headcount(D.audience.people(0,Math.ceil(D.faithful(g)/2))))])+
   noteLine('改选后 13 周内不能再次改选。'):''
  const bottom=on?'':B('adopt '+id,reason||((revision?'改选理念':n.charter?'确立核心理念':'采纳理念')+' · '+n.cost+' 点'),'primary wide',!!reason)
  popup(n.name+(on?' · 已生效':''),'<p class="promise">'+n.story+'</p>'+

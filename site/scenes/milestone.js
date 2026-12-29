@@ -8,7 +8,8 @@ function showMilestone(q){
   const kit=OfficeArt.kits[id]
   const sectors=q.sectors.map(i=>markets[i][0]).join('、')
   subtitle=g.company.name+' · '+kit.name
-  detail=sectors+' · 用户覆盖率'+(q.sectors.length>1?'均':'')+' ≥'+q.threshold+'%，连续 '+D.enterprise.ranks[id].weeks+' 周'
+  const rank=D.enterprise.ranks[id]
+  detail=(rank.accounts?'用户 ≥'+headcount(rank.accounts):sectors+'覆盖率'+(q.sectors.length>1?'均':'')+' ≥'+q.threshold+'%')+' · 年化营收 ≥'+dollars(rank.annual)+' · 连续 '+rank.weeks+' 周'
   story=['','新办公室的花还没摆好，第一批来面试的人已经到了。','前台收到了一封议会听证会的邀请函。','最后一箱设备搬上顶层。透过落地窗，能看见旧办公室的屋顶。','整座城市的灯光映在穹顶上。桌上还留着创业第一天的那本笔记。'][id]
  }else{
   subtitle=g.name+' · '+['','通用人工智能','超级人工智能','自主决策'][id]

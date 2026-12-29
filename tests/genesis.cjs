@@ -220,7 +220,7 @@ function step(g,n=1){
  const comparison=structuredClone(g)
  assert.ok(D.pricing.change(g,0,2))
  step(g);step(comparison)
- assert.ok(g.markets[0].share>comparison.markets[0].share)
+ assert.ok(g.markets[0].accounts[0]>comparison.markets[0].accounts[0])
  assert.ok(g.bill)
  while(g.queue.length)assert.ok(D.choose(g,0))
  assert.ok(!D.enterprise.lobby(g,1))

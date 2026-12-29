@@ -211,3 +211,10 @@
  .trendBody .plotLegend button{font-size:11px;padding:5px 3px}
  .plotSpan button{font-size:12px;padding:6px}
 }
+.userFlow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 0;font-variant-numeric:tabular-nums}
+.userFlow small{display:block;font-size:12px;margin-bottom:3px}
+.userFlow b{font-size:17px;white-space:nowrap}
+.userFlow [data-tip]{cursor:help}
+@media(max-width:1050px){.marketNumbers .shareDelta{display:block;line-height:1;margin:0}}
+@media(max-width:670px){.marketNumbers>span:last-child{display:none}.marketNumbers>span:nth-child(2){text-align:right}}
+@media(max-width:460px){.userFlow{grid-template-columns:1fr 1fr;gap:10px 16px}}

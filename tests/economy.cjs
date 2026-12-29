@@ -24,11 +24,11 @@ const D=require('../site/genesis.js')
   const current=[h,c,fee,weekly]
   assert.ok(current.every((n,i)=>n>previous[i]))
   previous=current
-  Object.assign(g,{cash:1000,people:50,cards:100})
+  Object.assign(g,{cash:5e6,people:50,cards:100})
   assert.ok(!('data' in D.requirements(g,0)))
   assert.ok(!D.start(g,0,h-1,c)&&!D.start(g,0,h,c-1))
   assert.ok(D.start(g,0,h,c)&&!D.start(g,0,h,c))
-  assert.equal(g.cash,1000-fee)
+  assert.equal(g.cash,5e6-fee)
   assert.equal(D.economic(g).dev,weekly)
   const line=D.operations(g).lines[0]
   assert.equal(line.cost,Math.round((line.dev+line.wage+line.power)*100)/100)
@@ -60,8 +60,8 @@ function compete(skill,share=0){
 }
 const weak=compete(22),strong=compete(73),old=compete(22,80)
 assert.ok(weak.initialInterest<strong.initialInterest&&weak.share<10)
-assert.ok(old.share<15&&old.share>=weak.share)
-assert.ok(strong.share>60&&strong.sales>weak.sales*5)
+assert.ok(old.share<40&&old.share>weak.share)
+assert.ok(strong.share>10&&strong.share<50&&strong.sales>weak.sales*5)
 assert.ok(weak.use<strong.use)
 console.log('40 weeks, same prices. Weak vs strong share:',weak.share,strong.share,'legacy 80% falls to',old.share)
 {
@@ -82,7 +82,7 @@ console.log('40 weeks, same prices. Weak vs strong share:',weak.share,strong.sha
  const g=D.fresh(35)
  g.stage=2;g.skills=[80,81,81,81,89]
  g.cards=10;g.people=0;g.lines[1].lv=6
- g.cash=1000
+ g.cash=22500
  const tasks=[2,4]
  const forecast=D.forecast(g,tasks,100,20,0)
  assert.equal(g.cards,10)
@@ -90,9 +90,9 @@ console.log('40 weeks, same prices. Weak vs strong share:',weak.share,strong.sha
  assert.equal(forecast.orders[0].count,8)
  assert.ok(!forecast.labs[0].run)
  assert.ok(D.allocation(forecast).cards>=D.buffer(forecast))
- assert.equal(forecast.cash,1000-8*10)
+ assert.equal(forecast.cash,22500-8*10)
  const reserved=D.forecast(g,tasks,600,20,0)
- assert.equal(reserved.cash,1000)
+ assert.equal(reserved.cash,22500)
  assert.equal(reserved.cards,10)
  assert.ok(!reserved.labs.some(l=>l.run))
 }

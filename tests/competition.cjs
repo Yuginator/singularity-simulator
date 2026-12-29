@@ -53,7 +53,7 @@ function check(g){
   assert.equal(o.adoption,initial.adoption)
   if(game!==g)assert.ok(o.board[0].choice>initial.board[0].choice)
   step(game,8);check(game)
-  shares.push(game.markets[0].share)
+  shares.push(game.markets[0].accounts[0])
  }
  assert.ok(shares.slice(1).every(n=>n>shares[0]))
  console.log('Equal models after eight weeks (baseline, upgrade, manager, discount, trust)',shares)

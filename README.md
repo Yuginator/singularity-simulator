@@ -9,6 +9,8 @@
 | 新产品、阶段、解锁条件、预算、获客加成 | `site/content/catalog.js` |
 | 结算顺序、存档保护、迁移 | `site/core/week.js`、`saves.js`、`migrate.js` |
 | 招募、满意度、声望、融资 | `site/systems/partners.js`、`reputation.js`、`finance.js` |
+| 行业容量、增长、留存、单价及推理成本 | `site/systems/audience.js`、`pricing.js` |
+| 企业晋级和降级 | `site/enterprise.js` |
 | 竞品发布、市场份额、成本归属 | `site/systems/rivals.js`、`markets.js`、`ledger.js` |
 | 算力分配、租用、招聘与扩建 | `site/systems/capacity.js`、`site/ui/resources.js` |
 | 就业、消费能力、定价与公众反应 | `site/systems/society.js`、`site/ui/society.js` |
@@ -32,6 +34,14 @@ for file in tests/*.cjs; do node "$file" || exit 1; done
 ```
 
 `tests/replay.cjs` 用五个固定开局检查 260 周的完整存档指纹。规则或存档格式有意变更时，先审查差异，再更新基准。仅调整表现时应保持结果一致。
+
+用相同的 100 个开局对比标准订阅、低价扩张、领先后提价和全免费。每局最多 520 周。
+
+```sh
+for strategy in standard discount premium free; do node tests/sim/growth.cjs "$strategy" 100 || exit 1; done
+```
+
+`early` 统计进入任一行业前四周内份额过半的局数。`promotions` 依次记录每个阶段的达成局数和达成周数中位数。`majority` 按行业记录过半局数和从获客到过半所需周数中位数。未达成的局不计入中位数。用 `?trial=markets#markets` 查看各行业的实际用户数和上周流动。
 
 `node tests/sim/capacity.cjs 100` 用相同的 100 个开局比较三种算力策略、开关云租用和提前扩建，共 700 局。每局最多 520 周，区分破产、失控、获胜和未结束。脚本使用同一套扩张打法，不能据此推断普通玩家的胜率。浏览器可用 `?trial=compute` 在同一周对比研发工期、服务和净利。
 

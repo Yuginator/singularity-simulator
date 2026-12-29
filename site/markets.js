@@ -148,6 +148,9 @@ function shareStrip(out){
 function firmArt(r){
  return r.firm<rivals.length+1?art('r'+r.firm,18):'<span class="oldTech">◆</span>'
 }
+function shareText(m,i){
+ return !m.share&&D.audience.count(m,i)?'&lt;0.1%':m.share+'%'
+}
 function shareDelta(share,delta){
  if(!delta)return ''
  const values=round(share-delta)+'% → '+share+'%'
@@ -157,16 +160,16 @@ function shareDelta(share,delta){
 function standings(out,m){
  if(!out.frontier)return ''
  const rows=out.board.filter(r=>r.items.length||r.share>0).sort((a,b)=>b.share-a.share)
- return '<div class="standings"><div class="standing captions"><span>公司</span><span>份额</span>'+term('产品竞争力','竞争力')+term('新客选择')+'</div>'+
+ return '<div class="standings"><div class="standing captions"><span>公司</span><span>份额</span>'+term('产品竞争力','竞争力')+term('新客选择','新客偏好')+'</div>'+
  rows.map(r=>{
   const delta=m.flow?.changes[r.firm]
   const info=r.items.map(p=>{
    const pilot=p.pilotLeft?label('一美元试点 · '+p.pilotLeft+' 周','gold'):''
    return '<div class="offerDetail"><div class="between"><b>'+products[p.id][0]+' · '+p.lv+'/'+D.maxLevel+'　'+D.pricing.tiers[p.price][0]+'</b>'+pilot+'</div>'+
     '<div class="breakdown">'+p.parts.map((v,i)=>'<span>'+term(D.acquisitionNames[i])+'<b>'+v+'</b></span>').join('')+'</div>'+
-    '<small>竞争力 '+p.score+'　·　新客选择 '+round(100*p.interest/r.interest*r.choice)+'%</small></div>'
+    '<small>竞争力 '+p.score+'　·　新客偏好 '+round(100*p.interest/r.interest*r.choice)+'%</small></div>'
   }).join('')
-  const headline='<span class="companyName">'+firmArt(r)+D.firmName(r.firm)+'</span><b>'+r.share+'%</b><span>'+r.score+'</span><span>'+round(100*r.choice)+'%</span>'
+  const headline='<span class="companyName">'+firmArt(r)+D.firmName(r.firm)+'</span><b>'+(!r.share&&r.users?'&lt;0.1%':r.share+'%')+'</b><span>'+r.score+'</span><span>'+round(100*r.choice)+'%</span>'
   const sub=shareDelta(r.share,delta)+
    (r.items.some(p=>p.pilotLeft)?label('试点中','gold'):'')
   return '<details style="--firm:'+firmColors[r.firm]+'"><summary><span class="standing">'+headline+'</span>'+
@@ -174,19 +177,32 @@ function standings(out,m){
    (info||noteLine(r.firm<=rivals.length?'产品已停运':'提供传统的专用 AI 工具。'))+(r.firm>0&&r.firm<=rivals.length?B('rivalBook '+(r.firm-1),'公司详情 ›','link'):'')+'</details>'
  }).join('')+'</div>'
 }
-function customerFlow(m){
+function customerFlow(m,i){
  const f=m.flow
- if(!f)return ''
+ const metric=(k,n,signed=true)=>'<span><small>'+k+'</small><b class="'+(!signed||!n?'':n>0?'green':'red')+'">'+userCount(n,signed)+'</b></span>'
+ const active=D.audience.count(m,i)
+ const head=metric('当前用户',active,false)
+ const habits=[
+  '用户试新快，换产品也快。',
+  '学校推广新工具需要时间，学生用惯后很少换。',
+  '医院要先做验证，投入使用后很少换供应商。',
+  '企业先试点再推广，换掉整套系统的成本较高。',
+  '实验室会先验证结果，再把工具推广到更多课题组。',
+  '政府采购最慢，签约后也最少更换供应商。'
+ ]
+ if(!f)return '<div class="userFlow">'+head+'</div>'
+ const gain=f.fresh+f.incoming+Math.max(0,f.event||0),loss=f.outgoing-Math.min(0,f.event||0)
+ const net=metric('净增长',gain-loss)
  const movers=f.exchanges.map((n,i)=>[n,i+1]).filter(([n])=>n).sort(([a],[b])=>Math.abs(b)-Math.abs(a))
- const people=n=>per100k(n,true)
- const chart=[['新用户',f.fresh],['转入',f.incoming],['转出',-f.outgoing]]
+ const chart=[['首次使用 AI',f.fresh],['从同行转入',f.incoming],['转投同行',-(f.outgoing-(f.cancelled||0))]]
+ if(f.cancelled)chart.push(['涨价后退订',-f.cancelled])
  if(f.event)chart.push(['事件',f.event])
- const text=m.delta<0&&f.net>0?'行业扩张更快，客户增加但份额下降。':movers.length?
-  (movers[0][0]>0?'主要从'+D.firmName(movers[0][1])+'转入':'主要转向'+D.firmName(movers[0][1])):''
- return '<details class="customerFlow"><summary>上周客户变化 '+label(people(f.net),f.net<0?'red':'green')+
-  '<small>每 100K 人</small></summary><div class="flowParts">'+chart.map(([name,n])=>'<span>'+name+' '+label(people(n),n<0?'red':'green')+'</span>').join('')+'</div>'+
-  movers.map(([n,i])=>pair('<small>'+(n>0?'从':'向')+D.firmName(i)+(n>0?'净转入':'净转出')+'</small>',label(per100k(Math.abs(n)),n<0?'red':'green'))).join('')+
-  (text?'<small class="flowReason">'+text+'</small>':'')+'</details>'
+ return '<div class="userFlow">'+head+metric('上周新增',gain)+metric('上周流失',-loss)+net+'</div>'+
+  '<details class="customerFlow"><summary>用户去向<small>行业容量 '+headcount(D.audience.sectors[i].size)+'</small></summary>'+
+  '<small class="flowReason">'+habits[i]+'</small>'+
+  '<div class="flowParts">'+chart.map(([name,n])=>'<span>'+name+' '+label(userCount(n,true),n<0?'red':'green')+'</span>').join('')+'</div>'+
+  movers.map(([n,i])=>pair('<small>'+D.firmName(i)+'</small>',label((n>0?'净转入 ':'净转出 ')+userCount(Math.abs(n)),n<0?'red':'green'))).join('')+
+  (m.delta<0&&f.net>0?'<small class="flowReason">用户增加了，但同行增长更快。</small>':'')+'</details>'
 }
 function responseTo(out){
  const ours=out.board[0].best
@@ -241,7 +257,8 @@ function districtCard(s){
   '<span class="districtTitle"><b>'+(m.garrison?'⚑ ':'')+markets[i][0]+'</b><span>AI 渗透率 '+m.use+'%</span></span>'+
   (status==='竞争中'||status==='未进入'?'':'<span class="sectorState '+tone+'">'+status+'</span>')+'</span>'
  const stats=live||cost?
-  '<span class="marketNumbers"><span><small>公司份额</small><b>'+m.share+'%</b>'+change+'</span>'+
+  '<span class="marketNumbers"><span><small>用户</small><b>'+userCount(D.audience.count(m,i))+'</b></span>'+
+  '<span><small>公司份额</small><b>'+shareText(m,i)+'</b>'+change+'</span>'+
   '<span><small>周净利</small><b>'+shortProfit(net)+'</b></span></span>':
   '<span class="marketFoe">'+(out.frontier?firmArt(out.leader)+D.firmName(out.leader.firm)+(access().market(i)?'<small>'+out.leader.share+'%</small>':''):'<small>仅有传统工具</small>')+'</span>'
  const reward='<button class="sectorReward" data-term="主导市场" data-reward="'+i+'">'+
@@ -263,8 +280,8 @@ function world(){
 function sector(i){
  const {m,out,ids,live,income,cost,net}=marketReport(i,D.operations(g))
  const owned=owns(g,i)
- const details=!access().market(i)?'':'<div class="marketCompare">'+pair(term('公司份额'),'<b>'+m.share+'%'+(m.delta?'　'+shareDelta(m.share,m.delta):'')+'</b>')+
-  shareStrip(out)+(live?customerFlow(m):'')+'</div>'+(hasTrend(i)?trendDetails():'')+standings(out,m)+responseTo(out)
+ const details=!access().market(i)?'':'<div class="marketCompare">'+pair(term('公司份额'),'<b>'+shareText(m,i)+(m.delta?'　'+shareDelta(m.share,m.delta):'')+'</b>')+
+  shareStrip(out)+(live?customerFlow(m,i):'')+'</div>'+(hasTrend(i)?trendDetails():'')+standings(out,m)+responseTo(out)
  const actions=ids.map(id=>{
   const t=g.lines[id],j=D.productJob(id),why=gate(g,j)
   const state=t.wait?stateText(j):t.run?'研发中 · '+stateText(j):t.lv?'已上线 · '+t.lv+'/'+D.maxLevel:why||'可立项'

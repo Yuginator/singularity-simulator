@@ -25,24 +25,29 @@ function answer(g,id,k=0,extra={}){
  assert.ok(E.rename(g,'远行 AI'))
  assert.ok(!E.rename(g,'<script>'))
  g.stage=3
- run(g,13,4.9)
- run(g,4,5);run(g,4,0,5)
+ g.cash=1e9
+ run(g,26,90) // Funding and free users cannot replace sales.
+ g.capital.sales=[1000/52]
+ run(g,13,.04) // 800K users
+ run(g,4,.05)
  assert.equal(g.company.tier,0)
  assert.equal(E.progress(g)[0].weeks,4)
  g=reload(g)
  assert.equal(g.company.name,'远行 AI')
- run(g,4,0,5);assert.equal(g.company.tier,1)
- run(g,4,10,10);run(g,4,10,0,10)
+ run(g,9,.05);assert.equal(g.company.tier,1)
+ run(g,26,20);assert.equal(g.company.tier,1)
+ g.capital.sales=[1e7]
+ run(g,13,10);run(g,25,0,10)
  assert.equal(g.company.tier,1)
- run(g,4,10,0,10);assert.equal(g.company.tier,2)
- run(g,13,30,30);assert.equal(g.company.tier,3)
- run(g,12,50,50,50);assert.equal(g.company.tier,3)
+ run(g,1,0,10);assert.equal(g.company.tier,2)
+ run(g,26,30,30);assert.equal(g.company.tier,3)
+ run(g,51,50,50,50);assert.equal(g.company.tier,3)
  run(g,1,50,50,50);assert.equal(g.company.tier,4)
  run(g,12);run(g,1,60,60,60);run(g,12)
  assert.equal(g.company.tier,4)
  run(g,1);assert.equal(g.company.tier,3)
  assert.equal(g.company.skyline,4)
- run(g,13,60,60,60)
+ run(g,52,60,60,60)
  assert.equal(g.company.tier,4)
  assert.equal(g.stage,3)
  assert.equal(g.end,'')
@@ -52,9 +57,10 @@ function answer(g,id,k=0,extra={}){
  g.bill={id:2,left:12,work:0,lobby:0,shift:0}
  const normal=D.economic(g).other
  assert.ok(!E.lobby(g,1))
- run(g,8,20)
+ g.capital.sales=[2000]
+ run(g,13,20)
  assert.ok(!E.lobby(g,1))
- run(g,8,20)
+ run(g,26,20)
  assert.equal(g.company.tier,2)
  assert.ok(E.lobby(g,-1))
  assert.equal(g.bill.shift,0)
@@ -68,7 +74,7 @@ function answer(g,id,k=0,extra={}){
  delete g.company
  g.markets[0].use=50;g.markets[0].share=40
  const migrated=reload(g)
- assert.equal(migrated.company.tier,2)
+ assert.equal(migrated.company.tier,0)
  assert.equal(migrated.company.history.length,0)
  assert.deepEqual(reload(migrated),migrated)
 }
@@ -143,9 +149,10 @@ function answer(g,id,k=0,extra={}){
  g.nextEvent=g.week
  g.skills=[30,30,30,30,80]
  g.request=100
- run(g,7,10)
+ g.capital.sales=[250]
+ run(g,12,10)
  assert.ok(D.tick(g))
- assert.deepEqual(g.queue.slice(0,2),[{kind:'stage',id:1},{kind:'promotion',id:1,sectors:[0],threshold:5}])
+ assert.deepEqual(g.queue.slice(0,2),[{kind:'stage',id:1},{kind:'promotion',id:1,sectors:[],threshold:0}])
  assert.equal(g.queue.length,2)
  assert.ok(D.choose(g,0))
  const saved=reload(g)

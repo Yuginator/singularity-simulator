@@ -1,56 +1,65 @@
 // Company reach is measured in percentage points of the whole sector.
 // Each promotion needs the same sector(s) to qualify throughout the period.
-function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,rivals,recordMove}){
+function Enterprise({audience,rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,rivals,recordMove}){
+ // Annualise four weeks of ordinary receipts. Neither capital raises nor
+ // one-off grants count. Scale is independent of cash on hand and AI stage.
  const ranks=[
-  {name:'初创企业',weeks:0,paths:[]},
-  {name:'明星企业',weeks:8,paths:[[1,5]]},
-  {name:'科技巨头',weeks:8,paths:[[1,20],[2,10]]},
-  {name:'超级企业',weeks:13,paths:[[2,30]]},
-  {name:'全球霸权',weeks:13,paths:[[3,50]]}
+  {name:'初创企业',weeks:0,annual:0,paths:[]},
+  {name:'明星企业',weeks:13,annual:1000,accounts:1e6,paths:[[1,0]]},
+  {name:'科技巨头',weeks:26,annual:100000,paths:[[1,10]]},
+  {name:'超级企业',weeks:26,annual:5000000,paths:[[2,25]]},
+  {name:'全球霸权',weeks:52,annual:25000000,paths:[[3,50]]}
  ]
  const reach=(use,share)=>Math.round(use*share*100)/10000
- const coverage=m=>reach(m.use,m.share)
- // Rivals must sustain the same reach as the player and earn recurring revenue.
- // Sales and incoming royalties count. Financing and grants do not.
- const revenueFloor=[0,2,14,40,80]
+ // Rounded market shares are for display. Qualify on the actual number served.
+ const coverage=(m,i,firm=0)=>i==null?reach(m.use,m.share):audience.count(m,i,firm)*100/audience.sectors[i].size
+ const annual=sales=>sales.length?Math.round(sales.reduce((a,b)=>a+b,0)*52/sales.length*10)/10:0
+ const receipts=g=>annual(g.capital.sales.slice(-4))
+ const accounts=(g,firm=0)=>g.markets.reduce((n,m,i)=>n+audience.count(m,i,firm),0)
+ const meets=(row,[count,threshold])=>row.filter(n=>n>=threshold).length>=count
+ const qualifies=(row,tier)=>!tier||ranks[tier].paths.some(path=>meets(row,path))
  function rivalReach(g,i){
   const served=new Set(g.foes[i].portfolio.map(t=>products[t.id][1]))
-  return g.markets.map((m,j)=>served.has(j)?reach(m.use,m.others[i]):0)
+  return g.markets.map((m,j)=>served.has(j)?coverage(m,j,i+1):0)
  }
  const income=f=>f.sales+Math.max(0,f.cooperation?.transfer||0)
- const average=s=>s.sales.reduce((a,b)=>a+b,0)/s.sales.length
  function initSize(g,r,i){
   if(r.size)return
-  const f=r.business.last,row=rivalReach(g,i)
-  const tier=ranks.reduce((best,_,t)=>qualifies(row,t)&&(!f||income(f)>=revenueFloor[t])?t:best,0)
-  r.size={tier,history:[],sales:f?[income(f)]:[],down:0}
+  const f=r.business.last
+  r.size={tier:0,history:[],sales:f?[income(f)]:[],down:0}
  }
  function scaleProgress(s){
   const next=ranks[s.tier+1]
   return next?Math.max(...next.paths.map(path=>streak(s.history,path))):0
  }
- function settleSize(g,r,i){
-  if(r.business.closed||!r.business.last)return
-  const s=r.size,from=s.tier,next=ranks[from+1],row=rivalReach(g,i)
-  s.sales.push(income(r.business.last))
-  if(s.sales.length>4)s.sales.shift()
-  const revenue=average(s)
-  // Falling slightly below the promotion revenue floor does not force cuts.
-  s.down=qualifies(row,from)&&revenue>=revenueFloor[from]*.75?0:s.down+1
-  if(next&&revenue>=revenueFloor[from+1]){
+ function eligible(rank,revenue,users,margin=1){
+  return revenue>=rank.annual*margin&&users>=(rank.accounts||0)*margin
+ }
+ function advance(s,row,revenue,users){
+  const current=ranks[s.tier],next=ranks[s.tier+1]
+  s.down=qualifies(row,s.tier)&&eligible(current,revenue,users,.75)?0:s.down+1
+  if(next&&eligible(next,revenue,users)){
    s.history.push(row)
    if(s.history.length>next.weeks)s.history.shift()
   }else s.history=[]
   const up=next&&scaleProgress(s)>=next.weeks
-  if(!up&&s.down<13)return
+  if(!up&&s.down<13)return false
   s.tier+=up?1:-1
+  s.down=0
+  return true
+ }
+ function settleSize(g,r,i){
+  if(r.business.closed||!r.business.last)return
+  const s=r.size,from=s.tier
+  s.sales.push(income(r.business.last))
+  if(s.sales.length>4)s.sales.shift()
+  if(!advance(s,rivalReach(g,i),annual(s.sales),accounts(g,i+1)))return
+  s.history=[]
   s.change={week:g.week,from}
-  s.history=[];s.down=0
+  const up=s.tier>from
   recordMove(g,i,'scale',s.tier,from)
   log(g,'竞争',rivals[i][0]+(up?'晋升为':'降为')+ranks[s.tier].name+'。')
  }
- const meets=(row,[count,threshold])=>row.filter(n=>n>=threshold).length>=count
- const qualifies=(row,tier)=>!tier||ranks[tier].paths.some(path=>meets(row,path))
  const valid=name=>typeof name==='string'&&/^[\p{L}\p{N} ·._-]{1,12}$/u.test(name)&&/[\p{L}\p{N}]/u.test(name)
  function rename(g,name){
   if(!valid(name)||g.queue.length||g.end)return false
@@ -60,8 +69,7 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
  function init(g){
   // Earlier saves and authored scenarios have no penetration history.
   if(!g.company){
-   const row=g.markets.map(coverage)
-   const tier=ranks.reduce((best,_,i)=>qualifies(row,i)?i:best,0)
+   const tier=0
    g.company={name:'星河智能',tier,history:[],down:0,recent:[]}
   }
   if(g.markets.every(m=>m.others))g.foes.forEach((r,i)=>initSize(g,r,i))
@@ -85,17 +93,14 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
  }
  function settle(g){
   g.foes.forEach((r,i)=>settleSize(g,r,i))
-  const c=g.company,row=g.markets.map(coverage),next=ranks[c.tier+1]
-  c.history.push(row)
-  if(c.history.length>13)c.history.shift()
-  c.down=qualifies(row,c.tier)?0:c.down+1
-  const up=next&&progress(g).find(p=>p.weeks>=next.weeks)
-  if(!up&&c.down<13)return
-  c.tier+=up?1:-1
+  const c=g.company,row=g.markets.map((m,i)=>coverage(m,i)),before=c.tier
+  if(!advance(c,row,receipts(g),accounts(g)))return
+  const up=c.tier>before
   if(up){
-   const [count,threshold]=up.path
+   const next=ranks[c.tier],path=next.paths.find(path=>streak(c.history,path)>=next.weeks)
+   const [count,threshold]=path
    // Save which industries qualified before the rolling window resets.
-   const sectors=row.map((_,i)=>i).filter(i=>c.history.slice(-next.weeks).every(w=>w[i]>=threshold))
+   const sectors=next.accounts?[]:row.map((_,i)=>i).filter(i=>c.history.slice(-next.weeks).every(w=>w[i]>=threshold))
     .sort((a,b)=>row[b]-row[a]).slice(0,count)
    c.skyline=Math.max(c.skyline,c.tier)
    g.queue.push({kind:'promotion',id:c.tier,sectors,threshold})
@@ -114,7 +119,7 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
 
  // Retain old descriptions and settlements for pending decisions in saves.
  // Only draw() determines which situations can still arise in a new game.
- const active=g=>g.markets.some(m=>m.share>0)
+ const active=g=>accounts(g)>0
  const lead=g=>founders(g).filter(k=>post(g,k)>=0).sort((a,b)=>g.morale[a].value-g.morale[b].value)[0]
  const cases={
   ...world.cases,
@@ -222,7 +227,7 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
     return {kind:'story',id:'poach',k}
    }
   }
-  if(c.tier>=2&&!history.includes('standard')&&g.markets.some(m=>coverage(m)>=20)){
+  if(c.tier>=2&&!history.includes('standard')&&g.markets.some((m,i)=>coverage(m,i)>=20)){
    history.push('standard')
    return {kind:'story',id:'standard'}
   }
@@ -242,8 +247,8 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
   })
   ;['science','care','market'].forEach((key,i)=>{if(e[key])g.will[i]+=e[key]})
   if(e.share){
-   const market=e.sector??g.markets.reduce((best,m,i)=>coverage(m)>coverage(g.markets[best])?i:best,0)
-   transfer(g.markets[market],e.share)
+   const market=e.sector??g.markets.reduce((best,m,i)=>coverage(m,i)>coverage(g.markets[best],best)?i:best,0)
+   transfer(g.markets[market],e.share,market)
   }
   if(e.mood)react(g,'office',founders(g),e.mood)
   world.settle(g,e)
@@ -258,6 +263,6 @@ function Enterprise({rng,log,cap,spend,transfer,post,founders,react,leave,title,
   log(g,'选择',name+' · '+action)
   return true
  }
- return {ranks,coverage,scaleProgress,rename,init,progress,settle,lobby,cases,describe,draw,resolve}
+ return {ranks,coverage,accounts,receipts,scaleProgress,rename,init,progress,settle,lobby,cases,describe,draw,resolve}
 }
 if(typeof module!=='undefined')module.exports=Enterprise

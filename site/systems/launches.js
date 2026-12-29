@@ -1,6 +1,6 @@
 // A premiere belongs to a shipped version. Later assignments and upgrades cannot
 // transfer the credit. Mode 0 is also the fallback for unattended simulations.
-function ProductLaunches({products, productJob, milestones, pricing, cap, round, economic, books,
+function ProductLaunches({audience,products, productJob, milestones, pricing, cap, round, economic, books,
   spend, log, reputation, dispatchNote, canPublish, target}) {
   const modes = ['低调上线', '技术演示', '全球发布会']
   const grades = ['发布翻车', '不及预期', '反响平平', '表现良好', '大获成功', '现象级产品']
@@ -114,10 +114,11 @@ function ProductLaunches({products, productJob, milestones, pricing, cap, round,
   function finish(g,line,run) {
     const {host,id,mode,samples,baseline,level,cost}=run
     const gap=round(run.gap/4), customers=round(mean(samples)*4)
-    const lift=baseline.length ? cap((mean(samples)-mean(baseline))/Math.max(5,mean(baseline)),-1,1) : 0
+    const seed=audience.sectors[products[id][1]].seed
+    const lift=baseline.length ? cap((mean(samples)-mean(baseline))/Math.max(seed,mean(baseline)),-1,1) : 0
     const demand=run.choice/4
     // Grade relative performance and real customers. Expensive shows raise expectations.
-    const merit=gap*.95+lift*6+Math.min(9,customers/28)+demand*18-
+    const merit=gap*.95+lift*6+Math.min(9,customers/Math.max(seed*2,mean(baseline)))+demand*18-
       (host.fame-45)*.16-[0,2,6][mode]-Math.min(5,cost/55)
     let grade=merit>=26?5:merit>=14?4:merit>=6?3:merit>=-5?2:merit>=-15?1:0
     if (customers<1) grade=Math.min(grade,1)
@@ -161,7 +162,7 @@ function ProductLaunches({products, productJob, milestones, pricing, cap, round,
       // Same attribution as the ledger. Products sharing a market split its acquisitions.
       const own=board[0], item=own.items.find(p=>p.id===id)
       const fraction=own.interest ? item.interest/own.interest : 0
-      const acquired=round((flow.fresh+flow.incoming)*fraction)
+      const acquired=Math.round((flow.fresh+flow.incoming)*fraction)
       const recent=line.recentCustomers ??= []
       recent.push(acquired)
       if (recent.length>4) recent.shift()

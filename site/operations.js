@@ -189,6 +189,7 @@ function ledger(i){
  popup(title(i)+' · 项目账单',
   '<h3>本周预计</h3>'+
   (lab?'':row(term('周收入'),money(l.income))+
+   (t.lv?row(sharing?'分摊用户':'当前用户',userCount(Math.round(D.audience.count(g.markets[products[D.productId(i)][1]],products[D.productId(i)][1])*l.fraction))):'')+
    (sharing?noteLine('占'+markets[products[D.productId(i)][1]][0]+'市场公司客户的 '+round(l.fraction*100)+'%。')+splitNote():''))+
   charge('员工和负责人薪酬',l.wage)+charge(lab?'算力费':'算力和推理费',l.power)+charge('研发费',l.dev)+charge('模型授权费',l.license)+
   row(term(lab?'周投入':'周成本'),money(l.cost))+(lab?'':row(term('周净利'),profit(l.net)+margin))+

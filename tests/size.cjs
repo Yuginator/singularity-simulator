@@ -12,12 +12,12 @@ const E=D.enterprise
  r.business.cash=1e6
  weeks(13)
  assert.equal(r.size.tier,0)
- r.business.last.cooperation={transfer:100}
+ r.business.last.cooperation={transfer:1e7}
  weeks(3) // Four-week average has included income since the first royalty payment.
  assert.equal(E.scaleProgress(r.size),3)
- weeks(5)
+ weeks(10)
  assert.equal(r.size.tier,1)
- weeks(8+13+12)
+ weeks(26+26+51)
  assert.equal(r.size.tier,3)
  weeks(1)
  assert.equal(r.size.tier,4)
@@ -28,10 +28,10 @@ const E=D.enterprise
  weeks(1)
  assert.equal(r.size.tier,3)
  g.markets[0].use=90
- weeks(13)
+ weeks(52)
  assert.equal(r.size.tier,4)
  delete r.business.last.cooperation
- weeks(15)
+ weeks(16)
  assert.equal(r.size.tier,3)
  assert.deepEqual(g.queue,[])
  assert.equal(r.moves[0][1],'scale')
@@ -65,12 +65,12 @@ const E=D.enterprise
   D.pricing.settle(g,D.economic(g).outputs)
   return {price:D.pricing.tier(r.portfolio[0]),...r.business}
  }
- const small=decision(0,3,200),big=decision(2,3,200)
+ const small=decision(0,3,20000),big=decision(2,3,20000)
  assert.ok(big.last.payroll>small.last.payroll)
  assert.equal(small.price,3)
  assert.equal(big.price,2)
  assert.equal(decision(4,3,100).price,3)
- assert.equal(decision(0,13,800).pace,1)
- assert.ok(decision(2,13,800).pace>1)
+ assert.equal(decision(0,13,170000).pace,1)
+ assert.ok(decision(2,13,170000).pace>1)
 }
 console.log('Rival scale, rank reversals, migration, bargaining, subsidies and expansion passed')

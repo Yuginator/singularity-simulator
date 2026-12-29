@@ -1,6 +1,6 @@
 // Prices are relative to each industry's going rate. Existing products and
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
-function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,relations}){
+function Pricing({audience,PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,relations}){
  // Keep the shipped price IDs. Retire 1 (the old 25% subsidy) on load.
  const tiers={
   0:['免费开放',0,40,1.65],2:['低价普及',.6,18,1.22],
@@ -46,16 +46,21 @@ function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,r
  // used for inference, but a free offer has zero weight on the revenue side.
  function revenue(row,m,base,discount){
   if(!row.interest||!base)return 0
-  const unit=80*markets[m][3]*(1-discount/100)*base
+  const sector=audience.sectors[m]
+  const unit=sector.size*base*sector.price*(1-discount/100)/10000
   return unit*(row.paidInterest/row.interest)
  }
  // Public deployments serve more requests per user, especially advanced services.
  const intensity=p=>({0:1.7,2:1.25,3:1,4:.8}[p.price]+Math.max(0,p.lv-2)*(p.price===0?.26:p.price===2?.04:0))
- function inference(row,base,score,efficiency){
+ function inference(row,m,base,score,efficiency){
   if(!row.interest||!base)return 0
-  const unit=base*(8+base*45+score*.22)*(1-.007*efficiency)
-  return unit*sum(row.items.map(p=>p.interest*intensity(p)))/row.interest
+  const sector=audience.sectors[m]
+  // More capable models process richer requests. Efficiency reduces the
+  // inference bill even for free traffic, where sales are zero.
+  const unit=sector.size*base*sector.cost*(1+score*.022)*(1-.006*efficiency)/10000
+  return unit*sum(row.items.map(p=>p.interest*workload(p)))/row.interest
  }
+ const workload=p=>intensity(p)*(1+.27*(p.lv-1)**2)
  const erosion=power=>Math.round(cap((power-40)*.78,0,42))
  // Opening funds, fixed payroll, research, outside weekly backing, financing limit.
  // Money uses the same $10k unit as the player. Backing ends after two years.
@@ -82,7 +87,7 @@ function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,r
    if(!row.items.length)continue
    const base=g.markets[m].use*row.billable/10000
    sales+=sectorSale(g,i,m,o)
-   usage+=inference(row,base,r.power,r.skills[3])
+   usage+=inference(row,m,base,r.power,r.skills[3])
   }
   const payroll=round(fixed+r.portfolio.length*.5+overhead[r.size.tier])
   const research=round((budget*(1+r.power/100)+r.portfolio.length*.65)*b.pace*(halted(g) ? .35 : 1))
@@ -109,7 +114,7 @@ function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,r
    if(!player.items.length||!firm.items.length)continue
    exposed+=base
    const undercut=Math.min(...player.items.map(p=>p.price))<Math.min(...firm.items.map(p=>p.price))
-   const lost=(market.flow?.exchanges[i]||0)>Math.max(1,base*1.5)
+   const lost=(market.flow?.exchanges[i]||0)>audience.people(m,Math.max(1,base*1.5))
    const close=player.share>=8&&Math.abs(player.share-firm.share)<=10
    shared.push({m,base,share:player.share,undercut,lost,close})
   }
@@ -206,6 +211,6 @@ function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,r
    }
   }
  }
- return {sectorSale,tiers,modes,standard,sensitivity,cancellations,tier,wait,change,stance,revenue,inference,intensity,erosion,init,settle}
+ return {sectorSale,tiers,modes,standard,sensitivity,cancellations,tier,wait,change,stance,revenue,inference,intensity,workload,erosion,init,settle}
 }
 if(typeof module!=='undefined')module.exports=Pricing

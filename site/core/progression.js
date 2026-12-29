@@ -28,7 +28,7 @@ const Progression=(()=>{
   const market=m=>wide||g.lines.some((t,id)=>t.lv&&products[id][1]===m)
   const trend=i=>{
    const rows=g.markets[i].shareHistory||[]
-   return full||market(i)&&rows.length>=4&&(wide||rows.slice(0,-3).some(row=>row[1]>0))
+   return full||market(i)&&rows.length>=4&&(wide||g.week-g.markets[i].firstUserWeek>=4||rows.slice(0,-3).some(row=>row[1]>0))
   }
   const valuation=full||g.capital.round>0||g.capital.stakes.length>0
   return {breakthrough,trend,industry,agi,asi,near,alignment,control,culture,ideas,social,politics,publicOpinion,
