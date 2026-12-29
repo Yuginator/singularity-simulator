@@ -128,10 +128,6 @@ function district(canvas,i){
  for(let x=0;x<176;x+=2+rand(10))r(x,69,rand(4)+1,1,rand(2)?light:glow)
 }
 
-function marketBoard(){
- const rank=D.modelRank(g)
- return B('ranking',art('r0',21)+'全球模型榜　#'+rank+' ›','btn compact ranks')
-}
 function marketReport(i,report){
  const m=g.markets[i],out=report.f.outputs[i]
  const ids=D.catalog(g).filter(id=>products[id][1]===i)
@@ -220,7 +216,7 @@ function world(){
  const sectors=markets.map((_,i)=>marketReport(i,report))
  const count=D.dominates(g)
  return '<div class="marketGoal">'+emblem('flag')+term('主导市场')+'<b>'+(count+' / '+markets.length)+'</b>'+
-  B('companies','竞争公司 ›','link')+B('trends',I(showTrends?'home':'pulse')+(showTrends?' 市场概况':' 份额走势'),'btn compact trendsToggle')+'</div>'+
+  B('trends',I(showTrends?'home':'pulse')+(showTrends?' 市场概况':' 份额走势'),'btn compact trendsToggle')+'</div>'+
   (showTrends?trendOverview(sectors):
   '<div class="districts">'+sectors.map(districtCard).join('')+'</div>')
 }
@@ -256,12 +252,4 @@ function modelStandings(){
   if(!j||list[j-1].power!==entry.power)rank=j+1
   return {...entry,rank}
  })
-}
-function ranking(){
- popup('全球模型榜',noteLine(term('能力分','排名规则'))+
-  modelStandings().map(({i,name,model,note,power,rank})=>{
-   const scores=i<0?g.skills:g.foes[i].skills
-   const abilities=skills.slice(0,4).map((n,k)=>label(n+' '+scores[k],scores[k]===Math.max(...scores.slice(0,4))?'gold':'muted')).join('')
-   return '<div class="listItem rankRow '+(i<0?'green':'')+'"><b>#'+rank+'</b>'+art('r'+(i+1),25)+'<div class="grow"><b>'+(i<0?name:B('rivalBook '+i,name+' ›','link'))+'</b><small>　'+model+'</small><br><small>'+note+'</small><div class="rivalSkills">'+abilities+'</div></div><strong>'+power+'</strong></div>'
-  }).join(''))
 }

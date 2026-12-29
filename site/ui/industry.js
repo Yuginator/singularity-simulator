@@ -1,0 +1,94 @@
+'use strict'
+function industryTabs(){
+ const tabs=['对手动态','全球市场','模型排行']
+ return '<div class="industryTabs" role="group" aria-label="行业竞争">'+tabs.map((name,i)=>
+  '<button data-do="page 3 '+i+'" aria-pressed="'+(industryView===i)+'">'+
+  art(['office','earth','r0'][i],22)+name+(i===2?' #'+D.modelRank(g):'')+'</button>').join('')+'</div>'
+}
+function industryPage(){
+ if(industryView===1)return world()
+ if(industryView===2)return modelBoard()
+ const {outputs}=D.economic(g)
+ return '<div class="rivalGrid">'+g.foes.map((r,i)=>rivalCard(i,D.pricing.stance(g,i,outputs))).join('')+'</div>'
+}
+function moveText(i,[week,kind,id,from,to]){
+ const product=products[id]?.[0]
+ switch(kind){
+  case 'price':return product+'　'+D.pricing.tiers[from][0]+' → '+D.pricing.tiers[to][0]
+  case 'model':return '发布 '+rivals[i][1]+' '+id+'.0'
+  case 'finance':return '获得 '+dollars(id)+' 过桥融资'
+  case 'pace':return id===0?'暂停研发':id<1?'缩减研发预算':id>1?'增加研发预算':'恢复常规研发'
+  case 'closed':return '资金耗尽，全部产品停运'
+  case 'campaign':return product+' · '+ads[from][0]
+  case 'launch':return '推出'+product
+  case 'upgrade':return product+'升至第 '+from+' 阶段'
+ }
+}
+function firmMoves(i,limit){
+ const moves=g.foes[i].moves||[]
+ // Existing saves only have the shared log. Use its dated announcements
+ // until the first recorded action, without inventing older transactions.
+ if(!moves.length){
+  const name=rivals[i][0]
+  return g.log.filter(([,type,text])=>['竞争','新品','定价'].includes(type)&&text.startsWith(name))
+   .slice(0,limit).map(([week,,text])=>{
+    const title=text.slice(name.length).replace(/^的/,'').split('。')[0].replace(/[<>&]/g,'')
+    return '<span class="firmMove">'+art('r'+(i+1),20)+'<span>'+title+'</span><small>第 '+week+' 周</small></span>'
+   }).join('')
+ }
+ // Highlight actual cuts and releases ahead of same-week advertisements.
+ const order=move=>move[1]==='campaign'?2:move[1]==='price'?move[4]-move[3]:0
+ return [...moves].sort((a,b)=>b[0]-a[0]||order(a)-order(b)).slice(0,limit).map(move=>{
+  const [week,kind,id,from,to]=move
+  const icon=['price','campaign','launch','upgrade'].includes(kind)?appArt(id,20):
+    art(kind==='model'?'r'+(i+1):kind==='pace'?'flask':'cash',20)
+  return '<span class="firmMove'+(kind==='price'&&to<from?' gold':'')+'">'+icon+
+   '<span>'+moveText(i,move)+'</span><small>'+(week===g.week-1?'上周':'第 '+week+' 周')+'</small></span>'
+ }).join('')
+}
+function stanceText(a){
+ if(a.mood==='已停运')return '公司已停运。'
+ if(!a.focus)return '双方没有在同一市场销售产品。'
+ const {m,undercut,lost}=a.focus
+ const where=markets[m][0]+'市场'
+ const size=!a.theirs?'对方还没拿到客户':a.ours>1.25*a.theirs?'你的客户比对方多':a.ours<a.theirs*.8?'对方的客户比你多':'双方客户规模接近'
+ const overlap='你们在 '+a.shared.length+' 个市场交手。'+(a.theirs?'对方约 '+Math.round(a.exposure*100)+'% 的客户来自这些市场。':'')
+ const reason=lost?'上周你从对方手中抢走了一批'+where+'客户。':undercut?'你在'+where+'的最低价比对方低。':''
+ const action={敌对:'资金充足且不亏损时，更可能在'+where+'降价反击。',轻视:'不会因为你降价就跟价。',观望:'暂时不跟你的价格。',竞争:'定价时会考虑你的报价。',忌惮:'定价时会考虑你的报价。'}[a.mood]
+ return size+'。'+overlap+reason+action
+}
+function stanceBadge(a){
+ const tone={敌对:'red',竞争:'gold',忌惮:'purple',轻视:'blue'}[a.mood]||'muted'
+ return '<span class="stance '+tone+'" data-tip="'+stanceText(a)+'">'+a.mood+'</span>'
+}
+function rivalCard(i,a){
+ const r=g.foes[i],b=r.business,f=b.last
+ const runway=f?.net<0?Math.ceil(b.cash/-f.net):Infinity
+ const state=runway<=13&&!b.closed?'现金仅够 '+runway+' 周':paceLabel(b)
+ const artPanel='<span class="firmBanner"><canvas data-firm-sky="'+i+'" width="176" height="42" aria-hidden="true"></canvas>'+
+  art('r'+(i+1),40)+'<span class="firmIdentity"><b>'+rivals[i][0]+'</b><small>'+rivals[i][2]+(b.closed?'':' · '+state)+'</small></span>'+stanceBadge(a)+'</span>'
+ const stat=(name,value)=>'<span><small>'+name+'</small><b>'+value+'</b></span>'
+ const cash=dollars(rivalEstimate(Math.max(0,b.cash)))
+ const facts=b.closed?'':f?'<span class="firmFacts" data-tip="现金为当前余额。上周净现金流包含资助，不含融资。'+(devMode?'':'对手财务为估算值。')+'">'+
+  stat(devMode?'现金':'现金估算',cash)+stat('周收入',dollars(rivalEstimate(f.sales)))+stat('周净现金流',shortProfit(rivalEstimate(f.net)))+'</span>':
+  '<span class="firmFacts">'+stat(devMode?'现金':'现金估算',cash)+stat('在售产品',r.portfolio.length+' 款')+stat('模型能力',r.power)+'</span>'
+ const fallback=b.closed?'第 '+b.closed+' 周停运':rivals[i][1]+' '+r.gen+'.0'+(r.portfolio.length?' · '+r.portfolio.map(t=>products[t.id][0]).join('、'):'')
+ return B('rivalBook '+i,artPanel+facts+'<span class="firmMoves">'+(firmMoves(i,2)||'<small>'+fallback+'</small>')+'</span>','rivalCard'+(b.closed?' inactive':''))
+}
+function firmHistory(i){
+ const a=D.pricing.stance(g,i,D.economic(g).outputs),moves=firmMoves(i,6)
+ const stance=g.foes[i].business.closed?'':pair('<b>对你的态度</b>',stanceBadge(a),'gap')+noteLine(stanceText(a))+
+  a.shared.map(({m,share})=>B('sector '+m,'<span class="grow">'+markets[m][0]+'市场</span><small>你 '+share+'%　对方 '+g.markets[m].others[i]+'% ›</small>','companyQuote')).join('')
+ return stance+(moves?'<h3 class="gap">最近动态</h3><div class="firmMoves">'+moves+'</div>':'')
+}
+function modelBoard(){
+ const entries=modelStandings()
+ const rows=entries.map(({i,name,model,note,power,rank})=>{
+  const scores=i<0?g.skills:g.foes[i].skills
+  const abilities=skills.slice(0,4).map((n,k)=>'<span class="modelMetric"><small>'+n+'</small><b>'+scores[k]+'</b><i><i style="width:'+scores[k]+'%"></i></i></span>').join('')
+  return B(i<0?'page 1':'rivalBook '+i,'<b class="modelPosition">#'+rank+'</b>'+art('r'+(i+1),34)+
+   '<span class="modelText"><b>'+model+'</b>　'+name+'<small>'+note+'</small></span>'+abilities+
+   '<strong>'+power+'</strong>'+I('chevron'),'modelEntry'+(i<0?' ours':''))
+ }).join('')
+ return '<div class="modelBoard">'+pair('<b>全球模型榜</b>',term('能力分','排名规则'))+rows+'</div>'
+}

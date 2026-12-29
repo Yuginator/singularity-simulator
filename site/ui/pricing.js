@@ -47,15 +47,6 @@ function rivalEstimate(n){
  const step=10**(Math.floor(Math.log10(Math.abs(n)))-1)
  return Math.round(n/step)*step
 }
-function companyList(){
- const rows=g.foes.map((r,i)=>{
-  const b=r.business
-  const flow=b.closed?'':b.last?shortProfit(rivalEstimate(b.last.net)):'首周'
-  return B('rivalBook '+i,art('r'+(i+1),36)+'<span class="grow"><b>'+rivals[i][0]+'</b><small>'+rivals[i][2]+' · '+paceLabel(b)+'</small></span>'+
-   '<span>'+flow+'</span> ›','companyQuote')
- }).join('')
- popup('竞争公司',pair('<small>公司</small>','<small>上周净现金流 · 估算</small>')+rows)
-}
 function rivalBook(i){
  const r=g.foes[i],b=r.business,f=b.last,[name,,style]=rivals[i]
  const value=n=>money(rivalEstimate(n))
@@ -75,5 +66,6 @@ function rivalBook(i){
    row('产品收入',value(f.sales))+(f.backing?row('外部资助',value(f.backing)):'')+details+
    row('经营净现金流',profit(rivalEstimate(f.net)))+'</div>':'')+
   (b.raised?noteLine('第 '+b.raised+' 周获得过桥融资。'):'')+
-  (productsHere?'<div class="gap">'+productsHere+'</div>':'')+B('companies','全部竞争公司 ›','link gap'))
+  firmHistory(i)+
+  (productsHere?'<div class="gap">'+productsHere+'</div>':'')+(page===3&&industryView===0?'':B('page 3','全部对手 ›','link gap')))
 }

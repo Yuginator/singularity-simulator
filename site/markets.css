@@ -39,8 +39,7 @@
 .sectorAction small{display:block}
 .marketProducts,.industryMoney{margin:14px 0}
 .industryMoney .between{padding:3px 0}
-.industryMoney summary,.rankRow small{font-size:13px}
-.rankRow>b{min-width:25px}
+.industryMoney summary{font-size:13px}
 @media(max-width:1100px){
  .districts{gap:10px}
  .districtTitle{left:11px;top:8px}
@@ -71,7 +70,6 @@
  .marketNumbers b{font-size:15px}
  .marketNumbers>span>span{margin-left:3px;font-size:10px}
  .shareTrack{height:4px}
- .ranks{padding:4px 7px}
 }
 @media(max-width:365px){
  .marketFoe canvas{display:none}
@@ -80,7 +78,6 @@
  .marketNumbers>span>span{display:block;line-height:1;margin:0}
  .marketNumbers small,.districtBody small{font-size:10px}
  .sectorAction .compact{padding:6px}
- .rankRow{gap:6px}
 }
 .oldTech{color:#8295ba;width:18px;text-align:center}
 .standings{font-size:14px;font-variant-numeric:tabular-nums}

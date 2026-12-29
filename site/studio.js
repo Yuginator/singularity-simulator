@@ -22,7 +22,7 @@ function industryPanel(lines){
  }).join('')
  const open=folds.get('industry')??matchMedia('(min-width: 1280px) and (min-aspect-ratio: 161/100) and (min-height: 720px)').matches
  return '<details class="industry" data-fold="industry"'+(open?' open':'')+'><summary>'+head+'</summary>'+
-  '<div class="industryBody">'+B('ranking','<span class="hqCaption">全球模型榜 <small>能力分 ›</small></span>'+rankRows,'hqRanks')+
+  '<div class="industryBody">'+B('page 3 2','<span class="hqCaption">全球模型榜 <small>能力分 ›</small></span>'+rankRows,'hqRanks')+
   '<div class="hqCaption">产品线 <small>周净利</small></div>'+teams+'</div></details>'
 }
 function boardSeats(){

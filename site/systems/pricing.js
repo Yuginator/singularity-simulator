@@ -1,6 +1,6 @@
 // Prices are relative to each industry's going rate. Existing products and
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
-function Pricing({products,markets,rivals,cap,round,sum,log,law,halted}){
+function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMove}){
  const tiers=[
   ['免费',0,40,1.65],['补贴',.25,26,1.37],['低价',.6,15,1.16],
   ['标准',1,0,1],['高端',1.6,-25,.68]
@@ -57,11 +57,46 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted}){
   const net=round(sales+backing-cost)
   return {sales,usage,marketing,payroll,research,backing,cost,net}
  }
- function reprice(g,i,t,out,urgent){
+ // A firm's view of the player, using the same market snapshot as its price
+ // decision. Weight by deployed customers, not by number of SKUs or cash.
+ function stance(g,i,outputs){
+  const shared=[]
+  let ours=0,theirs=0,exposed=0
+  for(const [m,{board}] of outputs.entries()){
+   const player=board[0],firm=board[i+1],market=g.markets[m]
+   const scale=market.use/100,base=scale*firm.share
+   ours+=scale*player.share
+   theirs+=base
+   if(!player.items.length||!firm.items.length)continue
+   exposed+=base
+   const undercut=Math.min(...player.items.map(p=>p.price))<Math.min(...firm.items.map(p=>p.price))
+   const lost=(market.flow?.exchanges[i]||0)>Math.max(1,base*1.5)
+   const close=player.share>=8&&Math.abs(player.share-firm.share)<=10
+   shared.push({m,base,share:player.share,undercut,lost,close})
+  }
+  shared.sort((a,b)=>b.base-a.base)
+  const exposure=theirs?exposed/theirs:0
+  const bigger=ours>1.75*theirs
+  const pressure=shared.find(s=>s.share>=8&&(s.lost||s.undercut)&&s.base>=theirs*.2)
+  const threat=shared.some(s=>s.share>=15||s.close)
+  let mood='观望'
+  if(g.foes[i].business.closed)mood='已停运'
+  else if(shared.length){
+   if(ours<theirs*.35&&!threat)mood='轻视'
+   else if(pressure&&exposure>=.45)mood='敌对'
+   else if(bigger&&threat)mood='忌惮'
+   else if(threat||pressure)mood='竞争'
+  }
+  return {mood,shared,ours,theirs,exposure,focus:pressure||shared[0]}
+ }
+ function reprice(g,i,t,out,urgent,attitude){
   if(wait(g,t)>1)return
   const r=g.foes[i],b=r.business,m=products[t.id][1],row=out.board[i+1]
   const peers=out.board.filter(x=>x!==row&&x.items.length)
-  const cheap=peers.some(x=>x.items.some(p=>p.price<standard))
+  // Ignore minor entrants' discounts. Defend a threatened core business
+  // without granting extra financing or bypassing the normal price lock.
+  const cheap=peers.some(x=>(x.firm||!['轻视','观望'].includes(attitude.mood))&&x.items.some(p=>p.price<standard))
+  const defend=attitude.mood==='敌对'&&attitude.focus.m===m
   const ahead=row.score>=Math.max(0,...peers.map(x=>x.score))+6
   const falling=row.choice*100<row.share-3
   const old=tier(t)
@@ -72,13 +107,15 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted}){
    const runway=b.cash/Math.max(1,b.last.cost-b.last.backing)
    const push=(falling||row.share<20)&&runway>14&&g.markets[m].use>=18
    if(old<=1||old===2&&b.last.net<0&&!falling)p=standard
-   else if(ahead&&row.share>38&&!falling)p=4
+   else if(ahead&&row.share>38&&!falling&&!defend)p=4
    else if(push&&!r.portfolio.some(line=>tier(line)<=1)&&g.week>=(t.nextSubsidy||0)&&[1,2,5].includes(i)){
     p=runway>25&&(i===2||cheap)?0:1
     t.nextSubsidy=g.week+48
-   }else if((push||cheap&&row.share<28)&&runway>10&&[1,2,3,5].includes(i))p=2
+   }else if(defend&&runway>14&&b.last.net>=0)p=2
+   else if((push||cheap&&row.share<28)&&runway>10&&[1,2,3,5].includes(i))p=2
   }else if(!urgent&&row.share>50)p=4
   if(old===p)return
+  recordMove(g,i,'price',t.id,old,p)
   t.price=p;t.reprice=g.week+1+(p<=1?8:4)
   if(g.lines.some((l,j)=>(l.lv||l.run)&&products[j][1]===m)){
    const name=rivals[i][0],text=name+'的'+products[t.id][0]+'改为'+tiers[p][0]+'。'
@@ -101,10 +138,12 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted}){
    const bridge=profiles[i][4]
    if(bridge&&!b.raised&&b.cash<Math.max(0,-f.net*6)&&r.portfolio.length&&f.sales>0){
     b.raised=g.week;b.cash=round(b.cash+bridge)
+    recordMove(g,i,'finance',bridge)
     log(g,'竞争',name+'获得过桥融资。')
    }
    if(b.cash<=0){
     b.closed=g.week;b.pace=0
+    recordMove(g,i,'closed')
     r.portfolio=[];delete r.build;delete r.inherited
     log(g,'竞争',name+'资金耗尽，产品全部停运。')
     continue
@@ -112,14 +151,18 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted}){
    const runway=f.net<0?b.cash/-f.net:Infinity
    if(g.week%13===0||runway<10){
     const pace=runway<5?0:runway<14 ? .5 : f.net>f.cost*.3&&b.cash>f.cost*26?1.08:1
-    if(pace!==b.pace)log(g,'竞争',name+(pace===0?'暂停研发。':pace<1?'削减研发预算。':pace>1?'增加研发预算。':'恢复常规研发。'))
+    if(pace!==b.pace){
+     recordMove(g,i,'pace',pace)
+     log(g,'竞争',name+(pace===0?'暂停研发。':pace<1?'削减研发预算。':pace>1?'增加研发预算。':'恢复常规研发。'))
+    }
     b.pace=pace
    }
    if((g.week+i)%4===0||runway<10){
-    for(const t of r.portfolio)reprice(g,i,t,outputs[products[t.id][1]],runway<10||b.pace<1)
+    const attitude=stance(g,i,outputs)
+    for(const t of r.portfolio)reprice(g,i,t,outputs[products[t.id][1]],runway<10||b.pace<1,attitude)
    }
   }
  }
- return {tiers,tier,wait,change,revenue,inference,erosion,init,settle}
+ return {tiers,tier,wait,change,stance,revenue,inference,erosion,init,settle}
 }
 if(typeof module!=='undefined')module.exports=Pricing

@@ -23,7 +23,7 @@ function valueTree(){
   return '<section class="ideaPath"><h3>'+title+'</h3><div class="ideaChoices">'+roots.map(ideaCard).join('')+'</div>'+steps+'</section>'
  }).join('')
  const status=D.halted(g)?B('project 4','全行业停研 · 对齐研究 ›','link red'):
-  D.tree.mod(g,'inherit')?B('ranking','相同偏好的衍生模型 '+D.echoes(g)+' / 6 ›','link'):''
+  D.tree.mod(g,'inherit')?B('page 3 2','相同偏好的衍生模型 '+D.echoes(g)+' / 6 ›','link'):''
  return '<section class="valueTree"><div class="ideaHeader"><h2>理念树</h2>'+status+
   '<span>'+term('理念点')+' <b>'+points(g)+'</b>　'+(4-(g.week-1)%4)+' 周后 +1</span></div>'+
   '<div class="paths">'+paths+'</div></section>'

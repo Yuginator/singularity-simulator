@@ -29,6 +29,13 @@ function RivalCompanies({
     }
    }
   }
+  // Keep public moves per company, independent of the player's 80-line log.
+  // Save IDs and outcomes, so UI wording and money formatting can change.
+  function recordMove(g,i,kind,...args){
+   const history=g.foes[i].moves??=[]
+   history.unshift([g.week,kind,...args])
+   if(history.length>6)history.length=6
+  }
   function initRivals(g){
    g.foes.forEach((r,i)=>{
     openBooks(r,i)
@@ -61,6 +68,7 @@ function RivalCompanies({
       line.progress+=pace*.4*(1+r.skills[3]/180)
       if(line.progress>=12+lv*6){
        line.lv++;line.progress=0
+       recordMove(g,i,'upgrade',id,line.lv)
        log(g,'竞争',rivals[i][0]+'升级了'+products[id][0]+'，达到第 '+line.lv+' 阶段。')
       }
      }
@@ -68,6 +76,7 @@ function RivalCompanies({
      if(--line.cooldown<=0&&pace>=1&&(line.price??3)>=3){
       const type=share>55?2:g.markets[m].use<24&&i%2===1?1:0
       line.ad={id:type,left:8}
+      recordMove(g,i,'campaign',id,type)
       line.cooldown=18+Math.floor(share/9)+i
      }
     }
@@ -82,6 +91,7 @@ function RivalCompanies({
      const {id}=r.build
      if(g.lines[id].debut||g.lines[id].lv)log(g,'竞争',rivals[i][0]+'推出了'+products[id][0]+'。')
      else debut(g,id,i)
+     recordMove(g,i,'launch',id)
      r.portfolio.push(rivalLine(id))
      delete r.build
     }
@@ -106,12 +116,13 @@ function RivalCompanies({
     if(r.power<100)r.power=round(Math.min(100,r.power+step*cap((105-r.power)/115,.12,r.gen<=2?.45:.68)))
     trainRival(r,i)
     r.next+=period;r.gen++
+    recordMove(g,i,'model',r.gen)
     log(g,'竞争',name+' 发布 '+model+' '+r.gen+'.0')
    })
   }
 
   return {
-    rivals, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
+    recordMove, rivals, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
   }
 }
 if (typeof module !== 'undefined') module.exports = RivalCompanies

@@ -1131,13 +1131,13 @@ const {
   rng, prospect, specialties, log, react, post, project, releaseStalled
 })
 const {
-  rivals, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
+  recordMove, rivals, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
 } = (typeof module !== 'undefined' ? require('./systems/rivals.js') : RivalCompanies)({
   PRODUCT, products, paths, increments, maxLevel, ready, debut, log, rng, sum, round,
   cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i)
 })
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
- products,markets,rivals,cap,round,sum,log,law,halted
+ products,markets,rivals,cap,round,sum,log,law,halted,recordMove
 })
 const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarkets, settleMarket} =
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({

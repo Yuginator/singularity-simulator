@@ -11,9 +11,11 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'市场竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战'})[trial]??'创业起点'
 if(trial===8)selectedWork[2]=12
-let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#markets'||showTrends||trial===4?3:trial===3||trial===8?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
+const industryStart=location.hash==='#ranking'?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
+let industryView=industryStart
+let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart?3:trial===3||trial===8?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
 const loaded=slot.load()
 let recovery=loaded.problem
@@ -49,6 +51,7 @@ const art=(id,n=31)=>'<canvas class="pixel" width="18" height="18" data-art="'+i
 function draw(root){
  root.querySelectorAll('[data-future]').forEach(futureArt)
  root.querySelectorAll('[data-art]').forEach(drawArt)
+ root.querySelectorAll('[data-firm-sky]').forEach(firmSky)
  root.querySelectorAll('[data-district]').forEach(el=>district(el,+el.dataset.district))
 }
 const B=(act,text,cls='btn',disabled=false,label='')=>'<button data-do="'+act+'" class="'+cls+'" '+(disabled?'disabled ':'')+(label?'aria-label="'+label+'" title="'+label+'"':'')+'>'+text+'</button>'
@@ -69,8 +72,8 @@ const lead=t=>t.lead<0?t.lead===-2?g.name:'指派负责人':g.candidates[t.lead]
 const portrait=(k,n)=>art('face'+g.candidates[k][4],n)
 const avatar=(t,n=26)=>t.lead>=0?portrait(t.lead,n):I(t.lead===-2?'mind':'team')
 const appArt=(i,n=36)=>projectIcon(D.productJob(i),n)
-const sections=['总部','研究院','产品工坊','全球市场','合伙人','文化与理念','社会与议会','经营记录']
-const shortNames=['总部','研究','产品','市场','团队','理念','社会','记录']
+const sections=['总部','研究院','产品工坊','行业竞争','合伙人','文化与理念','社会与议会','经营记录']
+const shortNames=['总部','研究','产品','竞争','团队','理念','社会','记录']
 const dockIcons=['office','flask','parcel','earth','people','culture','hall','journal']
 const tones=['blue','purple','gold','green','green']
 const logo='<svg class="brandmark" viewBox="0 0 32 32" fill="#67f4d0"><path d="M14 1h4v5h3v5h5v3h5v4h-5v3h-5v5h-3v5h-4v-5h-3v-5H6v-3H1v-4h5v-3h5V6h3Z"/><path fill="#14243a" d="m16 9 7 7-7 7-7-7Z"/><path fill="#fff" d="M14 14h4v4h-4zm11-12h4v4h-4Z"/></svg>'
@@ -86,7 +89,7 @@ function toast(s){$('toast').textContent=s;clearTimeout(notice);notice=setTimeou
 let inspecting=null,trail=[],parentView=null
 // Keep the live controls, not a copy of the game. Only drill-down actions
 // can push a view. Decisions and purchases always leave the dialog stack.
-const subviews=new Set('pricing companies rivalBook goodNews careerNote interview followPromise offers offer decline repurchase profile lead pool jobs retire fire idea manual checkpoints reset firmName project route destination powers plan ad sector ledger accounts combos ending goal shop ranking report'.split(' '))
+const subviews=new Set('pricing rivalBook goodNews careerNote interview followPromise offers offer decline repurchase profile lead pool jobs retire fire idea manual checkpoints reset firmName project route destination powers plan ad sector ledger accounts combos ending goal shop report'.split(' '))
 function captureView(){
  return {name:$('heading').textContent,project:dialog.dataset.project,layer:dialog.dataset.layer,locked:$('close').hidden,
   minimizable:!$('minimize').hidden,nodes:[...$('content').childNodes],scroll:dialog.scrollTop,
@@ -112,7 +115,7 @@ function restoreView(view){
  focus.focus({preventScroll:true})
  dialog.scrollTop=view.scroll
 }
-const browseActions=new Set('pricing companies rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop batch ledger accounts goal project route lead pool profile jobs ad right plan manual sector ranking trends repurchase quarter'.split(' '))
+const browseActions=new Set('pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop batch ledger accounts goal project route lead pool profile jobs ad right plan manual sector trends repurchase quarter'.split(' '))
 function readOnly(root){
  if(!inspecting)return
  for(const b of root.querySelectorAll('button[data-do]')){
@@ -198,7 +201,7 @@ function companyPanel(){
  const due=follow&&({jobs:'记者回访 · 保留至少 '+follow.people+' 名员工',paper:follow.published?'联合研究 · 等待复核':'联合研究 · 完成一次能力突破',court:'专利纠纷 · 等待判决',fork:'行业接口 · 观察竞品动向'})[follow.id]
  const roadmap=devMode?'<div class="gap">'+ranks.slice(1).map(r=>row(r.name,r.paths.map(([count,n])=>count+' 行业 × '+n+'%').join(' 或 ')+' · '+r.weeks+' 周')).join('')+'</div>':''
  popup('公司概况',skyline+'<div class="companyStats">'+stats.map(([k,v])=>'<span><small>'+k+'</small><b>'+v+'</b></span>').join('')+'</div>'+
-  note+(due?row(due,'第 '+(g.nextEvent+1)+' 周'):'')+pair('<b>'+term('用户覆盖率')+'</b>',B('page 3','全球市场 ›','link'))+rows+
+  note+(due?row(due,'第 '+(g.nextEvent+1)+' 周'):'')+pair('<b>'+term('用户覆盖率')+'</b>',B('page 3 1','全球市场 ›','link'))+rows+
   (next?'<div class="reachNext"><b>下一阶段 · '+next.name+'</b>'+targets+'</div>':'')+roadmap)
  if(news&&!inspecting){delete g.company.news;head();save()}
 }
@@ -260,24 +263,18 @@ function resources(){
    '</b><small>'+unit+'</small></span><span aria-hidden="true" class="add">+</span></button>'
  }).join('')
 }
-// Keep the market URL and save links working inside the society section.
-function societyTabs(){
- return '<div class="societyTabs" role="group" aria-label="社会与议会">'+
-  [6,3].map(i=>'<button data-do="page '+i+'" aria-pressed="'+(page===i)+'">'+art(dockIcons[i],21)+
-    (i===6?'议会':'全球市场')+'</button>').join('')+'</div>'
-}
 function render(){
  rememberFolds()
  save();head();showBulletins()
- $('nav').innerHTML=sections.map((n,i)=>i===3?'':B('page '+i,art(dockIcons[i],26)+'<span class="long">'+n+'</span><span class="brief">'+shortNames[i]+'</span>'+((i===5&&D.tree.available(g)||i===6&&g.bill||i===4&&g.team.some(k=>g.morale[k].value<50)||i===1&&g.labs.some(t=>t.wait)||i===2&&g.lines.some((t,id)=>t.wait||D.recentProduct(g,id)))?'<span class="badge">●</span>':''),(page===3?6:page)===i?'current':'')).join('')
+ $('nav').innerHTML=sections.map((n,i)=>B('page '+i,art(dockIcons[i],26)+'<span class="long">'+n+'</span><span class="brief">'+shortNames[i]+'</span>'+((i===5&&D.tree.available(g)||i===6&&g.bill||i===4&&g.team.some(k=>g.morale[k].value<50)||i===1&&g.labs.some(t=>t.wait)||i===2&&g.lines.some((t,id)=>t.wait||D.recentProduct(g,id)))?'<span class="badge">●</span>':''),page===i?'current':'')).join('')
  $('status').innerHTML='<div class="flex">'+I('pulse')+' 社会反馈</div>'+societyRows()+(storageOK?'':'<div class="tiny red">本地存档不可用</div>')
  $('stock').innerHTML=resources()
- const top=[B('goal',I('goal')+' 胜利目标','ghost'),B('page 5','AI 权限 ›','ghost'),'<div class="flex">'+comboButton()+(devMode?B('catalog','完整图鉴','link')+B('goal','五种结局 ›','link'):'')+'<small>'+term('产品发现')+'</small></div>',page===3?marketBoard():'',D.oversight(g)?chip('监督董事 '+D.oversight(g)+' 人'):'',tool('name','edit','修改 AI 名称'),chip(g.bill?'表决倒计时 '+g.bill.left+' 周':'议会休会'),B('chronicle',I('globe')+' 世界编年史 ›','ghost')][page]
+ const top=[B('goal',I('goal')+' 胜利目标','ghost'),B('page 5','AI 权限 ›','ghost'),'<div class="flex">'+comboButton()+(devMode?B('catalog','完整图鉴','link')+B('goal','五种结局 ›','link'):'')+'<small>'+term('产品发现')+'</small></div>',page===3?industryTabs():'',D.oversight(g)?chip('监督董事 '+D.oversight(g)+' 人'):'',tool('name','edit','修改 AI 名称'),chip(g.bill?'表决倒计时 '+g.bill.left+' 周':'议会休会'),B('chronicle',I('globe')+' 世界编年史 ›','ghost')][page]
  const warning=D.halted(g)?B('project 4','人类优先 · 行业停研。对齐度恢复至 80% 后复工 ›','danger wide gap'):allocation(g).cards<0?B('shop 2','缺少 '+(-allocation(g).cards)+' 张算力卡，研发暂停。立即扩建 ›','danger wide gap'):g.cash<40&&D.economic(g).net<0?B('shop 0','资金告急，查看融资 ›','danger wide gap'):''
  document.body.classList.toggle('atHQ',page===0)
  document.body.dataset.stage=g.stage
  $('view').dataset.page=page
- $('view').innerHTML=page===0?headquarters():(trial>0?'<div class="sampleBar">'+trialTitle()+' 试玩 · 独立存档'+trialExit()+'</div>':'')+warning+pair(page===3||page===6?societyTabs():'<h1>'+sections[page]+'</h1>',top,'pageTitle')+[headquarters,labs,workshop,world,team,constitution,senate,records][page]()
+ $('view').innerHTML=page===0?headquarters():(trial>0?'<div class="sampleBar">'+trialTitle()+' 试玩 · 独立存档'+trialExit()+'</div>':'')+warning+pair('<h1>'+sections[page]+'</h1>',top,'pageTitle')+[headquarters,labs,workshop,industryPage,team,constitution,senate,records][page]()
  draw(document.body)
  painting=$('tower')?mountTower():$('sky')?observatory($('sky'),g.stage,g.skills[4]<60,happy,MindArt.signal(g)):null
  officeFrame=animateRooms($('view'))
@@ -734,7 +731,7 @@ function respond(act,i,k){
   render()
   return menu()
  }
- if(g.end&&!['companies','rivalBook','chronicle','bulletin','dismiss','inbox','clearInbox','locate','trends','sector','ranking','quarter','ledger','accounts','menu','manual','reset','new','close','page','goal'].includes(act))return pending()
+ if(g.end&&!['rivalBook','chronicle','bulletin','dismiss','inbox','clearInbox','locate','trends','sector','quarter','ledger','accounts','menu','manual','reset','new','close','page','goal'].includes(act))return pending()
  switch(act){
   case 'premiere':
    if(!D.launches.present(g,i,k))return
@@ -813,7 +810,6 @@ function respond(act,i,k){
    g.speech=g.skills[4]<60?'我还在想上次的分歧。给我一点时间。':choices[(choices.indexOf(g.speech)+1)%choices.length]
    render();return
   }
-  case 'companies':return companyList()
   case 'rivalBook':return rivalBook(i)
   case 'pricing':return pricePanel(i)
   case 'setPrice':
@@ -826,7 +822,9 @@ function respond(act,i,k){
    return popup(n.headline,'<div class="resultStory">'+portrait(i,56)+'<div><b>'+g.candidates[i][0]+'</b>'+noteLine(n.detail)+'</div></div>'+B('profile '+i,'查看合伙人 ›','primary wide gap'))
   }
   case 'chronicle':return openChronicle(i,k)
-  case 'page':page=i;dialog.close();render();window.scrollTo(0,0);return
+  case 'page':
+   if(i===3)industryView=k??0
+   page=i;dialog.close();render();window.scrollTo(0,0);return
   case 'close':dialog.close();return
   case 'auto':return toggleClock()
   case 'speed':return changeSpeed(i)
@@ -841,7 +839,7 @@ function respond(act,i,k){
   case 'manual':return manual()
   case 'menu':return menu()
   case 'reset':return reset()
-  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();page=trial===4?3:trial===3||trial===8?2:0;window.scrollTo(0,0)
+  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4?3:trial===3||trial===8?2:0;window.scrollTo(0,0)
    if(trial===18){dialog.close();render();return pricePanel(0)}
    if(trial===17){dialog.close();render();return openChronicle()}
    if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}
@@ -870,7 +868,6 @@ function respond(act,i,k){
   }
   case 'trends':showTrends=!showTrends;return render()
   case 'sector':return sector(i)
-  case 'ranking':return ranking()
   case 'accounts':return accounts()
   case 'ledger':return ledger(i)
   case 'shop':return shop(i)
@@ -1028,7 +1025,7 @@ if(!reducedMotion)setInterval(()=>{
 installHints()
 if(atFounding())page=0
 render();pending()
-if(!dialog.open&&trial===18&&g.week===20)pricePanel(0)
+if(!dialog.open&&trial===18&&page===0&&g.week===20)pricePanel(0)
 if(!dialog.open&&trial===17)openChronicle()
 if(!dialog.open&&interviewTrial!=null&&g.week===18&&g.pool.includes(interviewTrial))interview(interviewTrial,-1)
 if(!dialog.open&&location.hash==='#goals'&&!g.end&&!g.queue.length)respond('goal')

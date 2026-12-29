@@ -146,12 +146,6 @@ dialog:has(#delegation){width:min(820px,96%)}
 .researchClue{padding:5px 9px;background:#0f1a30;border-left:2px solid #5585b8}
 .link.skillGap{font-size:13px;padding:4px 6px;background:#1c334d;color:#afe1ff}
 #content .origin{margin:9px 0}
-.rivalSkills{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:12px;margin-top:4px}
-@media(max-width:600px){
- .rivalSkills{display:grid;grid-template-columns:repeat(2,1fr);column-gap:2px}
- .rankRow .grow{min-width:0}
-}
-
 .labGoal{color:var(--dim);font-size:14px;margin-bottom:20px}
 .labGoal b{color:var(--mint)}
 @media(max-width:540px){
