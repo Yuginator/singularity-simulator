@@ -96,8 +96,11 @@ function captureView(){
   animate:modalFrame,draft,focus:document.activeElement}
 }
 function windowBar(locked,minimizable){
- $('back').hidden=!trail.length
- $('back').dataset.tip=trail.length?'返回 · '+trail.at(-1).name:'返回'
+ const toList=!locked&&!trail.length&&guideVisit?.modal
+ $('back').hidden=!trail.length&&!toList
+ $('back').classList.toggle('toList',!!toList)
+ $('back').dataset.tip=toList?'返回解锁清单':trail.length?'返回 · '+trail.at(-1).name:'返回'
+ $('back').setAttribute('aria-label',toList?'返回解锁清单':'返回')
  $('minimize').hidden=!minimizable
  $('close').hidden=locked
  $('heading').toggleAttribute('autofocus',locked)
@@ -702,8 +705,10 @@ function respond(act,i,k,j){
   render()
   return pending()
  }
+ if(act==='returnGuides')return returnGuides()
  if(act==='back'){
   if(dialog.open&&trail.length)restoreView(trail.pop())
+  else if(guideVisit?.modal)returnGuides()
   return
  }
  if(inspecting&&!browseActions.has(act))return
@@ -990,6 +995,7 @@ function respond(act,i,k,j){
 dialog.addEventListener('close',()=>{
  if(dialog.open)return
  trail=[]
+ if(guideVisit?.modal)return returnGuides()
  if(dialog.dataset.layer==='unlocks'&&awaitingGuide())acknowledgeGuides()
  if(awaitingGuide())return pending()
  if(clock.running){clock.sample(performance.now(),true);head()}
@@ -999,7 +1005,9 @@ dialog.addEventListener('cancel',e=>{
  else if($('close').hidden){e.preventDefault();respond('inspect')}
 })
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!e.defaultPrevented&&!dialog.open&&inspecting){e.preventDefault();respond('resume')}
+ if(e.key!=='Escape'||e.defaultPrevented||dialog.open)return
+ if(inspecting){e.preventDefault();respond('resume')}
+ else if(guideVisit){e.preventDefault();returnGuides()}
 })
 dialog.addEventListener('click',e=>{
  if(recovery||e.target!==dialog||$('close').hidden||g.queue.length&&!inspecting)return

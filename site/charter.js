@@ -29,7 +29,7 @@ function valueTree(){
    const final=nodes.find(n=>n.parent===next[0].id)
    if(final&&selected.includes(next[0].id)&&visibleIdea(final.id))steps+='<div class="ideaBranch">'+ideaCard(final)+'</div>'
   }
-  return '<section class="ideaPath"><h3>'+title+'</h3><div class="ideaChoices">'+roots.map(ideaCard).join('')+'</div>'+steps+'</section>'
+  return '<section class="ideaPath" data-group="'+i+'"><h3>'+title+'</h3><div class="ideaChoices">'+roots.map(ideaCard).join('')+'</div>'+steps+'</section>'
  }).join('')
  const status=D.halted(g)?B('project 4','全行业停研 · 对齐研究 ›','link red'):
   D.tree.mod(g,'inherit')?B('page 3 2','相同偏好的衍生模型 '+D.echoes(g)+' / 6 ›','link'):''

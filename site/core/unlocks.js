@@ -18,27 +18,27 @@ const Unlocks=(()=>{
   const data=p.industry?'page 3 0':'page 3 2'
   const rivals=p.industry?'行业竞争':'全球模型榜'
   if(p.valuation)add('valuation','cash','估值与股权','公司完成了第一笔股权融资',
-   '可以查看公司估值和股东持股。回购股份能提高你的表决权。','资金','shop 0',true)
+   '查看公司估值和各股东的持股比例。','资金','shop 0',true)
   if(p.culture){
    add('culture','culture','文化与理念',g.week>=5?'公司运营满 4 周，获得第一个理念点':stage,
-    '花理念点决定公司的方向。优先科研，实验更容易成功。优先产品，开发更快。','文化与理念','page 5')
+    '用理念点选择公司方针。你的选择也会影响 AI 的偏好。','文化与理念','page 5')
    if(p.ideas[1])add('source','project6','开源与闭源',discovery,
-    '开源获客更快，对手也更容易追上你。闭源能赚取更多授权费。','文化与理念','page 5')
+    '现在可以决定是否公开模型。','文化与理念','page 5')
    if(p.ideas[0])add('safety','project4','AI 安全与技术乐观主义',p.near?intelligence:'对齐度降至 '+g.skills[4]+'%',
-    '可以优先提高对齐度，也可以加快研究。选择会影响 AI 的偏好。','文化与理念','page 5')
+    '现在可以决定优先保障安全，还是加快研发。','文化与理念','page 5')
    if(p.near||p.control)add('mind','project0','AI 偏好',intelligence,
-    '查看 AI 更看重求知、关怀还是扩张。它会按自己的偏好安排工作。','文化与理念','page 5',true)
+    '查看 AI 最看重什么，以及它会优先做哪些工作。','文化与理念','page 5',true)
    if(p.control)add('control','project4','人类控制权',p.asi?stage:g.rights.some(Boolean)?'你向 AI 开放了经营权限':'人类控制权降至 '+g.control+'%',
-    '控制权归零就会失去公司。安排人类董事监督，或开展对齐研究，可以恢复控制权。','文化与理念','page 5',true)
+    '查看你还能控制 AI 到什么程度。控制权归零，你就会失去公司。','文化与理念','page 5',true)
   }
   if(p.alignment)add('alignment','project4','对齐研究',discovery,
-   '提高对齐度，让 AI 更愿意服从你。研究成功还能恢复控制权。','研究院','project 4')
-  if(g.compute)add('compute','chip','算力调度',load?.short?'本周需要 '+load.demand+' 张卡，自有 '+load.owned+' 张':'算力曾经供不应求',
-   '算力不足时，可以优先保障研发或用户服务，也可以按周租卡补足缺口。','算力中心','shop 2')
+   '让 AI 更愿意服从你的决定。','研究院','project 4')
+  if(g.compute)add('compute','chip','算力调度',load?.short?'本周需要 '+load.demand+' 张卡，自有 '+load.owned+' 张':'公司首次出现算力缺口',
+   '选择优先保障研发还是用户服务，也可以临时租卡。','算力中心','shop 2')
   if(p.industry)add('industry','earth','行业竞争',launch,
-   '对比同行的定价和市场份额。点开对方公司，洽谈模型授权。','行业竞争','page 3 0')
+   '比较同行的定价和市场份额，洽谈模型授权。','行业竞争','page 3 0')
   if(p.agi)add('agi','project0','自主经营',stage,
-   '可以让 AI 安排研发和发布产品。人事任免和自我改进要单独表决。','自主经营','plan')
+   '选择把哪些经营决策交给 AI。','自主经营','plan')
   if(D.canBot(g))add('bots','people','AI 员工',p.agi?stage:'编程助手已能独立完成工程任务',
    '工程师不足时，AI 可以自动补位。每个 AI 岗位占用算力。','工程师','shop 1')
   if(p.asi)add('finance','cash','财务管理',stage,
@@ -46,19 +46,19 @@ const Unlocks=(()=>{
   if(p.agi&&D.canDelegate(g))add('delegate','project2','自主决策',g.stage===3?stage:'公司采纳了「AI 全权托管」',
    '可以让 AI 根据自己的偏好选择经营目标。','自主经营','plan')
   if(p.revenue)add('revenue','cash','对手收入估算',p.agi?stage:company,
-   '比较各家公司的周收入，看看谁的产品卖得好。',rivals,data,true)
+   '比较各家公司的周收入。',rivals,data,true)
   if(p.agi)add('cashflow','journal','对手收支估算',stage,
-   '打开对手的公司卡片，查看每周成本和净现金流，判断对方是否在亏钱。',rivals,data,true)
+   '查看对手每周花多少钱、赚多少钱。',rivals,data,true)
   if(p.reserves)add('reserves','cash','对手现金储备',p.asi?stage:'AI 已达到 AGI，推理能力达到 '+g.skills[0]+' 点',
-   '估算对手还有多少现金。对方若在亏损，还能看到这笔钱够撑几周。',rivals,data,true)
+   '查看对手的现金储备和亏损时还能撑几周。',rivals,data,true)
   if(p.asi)add('forecast','flask','模型发布预测',stage,
-   '能估算对手还要几周发布新模型，方便安排你的发布会。','全球模型榜','page 3 2',true)
+   '估算对手下一款模型的发布时间。','全球模型榜','page 3 2',true)
   if(p.industry&&p.wide)add('wide','earth','全行业市场份额',p.asi?stage:
    (g.skills[1]<45?company+'，':'')+'感知能力达到 '+g.skills[1]+' 点',
-   '六个市场的份额都能查了。进入新行业前，先看看谁占了大头。','全球市场','page 3 1',true)
+   '查看各家公司在六个市场的份额。','全球市场','page 3 1',true)
   const trend=g.markets.findIndex((_,i)=>p.trend(i))
   if(p.industry&&trend>=0)add('trends','earth','市场份额走势',markets[trend][0]+'市场已有至少 4 周的份额记录',
-   '按周对比你和对手的份额，看看降价或新品发布后，谁抢走了客户。','全球市场','trends',true)
+   '按周对比你和对手的市场份额。','全球市场','trends',true)
 
   const crisis=g.jobCrisis?'失业率曾达到 10%':g.reg>25?'对公司的监管升至 '+D.round(g.reg)+' 点':'公司支持率降至 '+D.round(g.support)+'%'
   const society=tier>=2?company:crisis
@@ -68,9 +68,9 @@ const Unlocks=(()=>{
   if(p.politics)add('politics','hall','社会与议会',politics,
    '跟踪议会提案和行业法规，查看哪些限制会影响你的公司。','社会与议会','page 6',true)
   if(p.social)add('social','office','社会反馈',society,
-   '失业会削弱消费能力。查看生活水平和公司监管压力，再决定要不要降价。','社会与议会','page 6',true)
+   '查看失业率、生活水平和公司面临的监管压力。','社会与议会','page 6',true)
   if(g.company.tier>=2)add('lobby','hall','议会游说',company,
-   '法案审议期间可以花钱争取支持或反对票。游说按周生效，最多持续 8 周。','社会与议会','page 6')
+   '法案表决前，可以游说各方支持或反对提案。','社会与议会','page 6')
 
   for(const id of D.catalog(g)){
    if(id===D.PRODUCT.CHAT)continue
@@ -91,13 +91,13 @@ const Unlocks=(()=>{
   }
   const gov=D.PRODUCT.GOVERNMENT,robot=D.PRODUCT.ROBOTICS
   if(g.lines[gov].lv>=6&&p.politics)add('veto','hall','否决提案','政务助手已完成「AI 内阁」',
-   '议会审议期间，可以花 $150K 否决提案。公司支持率会下降 5 点。','社会与议会','page 6')
+   '可以在表决前否决议会提案。','社会与议会','page 6')
   if(g.lines[gov].lv===D.maxLevel)add('decree','hall','直接立法','政务助手已完成「机器主权」',
-   '每 13 周可以直接颁布或废止一条法律。每次会损失 8 点公司支持率。','直接立法','powers '+gov)
+   '可以绕过议会，直接颁布或废止法律。','直接立法','powers '+gov)
   if(g.lines[robot].lv===D.maxLevel)add('brigades','project12','调遣军团','工业机器人已完成最后一个研发阶段',
-   '可以派军团驻守城市，豁免当地限售。每次驻军都会降低公司支持率，加重监管。','调遣军团','powers '+robot)
+   '可以派军团驻守城市，解除当地的销售限制。','调遣军团','powers '+robot)
   if(D.world.canPilot(g,D.PRODUCT.GOVERNMENT))add('pilot','hall','一美元试点','政务助手已上线，政府开放试点',
-   '可以向政府免费开放一季度。试点期间获客更快，政务收入归零。','政府合同','pilot '+D.PRODUCT.GOVERNMENT)
+   '可以向政府免费开放政务助手，争取更多用户。','政府合同','pilot '+D.PRODUCT.GOVERNMENT)
   // Keep the feature tied to the current promotion above unrelated discoveries.
   const q=g.queue[0]
   const priority=q?.kind==='stage'?stage:q?.kind==='promotion'?company:null

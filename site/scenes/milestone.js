@@ -20,7 +20,7 @@ function showMilestone(q){
  popup(company?'企业晋级':'智能跃迁','<section class="milestone">'+picture+
   '<div class="ascension"><span>'+legend[id-1]+'</span>'+I('arrow')+'<strong>'+legend[id]+'</strong></div>'+
   '<b>'+subtitle+'</b>'+(detail?'<small>'+detail+'</small>':'')+'<p>'+story+'</p>'+
-  (include?'<div class="unlockCount">本周解锁 · '+g.guidance.pending.length+' 项</div>'+guideCards()+guideFooter('answer 0'):B('answer 0','继续','primary wide'))+'</section>',true)
+  (include?'<div class="unlockCount">本周解锁 · '+guideItems().length+' 项</div>'+guideCards()+guideFooter('answer 0'):B('answer 0','继续','primary wide'))+'</section>',true)
  if(include)dialog.dataset.layer='unlockMilestone'
  if(company){
   const city=CityArt.mount($('newCity'),g.company.skyline)
