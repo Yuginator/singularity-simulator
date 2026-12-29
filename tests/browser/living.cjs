@@ -7,6 +7,7 @@ const {chromium}=require('playwright')
   const p=await browser.newPage({viewport:{width:1366,height:768},ignoreHTTPSErrors:process.env.IGNORE_HTTPS==='1'})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
+  await require('./continue-unlocks.js')(p)
   p.setDefaultTimeout(7500)
   const click=s=>p.locator('[data-do="'+s+'"]:visible').first().click()
   const original=()=>p.evaluate(()=>localStorage.getItem('adventIV.genesis.2'))

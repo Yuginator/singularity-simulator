@@ -174,7 +174,7 @@ function helpBody(key,person){
 function manual(){
  const p=access()
  popup('概念速查','<input id="findTerm" class="wide" type="search" placeholder="搜索概念，例如「求知」" aria-label="搜索概念"><div id="definitions">'+
- Object.keys(glossary).filter(key=>knownTerm(key,p)).map(k=>'<details><summary>'+k+'</summary><div>'+helpBody(k,motives.includes(k)?'':undefined)+'</div></details>').join('')+'</div><small id="noTerm" hidden>没有匹配的概念</small>')
+ guideDefinitions()+Object.keys(glossary).filter(key=>knownTerm(key,p)&&!guideEntries.some(item=>item.title===key)).map(k=>'<details><summary>'+k+'</summary><div>'+helpBody(k,motives.includes(k)?'':undefined)+'</div></details>').join('')+'</div><small id="noTerm" hidden>没有匹配的概念</small>')
  $('findTerm').focus({preventScroll:true})
  $('findTerm').oninput=e=>{
   let any=false

@@ -6,6 +6,7 @@ const {chromium}=require('playwright')
   const p=await browser.newPage({viewport:{width:1366,height:768},ignoreHTTPSErrors:process.env.IGNORE_HTTPS==='1'})
   const url=process.env.GAME_URL||'http://localhost:3000/',errors=[]
   p.on('pageerror',e=>errors.push(e.message))
+  await require('./continue-unlocks.js')(p)
   p.setDefaultTimeout(9000)
   const click=s=>p.locator('[data-do="'+s+'"]:visible').first().click()
   const panel=p.locator('dialog[open]'),view=p.locator('#view'),bill=view.locator('.hearing')

@@ -26,8 +26,12 @@ const Progression=(()=>{
   const reserves=asi||agi&&g.skills[0]>=50
   const wide=asi||g.skills[1]>=45||peak>=2&&g.skills[1]>=30
   const market=m=>wide||g.lines.some((t,id)=>t.lv&&products[id][1]===m)
+  const trend=i=>{
+   const rows=g.markets[i].shareHistory||[]
+   return full||market(i)&&rows.length>=4&&(wide||rows.slice(0,-3).some(row=>row[1]>0))
+  }
   const valuation=full||g.capital.round>0||g.capital.stakes.length>0
-  return {industry,agi,asi,near,alignment,control,culture,ideas,social,politics,publicOpinion,
+  return {breakthrough,trend,industry,agi,asi,near,alignment,control,culture,ideas,social,politics,publicOpinion,
    revenue,reserves,market,wide,valuation,nav:[true,true,true,industry,true,culture,politics,false]}
  }
 })()

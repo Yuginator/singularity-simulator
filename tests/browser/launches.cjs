@@ -7,6 +7,7 @@ const {chromium}=require('playwright')
   const p=await browser.newPage({viewport:{width:1366,height:768},ignoreHTTPSErrors:process.env.IGNORE_HTTPS==='1'})
   const errors=[]
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+  await require('./continue-unlocks.js')(p)
   p.setDefaultTimeout(5000)
   const click=s=>p.locator('[data-do="'+s+'"]:visible').first().click()
   const text=()=>p.locator('dialog').innerText()

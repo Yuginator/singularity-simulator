@@ -245,10 +245,7 @@ function sector(i){
   '<div class="perk">'+label('◆ '+markets[i][1]+' · '+(owned?'已生效':'份额超过 50% 后生效'),owned?'green':'gold')+effects(marketStats[i])+'</div>')
  if(hasTrend(i))mountTrend(m,out)
 }
-function hasTrend(i){
- const rows=g.markets[i].shareHistory||[]
- return devMode||access().market(i)&&rows.length>=4&&(access().wide||rows.slice(0,-3).some(row=>row[1]>0))
-}
+function hasTrend(i){return access().trend(i)}
 function modelStandings(){
  const list=g.foes.map((f,i)=>({i,name:rivals[i][0],power:f.power,model:rivals[i][1]+' '+f.gen+'.0',note:rivals[i][2]+(!access().asi?'':' · '+(D.halted(g)||!f.business.pace?'研发暂停':'预计 '+Math.max(1,Math.ceil((f.next-g.week+1)/f.business.pace))+' 周后发布'))+
   (f.inherited!=null?' · 继承「'+motives[f.inherited]+'」':'')})).filter(({i})=>!g.foes[i].business.closed)

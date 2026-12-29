@@ -273,6 +273,7 @@ function render(){
  const finances=D.economic(g)
  // Keep the dispatch controls available after the first actual shortage.
  if(!g.compute&&finances.load.short)g.compute=finances.load.settings
+ syncGuides(finances.load)
  save();head();showBulletins()
  $('nav').innerHTML=sections.map((n,i)=>!p.nav[i]?'':B('page '+i,art(dockIcons[i],26)+'<span class="long">'+n+'</span><span class="brief">'+shortNames[i]+'</span>'+((i===5&&D.tree.available(g)||i===6&&g.bill||i===4&&g.team.some(k=>g.morale[k].value<50)||i===1&&g.labs.some(t=>t.wait)||i===2&&g.lines.some((t,id)=>t.wait||D.recentProduct(g,id)))?'<span class="badge">●</span>':''),page===i?'current':'')).join('')
  $('status').innerHTML=(p.publicOpinion?'<div class="flex">'+I('pulse')+' 社会反馈</div>'+societyRows():'')+(storageOK?'':'<div class="tiny red">本地存档不可用</div>')
@@ -510,7 +511,7 @@ function pending(){
   stop();save()
   if(report)return quarterPanel(report,true)
  }
- if(!q)return
+ if(!q)return awaitingGuide()?showGuides():undefined
  const id=q.id,next=B('answer 0','继续','primary wide')
  let n='',s=''
  switch(q.kind){
@@ -618,7 +619,7 @@ function returnToProject(i,msg){
 function done(msg=''){
  dialog.close();render()
  if(msg)toast(msg)
- if(g.end||g.queue.length||g.unreadQuarter||g.premieres?.length||g.launchNews?.length){stop();pending()}
+ if(g.end||g.queue.length||g.unreadQuarter||g.premieres?.length||g.launchNews?.length||awaitingGuide()){stop();pending()}
 
 }
 function next(automatic=false){
@@ -830,7 +831,9 @@ function respond(act,i,k,j){
    if(!availablePage(i,k))return
    if(i===3)industryView=k??0
    page=i;dialog.close();render();window.scrollTo(0,0);return
-  case 'close':dialog.close();return
+  case 'close':
+   if(dialog.dataset.layer==='unlocks')acknowledgeGuides()
+   dialog.close();return
   case 'auto':return toggleClock()
   case 'speed':return changeSpeed(i)
   case 'week':stop(true);return next()
@@ -977,6 +980,7 @@ function respond(act,i,k,j){
   case 'answer':{
    const starting=atFounding()
    if(!D.choose(g,i))return
+   if(dialog.dataset.layer==='unlockMilestone')acknowledgeGuides()
    if(starting)return done(i===3?'独资创业 · 你持股 100%':g.candidates[g.team[0]][0]+' 加入董事会 · 你持股 '+founderPct())
    break
   }
@@ -986,6 +990,8 @@ function respond(act,i,k,j){
 dialog.addEventListener('close',()=>{
  if(dialog.open)return
  trail=[]
+ if(dialog.dataset.layer==='unlocks'&&awaitingGuide())acknowledgeGuides()
+ if(awaitingGuide())return pending()
  if(clock.running){clock.sample(performance.now(),true);head()}
 })
 dialog.addEventListener('cancel',e=>{
@@ -1005,6 +1011,7 @@ document.addEventListener('click',e=>{
  if(!b||b.disabled)return
  const [act,...args]=b.dataset.do.split(' ')
  if(dialog.open&&subviews.has(act))parentView=captureView()
+ if(act==='visitGuide')return visitGuide(args[0])
  try{respond(act,...args.map(Number))}finally{parentView=null}
 })
 document.addEventListener('input',e=>{
