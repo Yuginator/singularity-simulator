@@ -1,8 +1,8 @@
 // Presentation only. Previews run on disposable snapshots, never on the live save.
 const ideals=[
  ['重视研究','优先补强最弱的能力','优先提升最弱的能力，先做科研产品。'],
- ['重视民生','优先照顾教育和医疗','先接手医疗和教育产品。公众支持较低时倾向公益试用。'],
- ['重视市场','优先推广产品','优先提升执行，先做编程和工业产品。']
+ ['重视民生','优先照顾教育和医疗','先接手医疗和教育产品。'],
+ ['重视市场','优先提升执行','优先提升执行，先做编程和工业产品。']
 ]
 const preferenceText=s=>motives.reduce((text,name,i)=>text.replaceAll(name,ideals[i][0]),s)
 const coin=(n,spend=false)=>'<span class="coin">'+art('cash',18)+money(spend?-n:n)+'</span>'
@@ -56,13 +56,6 @@ function order(act,name,icon,story,stats,price=0,block='',active=false){
   '<span class="orderhead"><b>'+name+'</b>'+bill+'</span>'+noteLine(story)+effects(stats)+
   (block?'<small class="blocked">'+block+'</small>':'')+'</span>','order'+(active?' marked':''),!!block)
 }
-const powerIcons=['star','people','scroll']
-const adStats=[
- [good('获客能力','×2')],
- [good('公众支持','+1 / 周'),good('行业 AI 渗透','加快 ↑'),good('性价比','+20'),bad('行业收入','−30%')],
- [good('行业收入','+65%'),bad('性价比','−10'),bad('获客能力','−25%')],
- [good('政务获客','×4'),bad('政务收入','−100%')]
-]
 const marketStats=[
  [good('对齐研究速度','+20%')],[good('所有产品研发','+20%')],[good('公众支持','+0.6 / 周')],
  [good('扩建机房费用','−40%')],[good('所有实验速度','+25%')],[good('游说效果','+50%'),good('监管强度','−0.35 / 周')]
@@ -85,7 +78,6 @@ function rightsStats(i){
  return [
   D.halted(g)?[info('人类优先','暂停 · 不占用算力')]:[g.company.protocol==='review'&&info('人工复核','每轮含 2 周'),good('自选能力','+'+D.improvement(g)+' / '+D.cycle(g)+' 周'),bad('占用算力','4 卡'),bad('对齐度',signed(D.recursionEffect(g))+' / 次')],
   [good('星核','可带多个团队'),bad('工作时占用','2 卡 / 岗'),info('自动换人','每 8 周检查')],
-  [good('自动营销','每 6 周最多一场'),bad('动用资金','最多 '+money(12)+' / 次')]
  ][i]
 }
 function lawEffects(i,repeal=false){

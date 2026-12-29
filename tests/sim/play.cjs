@@ -25,7 +25,6 @@ function play(seed,policy=()=>{},observe=()=>{}){
     D.start(g,i,Math.max(2,l.h),Math.max(3,l.c))
    }
    if(t.wait&&D.block(g,i).includes('算力'))buy(2)
-   if(t.lv&&!t.ad&&!D.owns(g,D.products[i-5][1])&&g.cash>100)D.campaign(g,i-5,0)
   }
   for(const i of [0,1,2,3].sort((a,b)=>g.skills[a]-g.skills[b])){
    if(g.skills[i]>=90||g.labs[i].run)continue

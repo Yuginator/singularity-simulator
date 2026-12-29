@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright')
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM})
  try{
   const url=process.env.GAME_URL||'http://localhost:3000/'
-  const key='adventIV.genesis.1'
+  const key='adventIV.genesis.2'
   const p=await browser.newPage({viewport:{width:1366,height:768},ignoreHTTPSErrors:process.env.IGNORE_HTTPS==='1'})
   p.setDefaultTimeout(5000)
   const errors=[]
@@ -38,11 +38,11 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright')
     for(const i of [1,2,4,5,6,3,7,0]) {
      await click('page '+i)
      assert.equal(await p.locator('#view').getAttribute('data-page'),String(i))
-     if(i===5){await click('audit');await click('close')}
+     if(i===5||i===6)assert.doesNotMatch(await p.locator('body').innerText(),/独立审计|资助转岗培训/)
     }
    }
   }
   assert.deepEqual(errors,[])
-  console.log('OK',url,'save protection, recovery, temporary session, 9 demos, 8 screens and audit')
+  console.log('OK',url,'save protection, recovery, temporary session, 9 demos, 8 screens and retired actions')
  }finally{await browser.close()}
 })()

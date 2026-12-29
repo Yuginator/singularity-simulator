@@ -43,7 +43,7 @@ const D=require('../site/genesis.js')
  }
  console.log('Bulk purchase, scaled budgets, payroll and grandfathered experiments passed')
 }
-// Same product, same campaign, same opponents and fixed rival prices. Only model ability changes.
+// Same product, same opponents and fixed rival prices. Only model ability changes.
 function compete(skill,share=0){
  const g=D.fresh(112)
  Object.assign(g,{skills:[skill,skill,skill,skill,88],cash:5000,week:5,nextBill:500,nextEvent:500,request:500})
@@ -53,7 +53,6 @@ function compete(skill,share=0){
  const start=D.economic(g).outputs[0]
  for(let i=0;i<40;i++){
   while(g.queue.length)assert.ok(D.choose(g,0))
-  if(!g.lines[0].ad)assert.ok(D.campaign(g,0,0))
   assert.ok(D.tick(g))
  }
  return {initialInterest:start.board[0].choice,...g.markets[0],sales:D.economic(g).outputs[0].sales}
@@ -63,7 +62,7 @@ assert.ok(weak.initialInterest<strong.initialInterest&&weak.share<10)
 assert.ok(old.share<15&&old.share>=weak.share)
 assert.ok(strong.share>60&&strong.sales>weak.sales*5)
 assert.ok(weak.use<strong.use)
-console.log('40 weeks, same marketing. Weak vs strong share:',weak.share,strong.share,'legacy 80% falls to',old.share)
+console.log('40 weeks, same prices. Weak vs strong share:',weak.share,strong.share,'legacy 80% falls to',old.share)
 {
  const g=D.fresh(11)
  g.foes.forEach(f=>{f.power=95;f.skills.fill(95)})
@@ -83,7 +82,7 @@ console.log('40 weeks, same marketing. Weak vs strong share:',weak.share,strong.
  g.stage=2;g.skills=[80,81,81,81,89]
  g.cards=10;g.people=0;g.lines[1].lv=6
  g.cash=1000
- const tasks=[4,5,7]
+ const tasks=[2,4]
  const forecast=D.forecast(g,tasks,100,20,0)
  assert.equal(g.cards,10)
  assert.equal(forecast.cards,42)

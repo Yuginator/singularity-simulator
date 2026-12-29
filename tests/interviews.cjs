@@ -190,7 +190,7 @@ function sign(g,entry=-1,role=job){
  assert.equal(D.post(g,k),1)
  assert.equal(C.active(g,k).job,6)
  assert.ok(D.start(g,job,2,3))
- D.setPlan(g,[3],100,10,0)
+ assert.ok(D.permit(g,1))
  play(g,1)
  assert.equal(g.lines[1].lead,-1)
 }

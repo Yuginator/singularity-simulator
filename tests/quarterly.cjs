@@ -13,7 +13,7 @@ function play(g,n){
 }
 function totals(g){
  const line=g.books.lines[5]
- return [line.income,line.cost+line.opening+line.marketing]
+ return [line.income,line.cost+line.opening+line.releaseFees]
 }
 function check(g,[income,cost]=[0,0]){
  const q=g.reports[0],item=q.lines.find(t=>t.id===0),[total,spent]=totals(g)
@@ -35,7 +35,7 @@ function check(g,[income,cost]=[0,0]){
  play(g,1)
  assert.equal(g.candidates[k][1][4],51)
  assert.ok(D.commercial(g,0)>before)
- assert.ok(D.campaign(g,0,0))
+ assert.ok(D.launches.choosePrice(g,0,2))
  play(g,6)
  const copy=reload(g)
  play(g,6);play(copy,6)
@@ -45,7 +45,7 @@ function check(g,[income,cost]=[0,0]){
  assert.equal(old.lines[0].owner.name,g.candidates[k][0])
  assert.equal(old.people[0].after,g.candidates[k][1][4])
  assert.equal(D.calendar(g,old.week),'2022 Q4')
- assert.ok(D.campaign(g,0,1))
+ assert.ok(D.pricing.change(g,0,3))
  play(g,13);check(g,base)
  assert.deepEqual(old,g.reports[1])
  assert.ok(D.leave(g,k))

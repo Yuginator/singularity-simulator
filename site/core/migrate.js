@@ -8,7 +8,7 @@ function SaveMigration({
     const rows = (list, count) => Array.isArray(list) && list.length === count &&
       list.every(row => row && typeof row === 'object')
     return Number.isInteger(g.week) && g.week > 0 && Number.isFinite(g.cash) &&
-      [g.queue, g.team, g.log, g.rights].every(Array.isArray) &&
+      [g.queue, g.team, g.log, g.rights].every(Array.isArray) && g.rights.length===rights.length &&
       Array.isArray(g.skills) && g.skills.length === skills.length && g.skills.every(Number.isFinite) &&
       rows(g.lines, products.length) && rows(g.labs, skills.length) &&
       rows(g.markets, markets.length) && rows(g.foes, rivals.length)
@@ -38,14 +38,7 @@ function SaveMigration({
     g.queue=g.queue.filter(q=>q.kind!=='conflict')
     delete g.warned;delete g.tension
    }
-   // Legacy budget permission did not explicitly opt in to recurring campaigns.
-   if(!g.plan){
-    g.plan=planDefaults()
-    if(g.rights[2]){
-     g.rights[2]=false
-     log(g,'权限','采购和营销现已分开，请在自主经营中重新授权。')
-    }
-   }
+   g.plan??=planDefaults()
    for(const k of g.team)delete g.ban[k]
    if(!g.pool)initTalent(g)
    // Strip generated placeholder employers without inventing ties to a rival.
@@ -54,7 +47,6 @@ function SaveMigration({
     person[2]=person[2].replace(/^(云帆|天河|栖山|观澜|灯塔|松原|明镜|银河|飞鸟|远星)(模型架构师|推理引擎工程师|企业产品经理|训练平台负责人|算法审计员)$/,'$2').replace(/^算法审计员$/,'AI 合规顾问')
    }
    g.boardOnly??=[]
-   while(g.rights.length<rights.length)g.rights.push(false)
    // Import the old rollout once. Keep known directions, staffing and unfinished investments.
    if(!g.lines[PRODUCT.CHAT].discovery){
     const legacyWeeks=[1,4,8,16,20,24,12,28]

@@ -13,7 +13,7 @@ function showMilestone(q){
  }else{
   subtitle=g.name+' · '+['','通用人工智能','超级人工智能','自主决策'][id]
   detail='四项能力均达到 '+(id*30)+' 点　·　理念点 +2'
-  story=['','“我能自己设计实验了。你愿意把项目交给我吗？”','“人手、采购、营销，我都能安排。你打算交给我多少？”','“我想自己决定下一步。你还会保留最后一票吗？”'][id]
+  story=['','“我能自己设计实验了。你愿意把项目交给我吗？”','“招聘、采购、发布，我都能安排。你打算交给我多少？”','“我想自己决定下一步。你还会保留最后一票吗？”'][id]
  }
  const picture=company?'<div class="newHQ"><canvas id="newCity"></canvas><canvas id="newOffice"></canvas></div>':'<canvas id="newMind"></canvas>'
  popup(company?'企业晋级':'智能跃迁','<section class="milestone">'+picture+

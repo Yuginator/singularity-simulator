@@ -15,7 +15,7 @@ function play(g,n){
  assert.equal(draft.level,3)
  assert.equal(draft.host.fame,84)
  assert.ok(g.lines[1].run)
- const cash=g.cash,fee=draft.fees[2],cost=g.books.lines[6].marketing,markets=structuredClone(g.markets)
+ const cash=g.cash,fee=draft.fees[2],cost=g.books.lines[6].releaseFees,markets=structuredClone(g.markets)
  L.queue(g,1)
  assert.equal(g.premieres.length,1)
  assert.ok(!L.present(g,0,2))
@@ -23,7 +23,7 @@ function play(g,n){
  assert.ok(L.present(g,1,2))
  assert.ok(!L.present(g,1,2))
  assert.equal(g.cash,D.round(cash-fee))
- assert.equal(g.books.lines[6].marketing,cost+fee)
+ assert.equal(g.books.lines[6].releaseFees,cost+fee)
  assert.deepEqual(g.markets,markets)
  assert.equal(L.promotion(g,1,3,80),3.5)
  let last=4
@@ -93,16 +93,15 @@ function play(g,n){
  assert.equal(g.cash,1)
  assert.ok(L.present(g,1,0))
  assert.equal(g.cash,1)
- const old=demo()
- old.rights=[false,false,true,false,false,false,false,false]
- const upgraded=reload(old)
- L.automate(upgraded)
- assert.equal(upgraded.premieres.length,1)
+ const researchOnly=demo()
+ assert.ok(D.setPlan(researchOnly,[2],100,10,0))
+ L.automate(researchOnly)
+ assert.equal(researchOnly.premieres.length,1)
  for(const [stage,spare,mode] of [[1,100,1],[2,100,2],[2,20,1],[2,1,0]]){
   const s=demo()
   s.stage=stage
   s.cash=100+spare
-  assert.ok(D.setPlan(s,[8],100,10,0))
+  assert.ok(D.setPlan(s,[3],100,10,0))
   L.automate(s)
   assert.equal(s.lines[1].premiere.mode,mode)
   assert.ok(s.cash>=100)
@@ -120,7 +119,7 @@ function play(g,n){
  L.queue(g,0)
  assert.equal(g.premieres.length,2)
  g.lines[1].manual=true
- D.setPlan(g,[8],100,10,0)
+ D.setPlan(g,[3],100,10,0)
  L.automate(g)
  assert.equal(g.premieres.length,1)
  assert.ok(g.lines[0].premiere.auto)

@@ -155,14 +155,14 @@ function standings(out,m){
  rows.map(r=>{
   const delta=m.flow?.changes[r.firm]
   const info=r.items.map(p=>{
-   const ad=p.ad?label(ads[p.ad.id][0]+' · '+p.ad.left+' 周','gold'):''
-   return '<div class="offerDetail"><div class="between"><b>'+products[p.id][0]+' · '+p.lv+'/'+D.maxLevel+'　'+D.pricing.tiers[p.price][0]+'</b>'+ad+'</div>'+
+   const pilot=p.pilotLeft?label('一美元试点 · '+p.pilotLeft+' 周','gold'):''
+   return '<div class="offerDetail"><div class="between"><b>'+products[p.id][0]+' · '+p.lv+'/'+D.maxLevel+'　'+D.pricing.tiers[p.price][0]+'</b>'+pilot+'</div>'+
     '<div class="breakdown">'+p.parts.map((v,i)=>'<span>'+term(D.acquisitionNames[i])+'<b>'+v+'</b></span>').join('')+'</div>'+
     '<small>竞争力 '+p.score+'　·　新客选择 '+round(100*p.interest/r.interest*r.choice)+'%</small></div>'
   }).join('')
   const headline='<span class="companyName">'+firmArt(r)+D.firmName(r.firm)+'</span><b>'+r.share+'%</b><span>'+r.score+'</span><span>'+round(100*r.choice)+'%</span>'
   const sub=(delta?label(signed(delta)+' 个百分点',delta>0?'green':'red'):'')+
-   (r.items.some(p=>p.ad)?label('推广中','gold'):'')
+   (r.items.some(p=>p.pilotLeft)?label('试点中','gold'):'')
   return '<details style="--firm:'+firmColors[r.firm]+'"><summary><span class="standing">'+headline+'</span>'+
    (sub?'<span class="standingNote">'+sub+'</span>':'')+'</summary>'+
    (info||noteLine(r.firm<=rivals.length?'产品已停运':'提供传统的专用 AI 工具。'))+(r.firm>0&&r.firm<=rivals.length?B('rivalBook '+(r.firm-1),'公司财务 ›','link'):'')+'</details>'
@@ -229,7 +229,7 @@ function sector(i){
   const t=g.lines[id],j=D.productJob(id),why=gate(g,j)
   const state=t.wait?stateText(j):t.run?'研发中 · '+stateText(j):t.lv?'已上线 · '+t.lv+'/'+D.maxLevel:why||'可立项'
   return '<div class="sectorAction">'+appArt(id,27)+'<div class="grow"><b>'+title(j)+'</b><small>'+state+'</small>'+productOrigin(id)+'</div>'+
-   priceLink(id)+(t.lv?B('ad '+id,t.ad?'推广中 · '+t.ad.left+' 周':'营销','btn compact'):'')+
+   priceLink(id)+pilotLink(id)+
    B('project '+j,t.run||t.wait?'查看':t.lv===D.maxLevel?'路线':why?'条件':'研发',!why&&!t.run&&!t.wait&&!t.lv?'primary compact':'btn compact')+'</div>'
  }).join('')
  const finances=live||cost?'<div class="industryMoney">'+

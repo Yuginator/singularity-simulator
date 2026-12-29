@@ -2,7 +2,7 @@
 const priceName=t=>D.pricing.tiers[D.pricing.tier(t)][0]
 function priceLink(id){
  const t=g.lines[id]
- return t.lv?B('pricing '+id,'定价 · '+(t.ad?.id===3?'试点':priceName(t)),'btn compact'):''
+ return t.lv?B('pricing '+id,'定价 · '+(t.pilotLeft?'试点':priceName(t)),'btn compact'):''
 }
 function priceFlag(){
  const n=g.priceNews
@@ -30,7 +30,7 @@ function rivalPricing(competitors,news){
 function pricePanel(id){
  const t=g.lines[id],m=products[id][1],price=D.pricing
  if(!t.lv)return
- const selected=price.tier(t),wait=price.wait(g,t),pilot=t.ad?.id===3
+ const selected=price.tier(t),wait=price.wait(g,t),pilot=t.pilotLeft
  const report=D.operations(g),line=report.lines[D.productJob(id)],out=report.f.outputs[m]
  const news=g.priceNews?.id===id&&g.week-g.priceNews.week<4?g.priceNews:null
  if(news&&!news.read&&!inspecting){
@@ -53,7 +53,7 @@ function pricePanel(id){
   return B('previewPrice '+id+' '+k,'<b>'+price.tiers[k][0]+'</b><small>'+priceRate(k)+'</small>'+
    (current?'<span>当前</span>':''),'tariff'+(current?' current':''),locked)
  }).join('')
- const panel=pilot?hint('一美元试点 · 余 '+t.ad.left+' 周'):
+ const panel=pilot?hint('一美元试点 · 余 '+t.pilotLeft+' 周'):
   pair('<b>商业模式</b>','<small>'+sensitive+'</small>','gap')+
   '<div class="planGrid">'+modes+'</div><div id="priceQuote" aria-live="polite"></div>'
  popup(products[id][0]+' · 定价',stats+rivalPricing(competitors,news)+panel+
@@ -92,8 +92,8 @@ function rivalBook(i){
  const value=n=>money(rivalEstimate(n))
  const runway=f?.net<0&&!b.closed?Math.ceil(b.cash/-f.net):0
  const details=f?'<details class="firmCosts"><summary>每周成本　'+value(f.cost)+'</summary>'+
-  row('研发',value(f.research))+row('薪酬与运营',value(f.payroll))+row('推理',value(f.usage))+row('营销',value(f.marketing))+
-  (f.cooperation?.transfer<0?row(f.cooperation.kind==='joint'?'联合研发':'支付授权费',value(-f.cooperation.transfer)):'')+'</details>':''
+  row('研发',value(f.research))+row('薪酬与运营',value(f.payroll))+row('推理',value(f.usage))+
+  (f.cooperation?.transfer<0?row('支付授权费',value(-f.cooperation.transfer)):'')+'</details>':''
  const productsHere=r.portfolio.map(t=>{
   const m=products[t.id][1]
   return B('sector '+m,appArt(t.id,24)+'<span class="grow">'+products[t.id][0]+'</span>'+label(priceName(t),D.pricing.tier(t)<3?'gold':'')+

@@ -68,7 +68,7 @@ function renewalButton(i,style){
 function workshop(){return workbench(false)}
 function manualButton(i){
  const t=project(g,i)
- if(!g.stage||!t.manual&&!D.autonomous(g)&&!g.rights[1])return ''
+ if(!g.stage||!t.manual&&!D.autonomous(g))return ''
  return B('manualProject '+i,t.manual?'仅手动 · 允许星核调度':'改为仅手动'+(t.managed?' · 停止自动续研':''),'link gap')
 }
 function route(id,focus=Math.min(lv(g,id),D.maxLevel-1)){
@@ -78,7 +78,7 @@ function route(id,focus=Math.min(lv(g,id),D.maxLevel-1)){
  popup(name+' · 研发路线',(known?productOrigin(id):'')+commandButton(id)+'<div class="path">'+shown.map(([n,s],k)=>
  '<section class="waypoint '+(k===focus?'focus ':'')+(k<lv(g,id)?'past':'')+'"><i>'+(k<lv(g,id)?'✓':k===D.maxLevel-1?'◆':k+1)+'</i><div>'+
  pair('<b>'+n+'</b>',chip(k<lv(g,id)?'已完成':D.productNeeds(g,id,k).map(([key,n])=>term(skills[key])+' '+n).join(' · ')+(D.stageFor(k)?' · '+term(stages[D.stageFor(k)]):''),k<lv(g,id)?'green':''))+
- (k===D.maxLevel-1&&(devMode||lv(g,id)===D.maxLevel)?futureCanvas(id):'')+noteLine(s)+effects(unlockStats(id,k))+'</div></section>').join('')+'</div>'+(!known?B('destination '+id,'发现条件 ›','primary wide'):lv(g,id)<D.maxLevel?B('project '+(D.productJob(id)),'配置项目','primary wide'):B('ad '+id,'营销活动','primary wide')+manualButton(D.productJob(id))))
+ (k===D.maxLevel-1&&(devMode||lv(g,id)===D.maxLevel)?futureCanvas(id):'')+noteLine(s)+effects(unlockStats(id,k))+'</div></section>').join('')+'</div>'+(!known?B('destination '+id,'发现条件 ›','primary wide'):lv(g,id)<D.maxLevel?B('project '+(D.productJob(id)),'配置项目','primary wide'):pilotLink(id,'primary wide')+manualButton(D.productJob(id))))
  const selected=dialog.querySelector('.focus')
  if(selected&&selected.getBoundingClientRect().bottom>dialog.getBoundingClientRect().bottom)dialog.scrollTop=selected.offsetTop-80
 }
@@ -166,19 +166,15 @@ function resourceFix(i,check){
  return '<div class="fixLinks">'+(canHire?B('shop 1','招人 ›','link'):'')+
   (check.cards?B('shop 2','扩建机房 ›','link'):'')+(check.cash?B('shop 0','融资 ›','link'):'')+'</div>'
 }
-function marketing(i){
- const t=g.lines[i]
- const m=products[i][1],out=D.economic(g).outputs[m]
- const duration=t.ad?I('clock')+ads[t.ad.id][0]+' · 余 '+t.ad.left+' 周':markets[m][0]+'市场'
- const pilot=D.world.canPilot(g,i)||t.ad?.id===3
- const impact=t.pilot==='civil'?'民用合同 · 获客 ×1.5':t.pilot==='full'?'扩大采购 · 收入 +25%':''
- popup(products[i][0]+' · 营销活动',wallet(term('营销活动',duration))+
- pair(markets[m][0]+'份额 '+g.markets[m].share+'%',term('新客选择')+' '+round(out.board[0].choice*100)+'%')+
- (impact?noteLine(impact):'')+
-  (t.ad?[t.ad.id]:pilot?[3,0,1,2]:[0,1,2]).map(j=>{
-   const [name,s,,,p]=ads[j]
-   const weeks=D.campaignWeeks(g,i,j)
-   if(t.ad)return effects(adStats[j])
-   return order('campaign '+i+' '+j,name+' · '+weeks+' 周',['launch','gift','scroll','tower'][j],s,adStats[j],p,!t.lv?'产品上线后开放':short(p))
-  }).join(''))
+function pilotLink(id,style='btn compact'){
+ const t=g.lines[id]
+ if(!t.pilot&&!D.world.canPilot(g,id))return ''
+ return B('pilot '+id,t.pilotLeft?'试点余 '+t.pilotLeft+' 周':t.pilot?'政府合同':'一美元试点',style)
+}
+function pilotPanel(id){
+ const t=g.lines[id]
+ const results=[good('政务获客','×4'),bad('政务收入','−100%')]
+ const contract=t.pilot==='civil'?'民用合同 · 获客 ×1.5':t.pilot==='full'?'扩大采购 · 收入 +25%':'试点结束，已恢复收费。'
+ popup('政务助手 · 政府合同',t.pilotLeft?wallet('一美元试点 · 余 '+t.pilotLeft+' 周')+effects(results):
+  t.pilot?hint(contract):order('startPilot '+id,'一美元试点 · 13 周','tower','向政府部门开放一季度。续约时，采购方可能提出新条件。',results))
 }

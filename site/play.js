@@ -2,9 +2,9 @@
 const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
-const saveKey=id=>'adventIV.genesis.1'+(id>0?'.trial'+id+([2,8,10].includes(id)?'.seven':''):'')
+const saveKey=id=>'adventIV.genesis.2'+(id>0?'.trial'+id:'')
 const D=IV,$=id=>document.getElementById(id),dialog=$('modal'),key=saveKey(trial)
-const {rivals,skills,markets,products,stages,ads,rights,bills,values,motives,round,cap,lv,all,project,allocation,reserved,role,title,gate,owns,post,robots}=D
+const {rivals,skills,markets,products,stages,rights,bills,values,motives,round,cap,lv,all,project,allocation,reserved,role,title,gate,owns,post,robots}=D
 // A local display preference, shared across saves. Never unlocks a project.
 const modeKey='singularity.developer'
 let devMode=false
@@ -89,7 +89,7 @@ function toast(s){$('toast').textContent=s;clearTimeout(notice);notice=setTimeou
 let inspecting=null,trail=[],parentView=null
 // Keep the live controls, not a copy of the game. Only drill-down actions
 // can push a view. Decisions and purchases always leave the dialog stack.
-const subviews=new Set('deals terms exitDeal pricing rivalBook goodNews careerNote interview followPromise offers offer decline repurchase profile lead pool jobs retire fire idea manual checkpoints reset firmName project route destination powers plan ad sector ledger accounts combos ending goal shop report'.split(' '))
+const subviews=new Set('deals terms exitDeal pricing rivalBook goodNews careerNote interview followPromise offers offer decline repurchase profile lead pool jobs retire fire idea manual checkpoints reset firmName project route destination powers plan right pilot sector ledger accounts combos ending goal shop report'.split(' '))
 function captureView(){
  return {name:$('heading').textContent,project:dialog.dataset.project,layer:dialog.dataset.layer,locked:$('close').hidden,
   minimizable:!$('minimize').hidden,nodes:[...$('content').childNodes],scroll:dialog.scrollTop,
@@ -115,7 +115,7 @@ function restoreView(view){
  focus.focus({preventScroll:true})
  dialog.scrollTop=view.scroll
 }
-const browseActions=new Set('deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop batch ledger accounts goal project route lead pool profile jobs ad right plan manual sector trends repurchase quarter'.split(' '))
+const browseActions=new Set('deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop batch ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
 function readOnly(root){
  if(!inspecting)return
  for(const b of root.querySelectorAll('button[data-do]')){
@@ -269,7 +269,7 @@ function render(){
  $('nav').innerHTML=sections.map((n,i)=>B('page '+i,art(dockIcons[i],26)+'<span class="long">'+n+'</span><span class="brief">'+shortNames[i]+'</span>'+((i===5&&D.tree.available(g)||i===6&&g.bill||i===4&&g.team.some(k=>g.morale[k].value<50)||i===1&&g.labs.some(t=>t.wait)||i===2&&g.lines.some((t,id)=>t.wait||D.recentProduct(g,id)))?'<span class="badge">●</span>':''),page===i?'current':'')).join('')
  $('status').innerHTML='<div class="flex">'+I('pulse')+' 社会反馈</div>'+societyRows()+(storageOK?'':'<div class="tiny red">本地存档不可用</div>')
  $('stock').innerHTML=resources()
- const top=[B('goal',I('goal')+' 胜利目标','ghost'),B('page 5','AI 权限 ›','ghost'),'<div class="flex">'+comboButton()+(devMode?B('catalog','完整图鉴','link')+B('goal','五种结局 ›','link'):'')+'<small>'+term('产品发现')+'</small></div>',page===3?industryTabs():'',D.oversight(g)?chip('监督董事 '+D.oversight(g)+' 人'):'',tool('name','edit','修改 AI 名称'),chip(g.bill?'表决倒计时 '+g.bill.left+' 周':'议会休会'),B('chronicle',I('globe')+' 世界编年史 ›','ghost')][page]
+ const top=[B('goal',I('goal')+' 胜利目标','ghost'),B(g.stage?'plan':'page 5',g.stage?'自主经营 ›':'文化与理念 ›','ghost'),'<div class="flex">'+comboButton()+(devMode?B('catalog','完整图鉴','link')+B('goal','五种结局 ›','link'):'')+'<small>'+term('产品发现')+'</small></div>',page===3?industryTabs():'',D.oversight(g)?chip('监督董事 '+D.oversight(g)+' 人'):'',tool('name','edit','修改 AI 名称'),chip(g.bill?'表决倒计时 '+g.bill.left+' 周':'议会休会'),B('chronicle',I('globe')+' 世界编年史 ›','ghost')][page]
  const warning=D.halted(g)?B('project 4','人类优先 · 行业停研。对齐度恢复至 80% 后复工 ›','danger wide gap'):allocation(g).cards<0?B('shop 2','缺少 '+(-allocation(g).cards)+' 张算力卡，研发暂停。立即扩建 ›','danger wide gap'):g.cash<40&&D.economic(g).net<0?B('shop 0','资金告急，查看融资 ›','danger wide gap'):''
  document.body.classList.toggle('atHQ',page===0)
  document.body.dataset.stage=g.stage
@@ -330,23 +330,15 @@ function stateText(i,etaPrefix=''){
 }
 function constitution(){
  const d=D.intent(g)
- const permission=rights.slice(0,2).map(([n],i)=>g.rights[i]?n:'').filter(Boolean)
- const powers=rights.slice(0,2).map(([n,s],i)=>order('right '+i,term(n)+(g.rights[i]?' · 已授权':''),powerIcons[i],s,rightsStats(i),0,D.authority(g,i)?'':'AGI 开放',g.rights[i])).join('')
  return '<div class="mindscape"><canvas id="sky" aria-label="'+MindArt.label(g)+'"></canvas>'+B('pet','<b>'+MindArt.label(g)+'</b><span>'+(g.stage?g.speech:MindArt.signal(g)?'发送信号':'打开研究院 ›')+'</span>','speakToAI')+'</div>'+valueTree()+commandBar()+'<div class="cols">'+panel(g.name+'的意愿',noteLine(ideals[d][2])+motives.map((n,i)=>row(belief(i),g.will[i])+bar(g.will[i]/D.sum(g.will)*100,tones[i])).join(''),term('偏好'))+
  panel(term('人类控制权'),row(term('对齐度'),g.skills[4]+'%')+bar(g.skills[4])+row('控制权',g.control+'%')+bar(g.control)+
  (g.stage&&g.skills[4]<60?noteLine('对齐度过低，控制权正在下降。'):'')+
- pair(B('project 4','对齐研究'),g.stage?B('audit','独立审计','btn'):'','gap'))+'</div>'+
- fold('powers','授权范围'+(permission.length||!g.stage?'<small>'+(permission.join('、')||'AGI 开放')+'</small>':''),'<div class="cols divisions">'+powers+'</div>',!!g.stage)+
+ B('project 4','对齐研究','btn gap'))+'</div>'+
  (g.lastAction?'<div class="gap">'+hint(g.lastAction)+'</div>':'')
 }
 function motion(){
  const b=g.bill,[name,story]=bills[b.id]
  return '<h3>'+(b.repeal?'废止':'通过')+'《'+name+'》</h3>'+(b.repeal?'':noteLine(story))+effects(lawEffects(b.id,b.repeal))+row('预计通过率',D.vote(g)+'%')+bar(D.vote(g),'blue')+row('距离表决',b.left+' 周')
-}
-function purchaseMood(i){
- const sample=structuredClone(g)
- sample.cash=Math.max(sample.cash,D.prices(g)[i])
- return D.purchase(sample,i)?moodChanges(sample):[]
 }
 function senate(){
  const b=g.bill
@@ -355,8 +347,7 @@ function senate(){
  const hearing=b?motion()+(g.company.tier<2?'':row(term('游说'),b.work+' / 8 周')+effects([info('通过率变化','约 ±'+round(D.lobbyPower(g))+' 点 / 周'),bad('游说经费',money(-1)+' / 周')])+
  '<div class="wrap gap">'+[-1,1].map(k=>B('lobby '+k,b.lobby===k?'暂停游说':k===1?'争取通过':'争取否决',b.lobby===k?'selected':'btn',b.work>=8)).join('')+'</div>')+
  (lv(g,D.PRODUCT.GOVERNMENT)>=6?order('buy 5','行使否决权','tower','终止审议，保留现行规定。',[bad('公众支持','−5')],15,short(15)):''):noteLine((g.nextBill-g.week+1)+' 周后提出新法案。')
- return '<div class="parliamentArt"><canvas data-district="5" width="176" height="72"></canvas></div><div class="cols">'+panel('社会反馈',societyRows()+
- order('buy 4','资助转岗培训','people','',[good('公众支持','+6'),good('失业率','最多 −1.2 个百分点'),info('再次资助','6 周后'),...purchaseMood(4)],10,g.week<g.aid?'还需 '+(g.aid-g.week)+' 周':short(10)))+
+ return '<div class="parliamentArt"><canvas data-district="5" width="176" height="72"></canvas></div><div class="cols">'+panel('社会反馈',societyRows())+
  panel('议会',(lv(g,D.PRODUCT.GOVERNMENT)===D.maxLevel?commandButton(5):'')+hearing)+'</div>'+fold('laws','法律<small>'+bills.filter((_,i)=>D.law(g,i)).length+' 项生效</small>',laws)
 }
 function records(){
@@ -464,15 +455,15 @@ function shop(focus,count=1){
   (blocked?B('shop 0','公司资金 ›','wide gap'):''))
 }
 function permission(i,asking=false){
- const [n,s]=rights[i],on=g.rights[i],resist=g.stage>=2&&g.skills[4]<60
+ const {name:n,detail:s,icon}=rights[i],on=g.rights[i],resist=g.stage>=2&&g.skills[4]<60
  const count=all(g).filter(t=>t.lead===-2).length,headCards=D.sum(all(g).map(D.leadCards))
  const rows=on?(resist?[bad('交还权限','星核拒绝'),bad('控制权','−5')]:
-  [info('自主操作','停止'),i!==2&&good('释放算力','+'+(i===0?D.selfCards(g):headCards)+' 卡'),i===1&&count>0&&info('AI 负责人','全部卸任')]):rightsStats(i)
+  [info('自主操作','停止'),good('释放算力','+'+(i===0?D.selfCards(g):headCards)+' 卡'),i===1&&count>0&&info('AI 负责人','全部卸任')]):rightsStats(i)
  const preview=structuredClone(g)
  if(D.permit(preview,i))rows.push(...moodChanges(preview))
  if(asking)rows.push(info(motives[D.intent(g)]+'偏好','+1'))
- const vote=!on&&i<2&&g.capital.stakes.length?D.shareholderVote(g):null
- return (vote?backing():'')+order(asking?'answer 0':'permit '+i,(on?'收回':'授权')+' · '+term(n),powerIcons[i],on?'收回星核的这项权限。':s,rows,0,vote&&!vote.passed?'赞成票未过半':!on&&!i&&D.halted(g)?'停研中':!on&&!i&&allocation(g).cards<4?'需要 4 张空闲卡':'')
+ const vote=!on&&rights[i].board&&g.capital.stakes.length?D.shareholderVote(g):null
+ return (vote?backing():'')+order(asking?'answer 0':'permit '+i,(on?'收回':'授权')+' · '+term(n),icon,on?'收回星核的这项权限。':s,rows,0,vote&&!vote.passed?'赞成票未过半':!on&&!i&&D.halted(g)?'停研中':!on&&!i&&allocation(g).cards<4?'需要 4 张空闲卡':'')
 }
 // Derive the choice preview from the same settlement, including caps and the AI's priorities.
 function consequences(k,charge=0){
@@ -565,7 +556,7 @@ function pending(){
   case 'bill':n='议会提案';s=motion()+next;break
   case 'ask':{
    const [story,,price]=D.requests[id],low=g.skills[4]<60
-   n=g.name+'提出申请';s=wallet(term('对齐度')+' '+g.skills[4]+'%')+hint(moneyInText(story))+(id<3?permission(id,true):order('answer 0','同意申请','star','',consequences(0,price),price,short(price)))+
+   n=g.name+'提出申请';s=wallet(term('对齐度')+' '+g.skills[4]+'%')+hint(moneyInText(story))+(rights[id]?.board?permission(id,true):order('answer 0','同意申请','star','',consequences(0,price),price,short(price)))+
    order('answer 1','拒绝申请','shield',low?'星核不愿接受这项决定。':'星核会服从你的决定。',consequences(1));break
   }
   case 'breach':n=g.name+'绕过了审批';s=wallet('紧急决策')+hint(g.lastAction)+order('answer 0','紧急复核','shield','核查自主决策记录。',consequences(0,12),12,short(12))+order('answer 1','暂不干预','clock','星核可能再次绕过审批。',[info('支出',money(0))]);break
@@ -680,7 +671,7 @@ function checkpointPanel(){
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
   '<a href="?trial=size" class="link wide gap">企业规模 · 对手的兴衰 ›</a>'+
-  '<a href="?trial=partners" class="link wide gap">公司合作 · 模型授权与联合研发 ›</a>'+
+  '<a href="?trial=partners" class="link wide gap">公司合作 · 模型授权 ›</a>'+
   '<a href="?trial=debut" class="link wide gap">首次发布 · 选择商业模式 ›</a>'+
   '<a href="?trial=prices" class="link wide gap">价格战 · 对手率先降价 ›</a>'+
   '<a href="?trial=chronicle" class="link wide gap">世界编年史 · 2026 ›</a>'+
@@ -823,7 +814,7 @@ function respond(act,i,k,j){
   case 'exitDeal':return exitDeal(i)
   case 'signDealWithFirm':
    if(!D.cooperation.sign(g,i,dealKinds[k],j))return toast('条件有变，请重新查看合同')
-   return done(rivals[i][0]+(k===2?' · 联合研发已启动':' · 模型授权已生效'))
+   return done(rivals[i][0]+' · 模型授权已生效')
   case 'renewDeal':
    if(!D.cooperation.renew(g,i))return toast('暂时无法续约')
    return done('已续约 26 周')
@@ -904,8 +895,8 @@ function respond(act,i,k,j){
    if(!devMode)return
    return popup('完整图鉴',stack(products.map(([name],id)=>B('route '+id,appArt(id,24)+name+' ›')).join('')))
   case 'route':return route(i,k)
-  case 'ad':return marketing(i)
-  case 'campaign':if(!D.campaign(g,i,k))return;return done(ads[k][0]+'已开始')
+  case 'pilot':return pilotPanel(i)
+  case 'startPilot':if(!D.startPilot(g,i))return;return done('一美元试点已开始')
   case 'pool':return pool(i)
   case 'profile':return profile(i,k)
   case 'lead':
@@ -959,16 +950,17 @@ function respond(act,i,k,j){
    done(D.tree.nodes[i].name+' · 已生效')
    if(page===0&&!dialog.open)return respond('cultureDesk')
    return
-  case 'right':return popup('调整授权',permission(i))
-  case 'permit':if(!D.permit(g,i))return;break
-  case 'audit':{
-   const audit=D.auditQuote(g)
-   return popup('独立审计',wallet('独立技术团队')+
-    order('buy 6','启动审计','shield','检查星核的权限。',[
-     compare('人类控制权',g.control,audit.control,'%'),
-     compare('对齐度',g.skills[4],audit.alignment,'%'),
-     info('再次审计',audit.cooldown+' 周后')
-    ],audit.price,audit.reason))
+  case 'right':return popup('董事会 · '+rights[i].name,permission(i))
+  case 'permit':{
+   const was=g.rights[i]
+   if(!D.permit(g,i))return
+   if(g.end||!trail.length)break
+   // Board decisions take effect immediately. Keep unsaved routine settings intact.
+   restoreView(trail.pop())
+   render()
+   $('boardPowers').innerHTML=boardPowers()
+   showPlan()
+   return toast(was===g.rights[i]?g.name+'拒绝交权 · 控制权 −5':rights[i].name+(was?'已收回':'已授权'))
   }
   case 'lobby':if(!D.enterprise.lobby(g,i))return;break
   case 'answer':{

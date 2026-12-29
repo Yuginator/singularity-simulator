@@ -53,17 +53,17 @@ function MarketCompetition({
    }
   }
   function offer(g,firm,id,t,model){
-   const [,m,key]=products[id],ad=t.ad?.id
+   const [,m,key]=products[id]
    model=cooperation.model(g,firm,id,model)
    const strength=cooperation.strength(model,key)
    const [trust,business]=firm?profiles[firm-1]:[g.support,commercial(g,id)]
    const price=pricing.tier(t),terms=pricing.tiers[price]
    const sensitivity=pricing.sensitivity[id]
-   const value=cap(model[3]+terms[2]*sensitivity+(ad===1?20:ad===2?-10:0))
+   const value=cap(model[3]+terms[2]*sensitivity)
    const parts=[strength,round(t.lv*100/maxLevel),value,trust,business]
    const score=round(sum(parts.map((n,k)=>n*weights[k])))
-   // Campaigns change the chance of winning a customer, never the score of an existing account.
-   let reach=ad===3?4:ad===0?2:ad===2?.75:1
+   // The government pilot and launch exposure affect reach, not product scores.
+   let reach=t.pilotLeft?4:1
    if(!firm&&id===PRODUCT.GOVERNMENT&&t.pilot==='civil')reach*=1.5
    if(leadWeeks(g,id))reach*=g.lines[id].debut.rival===firm-1?1.5:.75
    if(!firm&&t.referral?.through>=g.week)reach*=1+t.referral.boost/100
@@ -77,7 +77,7 @@ function MarketCompetition({
     if(!garrisoned(g,m)&&law(g,2)&&g.markets[m].share>50)interest*=.5
    }
    const from=t.renewal?.week===g.week?t.renewal.from:price
-   return {firm,id,key,price,from,lv:t.lv,ad:t.ad,strength,parts,score,interest}
+   return {firm,id,key,price,from,lv:t.lv,pilotLeft:t.pilotLeft,strength,parts,score,interest}
   }
   function demand(g,i,ours){
    const m=g.markets[i],offers=ours.slice()
@@ -123,8 +123,7 @@ function MarketCompetition({
    const power=Math.max(0,...rivalsHere.map(p=>p.strength))
    const frontier=Math.max(power,...ours.map(p=>p.strength))
    const potential=100*Math.pow(frontier/100,1.38)
-   const trial=offers.some(p=>p.ad?.id===1)
-   const adoption=round(Math.max(0,potential-m.use)*(trial?.2:.1))
+   const adoption=round(Math.max(0,potential-m.use)*.1)
    const rivalsWithProducts=board.slice(1).filter(r=>r.items.length)
    const leader=rivalsWithProducts.length?rivalsWithProducts.reduce((a,b)=>a.share>=b.share?a:b):legacy
    return {growth:board[0].interest,board,leader,frontier,power,adoption,sales:0,jobs:0}
@@ -159,7 +158,7 @@ function MarketCompetition({
     const rate=cap(.078+pressure-loyalty-friction+(launch?.045*shield:0),.02,.28)*(row.firm?1:Math.max(0,1-mod(g,'guard')/100))
     if(!row.firm&&i===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=5)return row.billable*m.use*rate*(lv(g,PRODUCT.MEDICINE)>=6?0:.5)
     const loyal=!row.firm&&i===MARKET.INFORMATION?faithful(g):0
-    return Math.max(0,row.billable*m.use-loyal)*rate*(!row.firm&&i===MARKET.INFORMATION&&lv(g,PRODUCT.COMPANION)>=5?.75:1)
+    return Math.max(0,row.billable*m.use-loyal)*rate*(!row.firm&&i===MARKET.INFORMATION?(lv(g,PRODUCT.COMPANION)>=5?.75:lv(g,PRODUCT.COMPANION)>=4?.85:1):1)
    })
    const pool=o.adoption*100+sum(moving)
    // People who declined a renewal can move to any other supplier this week.

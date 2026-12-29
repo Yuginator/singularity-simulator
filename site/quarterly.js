@@ -7,7 +7,7 @@ function Quarterly({round,cents,cap,researchScore,modelRank,dominates,productJob
    society:[round(g.unemployment),round(cap(g.support)),round(cap(g.reg)),round(cap(g.control))]}
  }
  function totals(row){
-  return [row.income,cents(row.cost+row.opening+row.marketing)]
+  return [row.income,cents(row.cost+row.opening+row.releaseFees)]
  }
  // Open before the first debit, including a launch between weekly ticks.
  function open(g){

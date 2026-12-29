@@ -25,18 +25,20 @@ function reconcile(g){
 {
  const g=D.fresh(1)
  assert.equal(total(reconcile(g),'cost'),0)
- g.lines[0].lv=2
+ g.lines[0].lv=1
  g.markets[0].share=64;g.markets[0].use=60
  assert.equal(reconcile(g)[5].income,D.economic(g).income)
  g.lines[6].lv=3
  for(let i=0;i<2;i++)assert.ok(D.raise(g,D.offers(g)[0].firm))
  const both=reconcile(g)
  assert.ok(both[5].income>0&&both[11].income>0)
- assert.ok(D.campaign(g,0,0))
- assert.ok(!D.campaign(g,0,1))
+ D.launches.queue(g,0)
+ const fee=g.premieres[0].fees[1]
+ assert.ok(D.launches.present(g,0,1))
+ assert.ok(!D.launches.present(g,0,1))
  const after=reconcile(g)
  assert.ok(after[5].income>both[5].income)
- assert.equal(g.books.lines[5].marketing,12)
+ assert.equal(g.books.lines[5].releaseFees,fee)
  assert.ok(D.tick(g))
  assert.equal(g.books.lines[5].income,after[5].income)
  assert.equal(g.books.lines[5].cost,after[5].cost)

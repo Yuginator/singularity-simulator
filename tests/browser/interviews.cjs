@@ -10,9 +10,9 @@ const {chromium}=require('playwright')
   p.on('pageerror',e=>errors.push(e.message))
   const click=s=>p.locator('[data-do="'+s+'"]:visible').first().click()
   const text=()=>p.locator('dialog').innerText()
-  const saved=()=>p.evaluate(()=>localStorage.getItem('adventIV.genesis.1'))
+  const saved=()=>p.evaluate(()=>localStorage.getItem('adventIV.genesis.2'))
   const trial=async()=>{
-   await p.evaluate(()=>{for(const suffix of ['','.backup'])localStorage.removeItem('adventIV.genesis.1.trial15'+suffix)})
+   await p.evaluate(()=>{for(const suffix of ['','.backup'])localStorage.removeItem('adventIV.genesis.2.trial15'+suffix)})
    await p.goto(url+'?trial=hire')
    assert.match(await text(),/傅竹/)
   }

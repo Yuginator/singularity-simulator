@@ -19,7 +19,7 @@ function WorldResponse({reached,PRODUCT,SKILL,law}){
  const canPilot=(g,id)=>id===PRODUCT.GOVERNMENT&&!!government(g).lv&&!government(g).pilot&&reached(g,'pilot')
  function govSales(g){
   const t=government(g)
-  if(t.ad?.id===3)return 0 // One dollar rounds to zero in the weekly accounts.
+  if(t.pilotLeft)return 0 // One dollar rounds to zero in the weekly accounts.
   return t.pilot==='full'?1.25:1
  }
  function improvement(g){
@@ -30,7 +30,7 @@ function WorldResponse({reached,PRODUCT,SKILL,law}){
  function decision(g){
   if(g.company.protocol==='pending')return 'evaluation'
   const t=government(g)
-  if(t.pilot==='trial'&&t.ad?.id!==3&&reached(g,'contract'))return 'renewal'
+  if(t.pilot==='trial'&&!t.pilotLeft&&reached(g,'contract'))return 'renewal'
  }
  const cases={
   renewal:[0,'续约前，采购方划掉了一行字','试点部门想把政务助手推广到更多单位。新合同删掉了「不得用于大规模监控」这一条。',

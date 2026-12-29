@@ -18,14 +18,12 @@ function moveText(i,[week,kind,id,from,to]){
   case 'sell':return '向你购买'+product+'的模型授权'
   case 'buy':return '向你的'+product+'提供模型'
   case 'renew':return product+'续约 26 周'
-  case 'joint':return '与你联合研究'+skills[id]
-  case 'ended':return ({expired:'模型授权到期',broken:'你提前解除了授权',closed:'合作终止',success:'联合研发成功',failed:'联合实验未通过验证'})[id]
+  case 'ended':return ({expired:'模型授权到期',broken:'你提前解除了授权',closed:'合作终止'})[id]
   case 'price':return product+'　'+(D.pricing.tiers[from]?.[0]??'补贴')+' → '+(D.pricing.tiers[to]?.[0]??'补贴')
   case 'model':return '发布 '+rivals[i][1]+' '+id+'.0'
   case 'finance':return '获得 '+dollars(id)+' 过桥融资'
   case 'pace':return id===0?'暂停研发':id<1?'缩减研发预算':id>1?'增加研发预算':'恢复常规研发'
   case 'closed':return '资金耗尽，全部产品停运'
-  case 'campaign':return product+' · '+ads[from][0]
   case 'launch':return '推出'+product
   case 'upgrade':return product+'升至第 '+from+' 阶段'
  }
@@ -43,10 +41,10 @@ function firmMoves(i,limit){
    }).join('')
  }
  // Highlight actual cuts and releases ahead of same-week advertisements.
- const order=move=>move[1]==='scale'?-5:move[1]==='campaign'?2:move[1]==='price'?move[4]-move[3]:0
+ const order=move=>move[1]==='scale'?-5:move[1]==='price'?move[4]-move[3]:0
  return [...moves].sort((a,b)=>b[0]-a[0]||order(a)-order(b)).slice(0,limit).map(move=>{
   const [week,kind,id,from,to]=move
-  const icon=['price','campaign','launch','upgrade'].includes(kind)?appArt(id,20):
+  const icon=['price','launch','upgrade'].includes(kind)?appArt(id,20):
     art(kind==='scale'?'office':kind==='model'?'r'+(i+1):kind==='pace'?'flask':'cash',20)
   return '<span class="firmMove'+(kind==='price'&&to<from?' gold':'')+'">'+icon+
    '<span>'+moveText(i,move)+'</span><small>'+(week===g.week-1?'上周':'第 '+week+' 周')+'</small></span>'
@@ -55,7 +53,7 @@ function firmMoves(i,limit){
 function stanceText(a){
  if(a.mood==='已停运')return '公司已停运。'
  const reasons=a.reasons?.length?a.reasons.join('。')+'。':''
- if(a.mood==='友好')return reasons+'愿意与你联合研发。'
+ if(a.mood==='友好')return reasons+'愿意洽谈模型授权。'
  if(!a.focus)return reasons||'双方没有在同一市场销售产品。'
  const {m,undercut,lost}=a.focus
  const where=markets[m][0]+'市场'

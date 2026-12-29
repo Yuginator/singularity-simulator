@@ -131,25 +131,25 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
 }
 {
  let g=at('pilot')
- assert.ok(!D.campaign(g,5,3))
+ assert.ok(!D.startPilot(g,5))
  g.lines[5].lv=2
  g.lines[0].lv=1
  g.week--
- assert.ok(!D.campaign(g,5,3))
+ assert.ok(!D.startPilot(g,5))
  g.week++
- assert.ok(!D.campaign(g,0,3))
+ assert.ok(!D.startPilot(g,0))
  const before=D.economic(g).growth[5]
- assert.ok(D.campaign(g,5,3))
+ assert.ok(D.startPilot(g,5))
  assert.equal(D.economic(g).growth[5],before*4)
- assert.ok(!D.campaign(g,5,0))
+ assert.ok(!D.startPilot(g,5))
  for(let j=0;j<13;j++){
   assert.equal(D.economic(g).outputs[5].sales,0)
   assert.ok(D.tick(g))
   while(g.queue.length)assert.ok(D.choose(g,0))
   if(j===6)g=reload(g)
  }
- assert.ok(!g.lines[5].ad&&D.economic(g).outputs[5].sales>0)
- assert.ok(!D.campaign(g,5,3))
+ assert.ok(!g.lines[5].pilotLeft&&D.economic(g).outputs[5].sales>0)
+ assert.ok(!D.startPilot(g,5))
  assert.equal(D.world.decision(g),undefined)
  g.week=at('contract').week
  assert.ok(D.tick(g))

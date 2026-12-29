@@ -18,7 +18,7 @@ const {chromium}=require('playwright')
   assert.match(await hold.innerText(),/推理还差 4 点/)
   assert.match(await bench.locator('.workResources').innerText(),/2 卡/)
   assert.equal(await bench.locator('.productPath .sealed').count(),4)
-  assert.doesNotMatch(await bench.innerText(),/查看原因|个人助理/)
+  assert.doesNotMatch(await bench.innerText(),/查看原因|个人助理|营销|一美元试点/)
   for(const width of [1366,1024,768,390,320]){
    await p.setViewportSize({width,height:844})
    assert.ok(await fit(),String(width))
@@ -28,7 +28,7 @@ const {chromium}=require('playwright')
   assert.match(await panel.innerText(),/2 人 · 2 卡/)
   await click('close')
   await p.setViewportSize({width:1366,height:768})
-  for(const [act,title] of [['review 0',/发布/],['ad 0',/营销/],['pricing 0',/定价/],['route 0 2',/每日简报/],['ledger 5',/账单/]]){
+  for(const [act,title] of [['review 0',/发布/],['pricing 0',/定价/],['route 0 2',/每日简报/],['ledger 5',/账单/]]){
    await click(act)
    assert.match(await panel.innerText(),title)
    await click('close')

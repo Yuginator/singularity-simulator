@@ -4,7 +4,7 @@ const checkpoints=[
   week:18,skills:[39,32,30,35,87],cash:680,people:14,cards:32,
   levels:[2,1,0,0,0,0,0,0],shares:[31,0,0,27,0,0],
   speech:'我拟了一份计划。点「自主经营」看看吧。'},
- {id:2,name:'ASI 无人公司',desc:'AI 员工接手研发，试试自动采购和营销。',stage:2,
+ {id:2,name:'ASI 无人公司',desc:'AI 员工接手研发，试试财务管理和新品发布。',stage:2,
   week:68,skills:[66,62,70,63,87],cash:2300,people:0,cards:90,
   levels:[3,6,2,1,2,0,2,1],shares:[38,18,12,45,20,0],
   speech:'研发部的灯关了。所有项目都在机房里跑。'},
@@ -43,7 +43,7 @@ function createCheckpoint(D,id,atWeek){
   f.skills=[1,-2,2,-1].map(n=>base+n)
   f.power=base;f.next=week+3+i;f.gen=1+Math.floor(week/14)
   const lines=id===1?[[0,1],[0,2],[1,3],[0],[4],[1]][i]:[[0,4,5],[2,3,7],[0,1,5],[1,3,6],[2,4],[3,5,7]][i]
-  f.portfolio=lines.map(k=>({id:k,lv:id===1?2:id===2?3:id===8?5:4,progress:0,cooldown:0,ad:null}))
+  f.portfolio=lines.map(k=>({id:k,lv:id===1?2:id===2?3:id===8?5:4,progress:0}))
  })
  delete state.company // Seed the established company from the scenario markets.
  D.enterprise.init(state)
@@ -129,7 +129,6 @@ function initialCompany(D,trial){
   // Seed a genuine price cut using a low incumbent share and run
   // the previous week's settlement. No invented cash flow in this view.
   demo.markets[0].others=[22,12,0,25,0,0,10]
-  demo.foes[1].portfolio[0].cooldown=9
   D.tick(demo)
   return demo
  }
@@ -185,14 +184,15 @@ function initialCompany(D,trial){
  }
  if(trial===4||trial===20){
   // Replay normal market turns so the size trial starts mid-streak.
-  const size=trial===20,demo=D.fresh(size?54:1),weeks=size?63:68
+  const size=trial===20,demo=D.fresh(size?57:1),weeks=size?63:67
   Object.assign(demo,{cash:size?5600:1600,people:16,cards:36})
   for(let i=0;i<weeks;i++){
    while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo
    for(const j of [5,7,6,8,9,10,0,2,1,3])D.start(demo,j,j<5?4:2,j<5?8:3)
-   if(i%18===0)D.campaign(demo,0,0)
    if(!D.tick(demo))break
   }
+  // The size demo opens with one former market leader already in decline.
+  if(size)Object.assign(demo.foes[5].size,{tier:2,down:11,history:[]})
   return demo
  }
  if(trial===3){

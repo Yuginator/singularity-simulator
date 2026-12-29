@@ -1,7 +1,7 @@
 // A premiere belongs to a shipped version. Later assignments and upgrades cannot
 // transfer the credit. Mode 0 is also the fallback for unattended simulations.
 function ProductLaunches({products, productJob, milestones, pricing, cap, round, economic, books,
-  spend, log, reputation, dispatchNote, allowed, target}) {
+  spend, log, reputation, dispatchNote, canPublish, target}) {
   const modes = ['低调上线', '技术演示', '全球发布会']
   const grades = ['发布翻车', '不及预期', '反响平平', '表现良好', '大获成功', '现象级产品']
   const fame = n => n >= 90 ? '行业传奇' : n >= 70 ? '明星合伙人' :
@@ -76,7 +76,7 @@ function ProductLaunches({products, productJob, milestones, pricing, cap, round,
     g.premieres.splice(index,1)
     if (!g.premieres.length) delete g.premieres
     if (cost) {
-      books(g).lines[productJob(id)].marketing += cost
+      books(g).lines[productJob(id)].releaseFees += cost
       spend(g,cost)
     }
     const {host, level} = draft
@@ -88,7 +88,7 @@ function ProductLaunches({products, productJob, milestones, pricing, cap, round,
     return true
   }
   function automate(g) {
-    if (!allowed(g,8) || g.end || g.cash<0) return
+    if (!canPublish(g) || g.end || g.cash<0) return
     for (const draft of [...(g.premieres || [])]) {
       if (g.lines[draft.id].manual) continue
       const {gap} = preview(g,draft)
@@ -100,7 +100,6 @@ function ProductLaunches({products, productJob, milestones, pricing, cap, round,
     }
   }
   // Paid reach competes for customers through the existing market model.
-  // Never multiply a premiere by both the first-mover bonus and an ad campaign.
   function promotion(g,id,base,score) {
     const line=g.lines[id], run=line.premiere
     if (run) {

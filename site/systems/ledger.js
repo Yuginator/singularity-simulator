@@ -49,7 +49,7 @@ function Ledger({
   // Start the ledger at the first recorded transaction on older saves.
   function books(g){
    reports.open(g)
-   return g.books??={since:g.week,trend:[],lines:all(g).map(()=>({income:0,cost:0,opening:0,marketing:0}))}
+   return g.books??={since:g.week,trend:[],lines:all(g).map(()=>({income:0,cost:0,opening:0,releaseFees:0}))}
   }
   function recordWeek(g,f){
    const book=books(g)

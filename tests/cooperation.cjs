@@ -12,7 +12,7 @@ function step(g,n=1){
 {
  const g=demo(),before=JSON.stringify(g)
  assert.equal(C.opinion(g,4).mood,'友好')
- assert.ok(C.options(g,4).some(o=>o.kind==='joint'))
+ assert.ok(C.options(g,4).every(o=>['buy','sell'].includes(o.kind)))
  assert.equal(JSON.stringify(g),before)
  for(const args of [[4,'joint',0],[4,'joint',4],[0,'buy',6],[1,'bad',0],[-1,'sell',0]])
   assert.equal(C.sign(g,...args),false)
@@ -94,53 +94,4 @@ function step(g,n=1){
  assert.ok(g.foes[4].fulfilledUntil>g.week)
  assert.equal(D.economic(g).royalties,0)
 }
-{
- const g=demo(),start=g.cash,firm=g.foes[4].business.cash
- assert.ok(C.sign(g,4,'joint',1))
- assert.equal(D.round(start-g.cash),12)
- assert.equal(D.round(firm-g.foes[4].business.cash),12)
- assert.equal(C.cancel(g,4),false)
- assert.equal(D.start(g,1,3,5),false)
- const saved=reload(g)
- const {f,lines}=D.operations(saved)
- assert.equal(lines[1].dev,1.4)
- assert.equal(f.flows[0].amount,1.4)
- step(saved)
- assert.equal(saved.foes[4].business.last.cooperation.transfer,-1.4)
- step(saved,22)
- assert.equal(saved.foes[4].deal,undefined)
- assert.ok(saved.foes[4].moves.some(m=>m[1]==='ended'&&m[2]==='success'))
- assert.ok(saved.skills[1]>g.skills[1])
- assert.equal(saved.foes[4].power,D.researchScore(saved.foes[4]))
-}
-{
- const g=demo()
- g.cards=0
- const before=JSON.stringify(g)
- assert.ok(!C.sign(g,4,'joint',2))
- assert.equal(JSON.stringify(g),before)
- const samples=new Set()
- for(let n=0;n<24;n++){
-  const test=demo()
-  assert.ok(C.sign(test,4,'joint',2))
-  test.seed=n*454451
-  test.labs[2].p=.99
-  const a=test.skills[2],b=test.foes[4].skills[2]
-  step(test)
-  assert.equal(test.foes[4].deal,undefined)
-  assert.equal(test.skills[2]-a,test.foes[4].skills[2]-b)
-  samples.add(test.skills[2]===a?'failed':'success')
- }
- assert.equal(samples.size,2)
-}
-{
- const g=demo(),r=g.foes[4]
- assert.ok(C.sign(g,4,'joint',1))
- r.business.cash=1;r.business.raised=1;r.portfolio[0].price=0
- step(g)
- assert.ok(r.business.closed)
- assert.equal(r.deal,undefined)
- assert.equal(D.operations(g).lines[1].dev,2.8)
- assert.ok(g.labs[1].run)
-}
-console.log('Interests, contracts, royalties, renewals, joint work, exits and reload passed')
+console.log('Interests, licenses, royalties, renewals, exits and reload passed')

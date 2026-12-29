@@ -34,10 +34,10 @@
 .opMeta .owner .icon{width:16px;height:16px}
 .opMeta .owner.vacant{color:#97aac6}
 .opMeta .effort{white-space:nowrap}
-.opRow .opAction,.opRow .adLink{font-size:13px;color:var(--mint);padding:0 3px}
-.opRow .adLink{color:#b2c9e9}
-.opRow .adLink,.opRow .opAction{margin-left:auto}
-.opRow .adLink+.opAction{margin-left:0}
+.opRow .opAction,.opRow .pilotAction{font-size:13px;color:var(--mint);padding:0 3px}
+.opRow .pilotAction{color:#b2c9e9}
+.opRow .pilotAction,.opRow .opAction{margin-left:auto}
+.opRow .pilotAction+.opAction{margin-left:0}
 .opRow .bar{margin:4px 0 0 32px;height:3px}
 .idle>summary{font-size:13px;min-height:43px;color:#a0b4d0}
 .firstOffice{display:flex;align-items:center;gap:16px;margin:15px 0 5px}
@@ -89,7 +89,10 @@ dialog:has(#delegation){width:min(820px,96%)}
 .mandate input:checked{background:#57e1bf;border-color:#92ffe1}
 .mandate input:checked:before{transform:translateX(15px);background:#10273b}
 .mandate:has(:checked) b,.mandate:hover b{color:var(--mint)}
-.mandate:not(:has(input)){cursor:default;color:#a8b5cb}
+label.mandate:not(:has(input)){cursor:default;color:#a8b5cb}
+.boardPower{width:100%;background:none;border:0;border-bottom:1px solid #31415e;border-radius:0;text-align:left;color:inherit}
+.boardPower strong{font-size:12px}
+.boardPower:hover{background:#233252}
 .mandate .gold{color:var(--gold)}
 .objectives{display:flex;flex-wrap:wrap;margin:10px 0 7px;gap:5px}
 .objectives label{flex:1;position:relative;text-align:center;white-space:nowrap;cursor:pointer;padding:7px 5px;font-size:13px;border:1px solid #425577;background:#1a273f;border-radius:4px}

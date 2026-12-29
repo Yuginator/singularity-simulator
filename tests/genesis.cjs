@@ -87,8 +87,6 @@ function step(g,n=1){
  assert.ok(D.hire(g,10))
  g.unemployment=12
  step(g,3);assert.equal(g.morale[10].value,60)
- assert.ok(D.purchase(g,4));assert.equal(g.morale[10].value,66)
- assert.ok(!D.purchase(g,4));assert.equal(g.morale[10].value,66)
  g.lines[0].lv=1
  D.assign(g,5,8)
  g.skills[0]=35 // competitive enough to cross 50%
@@ -96,7 +94,6 @@ function step(g,n=1){
  step(g,2)
  assert.equal(g.morale[8].value,100)
  assert.equal(g.morale[8].history.length,1)
- assert.ok(D.campaign(g,0,0));assert.equal(g.lines[0].ad.left,12)
  g.markets[0].share=49;step(g,2);assert.equal(g.morale[8].history.length,1)
 }
 {
@@ -129,9 +126,9 @@ function step(g,n=1){
  assert.ok(D.start(g,4,2,4))
  g.labs[4].p=.99;g.skills[4]=50;step(g)
  assert.equal(g.skills[4],74)
- D.permit(g,2);assert.equal(g.morale[2].value,67)
+ D.permit(g,4);assert.equal(g.morale[2].value,67)
  g.skills[4]=40
- D.permit(g,2);assert.equal(g.morale[2].value,67)
+ D.permit(g,4);assert.equal(g.morale[2].value,67)
 }
 {
  const old=game()
@@ -211,16 +208,15 @@ function step(g,n=1){
  assert.equal(g.skills[4],85)
  assert.ok(D.permit(g,1));assert.equal(g.lines[1].lead,-1)
  g.stage=2;g.skills=[75,67,78,68,40];g.control=40
- D.permit(g,2);D.permit(g,2)
- assert.ok(g.rights[2]);assert.equal(g.control,35)
+ D.permit(g,4);D.permit(g,4)
+ assert.ok(g.rights[4]);assert.equal(g.control,35)
  g.control=1;step(g);assert.equal(g.end,'lost')
 }
 {
  const g=game()
  g.lines[0].lv=1;g.nextBill=g.week
  const comparison=structuredClone(g)
- D.campaign(g,0,0)
- assert.ok(!D.campaign(g,0,1))
+ assert.ok(D.pricing.change(g,0,2))
  step(g);step(comparison)
  assert.ok(g.markets[0].share>comparison.markets[0].share)
  assert.ok(g.bill)
@@ -233,7 +229,6 @@ function step(g,n=1){
  assert.ok(shift>0);step(g);assert.equal(g.bill.shift,shift)
  assert.ok(D.enterprise.lobby(g,-1));step(g,10)
  assert.equal(g.bill,null)
- assert.equal(g.lines[0].ad,null)
 }
 {
  const g=game()

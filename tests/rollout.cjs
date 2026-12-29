@@ -43,7 +43,7 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
   assert.equal(D.assign(g,id+5,g.pool[0]),false)
  }
  g.stage=1
- const preview=D.forecast(g,[6],100,10,2)
+ const preview=D.forecast(g,[3],100,10,2)
  assert.deepEqual(preview.lines.map(t=>t.run),[true,false,false,false,false,false,false,false])
  assert.deepEqual(reload(g),g)
 }

@@ -39,15 +39,15 @@ function check(g){
  const g=company()
  g.skills.fill(45,0,4)
  for(const r of g.foes){r.power=45;r.skills.fill(45);r.next=999}
- const upgraded=structuredClone(g),led=structuredClone(g),ad=structuredClone(g),trusted=structuredClone(g)
+ const upgraded=structuredClone(g),led=structuredClone(g),discount=structuredClone(g),trusted=structuredClone(g)
  upgraded.lines[0].lv=3
  const k=led.pool[0]
  assert.ok(D.assign(led,5,k))
- assert.ok(D.campaign(ad,0,0))
+ assert.ok(D.pricing.change(discount,0,2))
  trusted.support=92
  const initial=sector(g)
  const shares=[]
- for(const game of [g,upgraded,led,ad,trusted]){
+ for(const game of [g,upgraded,led,discount,trusted]){
   const o=sector(game)
   assert.equal(o.frontier,45)
   assert.equal(o.adoption,initial.adoption)
@@ -56,7 +56,7 @@ function check(g){
   shares.push(game.markets[0].share)
  }
  assert.ok(shares.slice(1).every(n=>n>shares[0]))
- console.log('Equal models after eight weeks (baseline, upgrade, manager, promotion, trust)',shares)
+ console.log('Equal models after eight weeks (baseline, upgrade, manager, discount, trust)',shares)
 }
 // Changing the strongest live product grows the whole industry. Lower-ranked firms can win.
 {
@@ -106,23 +106,38 @@ function check(g){
 // Multiple rivals can launch and upgrade the same product. Menus and restores cannot change the race.
 {
  const g=company(31)
- let promo=false,upgraded=false
+ let upgraded=false
  for(let week=1;week<=145;week++){
   step(g);check(g)
   for(const r of g.foes){
    assert.equal(new Set(r.portfolio.map(t=>t.id)).size,r.portfolio.length)
    for(const t of r.portfolio){
     assert.ok(D.discovered(g,t.id))
-    if(t.ad)promo=true
+    assert.ok(!('ad' in t))
     if(t.lv>1)upgraded=true
    }
   }
  }
  assert.ok(g.foes.filter(r=>r.portfolio.some(p=>p.id===3)).length>=2)
- assert.ok(promo&&upgraded)
+ assert.ok(upgraded)
  const back=reload(g)
  D.operations(back)
  step(back,5);step(g,5)
  assert.deepEqual(back,g)
 }
 console.log('Competitive choice, adoption, switching, conservation, portfolios and restore passed')
+// Hold the best product constant to isolate retention from improved acquisition.
+{
+ const losses=[3,4,5].map(level=>{
+  const g=company()
+  g.lines[0].lv=D.maxLevel
+  g.lines[6].lv=level
+  Object.assign(g.markets[0],{use:80,share:40,others:[0,30,30,0,0,0,0]})
+  const row=sector(g).board[0]
+  assert.equal(row.best.id,0)
+  step(g)
+  return g.markets[0].flow.outgoing/(1-row.choice)
+ })
+ assert.ok(Math.abs(losses[1]/losses[0]-.85)<.002)
+ assert.ok(Math.abs(losses[2]/losses[0]-.75)<.002)
+}

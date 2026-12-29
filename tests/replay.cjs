@@ -11,11 +11,10 @@ function replay(id){
   D.assign(g,5,g.team[0])
   D.start(g,5,2,3)
   D.start(g,0,3,6)
- }else D.setPlan(g,[3,4,5,6],100,10,0)
+ }else D.setPlan(g,[2,3],100,10,0)
  const hash=createHash('sha256')
  for(let i=0;i<52&&!g.end;i++){
   while(g.queue.length)assert.ok([0,1,2,3].some(k=>D.choose(g,k)))
-  if(i%10===0)D.campaign(g,0,0)
   if(i%7===0)g=D.restore(JSON.parse(JSON.stringify(g)))
   assert.ok(D.tick(g))
   hash.update(JSON.stringify(g))
@@ -24,9 +23,9 @@ function replay(id){
 }
 const actual=[0,1,2,8,10].map(replay)
 assert.deepEqual(actual,[
- [0, 53, "7d8ae1004a2076542386e0a0410ce18fb6a443171fc663c414d6c7d7531bad05"],
- [1, 70, "40d7c30fcf8a8290c732818cfb03fe87cd3d55a8ad425bc7e2c47868b8aef998"],
- [2, 120, "f413c7a7723ac1d4f6a2efa1b870131438e53326b490fab8aaa917d4bdc7e75a"],
- [8, 153, "cbe7ecb4f58558256cb0bfd70218e00eae7b0ea167a7c66fd1ca7aa9b4f39aa6"],
- [10, 197, "827d65245d7046001ad20951c1644adc9c7d7cb3e8893913ca37aabbe09f0e72"]
+ [0, 53, "2963cd8b4d7f24be234743468a0d42b27094b52ba4b41f9161fed639cf93a839"],
+ [1, 70, "356e06a949ab0b6fc8ab1a4945c7f8b9b5bfca7c520f1cd643d4e53b18b5ca42"],
+ [2, 120, "005fcbaae79b4f55155400bb209db72c2f9b49ec12cfe4753d2412b8ac38caec"],
+ [8, 153, "cd5b018c6694704e9004dc116e5ff63bc09174ac847a4720c4a1845b29b9c18a"],
+ [10, 197, "89ecfa105135dd6250f4e0d143628524abb2af0ec297b8c4d6beb2f4f2d108a9"]
 ])

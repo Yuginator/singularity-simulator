@@ -1,11 +1,9 @@
 // Bilateral agreements live on the counterparty. No extra currency or turn.
-function Cooperation({products,skills,rivals,tree,pricing,round,sum,cap,log,recordMove,
- researchScore,economic,requirements,launchCheck,start,eta,odds,fullBill}){
+function Cooperation({products,rivals,tree,pricing,round,sum,log,recordMove,economic}){
  const term=26,rate=.2
  // Use the existing research/product and open/closed branches of the value tree.
  const values=[3,2,5,5,4,2]
  const active=(r,kind,id)=>r.deal?.kind===kind&&r.deal.id===id
- const joint=(g,id)=>g.foes.findIndex(r=>active(r,'joint',id))
  const strength=(model,key)=>round(model[key]*.62+sum(model.slice(0,4))*.095)
  function model(g,firm,id,native){
   const r=firm?g.foes[firm-1]:g.foes.find(f=>active(f,'buy',id))
@@ -67,42 +65,22 @@ function Cooperation({products,skills,rivals,tree,pricing,round,sum,cap,log,reco
    list.push({kind,id,before,after})
   }
   for(const t of r.portfolio)if(pricing.tier(t)>0)offer('sell',t.id)
-  g.lines.forEach((t,id)=>{if(t.lv&&pricing.tier(t)>0&&t.ad?.id!==3)offer('buy',id)})
-  if(attitude.mood==='友好')for(let id=0;id<4;id++){
-   const t=g.labs[id]
-   if(t.run||t.wait||r.skills[id]>=100||g.skills[id]>=100)continue
-   const l=requirements(g,id),fee=round(l.fee/2)
-   const shared={kind:'joint',id}
-   const h=Math.max(3,l.h),c=Math.max(5,l.c)
-   const draft={...g,labs:g.labs.slice(),foes:g.foes.slice()}
-   draft.labs[id]={...t,h,c,humans:null}
-   draft.foes[i]={...r,deal:shared}
-   const reason=!r.business.pace||r.business.cash<fee+l.weekly*3?'对方研发经费不足':launchCheck(draft,id).reason
-   list.push({...shared,h,c,fee,weekly:round(l.weekly-round(l.weekly/2)),weeks:eta(draft,id),odds:odds(draft,id),reason})
-  }
+  g.lines.forEach((t,id)=>{if(t.lv&&pricing.tier(t)>0&&!t.pilotLeft)offer('buy',id)})
   return list
  }
  function announce(g,i,kind,id,message){
   recordMove(g,i,kind,id)
   log(g,'合作',rivals[i][0]+' · '+message)
  }
- const subject=d=>d.kind==='joint'?skills[d.id]+'研究':products[d.id][0]+'授权'
+ const subject=d=>products[d.id][0]+'授权'
  const ready=(g,i)=>Number.isInteger(i)&&g.foes[i]&&!g.foes[i].business.closed&&!g.end&&!g.queue.length
  function sign(g,i,kind,id){
   if(!ready(g,i))return false
   const q=options(g,i).find(x=>x.kind===kind&&x.id===id)
-  if(!q||q.reason)return false
+  if(!q)return false
   const r=g.foes[i]
-  r.deal={kind,id,since:g.week,total:0}
-  if(kind==='joint'){
-   if(!start(g,id,q.h,q.c)){delete r.deal;return false}
-   r.business.cash=round(r.business.cash-q.fee)
-   r.deal.total=q.fee
-  }else{
-   r.deal.model=(kind==='sell'?g:r).skills.slice(0,4)
-   r.deal.until=g.week+term
-  }
-  announce(g,i,kind,id,({buy:'买入',sell:'售出',joint:'联合开展'})[kind]+subject(r.deal))
+  r.deal={kind,id,since:g.week,total:0,model:(kind==='sell'?g:r).skills.slice(0,4),until:g.week+term}
+  announce(g,i,kind,id,({buy:'买入',sell:'售出'})[kind]+subject(r.deal))
   return true
  }
  function finish(g,i,reason){
@@ -110,17 +88,17 @@ function Cooperation({products,skills,rivals,tree,pricing,round,sum,cap,log,reco
   if(!d)return
   if(reason==='broken')r.breachUntil=g.week+13
   else if(reason!=='closed')r.fulfilledUntil=g.week+term
-  const text={expired:'到期',broken:'提前解约',closed:'因对方停运而终止',success:'成功，双方共享成果',failed:'未通过验证'}[reason]
+  const text={expired:'到期',broken:'提前解约',closed:'因对方停运而终止'}[reason]
   announce(g,i,'ended',reason,subject(d)+text)
   delete r.deal
  }
  function cancel(g,i){
-  if(!ready(g,i)||!g.foes[i].deal||g.foes[i].deal.kind==='joint')return false
+  if(!ready(g,i)||!g.foes[i].deal)return false
   finish(g,i,'broken');return true
  }
  function renewal(g,i){
   const r=g.foes[i],d=r?.deal
-  if(!d||d.kind==='joint'||d.until-g.week>4)return '尚未到续约期'
+  if(!d||d.until-g.week>4)return '尚未到续约期'
   const a=opinion(g,i)
   if(a.refusal)return a.refusal
   const seller=d.kind==='buy'?r:g,buyer=d.kind==='buy'?g:r
@@ -143,15 +121,11 @@ function Cooperation({products,skills,rivals,tree,pricing,round,sum,cap,log,reco
    const d=r.deal
    if(!d)return
    const {kind,id}=d
-   let amount
-   if(kind==='joint')amount=round(fullBill(g,id)/2)
-   else{
-    const m=products[id][1],o=outputs[m],row=o.board[kind==='sell'?i+1:0]
-    const item=row.items.find(t=>t.id===id)
-    const sales=kind==='sell'?pricing.sectorSale(g,i,m,o):o.sales
-    const fraction=row.paidInterest&&item?item.interest*pricing.tiers[item.price][1]/row.paidInterest:0
-    amount=round(rate*sales*fraction)
-   }
+   const m=products[id][1],o=outputs[m],row=o.board[kind==='sell'?i+1:0]
+   const item=row.items.find(t=>t.id===id)
+   const sales=kind==='sell'?pricing.sectorSale(g,i,m,o):o.sales
+   const fraction=row.paidInterest&&item?item.interest*pricing.tiers[item.price][1]/row.paidInterest:0
+   const amount=round(rate*sales*fraction)
    flows.push({i,kind,id,amount})
   })
   return flows
@@ -164,16 +138,6 @@ function Cooperation({products,skills,rivals,tree,pricing,round,sum,cap,log,reco
    else if(d.until===g.week+1)finish(g,i,'expired')
   }
  }
- function result(g,id,gain){
-  const i=joint(g,id)
-  if(i<0)return
-  const r=g.foes[i]
-  if(gain){
-   r.skills[id]=round(cap(r.skills[id]+gain))
-   r.power=researchScore(r)
-  }
-  finish(g,i,gain?'success':'failed')
- }
- return {term,rate,joint,strength,model,relations,opinion,options,sign,cancel,renewal,renew,transfers,settle,result}
+ return {term,rate,strength,model,relations,opinion,options,sign,cancel,renewal,renew,transfers,settle}
 }
 if(typeof module!=='undefined')module.exports=Cooperation

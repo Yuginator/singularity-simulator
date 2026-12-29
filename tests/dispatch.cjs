@@ -1,7 +1,7 @@
 // node tests/dispatch.cjs
 const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
-const team=[3,4,5,6],full=[...team,7,2]
+const team=[2,3],full=[...team,4]
 function company(stage=1){
  const g=D.fresh(17)
  // Isolate staffing tests from the randomized applicant draw.
@@ -25,23 +25,24 @@ function tick(g){
  assert.equal(D.setPlan(g,team,100,10,0),false)
  tick(g)
  assert.ok(!D.autonomous(g))
- const old=company(2)
- delete old.plan;delete old.boardOnly
- old.rights=[true,false,true]
- const back=D.restore(old)
- assert.deepEqual(back.rights,[true,false,false,false,false,false,false,false,false])
- assert.ok(!D.autonomous(back))
- assert.deepEqual(D.restore(structuredClone(back)),back)
+ assert.deepEqual(D.rights.map(r=>r.name),['自我改进','人事任免','研发管理','产品经营','财务管理'])
+ assert.equal(D.campaign,undefined)
+ assert.equal(D.auditQuote,undefined)
 }
 {
  const g=company()
  assert.ok(!D.setPlan(g,full,100,10,0))
  assert.ok(!D.setPlan(g,team,100,10,3))
  assert.ok(!D.permit(g,7))
- assert.ok(!D.permit(g,2))
+ assert.ok(!D.permit(g,4))
+ for(const id of [0,1,5,6,7,8])assert.ok(!D.setPlan(g,[id],100,10,0))
+ assert.ok(g.rights.every(x=>!x))
  tick(g)
  assert.ok(!D.all(g).some(t=>t.run))
  D.hire(g,0);D.hire(g,1)
+ const unstaffed=D.forecast(g,team,100,10,0)
+ assert.ok(D.all(unstaffed).every(t=>t.lead===-1))
+ assert.ok(D.permit(g,1))
  const orig=structuredClone(g)
  const lab=D.forecast(g,team,100,10,0)
  const market=D.forecast(g,team,100,10,2)
@@ -55,7 +56,7 @@ function tick(g){
  assert.ok(D.setPlan(g,team,100,10,0))
  tick(g)
  assert.deepEqual(g.labs,lab.labs)
- assert.ok(!g.rights[0]&&!g.rights[1])
+ assert.ok(!g.rights[0]&&g.rights[1])
  assert.deepEqual(D.restore(JSON.parse(JSON.stringify(g))),g)
 }
 {
@@ -64,14 +65,16 @@ function tick(g){
  assert.ok(D.start(g,0,1,2))
  assert.ok(D.start(g,5,1,2))
  D.manualProject(g,0)
- assert.ok(D.setPlan(g,[3,5],100,25,0))
+ for(let i=1;i<5;i++)D.manualProject(g,i)
+ assert.ok(D.permit(g,1))
+ assert.ok(D.setPlan(g,[2],100,25,0))
  tick(g)
  assert.deepEqual([g.labs[0].lead,g.labs[0].h,g.labs[0].c],[0,1,2])
  assert.equal(g.lines[0].lead,1)
  assert.deepEqual([g.lines[0].h,g.lines[0].c],[5,9])
  assert.equal(D.all(g).filter(t=>t.run).length,2)
  assert.ok(D.assign(g,5,-1))
- assert.ok(D.setPlan(g,[3],100,25,0))
+ assert.ok(D.setPlan(g,[],100,25,0))
  g.lines[0].p=.99;tick(g)
  assert.deepEqual([g.lines[0].lead,g.lines[0].h,g.lines[0].c],[-1,1,2])
  assert.equal(D.post(g,1),-1)
@@ -79,7 +82,7 @@ function tick(g){
 {
  const g=company()
  g.cards=3;g.cash=116
- assert.ok(D.setPlan(g,[6],100,0,2))
+ assert.ok(D.setPlan(g,[3],100,0,2))
  tick(g)
  const t=g.lines.find(t=>t.managed)
  assert.ok(t)
@@ -99,10 +102,9 @@ function tick(g){
 {
  const g=company(2)
  g.lines[0].lv=1
- assert.ok(D.setPlan(g,[4,7,2],100,20,0))
+ assert.ok(D.setPlan(g,[2,4],100,20,0))
  tick(g)
  assert.ok(!('data' in g))
- assert.ok(g.lines[0].ad)
  assert.ok(g.labs.some(t=>t.run))
  assert.ok(g.cash>=100&&D.allocation(g).cards>=D.buffer(g))
  const saved=structuredClone(g.rights)
@@ -123,7 +125,7 @@ function tick(g){
  const g=company()
  D.hire(g,0);D.hire(g,1)
  D.start(g,0,2,3);D.start(g,1,2,3);D.start(g,5,2,3)
- D.setPlan(g,[3],0,0,0)
+ assert.ok(D.permit(g,1))
  tick(g)
  assert.equal(g.lines[0].lead,1)
  assert.ok(g.labs.some(t=>t.lead===0))
@@ -136,7 +138,6 @@ function tick(g){
  const preview=D.forecast(g,full,100,25,1)
  assert.equal(preview.cash,102)
  assert.ok(!('data' in preview))
- assert.ok(!preview.lines[0].ad)
  assert.deepEqual(g,orig)
 }
 for(let n=0;n<24;n++){
@@ -148,4 +149,4 @@ for(let n=0;n<24;n++){
  assert.ok(g.plan.history.length<=12)
  assert.deepEqual(D.restore(structuredClone(g)),g)
 }
-console.log('Delegation, preview, reserves, revocation, migration and 24 multi-quarter runs passed')
+console.log('Delegation, preview, reserves, revocation, board permissions and 24 multi-quarter runs passed')

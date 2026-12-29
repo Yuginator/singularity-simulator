@@ -54,7 +54,7 @@ function pickLead(i){
    '<span class="grow"><b>'+g.candidates[k][0]+'</b><small>'+positionName(k)+'</small></span>'+
    '<span>'+(job>=0?'调任':'任命')+' ›</span>','candidate')+(changes.length?effects(changes):'')+'</div>'
  }).join('')
- const ai=g.stage&&g.rights[1]&&current!==-2?order('assign '+i+' -2',g.name+' · AI 负责人','star','',
+ const ai=g.stage&&g.rights[D.POWER.STAFF]&&current!==-2?order('assign '+i+' -2',g.name+' · AI 负责人','star','',
   [...assignmentPreview(-2,i,true),bad(D.leadActive(t,i)?'算力占用':'开工后占用','2 卡')],0,D.leadActive(t,i)&&allocation(g).cards<2?'算力不足':''):''
  const recruit=D.founders(g).length<6?B('pool '+i,'＋ 招募合伙人',rows||ai||current!==-1?'link wide gap':'primary wide'):''
  const retire=current!==-1?order('assign '+i+' -1','卸任'+lead(t),'exit','',retireStats(t,i)):''

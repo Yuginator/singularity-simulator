@@ -245,8 +245,8 @@ function productOffice(i,line,single){
  const identity='<h2>'+appArt(id,32)+name+'</h2>'+comboButton(id)
  const header=pair(identity,single?headBtn(i):market,'productHeadline')
  const ledger=B('ledger '+i,line.net||t.lv?'<span>周净利</span>'+shortProfit(line.net)+' ›':'项目账单 ›','lineProfit')
- const ad=t.ad?(t.ad.id===3?'试点余 ':'营销余 ')+t.ad.left+' 周':D.world.canPilot(g,id)?'营销 · 可试点':'营销'
- const actions=t.lv?priceLink(id)+B('ad '+id,emblem('launch')+ad,'btn compact'):''
+
+ const actions=t.lv?priceLink(id)+pilotLink(id):''
  const refer=t.referral
  const referral=refer?.through>=g.week?label(refer.name+'推荐 · 获客 +'+refer.boost+'% · 余 '+(refer.through-g.week+1)+' 周','green'):''
  return '<div class="workScene">'+header+room+

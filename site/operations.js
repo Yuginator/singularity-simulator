@@ -98,10 +98,10 @@ function teamRow(l,a){
   '<small class="openingCost">开工费 '+money(D.cost(g,i))+'</small>'
  const setup=t.wait?'查看':reserved(t)?'调度':gate(g,i)?'条件':lab?'立项':t.lv?'续研':'开发'
  const action=!lab&&t.lv===D.maxLevel?'':B('project '+i,setup+' ›','opAction')
- const ad=!lab&&t.lv?B('ad '+id,t.ad?'营销 '+t.ad.left+' 周':'营销','adLink'):''
+ const pilot=lab?'':pilotLink(id,'pilotAction')
  return '<div class="opRow" data-project="'+i+'">'+pair(name,amount)+
   '<div class="opMeta">'+owner+label(status,'workState')+(effort?label(effort,'effort'):'')+
-  (t.manual?'<small>手动</small>':'')+ad+action+'</div>'+
+  (t.manual?'<small>手动</small>':'')+pilot+action+'</div>'+
   (t.run||t.interrupted?bar(t.p*100,t.wait||t.stop?'gold':'green'):'')+'</div>'
 }
 function department(report,a,lab){
@@ -180,8 +180,8 @@ function accounts(){
 }
 function ledger(i){
  const t=project(g,i),l=D.operations(g).lines[i],lab=i<D.labCount
- const past=g.books?.lines[i],history=past||{income:0,cost:0,opening:0,marketing:0}
- const invested=history.cost+history.opening+history.marketing
+ const past=g.books?.lines[i],history=past||{income:0,cost:0,opening:0,releaseFees:0}
+ const invested=history.cost+history.opening+history.releaseFees
  const charge=(label,n)=>n?row(label,money(n)):''
  const sharing=!lab&&t.lv&&g.lines.some((other,id)=>other!==t&&other.lv&&products[id][1]===products[D.productId(i)][1])
  const margin=l.income?' · 利润率 '+String(round(l.net/l.income*100)).replace('-','−')+'%':''
@@ -193,7 +193,7 @@ function ledger(i){
   row(term(lab?'周投入':'周成本'),money(l.cost))+(lab?'':row(term('周净利'),profit(l.net)+margin))+
   (invested||history.income?'<h3 class="gap">累计收支 <small>从第 '+(g.books?.since??g.week)+' 周起</small></h3>'+
   charge('已结算周成本',history.cost)+charge('开工费',history.opening)+
-  (lab?'':charge('营销费',history.marketing)+row('累计收入',money(history.income)))+
+  (lab?'':charge('发布费',history.releaseFees)+row('累计收入',money(history.income)))+
   row('累计投入',money(invested))+(lab?'':row('累计盈亏',profit(history.income-invested))):'')+
   pair(B('project '+i,lab?'研究项目 ›':'产品项目 ›','btn grow'),B('lead '+i,'安排负责人','btn grow'),'gap'))
 }
@@ -205,23 +205,29 @@ function commandBar(){
  const status=active?g.plan.status||'下周开始调度':''
  return B('plan',I('mind')+'<b>自主经营</b><span>'+moneyInText(status)+'</span><strong>'+(active?D.priorities[g.plan.focus]:'设置授权')+' ›</strong>','commandBar'+(active?' enabled':''))
 }
+function boardPowers(){
+ return [D.POWER.STAFF,D.POWER.SELF].map(i=>B('right '+i,emblem(rights[i].icon)+
+  '<span><b>'+rights[i].name+'</b><small>'+rights[i].detail+'</small></span>'+
+  (g.rights[i]?'<strong class="green">已授权 ›</strong>':'<strong class="gold">提请表决 ›</strong>'),'mandate boardPower')).join('')
+}
 function planPanel(){
  const {cash,reserve,focus,history}=g.plan
- const options=D.tasks.map(([i,n,detail,icon])=>{
+ const options=D.tasks.map(i=>{
+  const {name:n,detail,icon}=rights[i]
   const available=D.authority(g,i)
-  return '<label class="mandate">'+(icon==='cash'||icon==='chip'?art(icon,23):icon==='launch'?emblem(icon):I(icon))+
+  return '<label class="mandate">'+(icon==='cash'?art(icon,23):I(icon))+
    '<span><b>'+n+'</b><small>'+moneyInText(detail)+'</small></span>'+
    (available?'<input type="checkbox" name="task" aria-label="'+n+'" value="'+i+'" '+(g.rights[i]?'checked':'')+'>':'<small class="gold">ASI</small>')+'</label>'
  }).join('')
  const slider=(id,name,value,max,step)=>'<label class="planSlider"><span>'+name+'</span><input type="range" aria-label="'+name+'" id="'+id+'" min="0" max="'+max+'" step="'+step+'" value="'+value+'"><b id="'+id+'Value"></b></label>'
  const goals=D.priorities.map((s,i)=>i===3&&!D.canDelegate(g)?'':'<label><input type="radio" name="priority" value="'+i+'" '+(focus===i?'checked':'')+'>'+s+'</label>').join('')
- popup(g.name+' · 自主经营','<div id="delegation"><div><div class="between"><h3>允许 AI 做什么</h3>'+B('clearPlan','全部关闭','link')+'</div>'+options+'</div>'+
+ popup(g.name+' · 自主经营','<div id="delegation"><div><div class="between"><h3>日常经营</h3>'+B('clearPlan','全部关闭','link')+'</div>'+options+'<h3 class="gap">董事会表决</h3><div id="boardPowers">'+boardPowers()+'</div></div>'+
  '<div class="strategy"><h3>经营目标</h3><div class="objectives">'+goals+'</div><small id="aimNote"></small>'+
  slider('savings','保留现金',cash,1000,10)+slider('capacity','预留算力',reserve,80,5)+
  '<small>'+term('预留资源','预留规则')+'</small>'+
  '<div class="simulation"><b>下周安排</b><div id="trialPlan"></div></div></div></div>'+
  (history.length?'<details class="recent"><summary>最近调度记录</summary>'+history.map(([w,s])=>'<div><small>第 '+w+' 周</small> '+moneyInText(s)+'</div>').join('')+'</details>':'')+
- '<div class="planFooter"><small id="planRisk"></small>'+B('savePlan','保存授权','primary')+'</div>')
+ '<div class="planFooter"><small id="planRisk"></small>'+B('savePlan','保存经营计划','primary')+'</div>')
  showPlan()
 }
 function planValues(){
@@ -237,13 +243,13 @@ function showPlan(){
  const warning=g.skills[4]<60&&g.stage>=2
  $('planRisk').innerHTML=!preview?label('星核将拒绝交权，控制权 −5。','red'):
   warning?label('对齐度低于 60%，星核可能拒绝交权。','gold'):
-  g.rights[6]&&!tasks.includes(6)?'已开工的产品将在本阶段结束后停止。':'下周生效。人事任免需另行授权。'
+  g.rights[D.POWER.PRODUCT]&&!tasks.includes(D.POWER.PRODUCT)?'AI 启动的产品将于本阶段结束后停研。':'日常经营从下周开始执行。'
  const btn=dialog.querySelector('[data-do=savePlan]')
- btn.textContent=preview?'保存授权':'尝试收回'
- if(!preview){$('trialPlan').innerHTML=noteLine('先做对齐研究，或发起独立审计。');return}
+ btn.textContent=preview?'保存经营计划':'尝试收回'
+ if(!preview){$('trialPlan').innerHTML=noteLine('先研究对齐，把对齐度提高到 60%。');return}
  const a=allocation(preview)
  const entries=preview.plan.history.filter(([w])=>w===g.week)
  const net=D.economic(preview).net
  const stats=effects([info('剩余现金',money(preview.cash)),(net<0?bad:good)('调度后公司周净利',money(net,true)),info('空闲人手 / 算力',a.people+' 人 / '+a.cards+' 卡'),...moodChanges(preview)])
- $('trialPlan').innerHTML=stats+(entries.length?entries.reverse().map(([,s])=>'<div>'+moneyInText(s)+'</div>').join(''):noteLine(tasks.length?preview.plan.status:'经营决策由你负责。'))
+ $('trialPlan').innerHTML=stats+(entries.length?entries.reverse().map(([,s])=>'<div>'+moneyInText(s)+'</div>').join(''):noteLine(D.autonomous(preview)?preview.plan.status:'经营决策由你负责。'))
 }

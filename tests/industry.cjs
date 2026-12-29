@@ -5,7 +5,6 @@ const stance=(g,i=0)=>P.stance(g,i,D.economic(g).outputs)
 function market(share=32){
  const g=opening(D,18)
  g.foes[0].portfolio.splice(1)
- g.foes[0].portfolio[0].ad=null
  g.week=20
  for(const m of g.markets)m.share=0
  Object.assign(g.markets[0],{use:90,share,others:[52,0,0,0,0,0,48-share],flow:null})

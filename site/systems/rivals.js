@@ -44,14 +44,13 @@ function RivalCompanies({
     trainRival(r,i)
    })
   }
-  // A firm can follow another launch, keep improving its own version and run a campaign.
-  function rivalLine(id,age=0){
-   return {id,lv:1,progress:0,cooldown:age,ad:null}
+  function rivalLine(id){
+   return {id,lv:1,progress:0}
   }
   function initPortfolios(g){
    g.foes.forEach((r,i)=>{
     if(r.portfolio)return
-    r.portfolio=i===1||i===2?[rivalLine(PRODUCT.CHAT,10+i*4)]:[]
+    r.portfolio=i===1||i===2?[rivalLine(PRODUCT.CHAT)]:[]
     g.lines.forEach((t,id)=>{
      if(t.debut?.rival===i)r.portfolio.push(rivalLine(id))
     })
@@ -62,8 +61,7 @@ function RivalCompanies({
     const {closed,pace}=r.business
     if(closed)return
     for(const line of r.portfolio){
-     const {id,lv}=line,[,m,key,min]=products[id]
-     const share=g.markets[m].others[i]
+     const {id,lv}=line,[,,key,min]=products[id]
      if(lv<maxLevel&&r.skills[key]>=min+increments[lv]){
       line.progress+=pace*.4*(1+r.skills[3]/180)
       if(line.progress>=12+lv*6){
@@ -71,13 +69,6 @@ function RivalCompanies({
        recordMove(g,i,'upgrade',id,line.lv)
        log(g,'竞争',rivals[i][0]+'升级了'+products[id][0]+'，达到第 '+line.lv+' 阶段。')
       }
-     }
-     if(line.ad&&!--line.ad.left)line.ad=null
-     if(--line.cooldown<=0&&pace>=1&&(line.price??3)>=3){
-      const type=share>55?2:g.markets[m].use<24&&i%2===1?1:0
-      line.ad={id:type,left:8}
-      recordMove(g,i,'campaign',id,type)
-      line.cooldown=18+Math.floor(share/9)+i
      }
     }
     if(!pace)return

@@ -36,7 +36,7 @@ function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,r
  const wait=(g,t)=>Math.max(0,lock(t)-g.week)
  function change(g,id,p){
   const t=g.lines[id]
-  if(!Number.isInteger(id)||!t?.lv||g.end||g.queue.length||t.ad?.id===3||
+  if(!Number.isInteger(id)||!t?.lv||g.end||g.queue.length||t.pilotLeft||
      !modes.includes(p)||p===tier(t)||wait(g,t)||g.premieres?.some(d=>d.id===id&&d.level===1))return false
   set(t,p,g.week,4)
   log(g,'定价',products[id][0]+'改为'+tiers[p][0]+'。')
@@ -66,28 +66,26 @@ function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,r
   if(!row.items.length)return 0
   const base=g.markets[m].use*row.billable/10000
   const best=Math.max(0,...o.board.filter(x=>x!==row).map(x=>x.best?.strength||0))
-  const promo=row.items.reduce((v,p)=>v*[1,.7,1.65][p.ad?.id??0],1)
-  return revenue(row,m,base,erosion(best))*(1+Math.max(...row.items.map(p=>p.lv))*.085)*promo*(m===3&&law(g,0)?.75:1)
+  return revenue(row,m,base,erosion(best))*(1+Math.max(...row.items.map(p=>p.lv))*.085)*(m===3&&law(g,0)?.75:1)
  }
  function statement(g,i,outputs,flow){
   const r=g.foes[i],b=r.business,[,fixed,budget,grant]=profiles[i]
-  let sales=0,usage=0,marketing=0
+  let sales=0,usage=0
   for(const [m,o] of outputs.entries()){
    const row=o.board[i+1]
    if(!row.items.length)continue
    const base=g.markets[m].use*row.billable/10000
    sales+=sectorSale(g,i,m,o)
    usage+=inference(base,r.power,r.skills[3])
-   marketing+=sum(row.items.map(p=>p.ad?[1.5,.75,1.125][p.ad.id]:0))
   }
   const payroll=round(fixed+r.portfolio.length*.5+overhead[r.size.tier])
   const research=round((budget*(1+r.power/100)+r.portfolio.length*.65)*b.pace*(halted(g) ? .35 : 1))
   const backing=g.week<=104?grant:0
-  sales=round(sales);usage=round(usage);marketing=round(marketing)
+  sales=round(sales);usage=round(usage)
   const transfer=flow?(flow.kind==='buy'?flow.amount:-flow.amount):0
-  const cost=round(payroll+research+usage+marketing-Math.min(0,transfer))
+  const cost=round(payroll+research+usage-Math.min(0,transfer))
   const net=round(sales+backing+Math.max(0,transfer)-cost)
-  const report={sales,usage,marketing,payroll,research,backing,cost,net}
+  const report={sales,usage,payroll,research,backing,cost,net}
   if(flow)report.cooperation={kind:flow.kind,transfer}
   return report
  }
