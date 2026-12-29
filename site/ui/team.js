@@ -39,7 +39,6 @@ function personal(k){
  const [,stats,bio,story]=g.candidates[k],[v,c,s]=g.partners[k],j=post(g,k),signed=g.team.includes(k)
  return '<div class="flex">'+portrait(k,56)+'<div><b>'+bio+'</b><br><small>影响 AI 偏好　'+belief(v,k)+'</small></div></div>'+noteLine(story)+badgesFor(k)+
  '<div class="stats gap">'+stats.map((x,i)=>'<div><small>'+term(skillNames[i],skillNames[i],i===4?k:false)+'</small><b>'+x+'</b>'+bar(x,tones[i])+'</div>').join('')+'</div>'+
-  (g.candidates[k][6]?noteLine('与'+D.firmName(g.candidates[k][6])+'争客户时，亲自拜访额外 +5 分。'):'')+
  (signed?row(term('满意度','满意度',k),moraleTag(k)):'')+
  (signed?row('当前岗位',j<0?term('监督董事'):positionName(k)):row('签约费',coin(c,true)))+row(signed?'周薪':'期望周薪',signed?money(s):payRange(k))+(D.investor(g,k)?noteLine(firmTitle(D.investor(g,k).firm)+' 指派，不占创始席位。回购后离任。'):'')
 }
@@ -51,7 +50,6 @@ function pickLead(i){
   const preview=assignmentPreview(k,i)
   const timed=preview.some(([name])=>name==='预计工期'||name==='剩余时间')
   const changes=preview.filter(([name])=>['预计工期','剩余时间','成功率','商业能力','对齐度提升'].includes(name)||(!timed&&name==='研发速度'))
-  if(g.contest?.id===D.productId(i)&&g.candidates[k][6]===g.contest.firm)changes.push(good('熟悉老东家 · 拜访客户','+5 分'))
   return '<div class="recruit">'+B('profile '+k+' '+i,portrait(k,42)+
    '<span class="grow"><b>'+g.candidates[k][0]+'</b><small>'+positionName(k)+'</small></span>'+
    '<span>'+(job>=0?'调任':'任命')+' ›</span>','candidate')+(changes.length?effects(changes):'')+'</div>'

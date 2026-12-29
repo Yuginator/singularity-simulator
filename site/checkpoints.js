@@ -83,16 +83,16 @@ function opening(D,trial){
 }
 function initialCompany(D,trial){
  if(trial===18){
-  const demo=createCheckpoint(D,1)
-  const k=demo.lines[0].lead
-  demo.candidates[k][2]='前云渊科技 · 企业产品经理'
-  demo.candidates[k][6]=2
-  demo.candidates[k][1][2]=84
+  const demo=createCheckpoint(D,1,19)
   demo.lines[0].humans=null
   demo.lines[0].run=false
   demo.lines[0].p=0
-  demo.labs[0].p=0
   demo.nextEvent=demo.week+12
+  // Seed a genuine subsidy decision using a low incumbent share and run
+  // the previous week's settlement. No invented cash flow in this view.
+  demo.markets[0].others=[22,12,0,25,0,0,10]
+  demo.foes[1].portfolio[0].cooldown=9
+  D.tick(demo)
   return demo
  }
  if(trial===17)return createCheckpoint(D,8,221) // Last week of 2026

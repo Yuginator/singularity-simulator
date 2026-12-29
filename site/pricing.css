@@ -1,0 +1,24 @@
+.quoteBanner{display:flex;align-items:center;gap:15px;padding:14px;background:linear-gradient(108deg,#233653,#22304d 45%,#292944);border:1px solid #44516b;border-radius:8px;margin-bottom:10px}
+.quoteBanner>div{flex:1;display:grid;gap:4px}
+.quoteBanner b{font-size:18px;font-variant-numeric:tabular-nums}
+.pricePeers{display:grid;margin-block:10px}
+.pricePeer,.companyQuote{display:flex;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px;gap:10px;width:100%;background:transparent}
+.pricePeer{font-size:14px}
+.pricePeer small{margin-right:auto}
+.pricePeer:hover,.companyQuote:hover{background:#303e5b}
+.companyQuote small{display:block;font-size:13px}
+.tariff{display:grid;grid-template-columns:90px 48px 1fr 100px;align-items:center;text-align:right;gap:10px;padding:11px 12px;background:#202943;border:1px solid #3c4866;border-radius:7px;width:100%;margin-top:5px;font-variant-numeric:tabular-nums}
+.quoteName{text-align:left}
+.tariff:disabled{opacity:.75}
+.tariff.current,.tariff:not(:disabled):hover{opacity:1;border-color:var(--mint);background:#1b3645}
+.tariff.current .quoteName{color:var(--mint)}
+.firmCosts{padding:8px 0;border-bottom:1px solid var(--line)}
+.firmCosts summary{cursor:pointer;color:var(--pale)}
+@media(max-width:530px){
+ .quoteBanner{gap:6px;padding:9px}
+ .quoteBanner b{font-size:15px}
+ .quoteBanner small,.pricePeer small{font-size:11px}
+ .tariff{grid-template-columns:65px 43px 1fr 70px;font-size:13px;gap:4px;padding:10px 7px}
+ .pricePeer,.companyQuote{gap:6px;font-size:13px;padding-inline:2px}
+ .sectorAction{flex-wrap:wrap}
+}

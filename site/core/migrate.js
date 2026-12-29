@@ -16,6 +16,7 @@ function SaveMigration({
 
   function restore(g){
    if(!g||![1,2].includes(g.version)||!compatible(g))return null
+   delete g.contest;delete g.lastContest
    delete g.data // Legacy training stock was reusable and no longer gates projects.
    // IDs from the former 65-node charter do not map to these choices.
    if(g.ethos&&g.ethos.version!==2){

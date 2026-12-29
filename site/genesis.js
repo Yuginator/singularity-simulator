@@ -535,10 +535,10 @@ function economic(g){
   const act=g.lines.filter((t,k)=>products[k][1]===i&&t.ad)
   const promo=act.reduce((n,t)=>n*[1,.7,1.65,1][t.ad.id],1)*(i===MARKET.GOVERNMENT?world.govSales(g):1)
   const premium=[lv(g,PRODUCT.COMPANION)>=2?1.25:1,1,lv(g,PRODUCT.MEDICINE)>=2?1.3:1,(lv(g,PRODUCT.ROBOTICS)>=2?1.25:1)*(lv(g,PRODUCT.CODE)===maxLevel?1.3:1),1,1][i]
-  o.discount=Math.round(cap((o.power-40)*.78,0,42))
-  o.sales=round(80*markets[i][3]*(1-o.discount/100)*base*o.sales*premium*promo*rivalry.discount(g,i)*(i===3&&law(g,0)?.75:1)*(1+mod(g,'pay')/100))
+  o.discount=pricing.erosion(o.power)
+  o.sales=round(pricing.revenue(o.board[0],i,base,o.discount)*o.sales*premium*promo*(i===3&&law(g,0)?.75:1)*(1+mod(g,'pay')/100))
   // Larger deployments use longer contexts and more simultaneous sessions.
-  o.inference=base*(8+base*45+score*.22)*(1-.007*g.skills[3])
+  o.inference=pricing.inference(base,score,g.skills[3])
   raw+=o.inference
   unemployed+=base*o.jobs*.17+use*.00016
  })
@@ -553,6 +553,7 @@ function economic(g){
 }
 const cents=n=>Math.round(n*100)/100
 function compete(g,f){
+ pricing.settle(g,f.outputs)
  f.outputs.forEach((o,i)=>settleMarket(g,i,o))
  if(lv(g,PRODUCT.COMPANION)>=6)convert(g,f.outputs[MARKET.INFORMATION])
  rivalModels(g)
@@ -934,7 +935,6 @@ function settleWorld(g,f){
  boardWeek(g)
  politics(g)
  compete(g,f)
- rivalry.finish(g)
  launches.settle(g,f.outputs)
  initiative.introductions(g)
  society(g,f)
@@ -1110,7 +1110,7 @@ function purchase(g,i,count=1){
  }
  spend(g,n);update(g);return true
 }
-const modelRank=g=>1+g.foes.filter(r=>r.power>researchScore(g)).length
+const modelRank=g=>1+g.foes.filter(r=>!r.business.closed&&r.power>researchScore(g)).length
 const investor=(g,k)=>g.capital.stakes.find(s=>s.k===k)
 const founders=g=>g.team.filter(k=>!investor(g,k))
 
@@ -1134,12 +1134,15 @@ const {
   rivals, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
 } = (typeof module !== 'undefined' ? require('./systems/rivals.js') : RivalCompanies)({
   PRODUCT, products, paths, increments, maxLevel, ready, debut, log, rng, sum, round,
-  cap, halted, researchScore, mod, intent, motives
+  cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i)
+})
+const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
+ products,markets,rivals,cap,round,sum,log,law,halted
 })
 const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarkets, settleMarket} =
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({
     PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
-    contest:(...args)=>rivalry.settle(...args),commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
+    pricing, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
     traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion:(...args)=>launches.promotion(...args)
  })
 const reports=(typeof module!=='undefined'?require('./quarterly.js'):Quarterly)({
@@ -1152,14 +1155,11 @@ const reputation = (typeof module !== 'undefined' ? require('./systems/reputatio
 const initiative=(typeof module!=='undefined'?require('./systems/initiative.js'):PartnerInitiative)({
  founders,post,products,productId,labCount,title,log,react
 })
-const rivalry=(typeof module!=='undefined'?require('./systems/rivalry.js'):Rivalry)({
- products,markets,firmName,round,log,react,founders,reputation,initiative,forecastMarkets
-})
 const {
   books, operations, settleOperations
 } = (typeof module !== 'undefined' ? require('./systems/ledger.js') : Ledger)({
   sum, cents, economic, allocation, all, labCount, products, productId, leadCards,
-  researchBill, directors, selfCards, reports, spend
+  researchBill, directors, selfCards, reports, spend, price:t=>pricing.tiers[pricing.tier(t)][1]
 })
 const commitments=(typeof module!=='undefined'?require('./systems/commitments.js'):Commitments)({project,title,react,log})
 const careers=(typeof module!=='undefined'?require('./systems/careers.js'):Careers)({
@@ -1193,12 +1193,11 @@ function tick(g){
  if(!advanceWeek(g))return false
  launches.automate(g)
  if(!g.end)careers.weekly(g)
- rivalry.challenge(g)
  return true
 }
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
-  PRODUCT, MARKET, SKILL, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, rivalry,
+  PRODUCT, MARKET, SKILL, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, modelRank,
   maxLevel, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,

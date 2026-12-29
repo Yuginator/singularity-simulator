@@ -878,3 +878,7 @@ dialog[data-layer="culture"]{width:min(980px,96%)}
  .weekTrack{left:34px;right:4px}
  #turn [data-do=week],#turn .tool{min-width:25px;width:25px}
 }
+
+.teamWins{padding:10px 0;color:var(--mint);font-size:14px}
+.teamWins p{color:var(--pale);margin:8px 0}
+.teamWins summary{cursor:pointer}

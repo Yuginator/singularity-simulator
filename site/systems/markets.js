@@ -1,6 +1,6 @@
 function MarketCompetition({
   PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
-  contest, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
+  pricing, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
   traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion
 }) {
   // Index 0 is our firm, 1–6 are the labs, and the final bucket is older specialist software.
@@ -56,7 +56,8 @@ function MarketCompetition({
    const [,m,key]=products[id],ad=t.ad?.id
    const strength=round(model[key]*.62+sum(model.slice(0,4))*.095)
    const [trust,business]=firm?profiles[firm-1]:[g.support,commercial(g,id)]
-   const value=cap(model[3]+(ad===1?20:ad===2?-10:0))
+   const price=pricing.tier(t),terms=pricing.tiers[price]
+   const value=cap(model[3]+terms[2]+(ad===1?20:ad===2?-10:0))
    const parts=[strength,round(t.lv*100/maxLevel),value,trust,business]
    const score=round(sum(parts.map((n,k)=>n*weights[k])))
    // Campaigns change the chance of winning a customer, never the score of an existing account.
@@ -65,7 +66,7 @@ function MarketCompetition({
    if(leadWeeks(g,id))reach*=g.lines[id].debut.rival===firm-1?1.5:.75
    if(!firm&&t.referral?.through>=g.week)reach*=1+t.referral.boost/100
    if(!firm)reach=promotion(g,id,reach,score)
-   let interest=Math.exp((score-50)/12)*reach*acquisitionBonus(id,t.lv)
+   let interest=Math.exp((score-50)/12)*reach*acquisitionBonus(id,t.lv)*terms[3]
    if(firm&&monopoly(g))interest*=.7
    if(!firm){
     const sell=garrisoned(g,m)||m===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=6?1:cap(1-(g.reg-25)*.009,.22,1)
@@ -73,7 +74,7 @@ function MarketCompetition({
     interest*=sell*(1+traitBonus(g,t.lead,'sales'))*(1+(mod(g,'reach')+echoes(g)*mod(g,'inherit'))/100)
     if(!garrisoned(g,m)&&law(g,2)&&g.markets[m].share>50)interest*=.5
    }
-   return {firm,id,key,lv:t.lv,ad:t.ad,strength,parts,score,interest}
+   return {firm,id,key,price,lv:t.lv,ad:t.ad,strength,parts,score,interest}
   }
   function demand(g,i,ours){
    const m=g.markets[i],offers=ours.slice()
@@ -86,6 +87,7 @@ function MarketCompetition({
     const row=board[p.firm]
     row.items.push(p)
     row.interest+=p.interest
+    row.paidInterest=(row.paidInterest||0)+p.interest*pricing.tiers[p.price][1]
     if(p.score>row.score){row.score=p.score;row.best=p}
    }
    const legacy=board[otherFirm]
@@ -124,6 +126,7 @@ function MarketCompetition({
    const best=Math.max(...rows.map(r=>r.score))
    const releasing=halted(g)?[]:rows.filter(r=>r.items.length&&r.firm>0&&g.foes[r.firm-1].next<=g.week)
    const moving=rows.map(row=>{
+    if(row.firm&&!row.items.length&&g.foes[row.firm-1]?.business.closed)return row.share*m.use
     const loyalty=(row.best?.lv||0)*.004+(row.best?.parts[3]||0)*.0002
     const friction=[0,.01,.025,.018,.015,.025][i]
     const pressure=cap((best-row.score)/225,0,.13)
@@ -136,16 +139,14 @@ function MarketCompetition({
    })
    const pool=o.adoption*100+sum(moving)
    const customers=rows.map((r,k)=>r.share*m.use-moving[k]+pool*r.choice)
-   const duel=g.contest,shift=contest(g,i,o,moving,customers)
    const next=splitShare(100,customers)
    m.use=round(m.use+o.adoption)
    m.share=next[0];m.others=next.slice(1)
    m.delta=round(m.share-before)
    const fresh=o.adoption*100*rows[0].choice
    const exchanges=rows.slice(1).map((r,k)=>moving[k+1]*rows[0].choice-moving[0]*r.choice)
-   if(shift)exchanges[duel.firm-1]+=shift
-   m.flow={fresh:round(fresh),incoming:round((sum(moving)-moving[0])*rows[0].choice+Math.max(shift,0)),
-    outgoing:round(moving[0]*(1-rows[0].choice)-Math.min(shift,0)),exchanges:exchanges.map(round),
+   m.flow={fresh:round(fresh),incoming:round((sum(moving)-moving[0])*rows[0].choice),
+    outgoing:round(moving[0]*(1-rows[0].choice)),exchanges:exchanges.map(round),
     changes:rows.map((r,k)=>round(next[k]-r.share)),net:round(fresh+sum(exchanges))}
    if(m.share>50&&before<=50)log(g,'主导',markets[i][0]+' · '+markets[i][2])
    if(m.share<=50&&before>50)log(g,'市场',markets[i][0]+'份额跌至 '+m.share+'%，行业奖励暂停。')

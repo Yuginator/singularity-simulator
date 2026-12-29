@@ -322,47 +322,7 @@ function step(g,n=1){
  assert.equal(restored.books.lines[0].opening,10)
  assert.equal(D.allocation(restored).cards,0)
 }
-function play(seed){
- const g=D.fresh(seed)
- assert.ok(D.assign(g,0,g.pool.find(k=>g.candidates[k][5]===0)))
- const order=[5,6,7,8,9,10]
- function buy(i){if(g.cash>D.prices(g)[i]+22)D.purchase(g,i)}
- function act(){
-  while(g.queue.length){
-   if(!D.choose(g,0)&&!D.choose(g,1))throw Error('stuck')
-  }
-  if(g.end)return
-  // Grant self-improvement from the permissions panel once we trust the AI.
-  if(g.stage&&!g.rights[0]&&g.skills[4]>=70)D.permit(g,0)
-  if(D.allocation(g).cards<0)buy(2)
-  if(D.economic(g).net>10&&g.cash>200){
-   if(g.cards<40)buy(2)
-   if(g.people<15&&!g.stage)buy(0)
-  }
-  if(g.skills[4]<75)D.start(g,4,2,4)
-  for(let i of order){
-   const t=D.project(g,i)
-   if(!D.reserved(t)&&!D.gate(g,i)){
-    const l=D.requirements(g,i)
-    D.start(g,i,Math.max(2,l.h),Math.max(3,l.c))
-   }
-   if(t.wait&&D.block(g,i).includes('算力'))buy(2)
-   if(t.lv&&!t.ad&&!D.owns(g,D.products[i-5][1])&&g.cash>100)D.campaign(g,i-5,0)
-  }
-  for(const i of [0,1,2,3].sort((a,b)=>g.skills[a]-g.skills[b])){
-   if(g.skills[i]>=90||g.labs[i].run)continue
-   const {h,c,fee,scale}=D.requirements(g,i)
-   if(scale>1&&g.cash<fee*1.4+65)continue
-   if(scale>1&&g.cards<scale*16)D.purchase(g,2,Math.ceil((scale*16-g.cards)/4))
-   D.start(g,i,Math.ceil(3*scale),Math.ceil(5*scale))||D.start(g,i,Math.max(3,h),Math.max(5,c))
-  }
- }
- // Allow up to ten years for multi-year deployments. Track the original five-year split too.
- for(let j=0;j<520&&!g.end;j++){
-  act();if(!D.handover(g,D.eligible(g)[0]))D.tick(g)
- }
- return [g.week,g.end,g.stage,g.capital.round,g.skills,g.cash]
-}
+const play=require('./sim/play.cjs')
 const runs=Array.from({length:100},(_,n)=>play(n+1))
 const wins=runs.filter(x=>x[1]==='won')
 console.log('Full runs:',runs.length,'wins at 5 years:',wins.filter(x=>x[0]<=261).length,'wins at 10 years:',wins.length,'win weeks:',Math.min(...wins.map(x=>x[0])),Math.max(...wins.map(x=>x[0])))

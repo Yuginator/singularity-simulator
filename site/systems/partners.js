@@ -32,7 +32,7 @@ function Partners({
    '忠诚':{icon:'♜',desc:'公司陷入困境时也愿意留下来。',loyal:true,benefit:'季度离职概率减半'}
   }
   const moments={
-   referral:'向客户推荐产品',wonClients:'赢得客户争夺战',achieved:'达成个人目标',kept:'兑现入职承诺',delayed:'入职承诺延期',broken:'未兑现入职承诺',
+   referral:'向客户推荐产品',achieved:'达成个人目标',kept:'兑现入职承诺',delayed:'入职承诺延期',broken:'未兑现入职承诺',
    office:'办公室搬迁决定',poach:'收到竞争对手的聘书',
    stage:'AI 进入新阶段',finish:'负责的产品完成研发路线',market:'负责的产品首次主导行业',
    grant0:'授权 AI 自我改进',revoke0:'收回自我改进权',grant2:'授权 AI 营销',revoke2:'收回营销权',

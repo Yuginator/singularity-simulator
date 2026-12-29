@@ -6,7 +6,7 @@ function industryPanel(lines){
  const running=shortage?0:g.lines.filter(t=>t.run).length
  const list=modelStandings(),me=list.find(entry=>entry.i===-1)
  const gap=round(list[0].power-me.power)
- const lead=round(me.power-list[1].power)
+ const lead=round(me.power-(list[1]?.power||0))
  const margin=gap?'落后 '+gap+' 分':lead?'领先 '+lead+' 分':'并列第一'
  const head=art('r0',18)+'<b>模型 #'+me.rank+'</b><span>'+margin+'</span>'+
   '<strong>产品在研 '+running+' / '+ids.length+'</strong>'
@@ -264,7 +264,7 @@ function productBench(i,line,single){
   (why||t.wait?'<div class="productBlock">'+(clue||why||'下周自动续研')+
     (t.wait?'<small>资源已归还，满足条件后自动复工。</small>':'')+'</div>':'')+
   (t.referral?.through>=g.week?label(t.referral.name+'推荐 · 获客 +'+t.referral.boost+'% · 余 '+(t.referral.through-g.week+1)+' 周','green'):'')+
-  premiereStatus(id)+'<div class="flex workActions">'+primary+ad+contestLink(id)+'</div>'+
+  premiereStatus(id)+'<div class="flex workActions">'+primary+ad+priceLink(id)+'</div>'+
   (control?pair(label(t.stop?'本阶段后暂停':t.wait?'等待复工':'自动续研',t.stop?'gold':'muted'),control,'routeActions'):'')+'</div></section>'
 }
 function workbench(lab){

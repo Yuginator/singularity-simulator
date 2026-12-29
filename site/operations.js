@@ -134,7 +134,6 @@ function accounts(){
   row('产品收入',money(f.income))+row('产品线成本',money(totalOf(apps,'cost')))+
   row('研究院投入',money(totalOf(labs,'cost')))+
   (g.powerDeal?.through>=g.week?row('机房折扣 · 余 '+(g.powerDeal.through-g.week+1)+' 周',label('算力费 −'+g.powerDeal.discount+'%','green')):'')+
-  (g.contest?.plan===2?row('限时降价',label(markets[g.contest.market][0]+'市场收入 −25%','red')):'')+
   row(term('公共开支'),money(overhead))+
   '<details><summary>公共开支明细</summary>'+row('待命员工和董事薪酬',money(idleWage))+
   row('未分配算力和自我改进',money(sharedPower))+row('运营、法案和游说',money(f.other))+'</details>'+
@@ -151,7 +150,7 @@ function ledger(i){
  popup(title(i)+' · 项目账单',
   '<h3>本周预计</h3>'+
   (lab?'':row(term('周收入'),money(l.income))+
-   (sharing?noteLine('分得'+markets[products[D.productId(i)][1]][0]+'市场收入的 '+round(l.fraction*100)+'%。')+splitNote():''))+
+   (sharing?noteLine('占'+markets[products[D.productId(i)][1]][0]+'市场公司客户的 '+round(l.fraction*100)+'%。')+splitNote():''))+
   charge('员工和负责人薪酬',l.wage)+charge(lab?'算力费':'算力和推理费',l.power)+charge('研发费',l.dev)+
   row(term(lab?'周投入':'周成本'),money(l.cost))+(lab?'':row(term('周净利'),profit(l.net)+margin))+
   (invested||history.income?'<h3 class="gap">累计收支 <small>从第 '+(g.books?.since??g.week)+' 周起</small></h3>'+

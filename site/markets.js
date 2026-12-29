@@ -129,7 +129,7 @@ function district(canvas,i){
 }
 
 function marketBoard(){
- const rank=1+g.foes.filter(r=>r.power>D.researchScore(g)).length
+ const rank=D.modelRank(g)
  return B('ranking',art('r0',21)+'全球模型榜　#'+rank+' ›','btn compact ranks')
 }
 function marketReport(i,report){
@@ -160,7 +160,7 @@ function standings(out,m){
   const delta=m.flow?.changes[r.firm]
   const info=r.items.map(p=>{
    const ad=p.ad?label(ads[p.ad.id][0]+' · '+p.ad.left+' 周','gold'):''
-   return '<div class="offerDetail"><div class="between"><b>'+products[p.id][0]+' · '+p.lv+'/'+D.maxLevel+'</b>'+ad+'</div>'+
+   return '<div class="offerDetail"><div class="between"><b>'+products[p.id][0]+' · '+p.lv+'/'+D.maxLevel+'　'+D.pricing.tiers[p.price][0]+'</b>'+ad+'</div>'+
     '<div class="breakdown">'+p.parts.map((v,i)=>'<span>'+term(D.acquisitionNames[i])+'<b>'+v+'</b></span>').join('')+'</div>'+
     '<small>竞争力 '+p.score+'　·　新客选择 '+round(100*p.interest/r.interest*r.choice)+'%</small></div>'
   }).join('')
@@ -169,7 +169,7 @@ function standings(out,m){
    (r.items.some(p=>p.ad)?label('推广中','gold'):'')
   return '<details style="--firm:'+firmColors[r.firm]+'"><summary><span class="standing">'+headline+'</span>'+
    (sub?'<span class="standingNote">'+sub+'</span>':'')+'</summary>'+
-   (info||noteLine('提供传统的专用 AI 工具。'))+'</details>'
+   (info||noteLine(r.firm<=rivals.length?'产品已停运':'提供传统的专用 AI 工具。'))+(r.firm>0&&r.firm<=rivals.length?B('rivalBook '+(r.firm-1),'公司财务 ›','link'):'')+'</details>'
  }).join('')+'</div>'
 }
 function customerFlow(m){
@@ -220,7 +220,7 @@ function world(){
  const sectors=markets.map((_,i)=>marketReport(i,report))
  const count=D.dominates(g)
  return '<div class="marketGoal">'+emblem('flag')+term('主导市场')+'<b>'+(count+' / '+markets.length)+'</b>'+
-  B('trends',I(showTrends?'home':'pulse')+(showTrends?' 市场概况':' 份额走势'),'btn compact trendsToggle')+'</div>'+
+  B('companies','竞争公司 ›','link')+B('trends',I(showTrends?'home':'pulse')+(showTrends?' 市场概况':' 份额走势'),'btn compact trendsToggle')+'</div>'+
   (showTrends?trendOverview(sectors):
   '<div class="districts">'+sectors.map(districtCard).join('')+'</div>')
 }
@@ -233,7 +233,7 @@ function sector(i){
   const t=g.lines[id],j=D.productJob(id),why=gate(g,j)
   const state=t.wait?stateText(j):t.run?'研发中 · '+stateText(j):t.lv?'已上线 · '+t.lv+'/'+D.maxLevel:why||'可立项'
   return '<div class="sectorAction">'+appArt(id,27)+'<div class="grow"><b>'+title(j)+'</b><small>'+state+'</small>'+productOrigin(id)+'</div>'+
-   contestLink(id,out)+(t.lv?B('ad '+id,t.ad?'推广中 · '+t.ad.left+' 周':'营销','btn compact'):'')+
+   priceLink(id,true)+(t.lv?B('ad '+id,t.ad?'推广中 · '+t.ad.left+' 周':'营销','btn compact'):'')+
    B('project '+j,t.run||t.wait?'查看':t.lv===D.maxLevel?'路线':why?'条件':'研发',!why&&!t.run&&!t.wait&&!t.lv?'primary compact':'btn compact')+'</div>'
  }).join('')
  const finances=live||cost?'<div class="industryMoney">'+
@@ -242,15 +242,14 @@ function sector(i){
   pair(term('行业周净利','周净利'),profit(net))+
   (out.discount?row(term('行业降价'),'−'+out.discount+'%'):'')+'</div>':''
  popup(markets[i][0]+'市场',(m.garrison?noteLine(D.cities[i]+'驻军中 · 豁免监管限售与市场公平法'):'')+pair(term('AI 渗透率'),label(m.use+'%','blue'))+details+
-  (g.lastContest?.market===i?B('duelResult','上次交手 · '+D.firmName(g.lastContest.firm)+' ›','link'):'')+
   (actions?'<div class="marketProducts">'+actions+'</div>':'')+
   (finances?'<details><summary>行业周净利　'+shortProfit(net)+'</summary>'+finances+'</details>':'')+
   '<div class="perk">'+label('◆ '+markets[i][1]+' · '+(owned?'已生效':'份额超过 50% 后生效'),owned?'green':'gold')+effects(marketStats[i])+'</div>')
  mountTrend(m,out)
 }
 function modelStandings(){
- const list=g.foes.map((f,i)=>({i,name:rivals[i][0],power:f.power,model:rivals[i][1]+' '+f.gen+'.0',note:rivals[i][2]+' · '+(D.halted(g)?'暂停发布':(f.next-g.week+1)+' 周后发布')+
-  (f.inherited!=null?' · 继承「'+motives[f.inherited]+'」':'')}))
+ const list=g.foes.map((f,i)=>({i,name:rivals[i][0],power:f.power,model:rivals[i][1]+' '+f.gen+'.0',note:rivals[i][2]+' · '+(D.halted(g)||!f.business.pace?'研发暂停':'预计 '+Math.max(1,Math.ceil((f.next-g.week+1)/f.business.pace))+' 周后发布')+
+  (f.inherited!=null?' · 继承「'+motives[f.inherited]+'」':'')})).filter(({i})=>!g.foes[i].business.closed)
  list.unshift({i:-1,name:'你的公司',power:D.researchScore(g),model:g.name,note:stages[g.stage]})
  let rank=0
  return list.sort((a,b)=>b.power-a.power).map((entry,j)=>{
@@ -263,6 +262,6 @@ function ranking(){
   modelStandings().map(({i,name,model,note,power,rank})=>{
    const scores=i<0?g.skills:g.foes[i].skills
    const abilities=skills.slice(0,4).map((n,k)=>label(n+' '+scores[k],scores[k]===Math.max(...scores.slice(0,4))?'gold':'muted')).join('')
-   return '<div class="listItem rankRow '+(i<0?'green':'')+'"><b>#'+rank+'</b>'+art('r'+(i+1),25)+'<div class="grow"><b>'+name+'</b><small>　'+model+'</small><br><small>'+note+'</small><div class="rivalSkills">'+abilities+'</div></div><strong>'+power+'</strong></div>'
+   return '<div class="listItem rankRow '+(i<0?'green':'')+'"><b>#'+rank+'</b>'+art('r'+(i+1),25)+'<div class="grow"><b>'+(i<0?name:B('rivalBook '+i,name+' ›','link'))+'</b><small>　'+model+'</small><br><small>'+note+'</small><div class="rivalSkills">'+abilities+'</div></div><strong>'+power+'</strong></div>'
   }).join(''))
 }

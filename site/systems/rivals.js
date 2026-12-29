@@ -1,6 +1,6 @@
 function RivalCompanies({
   PRODUCT, products, paths, increments, maxLevel, ready, debut, log, rng, sum, round,
-  cap, halted, researchScore, mod, intent, motives
+  cap, halted, researchScore, mod, intent, motives, openBooks
 }) {
   const rivals=[
    ['顶峰实验室','Apex','闭源旗舰',4,11,7],['云渊科技','澜','开源社区',1,8,5],['矩阵集团','M','渠道巨头',0,10,6],
@@ -31,6 +31,7 @@ function RivalCompanies({
   }
   function initRivals(g){
    g.foes.forEach((r,i)=>{
+    openBooks(r,i)
     if(r.skills)return
     r.seed=(g.seed+Math.imul(i+1,2654435761))>>>0
     trainRival(r,i)
@@ -51,30 +52,33 @@ function RivalCompanies({
   }
   function rivalProducts(g){
    g.foes.forEach((r,i)=>{
+    const {closed,pace}=r.business
+    if(closed)return
     for(const line of r.portfolio){
      const {id,lv}=line,[,m,key,min]=products[id]
      const share=g.markets[m].others[i]
      if(lv<maxLevel&&r.skills[key]>=min+increments[lv]){
-      line.progress+=.4*(1+r.skills[3]/180)
+      line.progress+=pace*.4*(1+r.skills[3]/180)
       if(line.progress>=12+lv*6){
        line.lv++;line.progress=0
        log(g,'竞争',rivals[i][0]+'升级了'+products[id][0]+'，达到第 '+line.lv+' 阶段。')
       }
      }
      if(line.ad&&!--line.ad.left)line.ad=null
-     if(--line.cooldown<=0){
+     if(--line.cooldown<=0&&pace>=1&&(line.price??3)>=3){
       const type=share>55?2:g.markets[m].use<24&&i%2===1?1:0
       line.ad={id:type,left:8}
       line.cooldown=18+Math.floor(share/9)+i
      }
     }
+    if(!pace)return
     if(!r.build){
      const id=strategies[i][2].find(id=>!r.portfolio.some(line=>line.id===id)&&ready(r.skills,id))
      if(id===undefined)return
      const effort=paths[id].length===2?15:8
      r.build={id,left:effort+Math.floor(rng(r)*9)}
     }
-    if(--r.build.left===0){
+    if((r.build.left-=pace)<=0){
      const {id}=r.build
      if(g.lines[id].debut||g.lines[id].lv)log(g,'竞争',rivals[i][0]+'推出了'+products[id][0]+'。')
      else debut(g,id,i)
@@ -88,7 +92,9 @@ function RivalCompanies({
   function rivalModels(g){
    g.foes.forEach((r,i)=>{
     const [name,model,,,period,strength]=rivals[i]
-    if(halted(g)){r.next++;return}
+    if(r.business.closed)return
+    if(halted(g)||!r.business.pace){r.next++;return}
+    r.next=round(r.next+1-r.business.pace)
     if(g.week<r.next)return
     const community=i===1||i===5
     const derived=community||r.power<researchScore(g)

@@ -2,7 +2,7 @@
 // when displaying it: those slots can be recycled after a departure.
 function Quarterly({round,cents,cap,researchScore,modelRank,dominates,productJob}){
  function snapshot(g){
-  const score=researchScore(g),powers=g.foes.map(r=>r.power),best=Math.max(...powers)
+  const score=researchScore(g),powers=g.foes.map(r=>r.business.closed?-1:r.power),best=Math.max(0,...powers)
   return {score,rank:modelRank(g),best,leader:powers.indexOf(best),
    society:[round(g.unemployment),round(cap(g.support)),round(cap(g.reg)),round(cap(g.control))]}
  }

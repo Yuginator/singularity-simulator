@@ -39,3 +39,15 @@ function careerFlag(){
  const [k,n]=first
  return '<div class="dispatchFlag gold">'+B('careerNote '+k,portrait(k,32)+'<span><b>'+g.candidates[k][0]+'</b><small class="gold">'+(n.done?'实现心愿':'说起了自己的目标')+'</small></span>','resultButton')+'</div>'
 }
+function teamNewsFlag(){
+ const n=g.teamNews
+ if(!n||g.week>n.week+4||!g.team.includes(n.k)||g.candidates[n.k][4]!==n.face)return ''
+ return '<div class="dispatchFlag green">'+B('goodNews '+n.k,portrait(n.k,32)+
+  '<span><b>'+g.candidates[n.k][0]+'</b><small class="green">'+n.headline+'</small></span>','resultButton')+'</div>'
+}
+function partnerWins(k){
+ const wins=g.morale[k]?.contributions
+ if(!wins?.length)return ''
+ return '<details class="teamWins"><summary>'+label('第 '+wins[0].week+' 周','muted')+'　'+wins[0].headline+'</summary>'+
+  wins.map(n=>'<p><b>第 '+n.week+' 周 · '+n.headline+'</b><br>'+n.detail+'</p>').join('')+'</details>'
+}
