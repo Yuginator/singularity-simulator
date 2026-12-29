@@ -83,6 +83,15 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===22){
+  // Play through the first launch until the next release needs research.
+  const demo=initialCompany(D,21)
+  D.launches.choosePrice(demo,0,0)
+  D.launches.present(demo,0,2)
+  while(!demo.lines[0].wait&&demo.week<13&&D.tick(demo)){}
+  delete demo.launchNews
+  return demo
+ }
  if(trial===21){
   const demo=D.fresh(411)
   D.hire(demo,demo.pool[0])

@@ -232,7 +232,7 @@ dialog[data-layer=start] h2{font-size:14px;letter-spacing:.2em;color:var(--pale)
 html{scroll-padding-block:calc(var(--hud-height) + 8px) calc(var(--dock) + 12px)}
 @media(max-width:720px){
  .workInfo{display:flex;flex-direction:column}
- .workInfo>.workActions{order:-1;margin:0 0 10px}
+ .bench:not(.productBench) .workInfo>.workActions{order:-1;margin:0 0 10px}
  .apps{grid-template-columns:repeat(4,minmax(0,1fr))}
  .apps .station{padding:7px 0;gap:4px;justify-content:center}
  .apps .station b{line-height:1.2;overflow-wrap:anywhere}
@@ -507,30 +507,94 @@ body:has(dialog[open][data-layer=start]) .boardDock{visibility:hidden}
 .tileProgress i{height:5px;border-radius:1px;flex:1;background:linear-gradient(to right,#68ebce var(--fill),#424a6b var(--fill))}
 .tileProgress i.current{background:linear-gradient(to right,#ffe4a3 var(--fill),#786144 var(--fill))}
 .waiting .tileProgress i.current{background:linear-gradient(to right,#ffae71 var(--fill),#7b514e var(--fill))}
-.productBench{grid-template-columns:1fr 1fr;gap:28px}
+.productBench{grid-template-columns:1fr 1fr;gap:30px}
 .productBench .workInfo{padding:0}
-.productBench .workScene .link,.productBench .routeActions button{font-size:13px}
-.productBench .workScene .link{color:#b8d7ff}
-.productBench .stageHead{margin-top:13px}
-.productBench .effects{margin:9px 0}
+.productHeadline{flex-wrap:wrap;gap:7px}
+.productHeadline h2,.lineBusiness,.lineProfit,.lineNews,.workHold,.workResources,.workResources span{display:flex;align-items:center;gap:8px}
+.productHeadline h2{margin-right:auto}
+.productHeadline .leadCard{padding:3px 9px 3px 3px;gap:7px}
+.productHeadline .leadCard .leadFace,.productHeadline .leadFace canvas.pixel{width:40px!important;height:40px!important}
+.productHeadline .leadName{line-height:1.2}
+.productHeadline .leadName strong{font-size:15px}
+.productBench .workScene .link,.productBench .routeActions{font-size:13px}
+.productBench .workScene .link:not(.green){color:#b8d7ff}
+.lineBusiness{flex-wrap:wrap}
+.lineBusiness .btn{min-height:36px;background:#262c4c;border-color:#575e87}
+.lineBusiness .btn:hover{background:#353f63}
+.lineBusiness .sigil{width:18px;height:18px}
+.lineProfit{font-size:14px;margin-right:auto;padding:6px 0;border:none;background:transparent;color:#c4cee6}
+.lineProfit span+span{font-size:18px;font-weight:750;font-variant-numeric:tabular-nums}
+.lineNews:not(:empty){margin-top:8px;justify-content:space-between;flex-wrap:wrap;font-size:13px;gap:2px 12px}
+.lineNews .row{gap:8px;font-size:13px;border:0;padding-block:3px}
+.productBench .stageHead{margin-top:16px;gap:12px}
+.stageHead h3{font-size:23px;color:#fff1d8;line-height:1.35}
+.stageHead>span{font-size:13px;font-weight:650;margin-right:auto}
+.stageHead>strong{font-size:18px;color:var(--peach)}
+.productBench .effects{margin:12px 0}
 .productBench .bar{margin:6px 0}
-.productBench .routeActions{margin-top:5px}
-.productBench .workActions{margin-top:12px}
+.productBench .routeActions{margin-top:8px;color:#b4bfdb}
+.routeActions .link{font-size:inherit}
+.productBench .workActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .productBench .powerAction{margin:0}
 .productBench .powerReadout{padding:6px 0 0;margin:0}
-.productBlock{margin:6px 0;color:var(--gold);font-size:14px}
-.productBlock small{display:block}
+.workResources{width:100%;padding:9px 0;background:none;border:none;border-radius:0;border-block:1px solid #353d5c;font-size:14px;gap:16px;flex-wrap:wrap;color:#d7e1f5}
+.workResources small{margin-right:auto;font-weight:450}
+.workResources span{gap:5px}
+.workResources .icon{color:#adbade;width:15px}
+.workHold{flex:1 1 100%;gap:12px;padding:12px;border-radius:9px;background:linear-gradient(105deg,#39304a,#25253f);border:1px solid #765672}
+.workHold>div{flex:1;color:#ffda97;font-weight:650;font-size:16px}
+.workHold small{margin-left:8px;white-space:nowrap;font-size:13px;font-weight:500;color:#ded2dc}
+.workHold .labStatus{display:block;margin:0}
+.workHold .primary{min-width:128px;font-size:15px}
+.needMeter{display:block;margin-top:6px;height:6px;max-width:225px;background:#5a506d;border-radius:5px;overflow:hidden}
+.needMeter i{display:block;height:100%;background:#ffca7f}
 .productPath{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.productPath button{display:grid;justify-items:center;align-content:start;gap:4px;position:relative;background:none;border:0;padding:3px 0;color:#a7b2d0;font-size:13px}
-.productPath button:not(:last-child):after{content:"";position:absolute;top:16px;left:calc(50% + 15px);width:calc(100% - 30px);height:2px;background:#485475}
-.productPath i{display:grid;place-items:center;border:1px solid #556181;width:28px;height:28px;border-radius:50%;font-style:normal;background:#222841}
-.productPath button:last-child i{border-radius:7px}
-.productPath button.shipped{color:var(--mint)}
-.productPath button.shipped:after{background:#358a88}
-.productPath .shipped i{background:#62e8c8;color:#13213a;border-color:#96ffde}
+.productPath button{display:grid;justify-items:center;align-content:start;gap:4px;position:relative;background:none;border:0;padding:3px 0;color:#a7b2d0;font-size:12px;line-height:1.4}
+.productPath button:not(:last-child):after{content:"";position:absolute;top:16px;left:50%;width:100%;height:2px;background:#414967;pointer-events:none}
+.productPath i{display:grid;place-items:center;position:relative;z-index:1;width:28px;height:28px;border-radius:50%;font-style:normal;background:#222841;border:1px solid #566389}
+.productPath button.shipped{color:#91d8d4}
+.productPath button.shipped:after{background:#368f8b}
+.productPath .shipped i{background:#1b454e;color:#69ffdb;border-color:#47bdb0}
 .productPath button.upcoming{color:#ffe09f}
-.productPath .upcoming i{background:#493752;border:2px solid #ffce85}
-.productPath button:hover{background:#394262;color:#fff}
+.productPath .upcoming i{background:#493752;border:2px solid #ffce85;box-shadow:0 0 0 4px #ffbe6514,0 0 20px #ffbe6544;font-size:14px}
+.productPath button.sealed i{width:12px;height:12px;margin-top:8px;background:#303754;border:2px solid #586182}
+.productPath button:last-child:not(.shipped) i{border-radius:3px}
+.productPath button:last-child.sealed i{transform:rotate(45deg)}
+.productPath button:hover:not(:disabled){background:#303858;color:#fff}
+@media(max-width:1000px){
+ .workResources{gap:7px;font-size:12px}
+ .workHold{gap:8px;padding:9px}
+ .workHold>div,.workHold .primary,.stageHead>strong{font-size:14px}
+ .workHold .primary{min-width:0;padding:10px}
+ .lineBusiness{gap:5px}
+ .lineBusiness .btn{padding:6px}
+ .lineProfit{font-size:12px;gap:4px}
+ .lineProfit span+span{font-size:15px}
+}
+@media(max-width:720px){
+ .productBench .workInfo{margin-top:8px;padding:8px 0 0;border-top:1px solid #373d5d}
+ .productBench .stageHead{margin-top:6px;gap:6px}
+ .productBench .workInfo .effects{margin:6px 0}
+ .productBench .workActions,.productBench .routeActions{margin-top:6px}
+ .productBench .workResources{padding-block:5px}
+ .productBench .zoomRoom{margin:4px 0}
+ .productBench .workroom{max-height:clamp(112px,18dvh,180px);object-fit:cover;object-position:50% 60%}
+ .productBench .workHold{padding:7px 9px}
+ .productBench .stageHead h3{font-size:19px}
+ .lineNews:not(:empty){margin-top:5px}
+ .productBench .lineNews .link,.productBench .productHeadline .link{font-size:12px}
+ .workResources small{font-size:12px}
+ .workHold small{font-size:12px;margin-left:5px}
+}
+@media(max-width:385px){
+ .workHold small{display:block;margin-left:0}
+ .workHold .pixel{width:25px!important;height:25px!important}
+ .workResources{gap:4px}
+ .workResources span{gap:2px}
+ .lineBusiness .sigil{display:none}
+ .lineBusiness .btn{font-size:12px}
+ .lineProfit{flex-direction:column;align-items:start;gap:0}
+}
 @media(min-width:971px){
  #view[data-page="2"]{max-width:1120px}
  .stationPicker.apps{grid-template-columns:repeat(var(--lines),minmax(0,1fr));gap:8px;max-width:100%}
@@ -550,8 +614,10 @@ body:has(dialog[open][data-layer=start]) .boardDock{visibility:hidden}
  .apps .tileArt .futureArt{height:46px}
  .productBench .zoomRoom{margin:6px 0}
  .productBench .zoomRoom canvas{max-height:clamp(144px,calc(100dvh - 500px),245px);object-fit:contain;background:#10152b}
- .productBench .crew button{min-height:32px}
  .productBench .workInfo .effects{gap:3px}
+ .productBench .powerReadout{padding-top:3px}
+ .productBench:has(.powerReadout) .effects{margin:5px 0}
+ .productBench:has(.powerReadout) .stageHead{margin-top:6px}
 }
 @media(min-width:971px) and (max-height:765px){
  .stationPicker.apps{margin-bottom:8px}
@@ -574,15 +640,13 @@ body:has(dialog[open][data-layer=start]) .boardDock{visibility:hidden}
  .apps .tileArt .futureArt{height:36px}
  .apps .tileArt .pixel{display:none}
  .productPath button{font-size:11px}
+ .productPath button span{display:none}
+ .productPath .upcoming i{font-size:12px}
 }
 /* Interlocking product paths and the five handover choices. */
 .comboLink{display:inline-flex;gap:5px;align-items:center;padding:4px 8px;background:#232947;border:1px solid #55567b;border-radius:6px;font-size:13px;color:#e0ddff}
 .comboLink span,.routeGoal b{color:var(--gold)}
 .comboLink.lit,.comboLink.lit span,.routeGoal.complete>.between>b{color:var(--mint)}
-.productHeadline{flex-wrap:wrap;gap:6px}
-.productHeadline .link{margin-left:auto}
-.productBench .routeActions{font-size:13px}
-.productPath button{font-size:12px}
 dialog:has(.outcomes){width:min(640px,94%)}
 .outcomes{margin:10px 0}
 .routeGoal{padding:7px 0;border-top:1px solid #404867}
@@ -630,7 +694,6 @@ dialog:has(.outcomes){width:min(640px,94%)}
 .goalSkills small{display:block;margin:6px auto}
 .productPath .sealed,.nodebar .sealed{opacity:1;color:#717c9e;cursor:default}
 .productPath button.sealed:hover{background:none;color:#717c9e}
-.productPath .sealed i{border-style:dashed;background:#191f37}
 .apps .tileArt.undisclosed{display:grid;place-items:center;height:clamp(48px,4.5vw,68px);background:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--accent) 28%,#131731),#101329 90%)}
 .apps .tileArt.undisclosed .pixel{position:static;display:block;filter:drop-shadow(0 3px 0 #10132c)}
 .apps.few .tileArt.undisclosed{height:78px}

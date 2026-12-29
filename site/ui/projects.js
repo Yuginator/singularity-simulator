@@ -88,6 +88,13 @@ function renewalPreview(i){
  const l=D.productBudget(D.productId(i),t.lv+1)
  return row(term('自动续研','下一阶段起步'),l.h+' 岗 · '+l.c+' 卡 · '+money(l.fee))
 }
+// Show the resources the next launch will actually draw, after staff
+// discounts and AI substitutes. The project's requested slots stay saved.
+function restartLoad(i,check){
+ const crew=allocation(g,i).used[i]
+ const team=check.people?(crew.human+check.people)+' 人':crewCount(crew)
+ return {team,cards:check.required,ai:crew.bots&&!crew.human&&!check.people}
+}
 function productMinimum(i){
  const l=D.requirements(g,i)
  return l.field?row(term('现场周期','含'+['部署测试','系统部署','教学试点','临床验证','工程验证','地区试点','用户试用','生产部署'][D.productId(i)]),l.field+' 周'):''
@@ -99,6 +106,7 @@ function projectForm(i,previous){
  const [name,story]=lab?[]:products[id][5][t.lv]
  const a=allocation(g),locked=t.run||t.wait
  const limit=D.requirements(g,i),check=t.wait?D.launchCheck(g,i):null
+ const restart=check&&restartLoad(i,check)
  draft={i,h:cap(previous?.h??t.h,limit.h,limit.maxH),c:cap(previous?.c??t.c,limit.c,limit.maxC)}
  popup(title(i),(locked?'':'<div class="workPlan"><div>')+pair(headBtn(i),chip(locked?t.run||t.interrupted?(t.run?'研发中':'暂停')+' · '+Math.floor(t.p*100)+'%':'等待续研':lab?'研究院':'第 '+(t.lv+1)+' 阶段',locked?'gold':''))+
  ((lab||!limit.field)&&(locked||t.lead!==-1||!lab&&t.lv)?roomView(i,true):'')+
@@ -106,7 +114,7 @@ function projectForm(i,previous){
  (locked?
  (t.run||t.interrupted?'<div class="gap">'+bar(t.p*100,t.wait?'gold':'green')+'</div>':'')+
  (t.wait?hint(stateText(i)+' · 资源已归还')+
-  row(t.interrupted?'原配置':'续研配置',t.h+' 个岗位 · '+t.c+' 卡')+
+  row(t.interrupted?'复工需要':'续研需要',restart.team+' · '+restart.cards+' 卡')+
   (check.runway?row('开工费 + 4 周备用金',money(D.cost(g,i))+' + '+money(check.runway)):'')+
   (D.leadCards(t,i)?row('AI 负责人 · 运营中','2 卡'):'')+
   noteLine(t.interrupted?'进度已保留，复工不再收费。':'条件满足后自动续研。')+resourceFix(i,check):

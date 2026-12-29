@@ -93,7 +93,7 @@ function lawEffects(i,repeal=false){
  return i===1&&lv(g,5)>=4?[stats[repeal?1:0],info('财政管理','免维护费')]:stats
 }
 function unlockStats(id,j){
- if(!j)return [good(markets[products[id][1]][0]+'市场','上线收费')]
+ if(!j)return [good(markets[products[id][1]][0]+'市场','开放销售')]
  return products[id][5][j].slice(2).map(([key,value,tone='green'])=>{
   if(key==='每名 AI')value='占用 '+D.aiCost(g)+' 卡'
   return [key,value,tone]

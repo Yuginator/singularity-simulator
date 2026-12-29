@@ -197,10 +197,10 @@ function visibleStep(id,k){return devMode||k<=lv(g,id)}
 function productPath(id){
  const t=g.lines[id]
  return '<div class="productPath" role="group" aria-label="七个研发阶段">'+products[id][5].map(([name],k)=>{
-  if(!visibleStep(id,k))return B('','<i>?</i>','sealed',true,'尚未发现')
-  const done=k<t.lv,current=k===t.lv,final=k===D.maxLevel-1
+  if(!visibleStep(id,k))return B('','<i></i>','sealed',true,'尚未发现')
+  const done=k<t.lv,current=k===t.lv
   const state=done?'已完成':current?t.run?'研发中':t.wait?'等待续研':'下一阶段':'未解锁'
-  return B('route '+id+' '+k,'<i>'+(done?'✓':final?'◆':k+1)+'</i><span>'+name+'</span>',
+  return B('route '+id+' '+k,'<i>'+(done?'✓':current?'◆':k+1)+'</i><span>'+(current?'第 '+(k+1)+' 阶段':name)+'</span>',
    done?'shipped':current?'upcoming':'',false,name+' · '+state+'，查看路线')
  }).join('')+'</div>'
 }
@@ -235,33 +235,80 @@ function productDestination(id){
  const need=D.paths[id].map(([k,n])=>B('project '+k,skills[k]+'　'+g.skills[k]+' / '+n+' ›','btn wide gap')).join('')
  popup(products[id][0]+' · 未发现',hint('达到以下要求，或等对手先发布。')+need+B('goal','结局 ›','link wide gap'))
 }
-function productBench(i,line,single){
- const id=D.productId(i),t=g.lines[id],[name,m,,,,steps]=products[id],done=t.lv===steps.length
- const j=Math.min(t.lv,steps.length-1),[stage,story]=steps[j]
+// Keep the live product on the left, the next release on the right.
+function productOffice(i,line,single){
+ const id=D.productId(i),t=g.lines[id],[name,m]=products[id]
+ const finished=t.lv===D.maxLevel
+ const preview=finished||devMode&&t.lv===D.maxLevel-1&&!t.run&&!t.wait
+ const room=B('project '+i,preview?futureCanvas(id):roomView(i),'zoomRoom',false,'查看'+name+(finished?'路线':'工位和资源'))
  const market=B('sector '+m,markets[m][0]+'市场 · 公司份额 '+g.markets[m].share+'% ›','link')
- const status=done?'终极能力':t.run?'研发中':t.wait?t.interrupted?'暂停中':'待续研':'下一阶段'
- const why=done||t.run?'':t.wait?shortfall(D.launchCheck(g,i)):gate(g,i)
- const l=D.requirements(g,i)
- const duration=done?'':t.run||t.interrupted?'还需 '+D.eta(g,i)+' 周':why?'':'工期 '+workTime(D.workWeeks(g,i))
- const caption=t.wait?why?'查看原因':'项目配置':t.run?'管理项目':why?'查看条件':t.lv?'继续研发':'开发产品'
- const primary=done?commandButton(id)||B('route '+id,'研发进度 ›','primary grow'):B('project '+i,caption+' ›','primary grow')
- const ad=t.lv?B('ad '+id,t.ad?(t.ad.id===3?'试点余 ':'营销余 ')+t.ad.left+' 周':D.world.canPilot(g,id)?'营销 · 可试点':'营销','btn'):''
- const goal=comboButton(id)
+ const identity='<h2>'+appArt(id,32)+name+'</h2>'+comboButton(id)
+ const header=pair(identity,single?headBtn(i):market,'productHeadline')
+ const ledger=B('ledger '+i,line.net||t.lv?'<span>周净利</span>'+shortProfit(line.net)+' ›':'项目账单 ›','lineProfit')
+ const ad=t.ad?(t.ad.id===3?'试点余 ':'营销余 ')+t.ad.left+' 周':D.world.canPilot(g,id)?'营销 · 可试点':'营销'
+ const actions=t.lv?priceLink(id)+B('ad '+id,emblem('launch')+ad,'btn compact'):''
+ const refer=t.referral
+ const referral=refer?.through>=g.week?label(refer.name+'推荐 · 获客 +'+refer.boost+'% · 余 '+(refer.through-g.week+1)+' 周','green'):''
+ return '<div class="workScene">'+header+room+
+  '<div class="lineBusiness">'+ledger+actions+'</div>'+
+  '<div class="lineNews">'+(single?market:'')+premiereStatus(id)+productOrigin(id)+projectDealLink(i)+referral+'</div></div>'
+}
+
+// Make the next useful action the primary button. Never spend money or
+// change a research assignment until the player confirms in the usual dialog.
+function productBarrier(i,check){
+ const id=D.productId(i),t=g.lines[id]
+ const fix=(act,name)=>B(act,name+' ›','primary')
+ const notice=(icon,text,action)=>'<div class="workHold">'+icon+'<div>'+text+'</div>'+action+'</div>'
+ if(check.rule){
+  const gaps=D.productNeeds(g,id).filter(([k,n])=>g.skills[k]<n)
+  if(!gaps.length)return notice(art('flask',30),check.rule,fix('page 1','去研究院'))
+  return gaps.map(([k,n])=>{
+   const name=skills[k],lab=g.labs[k]
+   const status=lab.run?'研究中 · 还需 '+D.eta(g,k)+' 周':lab.wait?'研究暂停':''
+   const number='<small>'+g.skills[k]+' / '+n+'</small>'
+   const progress='<span class="needMeter"><i style="width:'+100*g.skills[k]/n+'%"></i></span>'
+   return notice(projectIcon(k,36),'<b>'+name+'还差 '+round(n-g.skills[k])+' 点</b>'+number+
+    (status?'<small class="labStatus">'+status+'</small>':progress),
+    fix('project '+k,lab.run||lab.wait?'查看研究':'去研究院'))
+  }).join('')
+ }
+ if(check.minimum)return notice(art('people',28),check.minimum,fix('project '+i,'调整配置'))
+ const missing=[[check.people,'people','还缺 '+check.people+' 人','shop 1','招聘人才'],
+  [check.cards,'chip','还缺 '+check.cards+' 张算力卡','shop 2','扩建机房'],
+  [check.cash,'cash','还缺 '+money(check.cash),'shop 0','查看资金']].filter(([amount])=>amount)
+ if(missing.length)return missing.map(([,icon,text,act,name])=>notice(art(icon,28),text,fix(act,name))).join('')
+ if(check.reserve)return notice(art('child',28),check.reserve,fix('plan','调整授权'))
+ return notice(art('parcel',28),t.interrupted?'下周自动复工':'下周自动续研',fix('project '+i,'项目配置'))
+}
+function workResources(i,line,check){
+ const t=project(g,i),limit=D.requirements(g,i)
+ const amount=(key,text)=>'<span>'+art(key,19)+text+'</span>'
+ const {team,cards,ai}=t.wait?restartLoad(i,check):t.run?
+  {team:crewCount(line),cards:line.cards,ai:line.bots&&!line.human}:
+  {team:limit.h+' 岗',cards:limit.c}
+ const fee=t.interrupted?'':amount('cash',t.run?dollars(D.weekly(g,i))+'/周':dollars(D.cost(g,i)))
+ const caption=t.run?'研发占用':t.interrupted?'复工需要':t.wait?'续研需要':'最低配置'
+ return B('project '+i,'<small>'+caption+'</small>'+amount(ai?'child':'people',team)+amount('chip',cards+' 卡')+fee+I('chevron'),'workResources')
+}
+function productBench(i,line,single){
+ const id=D.productId(i),t=g.lines[id],steps=products[id][5],done=t.lv===steps.length
+ const j=Math.min(t.lv,steps.length-1),[stage,story]=steps[j]
+ const check=!done&&!t.run&&(t.wait||gate(g,i))?D.launchCheck(g,i):null
+ const duration=t.run?'还需 '+D.eta(g,i)+' 周':!check&&!done?'预计 '+workTime(D.workWeeks(g,i)):''
+ const tag=done?'已完成':t.run?'研发中':check?.reason?'研发受阻':t.wait?'待复工':t.lv?'已暂停':'待开发'
+ const state=label(tag,done||t.run?'green':check?.reason?'gold':'muted')
+ const heading=pair('<h3>'+stage+'</h3>'+state,duration?'<strong>'+duration+'</strong>':'','stageHead')
+ const progress=t.run||t.interrupted?bar(t.p*100,t.wait?'gold':'green',i):''
+ const primary=done?commandButton(id)||B('route '+id,'查看研发路线 ›','btn grow'):
+  check?productBarrier(i,check):B('project '+i,(t.run?'管理项目':t.lv?'继续研发':'开发产品')+' ›','primary grow')
  const control=renewalButton(i,'link')
- const preview=done||devMode&&j===D.maxLevel-1&&!t.run&&!t.wait
- const media=B('project '+i,preview?futureCanvas(id):roomView(i),'zoomRoom',false,'查看'+name+(done?'路线':'工位和资源'))
- const clue=productGaps(id)
- return '<section class="bench productBench"><div class="workScene">'+pair('<h2>'+name+'</h2>'+(single?headBtn(i,true):'')+goal,market,'productHeadline')+media+
-  pair(headBtn(i),B('ledger '+i,'周净利 '+shortProfit(line.net)+' ›','link'),'crew')+'</div>'+
-  '<div class="workInfo">'+productPath(id)+productOrigin(id)+
-  pair('<h3>'+stage+'</h3>',label(status+(duration?' · <b>'+duration+'</b>':''),t.run?'green':t.wait?'gold':'muted'),'stageHead')+
-  (t.run||t.interrupted?bar(t.p*100,t.wait?'gold':'green',i):!done&&t.lv>=2?row('最低配置',l.h+' 岗 · '+l.c+' 卡 · '+money(D.cost(g,i))):'')+
-  noteLine(story)+effects(unlockStats(id,j))+futureStatus(id)+
-  (why||t.wait?'<div class="productBlock">'+(clue||why||'下周自动续研')+
-    (t.wait?'<small>资源已归还，满足条件后自动复工。</small>':'')+'</div>':'')+
-  (t.referral?.through>=g.week?label(t.referral.name+'推荐 · 获客 +'+t.referral.boost+'% · 余 '+(t.referral.through-g.week+1)+' 周','green'):'')+
-  projectDealLink(i)+premiereStatus(id)+'<div class="flex workActions">'+primary+ad+priceLink(id)+'</div>'+
-  (control?pair(label(t.stop?'本阶段后暂停':t.wait?'等待复工':'自动续研',t.stop?'gold':'muted'),control,'routeActions'):'')+'</div></section>'
+ const auto=t.wait&&!t.interrupted?'条件满足后自动续研':t.stop?'本阶段后暂停':'自动续研已开启'
+ return '<section class="bench productBench">'+productOffice(i,line,single)+
+  '<div class="workInfo">'+productPath(id)+heading+progress+noteLine(story)+
+  effects(unlockStats(id,j))+futureStatus(id)+(done?'':workResources(i,line,check))+
+  '<div class="workActions">'+primary+'</div>'+
+  (control?pair(term('自动续研',auto),control,'routeActions'):'')+'</div></section>'
 }
 function workbench(lab){
  const ids=wingProjects(g,lab)
