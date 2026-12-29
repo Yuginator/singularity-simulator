@@ -131,7 +131,7 @@ function accounts(){
  const labs=lines.slice(0,5),apps=lines.slice(5)
  const history=g.books?.trend||[]
  popup('公司收支',profitGraph(history)+wallet('本周预计净利 '+profit(f.net))+
-  row('产品收入',money(f.income))+row('产品线成本',money(totalOf(apps,'cost')))+
+  row('产品收入',money(f.income-f.royalties))+(f.royalties?row('模型授权收入',money(f.royalties)):'')+row('产品线成本',money(totalOf(apps,'cost')))+
   row('研究院投入',money(totalOf(labs,'cost')))+
   (g.powerDeal?.through>=g.week?row('机房折扣 · 余 '+(g.powerDeal.through-g.week+1)+' 周',label('算力费 −'+g.powerDeal.discount+'%','green')):'')+
   row(term('公共开支'),money(overhead))+
@@ -151,7 +151,7 @@ function ledger(i){
   '<h3>本周预计</h3>'+
   (lab?'':row(term('周收入'),money(l.income))+
    (sharing?noteLine('占'+markets[products[D.productId(i)][1]][0]+'市场公司客户的 '+round(l.fraction*100)+'%。')+splitNote():''))+
-  charge('员工和负责人薪酬',l.wage)+charge(lab?'算力费':'算力和推理费',l.power)+charge('研发费',l.dev)+
+  charge('员工和负责人薪酬',l.wage)+charge(lab?'算力费':'算力和推理费',l.power)+charge('研发费',l.dev)+charge('模型授权费',l.license)+
   row(term(lab?'周投入':'周成本'),money(l.cost))+(lab?'':row(term('周净利'),profit(l.net)+margin))+
   (invested||history.income?'<h3 class="gap">累计收支 <small>从第 '+(g.books?.since??g.week)+' 周起</small></h3>'+
   charge('已结算周成本',history.cost)+charge('开工费',history.opening)+

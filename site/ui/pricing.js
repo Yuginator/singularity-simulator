@@ -52,7 +52,8 @@ function rivalBook(i){
  const value=n=>money(rivalEstimate(n))
  const runway=f?.net<0&&!b.closed?Math.ceil(b.cash/-f.net):0
  const details=f?'<details class="firmCosts"><summary>每周成本　'+value(f.cost)+'</summary>'+
-  row('研发',value(f.research))+row('薪酬与运营',value(f.payroll))+row('推理',value(f.usage))+row('营销',value(f.marketing))+'</details>':''
+  row('研发',value(f.research))+row('薪酬与运营',value(f.payroll))+row('推理',value(f.usage))+row('营销',value(f.marketing))+
+  (f.cooperation?.transfer<0?row(f.cooperation.kind==='joint'?'联合研发':'支付授权费',value(-f.cooperation.transfer)):'')+'</details>':''
  const productsHere=r.portfolio.map(t=>{
   const m=products[t.id][1]
   return B('sector '+m,appArt(t.id,24)+'<span class="grow">'+products[t.id][0]+'</span>'+label(priceName(t),D.pricing.tier(t)<3?'gold':'')+
@@ -61,9 +62,10 @@ function rivalBook(i){
  popup(name+' · '+style,
   '<div class="quoteBanner">'+art('r'+(i+1),44)+'<div><small>现金储备</small><b>'+value(Math.max(0,b.cash))+'</b></div>'+
   '<div><small>研发投入</small><b>'+paceLabel(b)+'</b></div></div>'+
+  (!b.closed&&!g.end?dealButton(i):'')+
   (b.closed?noteLine('第 '+b.closed+' 周资金耗尽，全部产品停运。'):'')+
   (f?'<div class="gap">'+pair('<small>上周财务 · '+(devMode?'实际':'估算')+'</small>',runway?label('现金约够 '+runway+' 周',runway<=13?'red':'muted'):'')+
-   row('产品收入',value(f.sales))+(f.backing?row('外部资助',value(f.backing)):'')+details+
+   row('产品收入',value(f.sales))+(f.cooperation?.transfer>0?row('模型授权收入',value(f.cooperation.transfer)):'')+(f.backing?row('外部资助',value(f.backing)):'')+details+
    row('经营净现金流',profit(rivalEstimate(f.net)))+'</div>':'')+
   (b.raised?noteLine('第 '+b.raised+' 周获得过桥融资。'):'')+
   firmHistory(i)+

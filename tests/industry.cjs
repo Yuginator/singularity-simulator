@@ -15,7 +15,7 @@ function market(share=32){
  const g=market()
  const same=JSON.stringify(g)
  assert.equal(stance(g).mood,'竞争')
- assert.equal(stance(g,4).mood,'观望')
+ assert.equal(stance(g,4).mood,'友好')
  assert.equal(JSON.stringify(g),same)
  assert.equal(stance(market(2)).mood,'轻视')
  const big=market()

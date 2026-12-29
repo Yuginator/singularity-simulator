@@ -264,7 +264,7 @@ function productBench(i,line,single){
   (why||t.wait?'<div class="productBlock">'+(clue||why||'下周自动续研')+
     (t.wait?'<small>资源已归还，满足条件后自动复工。</small>':'')+'</div>':'')+
   (t.referral?.through>=g.week?label(t.referral.name+'推荐 · 获客 +'+t.referral.boost+'% · 余 '+(t.referral.through-g.week+1)+' 周','green'):'')+
-  premiereStatus(id)+'<div class="flex workActions">'+primary+ad+priceLink(id)+'</div>'+
+  projectDealLink(i)+premiereStatus(id)+'<div class="flex workActions">'+primary+ad+priceLink(id)+'</div>'+
   (control?pair(label(t.stop?'本阶段后暂停':t.wait?'等待复工':'自动续研',t.stop?'gold':'muted'),control,'routeActions'):'')+'</div></section>'
 }
 function workbench(lab){
@@ -295,7 +295,7 @@ function workbench(lab){
   pair(headBtn(i),B('ledger '+i,report.cost?'周投入 '+dollars(report.cost)+' ›':'项目账单 ›','link'),'crew')+'</div>'+
   '<div class="workInfo"><h3>'+D.research[i][0]+'</h3>'+noteLine(D.research[i][2].replace('推理开销',term('推理费')))+
   effects([...researchEffects(i),info('成功率',D.odds(g,i)+'%')])+
-  (clue?'<div class="clues">'+clue+'</div>':'')+
+  projectDealLink(i)+(clue?'<div class="clues">'+clue+'</div>':'')+
   (t.wait?noteLine('资源已归还，满足条件后自动复工。'):'')+
   '<div class="flex gap workActions">'+B('project '+i,action+' ›','primary grow')+'</div></div></section>'
 }

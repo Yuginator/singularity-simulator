@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.genesis.1'+(id>0?'.trial'+id+([2,8,10].includes(id)?'.seven':''):'')
@@ -11,11 +11,11 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作'})[trial]??'创业起点'
 if(trial===8)selectedWork[2]=12
 const industryStart=location.hash==='#ranking'?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
-let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart?3:trial===3||trial===8?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
+let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart||trial===19?3:trial===3||trial===8?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
 const loaded=slot.load()
 let recovery=loaded.problem
@@ -89,7 +89,7 @@ function toast(s){$('toast').textContent=s;clearTimeout(notice);notice=setTimeou
 let inspecting=null,trail=[],parentView=null
 // Keep the live controls, not a copy of the game. Only drill-down actions
 // can push a view. Decisions and purchases always leave the dialog stack.
-const subviews=new Set('pricing rivalBook goodNews careerNote interview followPromise offers offer decline repurchase profile lead pool jobs retire fire idea manual checkpoints reset firmName project route destination powers plan ad sector ledger accounts combos ending goal shop report'.split(' '))
+const subviews=new Set('deals terms exitDeal pricing rivalBook goodNews careerNote interview followPromise offers offer decline repurchase profile lead pool jobs retire fire idea manual checkpoints reset firmName project route destination powers plan ad sector ledger accounts combos ending goal shop report'.split(' '))
 function captureView(){
  return {name:$('heading').textContent,project:dialog.dataset.project,layer:dialog.dataset.layer,locked:$('close').hidden,
   minimizable:!$('minimize').hidden,nodes:[...$('content').childNodes],scroll:dialog.scrollTop,
@@ -115,7 +115,7 @@ function restoreView(view){
  focus.focus({preventScroll:true})
  dialog.scrollTop=view.scroll
 }
-const browseActions=new Set('pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop batch ledger accounts goal project route lead pool profile jobs ad right plan manual sector trends repurchase quarter'.split(' '))
+const browseActions=new Set('deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop batch ledger accounts goal project route lead pool profile jobs ad right plan manual sector trends repurchase quarter'.split(' '))
 function readOnly(root){
  if(!inspecting)return
  for(const b of root.querySelectorAll('button[data-do]')){
@@ -143,7 +143,7 @@ function resultButton(item,full=false){
 function showBulletins(){
  const el=$('bulletins'),items=g.bulletins||[]
  const top=items.slice(0,3)
- const markup=priceFlag()+teamNewsFlag()+careerFlag()+top.map(item=>{
+ const markup=renewalFlag()+priceFlag()+teamNewsFlag()+careerFlag()+top.map(item=>{
   const [tone]=resultInfo(item)
   return '<div class="dispatchFlag '+tone+'">'+resultButton(item)+
    (inspecting?'':B('dismiss '+item.week+' '+item.i,I('close'),'flagClose',false,'标为已读 · '+title(item.i)))+'</div>'
@@ -679,6 +679,7 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
+  '<a href="?trial=partners" class="link wide gap">公司合作 · 模型授权与联合研发 ›</a>'+
   '<a href="?trial=prices" class="link wide gap">价格战 · 对手率先降价 ›</a>'+
   '<a href="?trial=chronicle" class="link wide gap">世界编年史 · 2026 ›</a>'+
   '<a href="?trial=hire" class="link wide gap">合伙人面试试玩 ›</a>'+
@@ -700,7 +701,7 @@ function menu(){
   '<details class="oldGames"><summary>旧版游戏</summary><a href="company.html">创业纪元 ›</a><a href="classic.html">经典模式 ›</a></details>'+
   B('reset',trial>0?'重置当前测试档':'重新开始','danger')+hint(storageOK?'进度自动保存在本机。':'无法保存，请检查浏览器设置。')))
 }
-function respond(act,i,k){
+function respond(act,i,k,j){
  if(recovery){
   if(act==='temporary'){
    storageOK=false
@@ -810,6 +811,18 @@ function respond(act,i,k){
    g.speech=g.skills[4]<60?'我还在想上次的分歧。给我一点时间。':choices[(choices.indexOf(g.speech)+1)%choices.length]
    render();return
   }
+  case 'deals':return dealPanel(i)
+  case 'terms':return dealTerms(i,k,j)
+  case 'exitDeal':return exitDeal(i)
+  case 'signDealWithFirm':
+   if(!D.cooperation.sign(g,i,dealKinds[k],j))return toast('条件有变，请重新查看合同')
+   return done(rivals[i][0]+(k===2?' · 联合研发已启动':' · 模型授权已生效'))
+  case 'renewDeal':
+   if(!D.cooperation.renew(g,i))return toast('暂时无法续约')
+   return done('已续约 26 周')
+  case 'breakDeal':
+   if(!D.cooperation.cancel(g,i))return
+   return done('已解约，13 周内对方不再接受合作')
   case 'rivalBook':return rivalBook(i)
   case 'pricing':return pricePanel(i)
   case 'setPrice':
@@ -839,7 +852,7 @@ function respond(act,i,k){
   case 'manual':return manual()
   case 'menu':return menu()
   case 'reset':return reset()
-  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4?3:trial===3||trial===8?2:0;window.scrollTo(0,0)
+  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4||trial===19?3:trial===3||trial===8?2:0;window.scrollTo(0,0)
    if(trial===18){dialog.close();render();return pricePanel(0)}
    if(trial===17){dialog.close();render();return openChronicle()}
    if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}

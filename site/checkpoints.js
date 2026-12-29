@@ -82,6 +82,21 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===19){
+  // Several complementary firms. No pre-signed deals or scripted opinions.
+  const demo=createCheckpoint(D,1,25)
+  demo.foes[0].skills=[59,39,42,40]
+  demo.foes[0].power=D.researchScore(demo.foes[0])
+  demo.foes[4].portfolio[0].id=3
+  demo.markets[2].use=33
+  demo.markets[2].others=[0,0,22,0,68,0,10]
+  demo.markets[4].others=[0,0,0,0,0,0,100]
+  demo.skills[1]=47
+  demo.ethos={version:2,active:[4],spent:1}
+  demo.nextEvent=demo.week+9
+  D.tick(demo)
+  return demo
+ }
  if(trial===18){
   const demo=createCheckpoint(D,1,19)
   demo.lines[0].humans=null

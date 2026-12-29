@@ -1,6 +1,6 @@
 function MarketCompetition({
   PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
-  pricing, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
+  pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
   traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion
 }) {
   // Index 0 is our firm, 1–6 are the labs, and the final bucket is older specialist software.
@@ -54,7 +54,8 @@ function MarketCompetition({
   }
   function offer(g,firm,id,t,model){
    const [,m,key]=products[id],ad=t.ad?.id
-   const strength=round(model[key]*.62+sum(model.slice(0,4))*.095)
+   model=cooperation.model(g,firm,id,model)
+   const strength=cooperation.strength(model,key)
    const [trust,business]=firm?profiles[firm-1]:[g.support,commercial(g,id)]
    const price=pricing.tier(t),terms=pricing.tiers[price]
    const value=cap(model[3]+terms[2]+(ad===1?20:ad===2?-10:0))

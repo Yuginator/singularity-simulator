@@ -28,7 +28,7 @@ function Ledger({
      usage:fraction?fraction*f.outputs[market].inference:0,
      research:researchBill(g,i)}
    })
-   const income=apportion(f.income,lines.map(l=>l.sales))
+   const income=apportion(cents(f.income-f.royalties),lines.map(l=>l.sales))
    const idlePay=Math.max(0,a.people)*.46+sum(directors(g).map(k=>g.partners[k][2]))
    const wages=apportion(f.wage,[...lines.map(l=>l.salary),idlePay])
    const dev=apportion(f.dev,lines.map(l=>l.research))
@@ -39,7 +39,8 @@ function Ledger({
    for(const l of lines){
     const i=l.i
     l.income=income[i];l.wage=wages[i];l.dev=dev[i];l.power=power[i]
-    l.cost=cents(l.wage+l.power+l.dev)
+    l.license=f.flows.find(x=>x.kind==='buy'&&productId(i)===x.id)?.amount||0
+    l.cost=cents(l.wage+l.power+l.dev+l.license)
     l.net=cents(l.income-l.cost)
    }
    const overhead=cents(f.expense-sum(lines.map(l=>l.cost)))

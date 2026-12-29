@@ -1,6 +1,6 @@
 // Prices are relative to each industry's going rate. Existing products and
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
-function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMove}){
+function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMove,relations}){
  const tiers=[
   ['免费',0,40,1.65],['补贴',.25,26,1.37],['低价',.6,15,1.16],
   ['标准',1,0,1],['高端',1.6,-25,.68]
@@ -36,16 +36,22 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
   r.business??={cash:profiles[i][0],pace:1}
  }
  // Combine this week's settled accounts before deciding next week's moves.
- function statement(g,i,outputs){
+ function sectorSale(g,i,m,o){
+  const row=o.board[i+1]
+  if(!row.items.length)return 0
+  const base=g.markets[m].use*row.share/10000
+  const best=Math.max(0,...o.board.filter(x=>x!==row).map(x=>x.best?.strength||0))
+  const promo=row.items.reduce((v,p)=>v*[1,.7,1.65][p.ad?.id??0],1)
+  return revenue(row,m,base,erosion(best))*(1+Math.max(...row.items.map(p=>p.lv))*.085)*promo*(m===3&&law(g,0)?.75:1)
+ }
+ function statement(g,i,outputs,flow){
   const r=g.foes[i],b=r.business,[,fixed,budget,grant]=profiles[i]
   let sales=0,usage=0,marketing=0
   for(const [m,o] of outputs.entries()){
    const row=o.board[i+1]
    if(!row.items.length)continue
    const base=g.markets[m].use*row.share/10000
-   const best=Math.max(0,...o.board.filter(x=>x!==row).map(x=>x.best?.strength||0))
-   const promo=row.items.reduce((v,p)=>v*[1,.7,1.65][p.ad?.id??0],1)
-   sales+=revenue(row,m,base,erosion(best))*(1+Math.max(...row.items.map(p=>p.lv))*.085)*promo*(m===3&&law(g,0)?.75:1)
+   sales+=sectorSale(g,i,m,o)
    usage+=inference(base,r.power,r.skills[3])
    marketing+=sum(row.items.map(p=>p.ad?[1.5,.75,1.125][p.ad.id]:0))
   }
@@ -53,9 +59,12 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
   const research=round((budget*(1+r.power/100)+r.portfolio.length*.65)*b.pace*(halted(g) ? .35 : 1))
   const backing=g.week<=104?grant:0
   sales=round(sales);usage=round(usage);marketing=round(marketing)
-  const cost=round(payroll+research+usage+marketing)
-  const net=round(sales+backing-cost)
-  return {sales,usage,marketing,payroll,research,backing,cost,net}
+  const transfer=flow?(flow.kind==='buy'?flow.amount:-flow.amount):0
+  const cost=round(payroll+research+usage+marketing-Math.min(0,transfer))
+  const net=round(sales+backing+Math.max(0,transfer)-cost)
+  const report={sales,usage,marketing,payroll,research,backing,cost,net}
+  if(flow)report.cooperation={kind:flow.kind,transfer}
+  return report
  }
  // A firm's view of the player, using the same market snapshot as its price
  // decision. Weight by deployed customers, not by number of SKUs or cash.
@@ -87,7 +96,7 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
    else if(bigger&&threat)mood='忌惮'
    else if(threat||pressure)mood='竞争'
   }
-  return {mood,shared,ours,theirs,exposure,focus:pressure||shared[0]}
+  return relations(g,i,outputs,{mood,shared,ours,theirs,exposure,focus:pressure||shared[0]})
  }
  function reprice(g,i,t,out,urgent,attitude){
   if(wait(g,t)>1)return
@@ -95,7 +104,7 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
   const peers=out.board.filter(x=>x!==row&&x.items.length)
   // Ignore minor entrants' discounts. Defend a threatened core business
   // without granting extra financing or bypassing the normal price lock.
-  const cheap=peers.some(x=>(x.firm||!['轻视','观望'].includes(attitude.mood))&&x.items.some(p=>p.price<standard))
+  const cheap=peers.some(x=>(x.firm||!['轻视','观望','友好'].includes(attitude.mood))&&x.items.some(p=>p.price<standard))
   const defend=attitude.mood==='敌对'&&attitude.focus.m===m
   const ahead=row.score>=Math.max(0,...peers.map(x=>x.score))+6
   const falling=row.choice*100<row.share-3
@@ -126,12 +135,12 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
    }
   }
  }
- function settle(g,outputs){
+ function settle(g,outputs,flows=[]){
   // All firms use the same pre-switch market snapshot.
   for(const [i,r] of g.foes.entries()){
    const b=r.business
    if(b.closed)continue
-   const f=statement(g,i,outputs)
+   const f=statement(g,i,outputs,flows.find(x=>x.i===i))
    const name=rivals[i][0]
    b.last=f
    b.cash=round(b.cash+f.net)
@@ -163,6 +172,6 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
    }
   }
  }
- return {tiers,tier,wait,change,stance,revenue,inference,erosion,init,settle}
+ return {sectorSale,tiers,tier,wait,change,stance,revenue,inference,erosion,init,settle}
 }
 if(typeof module!=='undefined')module.exports=Pricing

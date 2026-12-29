@@ -204,7 +204,7 @@ function gate(g,i){
  if(g.stage<stageFor(t.lv))return '需要 '+stages[stageFor(t.lv)]
  return ''
 }
-const cost=(g,i)=>i===SKILL.ALIGNMENT?6:requirements(g,i).fee
+const cost=(g,i)=>i===SKILL.ALIGNMENT?6:requirements(g,i).fee*(i<4&&cooperation.joint(g,i)>=0?.5:1)
 // Preview and launch use the same allocation, including AI substitutes and
 // any project-specific discount. Unfillable seats cannot consume real cards.
 function launchCheck(g,i,a=allocation(g,i)){
@@ -419,7 +419,11 @@ function speed(g,i){
 const workWeeks=(g,i)=>Math.max(0,1-project(g,i).p)*duration(g,i)/speed(g,i)
 const eta=(g,i)=>Math.ceil(workWeeks(g,i)-1e-9)
 // Only the variable research fee stops at completion. Payroll and card rentals stay weekly.
-const researchBill=(g,i)=>project(g,i).run?weekly(g,i)*Math.min(1,workWeeks(g,i)):0
+const fullBill=(g,i)=>project(g,i).run?weekly(g,i)*Math.min(1,workWeeks(g,i)):0
+function researchBill(g,i){
+ const full=fullBill(g,i)
+ return i<4&&cooperation.joint(g,i)>=0?round(full)-round(full/2):full
+}
 // Completion notices are independent of the blocking decision queue.
 // Store the actual outcome before another project or an automatic restart changes it.
 function bulletin(g,i,outcome){
@@ -442,6 +446,7 @@ function advance(g,i){
  if(i<labCount){
   const failed=rng(g)*100>=chance
   const rescued=failed&&initiative.rescue(g,i,t)
+  if(failed)cooperation.result(g,i,0)
   delete t.reviewWeeks
   if(rescued){
    t.pity+=16;t.retry=true;t.run=true;t.p=.75
@@ -464,6 +469,7 @@ function advance(g,i){
   t.pity=0;t.retry=false;t.lv++
   const old=g.skills[i],oldStage=stage(g),oldRank=modelRank(g)
   g.skills[i]=cap(old+(i===SKILL.ALIGNMENT?(16+traitBonus(g,t.lead,'align')):12+mod(g,'gain')+(lv(g,PRODUCT.SCIENCE)===maxLevel?3:0)))
+  if(i<4)cooperation.result(g,i,g.skills[i]-old)
   if(i<4&&lv(g,PRODUCT.SCIENCE)===maxLevel){
    const j=weakestOther(g,i),before=g.skills[j]
    g.skills[j]=cap(before+6)
@@ -542,18 +548,22 @@ function economic(g){
   raw+=o.inference
   unemployed+=base*o.jobs*.17+use*.00016
  })
- const income=round(sum(outputs.map(o=>o.sales)))
+ const flows=cooperation.transfers(g,outputs)
+ const royalties=round(sum(flows.map(x=>x.kind==='sell'?x.amount:0)))
+ const licenses=round(sum(flows.map(x=>x.kind==='buy'?x.amount:0)))
+ const income=round(sum(outputs.map(o=>o.sales))+royalties)
  const saving=Math.max(0,...g.team.map(k=>working(g,k)?traitBonus(g,k,'saving'):0))
  const power=round((g.cards*.135+raw)*(1-saving)*(g.powerDeal?.through>=g.week?1-g.powerDeal.discount/100:1))
  const wage=round(g.people*.46+sum(g.team.map(k=>g.partners[k][2])))
  const dev=allocation(g).cards<0?0:round(sum(all(g).map((_,i)=>researchBill(g,i))))
  const other=round(.35+(law(g,1)&&lv(g,PRODUCT.GOVERNMENT)<4?2:0)+(law(g,3)?1.5:0)+(g.company.tier>=2&&g.bill?.lobby?1:0))
- const expense=round(power+wage+dev+other)
- return {outputs,growth,income,expense,net:round(income-expense),wage,power,dev,other,unemployed}
+ const expense=round(power+wage+dev+other+licenses)
+ return {outputs,growth,income,expense,net:round(income-expense),wage,power,dev,other,unemployed,flows,royalties,licenses}
 }
 const cents=n=>Math.round(n*100)/100
 function compete(g,f){
- pricing.settle(g,f.outputs)
+ pricing.settle(g,f.outputs,f.flows)
+ cooperation.settle(g,f.flows)
  f.outputs.forEach((o,i)=>settleMarket(g,i,o))
  if(lv(g,PRODUCT.COMPANION)>=6)convert(g,f.outputs[MARKET.INFORMATION])
  rivalModels(g)
@@ -1137,12 +1147,17 @@ const {
   cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i)
 })
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
- products,markets,rivals,cap,round,sum,log,law,halted,recordMove
+ products,markets,rivals,cap,round,sum,log,law,halted,recordMove,
+ relations:(...args)=>cooperation.relations(...args)
+})
+const cooperation=(typeof module!=='undefined'?require('./systems/cooperation.js'):Cooperation)({
+ products,skills,rivals,tree,pricing,round,sum,cap,log,recordMove,
+ researchScore,economic,requirements,launchCheck,start,eta,odds,fullBill
 })
 const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarkets, settleMarket} =
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({
     PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
-    pricing, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
+    pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
     traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion:(...args)=>launches.promotion(...args)
  })
 const reports=(typeof module!=='undefined'?require('./quarterly.js'):Quarterly)({
@@ -1197,7 +1212,7 @@ function tick(g){
 }
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
-  PRODUCT, MARKET, SKILL, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, modelRank,
+  PRODUCT, MARKET, SKILL, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
   maxLevel, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,

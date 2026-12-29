@@ -14,6 +14,11 @@ function industryPage(){
 function moveText(i,[week,kind,id,from,to]){
  const product=products[id]?.[0]
  switch(kind){
+  case 'sell':return '向你购买'+product+'的模型授权'
+  case 'buy':return '向你的'+product+'提供模型'
+  case 'renew':return product+'续约 26 周'
+  case 'joint':return '与你联合研究'+skills[id]
+  case 'ended':return ({expired:'模型授权到期',broken:'你提前解除了授权',closed:'合作终止',success:'联合研发成功',failed:'联合实验未通过验证'})[id]
   case 'price':return product+'　'+D.pricing.tiers[from][0]+' → '+D.pricing.tiers[to][0]
   case 'model':return '发布 '+rivals[i][1]+' '+id+'.0'
   case 'finance':return '获得 '+dollars(id)+' 过桥融资'
@@ -48,17 +53,19 @@ function firmMoves(i,limit){
 }
 function stanceText(a){
  if(a.mood==='已停运')return '公司已停运。'
- if(!a.focus)return '双方没有在同一市场销售产品。'
+ const reasons=a.reasons?.length?a.reasons.join('。')+'。':''
+ if(a.mood==='友好')return reasons+'愿意与你联合研发。'
+ if(!a.focus)return reasons||'双方没有在同一市场销售产品。'
  const {m,undercut,lost}=a.focus
  const where=markets[m][0]+'市场'
  const size=!a.theirs?'对方还没拿到客户':a.ours>1.25*a.theirs?'你的客户比对方多':a.ours<a.theirs*.8?'对方的客户比你多':'双方客户规模接近'
  const overlap='你们在 '+a.shared.length+' 个市场交手。'+(a.theirs?'对方约 '+Math.round(a.exposure*100)+'% 的客户来自这些市场。':'')
  const reason=lost?'上周你从对方手中抢走了一批'+where+'客户。':undercut?'你在'+where+'的最低价比对方低。':''
  const action={敌对:'资金充足且不亏损时，更可能在'+where+'降价反击。',轻视:'不会因为你降价就跟价。',观望:'暂时不跟你的价格。',竞争:'定价时会考虑你的报价。',忌惮:'定价时会考虑你的报价。'}[a.mood]
- return size+'。'+overlap+reason+action
+ return size+'。'+overlap+reason+action+reasons
 }
 function stanceBadge(a){
- const tone={敌对:'red',竞争:'gold',忌惮:'purple',轻视:'blue'}[a.mood]||'muted'
+ const tone={友好:'green',敌对:'red',竞争:'gold',忌惮:'purple',轻视:'blue'}[a.mood]||'muted'
  return '<span class="stance '+tone+'" data-tip="'+stanceText(a)+'">'+a.mood+'</span>'
 }
 function rivalCard(i,a){
@@ -73,7 +80,8 @@ function rivalCard(i,a){
   stat(devMode?'现金':'现金估算',cash)+stat('周收入',dollars(rivalEstimate(f.sales)))+stat('周净现金流',shortProfit(rivalEstimate(f.net)))+'</span>':
   '<span class="firmFacts">'+stat(devMode?'现金':'现金估算',cash)+stat('在售产品',r.portfolio.length+' 款')+stat('模型能力',r.power)+'</span>'
  const fallback=b.closed?'第 '+b.closed+' 周停运':rivals[i][1]+' '+r.gen+'.0'+(r.portfolio.length?' · '+r.portfolio.map(t=>products[t.id][0]).join('、'):'')
- return B('rivalBook '+i,artPanel+facts+'<span class="firmMoves">'+(firmMoves(i,2)||'<small>'+fallback+'</small>')+'</span>','rivalCard'+(b.closed?' inactive':''))
+ const call=!b.closed&&!g.end&&(r.deal||!a.refusal)?dealButton(i,true,a.mood==='友好'):''
+ return '<div class="firmTile">'+B('rivalBook '+i,artPanel+facts+'<span class="firmMoves">'+(firmMoves(i,2)||'<small>'+fallback+'</small>')+'</span>','rivalCard'+(b.closed?' inactive':''))+call+'</div>'
 }
 function firmHistory(i){
  const a=D.pricing.stance(g,i,D.economic(g).outputs),moves=firmMoves(i,6)
