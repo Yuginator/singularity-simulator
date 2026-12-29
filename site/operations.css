@@ -181,7 +181,16 @@ dialog:has(#delegation){width:min(820px,96%)}
 .cashName{overflow-wrap:anywhere}
 .cashItem b,#explain .cashItem b{font-size:14px;font-weight:650}
 .cashList>small{display:block;margin-top:10px;color:var(--pale)}
-.cashPreview{margin:6px 0;padding-left:0}
+.cashPreview{display:flex;gap:7px;align-items:center;margin:8px 0 0;padding-left:0}
+.cashPreview .icon{width:16px;height:16px}
+.singleSide{grid-template-rows:auto auto;row-gap:0}
+.singleSide .cashList{display:contents}
+.singleSide .cashTotal{grid-row:1}
+.singleSide ol{grid-column:1/-1}
+.singleSide .cashName{min-width:6em}
+.costTrack{flex:1;height:5px;background:var(--line);margin:0 12px;max-width:55%}
+.costTrack i{display:block;height:100%;background:var(--flow);opacity:.8}
+.singleSide .cashItem b{min-width:5em;text-align:right}
 .cashHistory{margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
 @media(max-width:535px){
  .cashRanks{gap:12px}

@@ -536,7 +536,7 @@ function pending(){
  let n='',s=''
  switch(q.kind){
   case 'founding':return foundingPanel()
-  case 'bridge':return dealPanel()
+  case 'bridge':return investmentOffersPanel()
   case 'promotion':case 'stage':return showMilestone(q)
   case 'robot':
    n='无人研发中心';s=hint('工程师交还了最后一批工牌。合伙人仍照常领薪。')+effects([good('普通员工工资','归零'),info('每名 AI 员工','占用 '+D.aiCost(g)+' 卡'),all(g).some(t=>t.interrupted)&&bad('缺算力的项目','暂停，保留进度')])+next;break
@@ -788,7 +788,7 @@ function respond(act,i,k,j){
   case 'boardDesk':return respond('page',4)
   case 'labDesk':return chooseProject(true)
   case 'productDesk':return chooseProject(false)
-  case 'offers':return dealPanel()
+  case 'offers':return investmentOffersPanel()
   case 'offer':return offerPanel(i)
   case 'decline':return popup('放弃融资？',hint('资金无法周转，公司将立即破产。')+B('back','取消','wide primary gap')+B('answer 3','确认结束本局','wide danger gap'),true)
   case 'raise':if(!D.raise(g,i))return;return returnToProject(null,firmTitle(i)+' 已入股 · 你持有 '+founderPct())

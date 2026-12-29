@@ -19,20 +19,28 @@ function backing(state=g,caption='股东表决'){
 function capitalPanel(){
  const report=D.operations(g),{f}=report,v=D.valuation(g),held=g.capital.stakes
  const slices=[D.ownership(g),...held.map(s=>s.share)]
- const runway=f.net<0?'可维持约 '+Math.max(0,Math.floor(g.cash/-f.net))+' 周':'本周预计收支'
+ const weeks=f.net<0?Math.max(0,Math.floor(g.cash/-f.net)):null
+ const runway=weeks===null?'':label('按当前收支<b>'+(weeks?'还能撑约 '+weeks+' 周':'不足 1 周')+'</b>',weeks<5?'red':'muted')
+ const offers=D.offers(g)
+ const amounts=offers.map(o=>o.amount)
+ const financing=!offers.length?'已有 3 家机构，回购后可再融资':inspecting?'处理完当前事件后可融资':
+  '<span class="fundFaces">'+offers.map(o=>art('face'+o.person[4],30)).join('')+'</span>'+
+  '<span>投资提案 · '+offers.length+' 份</span><b>'+dollars(Math.min(...amounts))+' – '+dollars(Math.max(...amounts))+'</b>'+I('chevron')
  const list=held.map(({k,firm,share})=>{
   const q=D.repurchase(g,k)
   return B('repurchase '+k,portrait(k,32)+'<span class="grow"><b>'+firmTitle(firm)+'　'+pct(share)+'</b><small>'+g.candidates[k][0]+' · '+(q.left?q.left+' 周后可回购':'回购价 '+dollars(q.price))+'</small></span>回购 ›','stake')
  }).join('')
- popup('公司资金',wallet(runway)+pair('<small>'+term('公司估值')+'</small>','<small>你的持股</small>','gap')+
-  pair('<strong>'+money(v.value)+'</strong>','<strong class="green">'+founderPct()+'</strong>')+
-  '<div class="equityBar">'+slices.map(n=>'<i style="width:'+100*n+'%"></i>').join('')+'</div>'+
-  '<details><summary>估值明细</summary>'+row('技术 · 全球第 '+v.rank,money(v.tech))+row('市场覆盖',money(v.reach))+row('近期收入与增速',money(v.business))+
+ const ownership=held.length?'<div class="equityBar">'+slices.map(n=>'<i style="width:'+100*n+'%"></i>').join('')+'</div>':''
+ popup('公司资金',
+  '<div class="fundBalance">'+art('cash',40)+'<div><small>可用现金</small><strong>'+money(g.cash)+'</strong></div>'+runway+'</div>'+
+  '<div class="fundStats"><details><summary>公司估值 <b>'+dollars(v.value)+'</b></summary>'+
+  row('技术 · 全球第 '+v.rank,money(v.tech))+row('市场覆盖',money(v.reach))+row('近期收入与增速',money(v.business))+
   row('投资环境','× '+v.climate)+row('加上现金',money(g.cash))+noteLine('估值下限 $1M。')+'</details>'+
+  '<span>你的持股 <b class="green">'+founderPct()+'</b></span></div>'+ownership+
+  B('offers',financing,'primary fundOffers',!offers.length||!!inspecting)+
+  (list?'<details class="stakes"><summary>股东与回购 · '+held.length+' / 3</summary>'+list+backing()+'</details>':'')+
   weeklyRanking(weeklyBreakdown(report))+
-  B('accounts','收支明细与盈利曲线 ›','link cashPreview')+
-  (list?'<div class="stakes">'+list+'</div>'+backing():'')+
-  B('offers',held.length===3?'已有 3 家机构，回购后可再融资':'投资提案 · 3 份 ›','primary wide',held.length===3))
+  B('accounts',I('pulse')+' 收支明细与盈利曲线 '+I('chevron'),'link cashPreview'))
 }
 function foundingPanel(){
  const bids=D.offers(g)
@@ -50,16 +58,17 @@ function foundingPanel(){
   option('answer 3','独资创业',dollars(g.cash),'100%','现有资金能撑 '+weeks+' 周。以后仍可融资。','独资开局')+checkpointEntry(),true)
  dialog.dataset.layer='start'
 }
-function dealPanel(){
+function investmentOffersPanel(){
  const urgent=emergency(),starting=atFounding()
  const offers=D.offers(g)
  const head=urgent?hint('现金缺口 '+dollars(-g.cash)+'。紧急融资报价打八折。'+(g.capital.stakes.length===2?'这是最后一个席位。':'')):
-  noteLine(starting?'选一家投资，13 周后可回购股份。':'每家派一位董事。金额随估值变化，下季度更换提案。')
+  noteLine(starting?'选择一家投资机构，13 周后可回购股份。':'每家派一位董事。下季度更新报价。')
  const rows=offers.map(({firm,amount,share,person,terms,premium},i)=>
   '<section class="proposal">'+B('offer '+i,
-   '<span class="between"><b>'+firmTitle(firm)+'</b><b class="green">+'+dollars(amount)+' ›</b></span>'+
+   art('face'+person[4],42)+'<span class="proposalTerms">'+
+   '<span class="between"><b>'+firmTitle(firm)+'</b><b class="green">+'+dollars(amount)+'</b></span>'+
    '<span class="between"><small>对方持股 '+pct(share)+' · 回购溢价 '+premium+'%</small><small>你持股 '+pct(D.ownership(g)*(1-share))+'</small></span>'+
-   '<span class="flex">'+art('face'+person[4],30)+person[0]+'<small>'+person[2]+'</small></span>','proposalHead')+
+   '<span class="flex">'+person[0]+'<small>'+person[2]+'</small></span></span>'+I('chevron'),'proposalHead')+
    ratings(person[1])+traitLabels(terms[3])+'</section>').join('')
  popup(starting?'天使投资':urgent?'紧急融资':'第 '+(g.capital.round+1)+' 轮融资',pair('<span>估值 '+money(D.valuation(g).value)+'</span>','你持有 '+founderPct())+head+rows+
   (urgent?B('decline','放弃融资…','wide danger gap'):''),urgent||starting,true)

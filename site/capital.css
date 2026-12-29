@@ -1,15 +1,34 @@
-.equityBar{display:flex;gap:2px;height:7px;overflow:hidden;border-radius:2px;margin:10px 0 16px}
+.equityBar{display:flex;gap:2px;height:7px;overflow:hidden;border-radius:2px;margin:2px 0 12px}
 .equityBar i{background:var(--mint)}
 .equityBar i:nth-child(2){background:var(--blue)}
 .equityBar i:nth-child(3){background:var(--gold)}
 .equityBar i:nth-child(4){background:var(--lilac)}
-.stake,.proposalHead{width:100%;padding:12px 2px;text-align:left;background:transparent;border:0;border-radius:0}
+.stake{width:100%;padding:12px 2px;text-align:left;background:transparent;border:0;border-radius:0}
 .stake{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mint);border-top:1px solid var(--line)}
 .stake b{color:var(--white)}
 .stake small,.ballot small{display:block;font-weight:450}
 .ballot .between{font-size:14px;padding:5px 0}
-.proposal{padding:0 0 11px;border-top:1px solid var(--line)}
-.proposalHead{padding-bottom:0}
+.fundBalance{display:flex;align-items:center;gap:12px;background:linear-gradient(115deg,#34314a,#202441 72%);padding:12px 16px;border-radius:8px}
+.fundBalance strong{display:block;font-size:25px;line-height:1.2;color:var(--peach)}
+.fundBalance>span{margin-left:auto;text-align:right;font-size:14px}
+.fundBalance>span b{display:block;font-size:18px}
+.fundBalance .muted b{color:var(--white)}
+.fundStats{display:grid;grid-template-columns:1fr auto;align-items:start;margin:6px 0;font-size:14px;color:var(--pale)}
+#content .fundStats details{grid-area:1/1/2/-1;margin:0}
+.fundStats summary{width:fit-content}
+.fundStats summary b{color:var(--white)}
+.fundStats>span{grid-area:1/2;padding:6px 0}
+.fundOffers{width:100%;padding:9px 14px;gap:10px;margin-bottom:14px}
+.fundOffers b{margin-left:auto;font-size:14px}
+.fundFaces{display:flex}
+.fundFaces .pixel+.pixel{margin-left:-5px}
+#content .stakes{margin:-6px 0 10px}
+.proposal{padding:10px 0;border-top:1px solid var(--line)}
+.proposalHead{display:flex;align-items:center;width:100%;padding:9px 10px;gap:9px;text-align:left}
+.proposalTerms{flex:1}
+.proposalHead .icon{flex:none;color:var(--peach)}
+.proposal .ratings{margin:7px 0}
+.proposal .traits{margin:0}
 .proposalHead .flex{margin-top:5px;font-size:14px}
 .proposalHead small{font-size:13px;font-weight:400}
 .proposalHead b{font-size:16px}
@@ -24,14 +43,21 @@
  #content .recruit{padding-inline:13px}
  .ratings{font-size:11px}
  .ratings b{font-size:13px}
- .proposalHead .flex{gap:6px}
+ .fundBalance{padding:10px;gap:6px}
+ .fundBalance strong{font-size:20px}
+ .fundBalance>span,.fundStats{font-size:12px}
+ .fundFaces{display:none}
+ .fundOffers{font-size:14px;padding:11px 8px;gap:4px;flex-wrap:wrap}
+ .fundOffers b{font-size:12px}
+ .proposalHead{gap:6px;padding:8px}
+ .proposalHead .flex{gap:6px;flex-wrap:wrap}
  .proposalHead small,.stake small{font-size:12px}
  #turn .returnDecision{padding-inline:8px;font-size:13px}
 }
 @media(max-width:375px){
  .ratings>span{text-align:center}
  .ratings b{display:block}
- .proposalHead .flex small{max-width:48%}
+ .proposalHead .pixel{display:none}
  .proposalHead .between{flex-wrap:wrap;gap:3px}
  .proposalHead b{font-size:14px}
 }

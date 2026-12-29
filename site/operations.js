@@ -146,10 +146,12 @@ function weeklyBreakdown({f,lines}){
 }
 // The HUD preview and both finance panels use the same sorted weekly ledger.
 function weeklyRanking(groups,interactive=false){
- return '<div class="cashRanks">'+groups.map(({side,sign,total,items})=>{
+ const singleSide=groups.some(group=>!group.items.length)
+ return '<div class="cashRanks'+(singleSide?' singleSide':'')+'">'+groups.map(({side,sign,total,items})=>{
   function entry({name,icon,act,amount}){
    const link=interactive&&act&&(!g.end||act.startsWith('ledger '))
-   const text=art(icon,21)+'<span class="cashName">'+name+(link?' ›':'')+'</span>'+
+   const bar=singleSide?'<span class="costTrack"><i style="width:'+100*amount/total+'%"></i></span>':''
+   const text=art(icon,21)+'<span class="cashName">'+name+(link?' ›':'')+'</span>'+bar+
     '<b>'+(interactive?money(sign*amount,true):dollars(sign*amount,true))+'</b>'
    return '<li>'+(link?B(act,text,'cashItem'):'<div class="cashItem">'+text+'</div>')+'</li>'
   }
@@ -159,7 +161,7 @@ function weeklyRanking(groups,interactive=false){
    items.slice(5).map(entry).join('')+'</ol></details>'
   return '<section class="cashList '+(sign>0?'inflow':'outflow')+'">'+
    '<div class="cashTotal">周'+side+'<b>'+dollars(sign*total,true)+'</b></div>'+
-   (items.length?'<ol>'+items.slice(0,5).map(entry).join('')+'</ol>':'<small>尚无'+side+'</small>')+rest+'</section>'
+   (items.length?'<ol>'+items.slice(0,5).map(entry).join('')+'</ol>':'')+rest+'</section>'
  }).join('')+'</div>'
 }
 function accounts(){
