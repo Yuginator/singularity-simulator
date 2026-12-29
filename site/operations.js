@@ -3,7 +3,7 @@ const profitTone=n=>n>0?'green':n<0?'red':'muted'
 const profit=n=>label(money(n,true),profitTone(n))
 const shortProfit=n=>label(dollars(n,true),profitTone(n))
 const totalOf=(lines,k)=>Math.round(D.sum(lines.map(l=>l[k]))*100)/100
-// The book ends with the last settled week. This week's estimate stays below the chart.
+// The book ends with the last settled week. This week's estimate is separate from the chart.
 function profitGraph(data){
  const n=data.length,first=g.week-n
  if(!n)return '<div class="profitEmpty">周净利走势 · 结算第一周后开始记录</div>'
@@ -126,18 +126,61 @@ function department(report,a,lab){
 function splitNote(){
  return noteLine(term('分摊规则'))
 }
+// Rank independent sources on each side of the weekly settlement. Department
+// totals already include wages, compute and licenses, so keep them separate.
+function weeklyBreakdown({f,lines}){
+ const rank=items=>items.filter(x=>x.amount>0).sort((a,b)=>b.amount-a.amount)
+ const income=rank([
+  ...lines.slice(D.labCount).map(l=>({name:title(l.i),icon:'project'+l.i,amount:l.income,act:'ledger '+l.i})),
+  ...f.flows.filter(x=>x.kind==='sell').map(x=>({name:rivals[x.i][0]+'授权费',icon:'r'+(x.i+1),amount:x.amount,act:'deals '+x.i}))
+ ])
+ const purchase=f.flows.find(x=>x.kind==='buy')
+ const expense=rank([
+  {name:'人员薪酬',icon:'people',amount:f.wage},
+  {name:'算力与推理',icon:'chip',amount:f.power},
+  {name:'研发费',icon:'flask',amount:f.dev},
+  {name:'模型授权费',icon:'cash',amount:f.licenses,act:purchase&&'deals '+purchase.i},
+  {name:'运营与合规',icon:'office',amount:f.other}
+ ])
+ return [{side:'收入',sign:1,total:f.income,items:income},{side:'支出',sign:-1,total:f.expense,items:expense}]
+}
+function weeklyHighlights(groups){
+ return '<span class="cashLeaders">'+groups.map(({side,sign,total,items})=>{
+  const top=items[0],share=top?Math.round(100*top.amount/total):0
+  const tied=top&&items[1]?.amount===top.amount
+  const label=top?(tied?'并列':'')+'最大'+side:'周'+side
+  return '<span class="cashLeader '+(sign>0?'inflow':'outflow')+'">'+
+   '<span class="between"><small>'+label+'</small>'+(top?'<b>'+share+'%</b>':'')+'</span>'+
+   '<span class="cashSource">'+art(top?.icon||'cash',26)+(top?.name||'尚无'+side)+'</span>'+
+   '<strong>'+money(top?sign*top.amount:0,true)+'</strong>'+
+   '<span class="cashShare"><i style="width:'+share+'%"></i></span>'+
+   (top?'<small>周'+side+'　'+money(total)+'</small>':'')+'</span>'
+ }).join('')+'</span>'
+}
+function weeklyDetails(groups){
+ return groups.map(({side,sign,total,items})=>{
+  if(!items.length)return ''
+  const list=items.map(({name,icon,act,amount})=>{
+   const link=act&&(!g.end||act.startsWith('ledger '))
+   const text=art(icon,22)+'<span class="grow">'+name+(link?' ›':'')+'</span>'+profit(sign*amount)
+   return link?B(act,text,'cashItem'):'<div class="cashItem">'+text+'</div>'
+  }).join('')
+  return '<div class="cashList">'+row(side+'合计',profit(sign*total))+list+'</div>'
+ }).join('')
+}
 function accounts(){
- const {f,lines,overhead,idleWage,sharedPower}=D.operations(g)
- const labs=lines.slice(0,5),apps=lines.slice(5)
- const history=g.books?.trend||[]
- popup('公司收支',profitGraph(history)+wallet('本周预计净利 '+profit(f.net))+
-  row('产品收入',money(f.income-f.royalties))+(f.royalties?row('模型授权收入',money(f.royalties)):'')+row('产品线成本',money(totalOf(apps,'cost')))+
-  row('研究院投入',money(totalOf(labs,'cost')))+
-  (g.powerDeal?.through>=g.week?row('机房折扣 · 余 '+(g.powerDeal.through-g.week+1)+' 周',label('算力费 −'+g.powerDeal.discount+'%','green')):'')+
+ const report=D.operations(g),{f,lines,overhead,idleWage,sharedPower}=report
+ const labs=lines.slice(0,D.labCount),apps=lines.slice(D.labCount)
+ const history=g.books?.trend||[],groups=weeklyBreakdown(report)
+ popup('公司收支',wallet('本周预计净利 '+profit(f.net))+weeklyHighlights(groups)+
+  '<details class="cashDetails"><summary>收支明细</summary>'+weeklyDetails(groups)+'</details>'+
+  '<details><summary>按部门看支出</summary>'+
+  row('产品线成本',money(totalOf(apps,'cost')))+row('研究院投入',money(totalOf(labs,'cost')))+
   row(term('公共开支'),money(overhead))+
   '<details><summary>公共开支明细</summary>'+row('待命员工和董事薪酬',money(idleWage))+
-  row('未分配算力和自我改进',money(sharedPower))+row('运营、法案和游说',money(f.other))+'</details>'+
-  noteLine('不含一次性支出。'))
+  row('未分配算力和自我改进',money(sharedPower))+row('运营、法案和游说',money(f.other))+'</details></details>'+
+  (g.powerDeal?.through>=g.week?row('机房折扣 · 余 '+(g.powerDeal.through-g.week+1)+' 周',label('算力费 −'+g.powerDeal.discount+'%','green')):'')+
+  '<div class="cashHistory">'+profitGraph(history)+'</div>'+noteLine('不含一次性支出。'))
  browseProfit(history)
 }
 function ledger(i){

@@ -52,9 +52,8 @@ function headquarters(){
  const ready=g.skills.slice(0,4).filter(n=>n>=target).length
  const objective=g.end==='won'?'大胜 · '+(D.endings[g.ending]?.[0]||'奇点'):D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':!devMode?'胜利目标 ›':'结局进度　'+Math.max(...D.endings.map((_,i)=>D.endingProgress(g,i)))+'/'+(3*D.maxLevel)
  const alert=D.halted(g)?['project 4','行业停研 · 对齐研究']:allocation(g).cards<0?['shop 2','算力不足']:g.cash<40&&f.net<0?['shop 0','资金告急']:null
- function place(action,id,name,small,style){
-  return B(action,'<b>'+I(id)+name+'</b>'+(small?'<small>'+small+'</small>':''),'pin '+style)
- }
+ const cashTip=weeklyBreakdown({f,lines}).filter(x=>x.items.length).map(({side,sign,items})=>
+  '最大'+side+' · '+items[0].name+' '+dollars(sign*items[0].amount,true)).join('&#10;')
  function wing(lab){
   const action=lab?'labDesk':'productDesk'
   const name=lab?'研究院':'产品工坊'
@@ -73,7 +72,7 @@ function headquarters(){
   (alert?B(alert[0],alert[1],'skyLink risk'):'')+'</div>'+
   '<div class="tower"><canvas id="tower" aria-label="公司办公室"></canvas>'+
    wing(true)+wing(false)+boardSeats()+culturePin()+
-   place('accounts','pulse','周净利',shortProfit(f.net),'financePin')+
+   '<button data-do="accounts" class="pin financePin" data-tip="'+cashTip+'"><b>'+I('pulse')+'周净利</b><small>'+shortProfit(f.net)+'</small></button>'+
    B('pet','<span>'+MindArt.label(g)+'</span>','starTouch',false,g.stage?'与'+g.name+'交谈':MindArt.signal(g)?'发送信号':'打开研究院')+
    supplyBar+
    '<span class="stationHint" hidden></span>'+

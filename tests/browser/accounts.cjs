@@ -1,0 +1,71 @@
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+;(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM})
+ try{
+  const url=process.env.GAME_URL||'http://localhost:3000/'
+  const p=await browser.newPage({viewport:{width:1366,height:768},ignoreHTTPSErrors:process.env.IGNORE_HTTPS==='1'})
+  p.setDefaultTimeout(5000)
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  const click=s=>p.locator('[data-do="'+s+'"]:visible').first().click()
+  const panel=p.locator('dialog[open]')
+  const top=panel.locator('.cashLeader')
+  const checkFit=async()=>assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth&&
+   [...el.querySelectorAll('.cashLeader')].every(x=>x.scrollWidth<=x.clientWidth)))
+  await p.goto(url+'?trial=size#home')
+  const before=await p.evaluate(()=>JSON.stringify(g))
+  await p.locator('.financePin').hover()
+  const tip=await p.locator('#explain').innerText()
+  assert.match(tip,/最大收入 · 编程助手/)
+  assert.match(tip,/最大支出 · 算力与推理/)
+  await click('accounts')
+  assert.deepEqual(await top.locator('strong').allTextContents(),['+$210K','−$150K'])
+  assert.deepEqual(await top.locator('b').allTextContents(),['42%','43%'])
+  await panel.locator('.profitPlot').press('Home')
+  assert.match(await p.locator('#weekProfit').innerText(),/57 周/)
+  await panel.locator('.cashDetails summary').click()
+  await panel.locator('.cashItem').first().click()
+  assert.match(await p.locator('#heading').innerText(),/编程助手 · 项目账单/)
+  await click('back')
+  assert.equal(await panel.locator('.cashDetails[open]').count(),1)
+  await click('close')
+  await click('shop 0')
+  assert.deepEqual(await top.locator('strong').allTextContents(),['+$210K','−$150K'])
+  await panel.locator('.cashPreview').click()
+  assert.equal(await p.locator('#heading').innerText(),'公司收支')
+  await click('close')
+  assert.equal(await p.evaluate(()=>JSON.stringify(g)),before)
+  await p.goto(url+'?trial=partners#industry')
+  for(const [i,k,id] of [[4,0,3],[0,1,0]]){
+   await click('deals '+i)
+   await click('terms '+i+' '+k+' '+id)
+   await click('signDealWithFirm '+i+' '+k+' '+id)
+  }
+  await click('page 0')
+  await click('accounts')
+  await panel.locator('.cashDetails summary').click()
+  const rows=panel.locator('.cashItem')
+  assert.equal(await rows.filter({hasText:'授权费'}).count(),2)
+  const amounts=await p.evaluate(()=>[...document.querySelectorAll('.cashList')].map(list=>
+   [...list.querySelectorAll('.cashItem [data-usd]')].map(el=>Number(el.dataset.usd.replace(/[^0-9]/g,'')))))
+  const totals=await p.evaluate(()=>{const f=D.economic(g);return [f.income,f.expense].map(n=>Math.round(n*10000))})
+  for(const [i,values] of amounts.entries()){
+   assert.equal(values.reduce((a,b)=>a+b,0),totals[i])
+   assert.deepEqual(values,[...values].sort((a,b)=>b-a))
+  }
+  for(const width of [390,320]){
+   await p.setViewportSize({width,height:810})
+   await checkFit()
+  }
+  await panel.locator('[data-do="deals 4"]').click()
+  assert.match(await panel.innerText(),/已收授权费/)
+  await click('close')
+  await p.evaluate(()=>{g=D.fresh(1);render();accounts()})
+  assert.match(await top.first().innerText(),/\$0/)
+  assert.doesNotMatch(await panel.innerText(),/NaN|undefined/)
+  await checkFit()
+  assert.deepEqual(errors,[])
+  console.log('Weekly leaders, ledger totals, licensing, chart, navigation and compact layouts passed')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
