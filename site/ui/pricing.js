@@ -73,7 +73,8 @@ function previewPrice(id,k){
  const affected=row.items.find(p=>p.id===id)
  const risk=affected?.cancel&&row.billable<row.share
  const warning=risk?label(affected.cancel>=.45?'大量老用户会离开':affected.cancel>=.2?'部分老用户会离开':'少量老用户会离开','red'):''
- const cost=pair('本周收入',money(line.income))+pair('本周成本',money(-line.cost,true))
+ const load=report.f.load
+ const cost=pair('推理需求','<b>'+load.inference[id]+' 卡</b>')+(load.short?pair('用户服务率',label(utilization(load.service),'red')):'')+pair('本周收入',money(line.income))+pair('本周成本',money(-line.cost,true))
  const profit=pair('<b>预计周净利</b>',shortProfit(line.net))
  const delta=k===current?0:line.net-D.operations(g).lines[line.i].net
  const comparison=k===current?'':pair('<small>相比当前定价，周净利</small>',Math.abs(delta)<.005?'持平':shortProfit(delta),'priceDelta')

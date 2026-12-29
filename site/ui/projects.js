@@ -26,6 +26,7 @@ function researchEffects(i,state=g){
   rate!==1&&(rate>1?good:bad)('安全法 · 研发速度',signed(Math.round((rate-1)*100))+'%'),
   i===4?state.control<100&&compare('人类控制权',state.control,cap(state.control+8),'%'):bad('成功时 · 对齐度','−1'),
   i<4&&lv(state,4)===D.maxLevel&&good('戴森云 · '+skills[D.weakestOther(state,i)],'最多 +6'),
+  i===3&&current<95&&good('单次推理算力','−'+Math.round(100*(1-D.capacity.efficiency(cap(current+points))/D.capacity.efficiency(current)))+'%'),
   i===3&&current<60&&current+points>=60&&good('每名 AI 占用',change(2,1,' 卡'))
  ]
 }
@@ -120,7 +121,7 @@ function projectForm(i,previous){
   noteLine(t.interrupted?'进度已保留，复工不再收费。':'条件满足后自动续研。')+resourceFix(i,check):
   row(term('研发占用'),crewCount(a.used[i])+' · '+a.used[i].cards+' 卡')+
   (D.leadCards(t,i)?row('AI 负责人','另占 2 卡'):'')+workClock(g,i))+
- (lab?row(term('成功率'),D.odds(g,i)+'%'):(t.run?row('研发费',money(-D.weekly(g,i))+' / 周')+renewalPreview(i):'')+renewalButton(i,'wide gap')):
+ (lab?row(term('成功率'),D.odds(g,i)+'%'):(t.run?row('本周研发费',money(-D.operations(g).lines[i].dev))+renewalPreview(i):'')+renewalButton(i,'wide gap')):
  ((lab&&limit.scale>1||!lab&&limit.field)?noteLine('最低配置　'+limit.h+' 个岗位 · '+limit.c+' 张卡'):'')+
  '<div id="unitRack"></div></div><div class="budget">'+
  '<div id="estimate" class="gap"></div>'+B('start','开始研发','primary wide')+'<div id="fix"></div>')+
@@ -143,7 +144,7 @@ function estimate(){
  $('estimate').innerHTML=workClock(copy,i,draft.weeks)+(lab?'':productMinimum(i))+
  effects([info('研发占用',human+' · '+check.required+' 卡'),
   check.extra&&info(robots(g)?'其中 AI 员工':'其中 AI 补位',used.bots+' 名 · '+check.extra+' 卡'),t.lead===-2&&!D.leadActive(t,i)&&info('AI 负责人','另占 2 卡'),
-  lab&&info('成功率',D.odds(copy,i)+'%'),bad('开工费',money(-D.cost(g,i))),bad('研发费',money(-D.weekly(g,i))+' / 周'),bad('预计总投入',money(-D.cost(g,i)-D.weekly(g,i)*weeks)),
+  lab&&info('成功率',D.odds(copy,i)+'%'),bad('开工费',money(-D.cost(g,i))),bad('满速研发费',money(-D.weekly(g,i))+' / 周'),Number.isFinite(weeks)&&bad('预计总投入',money(-D.cost(g,i)-D.weekly(g,i)*D.workWeeks(copy,i,1))),
   net!==null&&(net<0?bad:good)('开工后公司周净利',money(net,true))])+
  (lab?'':noteLine(t.lv<D.maxLevel-1?term('自动续研')+' · 开启':'最后一阶段'))
  draft.weeks=weeks

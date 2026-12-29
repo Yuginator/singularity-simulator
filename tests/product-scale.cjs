@@ -48,9 +48,12 @@ for(let id=0;id<8;id++){
  assert.ok(D.launchCheck(state,12).cards>0)
  const before=state.cash
  assert.ok(D.purchase(state,2,25))
- assert.ok(D.tick(state))
+ assert.equal(state.cash,before-25*D.prices(state)[2])
+ for(let n=0;n<11&&!state.lines[3].run;n++){
+  while(state.queue.length)assert.ok(D.choose(state,0))
+  assert.ok(D.tick(state))
+ }
  assert.ok(state.lines[3].run)
- assert.ok(state.cash<before)
 }
 // A late automatic renewal needs an operating reserve, not an advance payment.
 {

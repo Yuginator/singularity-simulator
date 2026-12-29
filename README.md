@@ -10,6 +10,7 @@
 | 结算顺序、存档保护、迁移 | `site/core/week.js`、`saves.js`、`migrate.js` |
 | 招募、满意度、声望、融资 | `site/systems/partners.js`、`reputation.js`、`finance.js` |
 | 竞品发布、市场份额、成本归属 | `site/systems/rivals.js`、`markets.js`、`ledger.js` |
+| 算力分配、租用、招聘与扩建 | `site/systems/capacity.js`、`site/ui/resources.js` |
 | 季度快照和回看 | `site/quarterly.js`、`site/quarter-view.js` |
 | 人物、项目界面 | `site/ui/team.js`、`site/ui/projects.js` |
 | 游戏规则与模块组装 | `site/genesis.js`，浏览器和 Node 共用同一套接口 |
@@ -30,5 +31,7 @@ for file in tests/*.cjs; do node "$file" || exit 1; done
 ```
 
 `tests/replay.cjs` 用五个固定开局检查 260 周的完整存档指纹。规则或存档格式有意变更时，先审查差异，再更新基准。仅调整表现时应保持结果一致。
+
+`node tests/sim/capacity.cjs 100` 用相同的 100 个开局比较三种算力策略、开关云租用和提前扩建，共 700 局。每局最多 520 周，区分破产、失控、获胜和未结束。脚本使用同一套扩张打法，不能据此推断普通玩家的胜率。浏览器可用 `?trial=compute` 在同一周对比研发工期、服务和净利。
 
 桌面端检查需要 Playwright 和 Chromium。在仓库根目录运行 `python3 -m http.server 3000 --directory site`，再运行 `node tests/browser/cleanup.cjs`。可用环境变量 `CHROMIUM` 指定浏览器路径。测试使用隔离的浏览器上下文。

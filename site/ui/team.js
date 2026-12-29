@@ -90,7 +90,7 @@ function projectImpact(copy,i){
   changes.push(compare('研发速度',rate(g),rate(copy),'%'))
   if(i<4)changes.push(compare('成功率',D.odds(g,i),D.odds(copy,i),'%'))
   if(i===4)changes.push(compare('对齐度提升',16+D.traitBonus(g,t.lead,'align'),16+D.traitBonus(copy,project(copy,i).lead,'align'),' 点'))
-  if(!gate(g,i)&&!t.wait)changes.push(compare(t.run?'剩余时间':'预计工期',displayWeeks(D.workWeeks(g,i)),displayWeeks(D.workWeeks(copy,i)),' 周',true))
+  if(!gate(g,i)&&!t.wait&&Number.isFinite(D.workWeeks(g,i))&&Number.isFinite(D.workWeeks(copy,i)))changes.push(compare(t.run?'剩余时间':'预计工期',displayWeeks(D.workWeeks(g,i)),displayWeeks(D.workWeeks(copy,i)),' 周',true))
  }
  if(i>=D.labCount)changes.push(compare('商业能力',D.commercial(g,D.productId(i)),D.commercial(copy,D.productId(i))))
  return changes

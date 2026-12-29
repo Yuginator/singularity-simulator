@@ -1,0 +1,20 @@
+// Paired openings, same expansion player. Run with node tests/sim/capacity.cjs [seed count].
+const D=require('../../site/genesis.js')
+const play=require('./play.cjs')
+const runs=Number(process.argv[2]||100)
+const variants=[false,true].flatMap(auto=>D.capacity.policies.map((name,p)=>({name,p,auto})))
+variants.push({name:'均衡分配 + 提前自建 4 卡',p:1,auto:false,build:true})
+for(const {name,p,auto,build} of variants){
+ const result={name,auto,runs,agi:0,asi:0,won:0,broke:0,lost:0,unfinished:0}
+ for(let seed=1;seed<=runs;seed++){
+  const [,end,stage]=play(seed,g=>{
+   if(g.week!==1)return
+   D.capacity.configure(g,p,auto,5)
+   if(build)D.purchase(g,2,1)
+  })
+  if(stage>=1)result.agi++
+  if(stage>=2)result.asi++
+  result[end||'unfinished']++
+ }
+ console.log(JSON.stringify(result))
+}

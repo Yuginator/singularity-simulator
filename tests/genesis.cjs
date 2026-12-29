@@ -164,7 +164,7 @@ function step(g,n=1){
  step(g)
  assert.ok(t.run)
  t.stop=true
- step(g,D.eta(g,6))
+ for(let n=0;n<60&&t.run;n++)step(g)
  assert.ok(!D.reserved(t))
  assert.equal(t.lead,6)
  assert.equal(t.lv,3)
@@ -190,7 +190,9 @@ function step(g,n=1){
  const p=g.labs[0].p
  step(g)
  assert.equal(g.labs[0].p,p)
- D.purchase(g,2);step(g)
+ D.purchase(g,2);step(g,2)
+ assert.equal(g.labs[0].p,p)
+ step(g)
  assert.ok(g.labs[0].p>p)
  assert.equal(g.books.lines[0].opening,opening)
  assert.equal(D.allocation(g).bots,4)

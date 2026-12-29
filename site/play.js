@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.genesis.2'+(id>0?'.trial'+id:'')
@@ -11,7 +11,7 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急'})[trial]??'创业起点'
 if(trial===8)selectedWork[2]=12
 const industryStart=location.hash==='#ranking'?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
@@ -115,7 +115,7 @@ function restoreView(view){
  focus.focus({preventScroll:true})
  dialog.scrollTop=view.scroll
 }
-const browseActions=new Set('deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop batch ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
+const browseActions=new Set('deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
 function readOnly(root){
  if(!inspecting)return
  for(const b of root.querySelectorAll('button[data-do]')){
@@ -250,17 +250,17 @@ function paintClock(){
  if(fill)fill.style.transform='scaleX('+clock.fraction+')'
 }
 function resources(){
- const a=allocation(g),net=D.economic(g).net,auto=robots(g)
+ const {load:c,net}=D.economic(g)
  const stock=[
   ['cash','资金',dollars(g.cash),label(dollars(net,true)+'/周',net>=0?'green rate':'gold rate')],
-  ['people',auto?'AI 员工':'空闲人才',auto?a.bots:a.people,auto?'名':' / '+g.people],
-  ['chip','可用算力',a.cards,' / '+g.cards],
+  ['people','工程师',c.engineers,' / '+g.people],
+  ['chip','算力',c.demand,' / '+c.total]
  ]
  return stock.map(([icon,name,value,unit],i)=>{
-  const low=i===2&&a.cards<0||i===0&&g.cash<40&&net<0
-  return '<button data-do="shop '+i+'" aria-haspopup="dialog" data-help="'+name+'">'+
+  const low=i===2&&c.short>0||i===0&&g.cash<40&&net<0
+  return '<button data-do="shop '+i+'" aria-haspopup="dialog" data-help="'+name+'" class="'+(low?'overload':'')+'">'+
    art(icon,26)+'<span class="stockLabel">'+name+'</span><span class="amount"><b class="'+(low?'red':'')+'">'+value+
-   '</b><small>'+unit+'</small></span><span aria-hidden="true" class="add">+</span></button>'
+   '</b><small>'+unit+'</small></span>'+(i?loadBar(c,i===1):'')+'<span aria-hidden="true" class="add">'+(i===2&&low?'!':'+')+'</span></button>'
  }).join('')
 }
 function render(){
@@ -303,7 +303,7 @@ function officePanel(){
   const t=project(g,i),hq=i<0,used=a.used[i]
   const caption=hq?'创始团队':title(i)
   const name=hq?'你'+(D.oversight(g)?' 等 '+(D.oversight(g)+1)+' 人':''):t.lead===-1?'':lead(t)
-  const state=hq?'董事会':t.wait?'受阻':t.run?'余 '+D.eta(g,i)+' 周':i>=D.labCount&&t.lv?'运营中':'待立项'
+  const state=hq?'董事会':t.wait?'受阻':t.run?remaining(i, '余 '):i>=D.labCount&&t.lv?'运营中':'待立项'
   const cards=hq?0:used.cards+D.leadCards(t,i)
   const staff=hq?'空闲 '+a.people+' 人':(used.human?used.human+' 人 ':'')+(used.bots?used.bots+' AI ':'')+(cards?cards+' 卡':'')
   return B(hq?team?'pool':'page 4':'project '+i,
@@ -326,7 +326,7 @@ function feed(n,offset=0){
 }
 function stateText(i,etaPrefix=''){
  const t=project(g,i)
- return t.run?allocation(g).cards<0?'算力不足':etaPrefix+D.eta(g,i)+' 周':t.wait?shortfall(D.launchCheck(g,i))||'下周继续':gate(g,i)||(t.lv?'待续研':'未立项')
+ return t.run?allocation(g).cards<0?'算力不足':remaining(i,etaPrefix):t.wait?shortfall(D.launchCheck(g,i))||'下周继续':gate(g,i)||(t.lv?'待续研':'未立项')
 }
 function constitution(){
  const d=D.intent(g)
@@ -432,27 +432,10 @@ function victory(){
   row('经营时间',g.week-1+' 周')+B('reset',trial===10?'重置试玩 · 再选其他结局':'重新开始','wide gap')+B('page 0','总部 ›','primary wide'))
  modalFrame=observatory($('worldAI'),3,false,0)
 }
-function shop(focus,count=1){
+function shop(focus){
  if(focus===0)return capitalPanel()
- const a=allocation(g),p=D.prices(g)
- const offers={
-  0:['招聘工程师','people',[good('空闲人才',change(a.people,a.people+count,' 人')),bad('工资',money(-.46*count)+' / 周')]],
-  2:['扩建机房','chip',[good('可用算力',change(a.cards,a.cards+4*count,' 卡')),bad('基础维护费',money(-.54*count)+' / 周')]],
- }
- if(focus!==1&&focus!==2)return
- const auto=focus===1&&robots(g)
- const k=auto||focus===2?2:0
- const name=auto?'AI 员工':['公司资金','人才招聘','机房算力'][focus]
- const summary=auto?'AI 员工 '+a.bots+' 名':focus===1?'员工 '+g.people+' 人':'总算力 '+g.cards+' 卡'
- const [action,icon,stats]=offers[k]
- const price=p[k]*count
- const blocked=short(price)
- const batches='<div class="batches">'+[1,5,10,25].map(n=>
-  B('batch '+focus+' '+n,'+'+(k?n*4+' 卡':n+' 人'),n===count?'primary':'btn')).join('')+'</div>'
- popup(name,wallet(summary)+
-  (auto?noteLine(term('AI 员工')+' · 每名占 '+D.aiCost(g)+' 卡'):'')+
-  batches+effects(stats)+B('buy '+k+(count===1?'':' '+count),art(icon,22)+(blocked||action)+(price?'　'+money(-price):''),'primary wide',!!blocked)+
-  (blocked?B('shop 0','公司资金 ›','wide gap'):''))
+ if(focus===1)return engineerPanel()
+ if(focus===2)return computePanel()
 }
 function permission(i,asking=false){
  const {name:n,detail:s,icon}=rights[i],on=g.rights[i],resist=g.stage>=2&&g.skills[4]<60
@@ -670,6 +653,7 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
+  '<a href="?trial=compute" class="link wide gap">算力告急 · 研发还是用户 ›</a>'+
   '<a href="?trial=size" class="link wide gap">企业规模 · 对手的兴衰 ›</a>'+
   '<a href="?trial=partners" class="link wide gap">公司合作 · 模型授权 ›</a>'+
   '<a href="?trial=debut" class="link wide gap">首次发布 · 选择商业模式 ›</a>'+
@@ -883,8 +867,24 @@ function respond(act,i,k,j){
   case 'accounts':return accounts()
   case 'ledger':return ledger(i)
   case 'shop':return shop(i)
-  case 'batch':return shop(i,k)
-  case 'buy':if(!D.purchase(g,i,k))return;return returnToProject(null,'已完成 · 余额 '+dollars(g.cash))
+  case 'batch':$('orderQty').value=k;quoteOrder();if(i===2)showCapacity();return
+  case 'savePower':
+   if(!D.capacity.configure(g,...powerSettings()))return
+   return returnToProject(null,'已更新算力分配')
+  case 'cutStaff':{
+   const input=$('cutQty')
+   if(!input.reportValidity()||!D.capacity.dismiss(g,+input.value))return
+   return returnToProject(null,'已裁撤 '+input.value+' 名工程师')
+  }
+  case 'buy':{
+   if(!D.purchase(g,i,k))return
+   if(i===0||i===2){
+    const order=g.orders.find(o=>o.kind===i&&o.start===g.week)
+    return returnToProject(null,'第 '+order.due+' 周 · '+(i?order.count*4+' 卡投用':order.count+' 名工程师到岗'))
+   }
+   return done()
+  }
+
   case 'goal':return g.end==='won'?victory():popup('让 AI 接管世界',goals())
   case 'handover':if(!D.handover(g,i))return;return done()
   case 'project':return projectForm(i)
@@ -997,6 +997,8 @@ document.addEventListener('click',e=>{
  try{respond(act,...args.map(Number))}finally{parentView=null}
 })
 document.addEventListener('input',e=>{
+ if(e.target.id==='orderQty'){quoteOrder();if($('rackStats'))showCapacity();return}
+ if(e.target.closest('#dispatchPolicy'))return showCapacity()
  if(e.target.closest('#delegation'))return showPlan()
  if(e.target.id==='edit'||e.target.id==='firmInput')e.target.setCustomValidity('')
 })
@@ -1040,6 +1042,7 @@ if(atFounding())page=0
 render();pending()
 if(!dialog.open&&trial===18&&page===0&&g.week===20)pricePanel(0)
 if(!dialog.open&&trial===17)openChronicle()
+if(!dialog.open&&trial===23&&!g.end&&!g.queue.length&&g.week===18)computePanel()
 if(!dialog.open&&interviewTrial!=null&&g.week===18&&g.pool.includes(interviewTrial))interview(interviewTrial,-1)
 if(!dialog.open&&location.hash==='#goals'&&!g.end&&!g.queue.length)respond('goal')
 if(!dialog.open&&trial===5&&location.hash==='#capital'&&!g.end&&!g.queue.length)capitalPanel()

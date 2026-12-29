@@ -16,7 +16,7 @@ function industryPanel(lines){
  const teams=ids.map(id=>{
   const t=g.lines[id],net=lines[D.productJob(id)].net
   const blocked=t.wait||t.run&&shortage
-  const status=blocked?'受阻':t.run?'余 '+D.eta(g,D.productJob(id))+' 周':t.lv===D.maxLevel?'完成':t.lv?'待续研':'未开发'
+  const status=blocked?'受阻':t.run?remaining(D.productJob(id), '余 '):t.lv===D.maxLevel?'完成':t.lv?'待续研':'未开发'
   return B('project '+(D.productJob(id)),appArt(id,18)+'<span>'+products[id][0]+'</span>'+
    label(status,blocked?'gold':t.run?'blue':'muted')+'<b>'+(t.lv||net?shortProfit(net):'—')+'</b>','hqLine')
  }).join('')
@@ -51,14 +51,14 @@ function headquarters(){
  const target=[30,60,90,100][g.stage]
  const ready=g.skills.slice(0,4).filter(n=>n>=target).length
  const objective=g.end==='won'?'大胜 · '+(D.endings[g.ending]?.[0]||'奇点'):D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':!devMode?'胜利目标 ›':'结局进度　'+Math.max(...D.endings.map((_,i)=>D.endingProgress(g,i)))+'/'+(3*D.maxLevel)
- const alert=D.halted(g)?['project 4','行业停研 · 对齐研究']:allocation(g).cards<0?['shop 2','算力不足']:g.cash<40&&f.net<0?['shop 0','资金告急']:null
+ const alert=D.halted(g)?['project 4','行业停研 · 对齐研究']:f.load.short?['shop 2','算力缺口 '+f.load.short+' 卡']:g.cash<40&&f.net<0?['shop 0','资金告急']:null
  function wing(lab){
   const action=lab?'labDesk':'productDesk'
   const name=lab?'研究院':'产品工坊'
   const icon=lab?'flask':'parcel'
   return B(action,art(icon,21)+name,'wingSign '+(lab?'labPin':'productPin'))
  }
- const supplies=[['people',robots(g)?'AI 员工':'招聘人才'],['chip','扩建机房']]
+ const supplies=[['people',robots(g)?'AI 员工':'招聘工程师'],['chip','算力中心']]
  const supplyBar='<div class="supplies" role="group" aria-label="公司资源">'+supplies.map(([icon,name],j)=>
   B('shop '+(j+1),art(icon,25)+'<i aria-hidden="true">+</i>','supply',false,name)).join('')+'</div>'
  const trialLink=!storageOK?'<span class="saveWarning" role="alert">无法保存进度，请检查浏览器存储权限</span>':trial>0?'<span class="trialTag">'+trialTitle()+' 试玩'+trialExit()+'</span>':''
@@ -179,7 +179,7 @@ function productStation(i,selected){
  const id=D.productId(i),t=g.lines[id],[name,,,,,steps]=products[id],done=t.lv===steps.length
  const blocked=t.wait?shortfall(D.launchCheck(g,i)):!done&&!t.run?gate(g,i):''
  const status=done?'◆ '+steps.at(-1)[0]:blocked?blocked.replace('需要','需').replace('缺少','缺'):
-  t.wait?'等待复工':t.run?(t.stop?'将暂停':'研发中')+' · '+D.eta(g,i)+' 周':
+  t.wait?'等待复工':t.run?(t.stop?'将暂停':'研发中')+' · '+remaining(i):
   t.lv?'待续研':D.recentProduct(g,id)?'新方向':'待开发'
  const progress=steps.map((_,k)=>{
   const current=k===t.lv&&(t.run||t.interrupted)
@@ -265,7 +265,7 @@ function productBarrier(i,check){
   if(!gaps.length)return notice(art('flask',30),check.rule,fix('page 1','去研究院'))
   return gaps.map(([k,n])=>{
    const name=skills[k],lab=g.labs[k]
-   const status=lab.run?'研究中 · 还需 '+D.eta(g,k)+' 周':lab.wait?'研究暂停':''
+   const status=lab.run?remaining(k, '研究中 · 还需 '):lab.wait?'研究暂停':''
    const number='<small>'+g.skills[k]+' / '+n+'</small>'
    const progress='<span class="needMeter"><i style="width:'+100*g.skills[k]/n+'%"></i></span>'
    return notice(projectIcon(k,36),'<b>'+name+'还差 '+round(n-g.skills[k])+' 点</b>'+number+
@@ -274,7 +274,7 @@ function productBarrier(i,check){
   }).join('')
  }
  if(check.minimum)return notice(art('people',28),check.minimum,fix('project '+i,'调整配置'))
- const missing=[[check.people,'people','还缺 '+check.people+' 人','shop 1','招聘人才'],
+ const missing=[[check.people,'people','还缺 '+check.people+' 人','shop 1','招聘工程师'],
   [check.cards,'chip','还缺 '+check.cards+' 张算力卡','shop 2','扩建机房'],
   [check.cash,'cash','还缺 '+money(check.cash),'shop 0','查看资金']].filter(([amount])=>amount)
  if(missing.length)return missing.map(([,icon,text,act,name])=>notice(art(icon,28),text,fix(act,name))).join('')
@@ -295,7 +295,7 @@ function productBench(i,line,single){
  const id=D.productId(i),t=g.lines[id],steps=products[id][5],done=t.lv===steps.length
  const j=Math.min(t.lv,steps.length-1),[stage,story]=steps[j]
  const check=!done&&!t.run&&(t.wait||gate(g,i))?D.launchCheck(g,i):null
- const duration=t.run?'还需 '+D.eta(g,i)+' 周':!check&&!done?'预计 '+workTime(D.workWeeks(g,i)):''
+ const duration=t.run?remaining(i, '还需 '):!check&&!done?'预计 '+workTime(D.workWeeks(g,i)):''
  const tag=done?'已完成':t.run?'研发中':check?.reason?'研发受阻':t.wait?'待复工':t.lv?'已暂停':'待开发'
  const state=label(tag,done||t.run?'green':check?.reason?'gold':'muted')
  const heading=pair('<h3>'+stage+'</h3>'+state,duration?'<strong>'+duration+'</strong>':'','stageHead')
@@ -322,13 +322,13 @@ function workbench(lab){
  }
  const choices=ids.map(k=>{
   const job=project(g,k)
-  const tag=job.wait?'受阻':job.run?'余 '+D.eta(g,k)+' 周':g.skills[k]+(k===4?'%':' 点')
+  const tag=job.wait?'受阻':job.run?remaining(k, '余 '):g.skills[k]+(k===4?'%':' 点')
   return stationSlot(k,'<button class="station '+(job.wait?'waiting':'')+'" data-do="selectWork '+k+'" aria-pressed="'+(k===i)+'">'+
    projectIcon(k,26)+'<b>'+skills[k]+'</b><small>'+tag+'</small>'+
    (job.run||job.interrupted?bar(job.p*100,job.wait?'gold':'green',k):'')+'</button>')
  }).join('')
  const why=t.wait?stateText(i):!t.run?gate(g,i):''
- const current=t.run?(allocation(g).cards<0?'缺算力':'还需 '+D.eta(g,i)+' 周'):why||D.eta(g,i)+' 周'
+ const current=t.run?(allocation(g).cards<0?'缺算力':remaining(i, '还需 ')):why||remaining(i)
  const action=t.wait?why?'查看原因':'项目配置':t.run?'管理项目':why?'查看条件':'启动实验'
  const clue=researchLead(i)
  return '<div class="stationPicker topics">'+choices+'</div><section class="bench"><div class="workScene">'+

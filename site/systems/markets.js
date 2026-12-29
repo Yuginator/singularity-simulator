@@ -158,7 +158,7 @@ function MarketCompetition({
     const rate=cap(.078+pressure-loyalty-friction+(launch?.045*shield:0),.02,.28)*(row.firm?1:Math.max(0,1-mod(g,'guard')/100))
     if(!row.firm&&i===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=5)return row.billable*m.use*rate*(lv(g,PRODUCT.MEDICINE)>=6?0:.5)
     const loyal=!row.firm&&i===MARKET.INFORMATION?faithful(g):0
-    return Math.max(0,row.billable*m.use-loyal)*rate*(!row.firm&&i===MARKET.INFORMATION?(lv(g,PRODUCT.COMPANION)>=5?.75:lv(g,PRODUCT.COMPANION)>=4?.85:1):1)
+    return Math.max(0,row.billable*m.use-loyal)*(rate+(row.firm?0:(1-o.service)*.18))*(!row.firm&&i===MARKET.INFORMATION?(lv(g,PRODUCT.COMPANION)>=5?.75:lv(g,PRODUCT.COMPANION)>=4?.85:1):1)
    })
    const pool=o.adoption*100+sum(moving)
    // People who declined a renewal can move to any other supplier this week.

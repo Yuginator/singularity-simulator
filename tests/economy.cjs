@@ -6,7 +6,8 @@ const D=require('../site/genesis.js')
  g.cash=1000
  for(const [i,count] of [[0,0],[1,-1],[2,1.25],[2,101],[3,2],[4,2]])assert.equal(D.purchase(g,i,count),false)
  assert.ok(D.purchase(g,0,10)&&!D.purchase(g,1,5)&&D.purchase(g,2,25))
- assert.deepEqual([g.cash,g.people,g.cards],[680,18,114])
+ assert.deepEqual([g.cash,g.people,g.cards],[680,8,14])
+ assert.deepEqual(g.orders.map(o=>[o.count,o.due]),[[10,6],[25,11]])
  const before=structuredClone(g)
  assert.ok(!D.purchase(g,0,100))
  assert.deepEqual(g,before)
@@ -46,7 +47,7 @@ const D=require('../site/genesis.js')
 // Same product, same opponents and fixed rival prices. Only model ability changes.
 function compete(skill,share=0){
  const g=D.fresh(112)
- Object.assign(g,{skills:[skill,skill,skill,skill,88],cash:5000,week:5,nextBill:500,nextEvent:500,request:500})
+ Object.assign(g,{skills:[skill,skill,skill,skill,88],cards:100,cash:5000,week:5,nextBill:500,nextEvent:500,request:500})
  for(const r of g.foes){r.power=58;r.skills.fill(58);r.next=500;for(const t of r.portfolio)t.reprice=500}
  g.lines[0].lv=3
  Object.assign(g.markets[0],{use:35,share})
@@ -85,10 +86,11 @@ console.log('40 weeks, same prices. Weak vs strong share:',weak.share,strong.sha
  const tasks=[2,4]
  const forecast=D.forecast(g,tasks,100,20,0)
  assert.equal(g.cards,10)
- assert.equal(forecast.cards,42)
- assert.ok(forecast.labs[0].run)
+ assert.equal(forecast.cards,10)
+ assert.equal(forecast.orders[0].count,8)
+ assert.ok(!forecast.labs[0].run)
  assert.ok(D.allocation(forecast).cards>=D.buffer(forecast))
- assert.equal(forecast.cash,1000-390-8*10)
+ assert.equal(forecast.cash,1000-8*10)
  const reserved=D.forecast(g,tasks,600,20,0)
  assert.equal(reserved.cash,1000)
  assert.equal(reserved.cards,10)

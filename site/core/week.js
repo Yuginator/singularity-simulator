@@ -1,7 +1,7 @@
 // The order is part of the simulation. Settle last week's contracts before
 // applying new abilities, then let automation use whatever remains free.
 function WeeklyCycle({
-  halted, releaseStalled, all, launch, advance, deadlines, settleOperations, settleWorld,
+  arrive, halted, releaseStalled, all, launch, advance, deadlines, settleOperations, settleWorld,
   mind, discover, rivalProducts, checkMilestones, enterprise, closeQuarter,
   conversation, tree, log, refreshTalent, update, checkEnd
 }) {
@@ -9,8 +9,8 @@ function WeeklyCycle({
     jobs.forEach((t, i) => { if (t.interrupted) launch(g, i) })
   }
 
-  function finishProjects(g, jobs, waiting) {
-    jobs.forEach((_, i) => advance(g, i))
+  function finishProjects(g, jobs, waiting, ratio) {
+    jobs.forEach((_, i) => advance(g, i, ratio))
     if (g.blackout) g.blackout--
     releaseStalled(g)
     resumePaid(g, jobs)
@@ -34,6 +34,7 @@ function WeeklyCycle({
       }
     }
     g.week++
+    arrive(g)
     if ((g.week - 1) % 4 === 0 && tree.available(g)) log(g, '理念', '理念点 +1 · 可以选择新理念。')
     refreshTalent(g)
     update(g)
@@ -54,9 +55,9 @@ function WeeklyCycle({
 
     const accounts = settleOperations(g)
     settleWorld(g, accounts)
-    finishProjects(g, jobs, waiting)
+    finishProjects(g, jobs, waiting, accounts.load.pace)
     deadlines(g)
-    mind(g, paused)
+    mind(g, paused, accounts.load.pace)
     discover(g)
     rivalProducts(g)
     checkMilestones(g)

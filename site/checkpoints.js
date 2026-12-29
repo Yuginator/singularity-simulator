@@ -83,6 +83,14 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===23){
+  const demo=createCheckpoint(D,1)
+  demo.cards=24
+  demo.lines[0].price=0
+  demo.markets[0].use=80
+  demo.speech='对话助手免费后，机房快撑不住了。'
+  return demo
+ }
  if(trial===22){
   // Play through the first launch until the next release needs research.
   const demo=initialCompany(D,21)
@@ -185,7 +193,7 @@ function initialCompany(D,trial){
  if(trial===4||trial===20){
   // Replay normal market turns so the size trial starts mid-streak.
   const size=trial===20,demo=D.fresh(size?57:1),weeks=size?63:67
-  Object.assign(demo,{cash:size?5600:1600,people:16,cards:36})
+  Object.assign(demo,{cash:size?5600:1600,people:16,cards:36,compute:{policy:1,auto:true,budget:50}})
   for(let i=0;i<weeks;i++){
    while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo
    for(const j of [5,7,6,8,9,10,0,2,1,3])D.start(demo,j,j<5?4:2,j<5?8:3)

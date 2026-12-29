@@ -91,7 +91,7 @@ function teamRow(l,a){
  const effort=[human&&human+' 人',bots&&bots+' AI',cards&&cards+' 卡'].filter(Boolean).join(' · ')
  const current=!!(t.run||t.wait||!lab&&t.lv||cost||g.books?.lines[i].opening)
  const status=t.wait?label(stateText(i),'gold'):t.run?
-  label(a.cards<0?'缺算力':(t.stop?'结束后停 · ':'')+'余 '+D.eta(g,i)+' 周',a.cards<0||t.stop?'gold':'muted'):
+  label(a.cards<0?'缺算力':(t.stop?'结束后停 · ':'')+remaining(i, '余 '),a.cards<0||t.stop?'gold':'muted'):
   !lab&&t.lv===D.maxLevel?'已完成':gate(g,i)||(!lab&&t.lv?'待续研':lab?'成功率 '+D.odds(g,i)+'%':D.recentProduct(g,id)?'新产品':'待开发')
  const metric=lab&&!cost?'账单':lab?dollars(cost):shortProfit(net)
  const amount=current?B('ledger '+i,metric+' ›','lineCash',false,title(i)+' · 查看项目账单'):
@@ -249,7 +249,7 @@ function showPlan(){
  if(!preview){$('trialPlan').innerHTML=noteLine('先研究对齐，把对齐度提高到 60%。');return}
  const a=allocation(preview)
  const entries=preview.plan.history.filter(([w])=>w===g.week)
- const net=D.economic(preview).net
- const stats=effects([info('剩余现金',money(preview.cash)),(net<0?bad:good)('调度后公司周净利',money(net,true)),info('空闲人手 / 算力',a.people+' 人 / '+a.cards+' 卡'),...moodChanges(preview)])
+ const {net,load}=D.economic(preview)
+ const stats=effects([info('剩余现金',money(preview.cash)),(net<0?bad:good)('调度后公司周净利',money(net,true)),info('空闲工程师',a.people+' 人'),load.short?bad('算力缺口',load.short+' 卡'):info('空闲算力',load.free+' 卡'),...moodChanges(preview)])
  $('trialPlan').innerHTML=stats+(entries.length?entries.reverse().map(([,s])=>'<div>'+moneyInText(s)+'</div>').join(''):noteLine(D.autonomous(preview)?preview.plan.status:'经营决策由你负责。'))
 }

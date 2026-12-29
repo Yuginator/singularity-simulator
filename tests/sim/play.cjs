@@ -2,9 +2,11 @@ const assert=require('node:assert/strict')
 const D=require('../../site/genesis.js')
 function play(seed,policy=()=>{},observe=()=>{}){
  const g=D.fresh(seed)
+ // This expansion strategy leases up to ten cards while waiting for construction.
+ D.capacity.configure(g,1,true,5)
  assert.ok(D.assign(g,0,g.pool.find(k=>g.candidates[k][5]===0)))
  const order=[5,6,7,8,9,10]
- function buy(i){if(g.cash>D.prices(g)[i]+22)D.purchase(g,i)}
+ function buy(i){if(!g.orders?.some(o=>o.kind===i)&&g.cash>D.prices(g)[i]+22)D.purchase(g,i)}
  function act(){
   while(g.queue.length){
    if(!D.choose(g,0)&&!D.choose(g,1))throw Error('stuck')
@@ -30,7 +32,7 @@ function play(seed,policy=()=>{},observe=()=>{}){
    if(g.skills[i]>=90||g.labs[i].run)continue
    const {h,c,fee,scale}=D.requirements(g,i)
    if(scale>1&&g.cash<fee*1.4+65)continue
-   if(scale>1&&g.cards<scale*16)D.purchase(g,2,Math.ceil((scale*16-g.cards)/4))
+   if(scale>1&&g.cards<scale*16&&!g.orders?.some(o=>o.kind===2))D.purchase(g,2,Math.ceil((scale*16-g.cards)/4))
    D.start(g,i,Math.ceil(3*scale),Math.ceil(5*scale))||D.start(g,i,Math.max(3,h),Math.max(5,c))
   }
  }

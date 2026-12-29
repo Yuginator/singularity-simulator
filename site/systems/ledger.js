@@ -26,16 +26,22 @@ function Ledger({
      sales:salesShare? salesShare*f.outputs[market].sales:0,
      salary:used.human*.46+(g.partners[t.lead]?.[2]||0),
      usage:fraction?fraction*f.outputs[market].inference:0,
-     research:researchBill(g,i)}
+     research:researchBill(g,i,f.load.pace)}
    })
    const income=apportion(cents(f.income-f.royalties),lines.map(l=>l.sales))
    const idlePay=Math.max(0,a.people)*.46+sum(directors(g).map(k=>g.partners[k][2]))
    const wages=apportion(f.wage,[...lines.map(l=>l.salary),idlePay])
    const dev=apportion(f.dev,lines.map(l=>l.research))
-   // When the cluster is overbooked, share only the physical cards we pay for.
-   const demand=sum(lines.map(l=>l.cards))+selfCards(g)
-   const unit=.135*g.cards/Math.max(g.cards,demand,1)
-   const power=apportion(f.power,[...lines.map(l=>l.cards*unit+l.usage),(Math.max(a.cards,0)+selfCards(g))*unit])
+   // Price physical capacity by actual service. Charge the temporary burst
+   // to the products whose customers generated it, never to idle cards.
+   const load=f.load,unit=.135,discount=(f.power-load.fee)/(g.cards*unit+sum(lines.map(l=>l.usage))||1)
+   const demand=sum(load.inference)
+   const weights=lines.map(l=>{
+    const def=load.fixed[l.i],served=l.cards-def+def*load.pace
+    const share=l.i<labCount||!demand?0:load.inference[productId(l.i)]/demand
+    return discount*((served+share*(load.users*load.service-load.rented))*unit+l.usage)+share*load.fee
+   })
+   const power=apportion(f.power,[...weights,(load.free+selfCards(g)*load.pace)*unit*discount])
    for(const l of lines){
     const i=l.i
     l.income=income[i];l.wage=wages[i];l.dev=dev[i];l.power=power[i]
