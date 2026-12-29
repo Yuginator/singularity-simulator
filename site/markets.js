@@ -229,7 +229,7 @@ function sector(i){
   const t=g.lines[id],j=D.productJob(id),why=gate(g,j)
   const state=t.wait?stateText(j):t.run?'研发中 · '+stateText(j):t.lv?'已上线 · '+t.lv+'/'+D.maxLevel:why||'可立项'
   return '<div class="sectorAction">'+appArt(id,27)+'<div class="grow"><b>'+title(j)+'</b><small>'+state+'</small>'+productOrigin(id)+'</div>'+
-   priceLink(id,true)+(t.lv?B('ad '+id,t.ad?'推广中 · '+t.ad.left+' 周':'营销','btn compact'):'')+
+   priceLink(id)+(t.lv?B('ad '+id,t.ad?'推广中 · '+t.ad.left+' 周':'营销','btn compact'):'')+
    B('project '+j,t.run||t.wait?'查看':t.lv===D.maxLevel?'路线':why?'条件':'研发',!why&&!t.run&&!t.wait&&!t.lv?'primary compact':'btn compact')+'</div>'
  }).join('')
  const finances=live||cost?'<div class="industryMoney">'+

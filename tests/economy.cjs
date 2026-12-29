@@ -43,11 +43,11 @@ const D=require('../site/genesis.js')
  }
  console.log('Bulk purchase, scaled budgets, payroll and grandfathered experiments passed')
 }
-// Same product, same campaign, same opponents. Only model ability changes.
+// Same product, same campaign, same opponents and fixed rival prices. Only model ability changes.
 function compete(skill,share=0){
  const g=D.fresh(112)
  Object.assign(g,{skills:[skill,skill,skill,skill,88],cash:5000,week:5,nextBill:500,nextEvent:500,request:500})
- for(const r of g.foes){r.power=58;r.skills.fill(58);r.next=500}
+ for(const r of g.foes){r.power=58;r.skills.fill(58);r.next=500;for(const t of r.portfolio)t.reprice=500}
  g.lines[0].lv=3
  Object.assign(g.markets[0],{use:35,share})
  const start=D.economic(g).outputs[0]

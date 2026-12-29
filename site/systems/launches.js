@@ -1,6 +1,6 @@
 // A premiere belongs to a shipped version. Later assignments and upgrades cannot
 // transfer the credit. Mode 0 is also the fallback for unattended simulations.
-function ProductLaunches({products, productJob, milestones, cap, round, economic, books,
+function ProductLaunches({products, productJob, milestones, pricing, cap, round, economic, books,
   spend, log, reputation, dispatchNote, allowed, target}) {
   const modes = ['低调上线', '技术演示', '全球发布会']
   const grades = ['发布翻车', '不及预期', '反响平平', '表现良好', '大获成功', '现象级产品']
@@ -47,8 +47,20 @@ function ProductLaunches({products, productJob, milestones, cap, round, economic
     const best = Math.max(...board.slice(1).map(r => r.score))
     return {score:own.score, gap:round(own.score-best)}
   }
+  // The draft survives minimizing and reloading. Only a successful launch
+  // commits the subscription terms, together with the publicity cost.
+  function choosePrice(g,id,price){
+    const draft=g.premieres?.[0]
+    if(g.end||g.queue.length||!draft||draft.id!==id||draft.level!==1||!pricing.modes.includes(price))return false
+    draft.price=price
+    return true
+  }
   function preview(g, draft) {
-    const m = products[draft.id][1]
+    const m=products[draft.id][1]
+    if(draft.level===1&&draft.price!=null){
+      g={...g,lines:g.lines.slice()}
+      g.lines[draft.id]={...g.lines[draft.id],price:draft.price}
+    }
     return standing(economic(g).outputs[m].board,draft.id)
   }
   function present(g,id,mode,auto=false) {
@@ -57,6 +69,10 @@ function ProductLaunches({products, productJob, milestones, cap, round, economic
     if (!draft || (!auto && index!==0) || !Number.isInteger(mode) || !modes[mode] || g.end) return false
     const line = g.lines[id], cost = draft.fees[mode]
     if ((cost && g.cash < cost) || line.premiere || (mode===2 && draft.host.stage===1)) return false
+    if(draft.level===1){
+      line.price=draft.price??pricing.tier(line)
+      line.reprice=g.week+4
+    }
     g.premieres.splice(index,1)
     if (!g.premieres.length) delete g.premieres
     if (cost) {
@@ -66,7 +82,7 @@ function ProductLaunches({products, productJob, milestones, cap, round, economic
     const {host, level} = draft
     line.premiere = {id, level, host, tier:draft.tier, mode, auto, cost, start:g.week, samples:[],
       baseline:line.recentCustomers?.slice() || [], gap:0, choice:0}
-    const message = products[id][0]+' · '+modes[mode]+(cost?' · −'+cost+' 万':'')
+    const message = products[id][0]+' · '+(level===1?pricing.tiers[line.price][0]+' · ':'')+modes[mode]+(cost?' · −'+cost+' 万':'')
     if (auto) dispatchNote(g,message)
     else log(g,'发布',message)
     return true
@@ -158,6 +174,6 @@ function ProductLaunches({products, productJob, milestones, cap, round, economic
       if (run.samples.length===4) finish(g,line,run)
     }
   }
-  return {modes,grades,fame,departure,portfolio,queue,present,preview,automate,promotion,settle}
+  return {modes,grades,fame,departure,portfolio,queue,choosePrice,present,preview,automate,promotion,settle}
 }
 if (typeof module!=='undefined') module.exports=ProductLaunches

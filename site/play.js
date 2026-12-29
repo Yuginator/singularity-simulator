@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.genesis.1'+(id>0?'.trial'+id+([2,8,10].includes(id)?'.seven':''):'')
@@ -11,7 +11,7 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价'})[trial]??'创业起点'
 if(trial===8)selectedWork[2]=12
 const industryStart=location.hash==='#ranking'?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
@@ -681,6 +681,7 @@ function checkpointPanel(){
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
   '<a href="?trial=size" class="link wide gap">企业规模 · 对手的兴衰 ›</a>'+
   '<a href="?trial=partners" class="link wide gap">公司合作 · 模型授权与联合研发 ›</a>'+
+  '<a href="?trial=debut" class="link wide gap">首次发布 · 选择商业模式 ›</a>'+
   '<a href="?trial=prices" class="link wide gap">价格战 · 对手率先降价 ›</a>'+
   '<a href="?trial=chronicle" class="link wide gap">世界编年史 · 2026 ›</a>'+
   '<a href="?trial=hire" class="link wide gap">合伙人面试试玩 ›</a>'+
@@ -735,6 +736,11 @@ function respond(act,i,k,j){
  }
  if(g.end&&!['rivalBook','chronicle','bulletin','dismiss','inbox','clearInbox','locate','trends','sector','quarter','ledger','accounts','menu','manual','reset','new','close','page','goal'].includes(act))return pending()
  switch(act){
+  case 'debutPrice':
+   if(!D.launches.choosePrice(g,i,k))return
+   save()
+   updateDebutPrice(g.premieres[0])
+   return
   case 'premiere':
    if(!D.launches.present(g,i,k))return
    D.launches.automate(g)
@@ -825,6 +831,7 @@ function respond(act,i,k,j){
    if(!D.cooperation.cancel(g,i))return
    return done('已解约，13 周内对方不再接受合作')
   case 'rivalBook':return rivalBook(i)
+  case 'previewPrice':return previewPrice(i,k)
   case 'pricing':return pricePanel(i)
   case 'setPrice':
    if(!D.pricing.change(g,i,k))return

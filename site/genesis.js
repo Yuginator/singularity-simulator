@@ -536,8 +536,8 @@ function economic(g){
  })
  let unemployed=0,raw=0
  outputs.forEach((o,i)=>{
-  const {use,share}=g.markets[i]
-  const base=use*share/10000
+  const {use}=g.markets[i]
+  const base=use*o.board[0].billable/10000
   const act=g.lines.filter((t,k)=>products[k][1]===i&&t.ad)
   const promo=act.reduce((n,t)=>n*[1,.7,1.65,1][t.ad.id],1)*(i===MARKET.GOVERNMENT?world.govSales(g):1)
   const premium=[lv(g,PRODUCT.COMPANION)>=2?1.25:1,1,lv(g,PRODUCT.MEDICINE)>=2?1.3:1,(lv(g,PRODUCT.ROBOTICS)>=2?1.25:1)*(lv(g,PRODUCT.CODE)===maxLevel?1.3:1),1,1][i]
@@ -1147,7 +1147,7 @@ const {
   cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i)
 })
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
- products,markets,rivals,cap,round,sum,log,law,halted,recordMove,
+ PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,recordMove,
  relations:(...args)=>cooperation.relations(...args)
 })
 const cooperation=(typeof module!=='undefined'?require('./systems/cooperation.js'):Cooperation)({
@@ -1184,7 +1184,7 @@ const interviews = (typeof module !== 'undefined' ? require('./systems/interview
  labCount, project, gate, hireBlock, hire, assign, log, commitments, careers, tree, available, portfolio:(g,k)=>launches.portfolio(g,k)
 })
 const launches = (typeof module !== 'undefined' ? require('./systems/launches.js') : ProductLaunches)({
- products, productJob, milestones, cap, round, economic, books, spend, log, reputation,
+ products, productJob, milestones, pricing, cap, round, economic, books, spend, log, reputation,
  dispatchNote, allowed, target
 })
 const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterprise)({

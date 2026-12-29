@@ -13,8 +13,8 @@
 .keyWords{padding:6px 0 12px;color:#ffe4aa;font-size:15px}
 .keyMeta{padding:9px 0;border-top:1px solid #393d59;font-size:13px}
 .keyOptions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-button.keyOption{display:grid;text-align:left;align-content:start;gap:5px;padding:12px 14px;background:#202744;border:1px solid #474f72;border-radius:9px}
-button.keyOption strong{font-size:17px;color:#f5f1ff}
+button.keyOption{display:grid;text-align:left;align-content:start;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:11px;background:#202744;border:1px solid #474f72;border-radius:9px}
+button.keyOption strong{font-size:16px;color:#f5f1ff}
 button.keyOption b{font-size:15px}
 button.keyOption small,.keySummary small{color:#b9c7df;font-size:12px}
 button.keyOption:is(:hover,:focus-visible):not(:disabled){background:#333959;border-color:#ffdb93;transform:translateY(-2px)}
@@ -35,11 +35,23 @@ button.keyOption:is(:hover,:focus-visible):not(:disabled){background:#333959;bor
 }
 @media(max-width:630px){
  .keyOptions,.keyReview{grid-template-columns:1fr}
- button.keyOption{grid-template-columns:1fr auto;padding:9px}
- button.keyOption small:first-of-type{display:none}
- button.keyOption small:last-child{grid-column:1/-1}
+ button.keyOption{padding:8px 10px;gap:1px}
  .keyScreen canvas{width:9vw!important;height:9vw!important}
  .keyScreen small{font-size:10px}
  .keyScreen{gap:1px}
  .keyScreen strong{font-size:14px}
+}
+.bizTitle{display:flex;align-items:center;justify-content:space-between;font-weight:650;margin:12px 0 7px}
+.bizTitle small{font-weight:450}
+.debutModes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.debutMode{display:grid;gap:2px;padding:8px 4px;background:#222743}
+.debutMode[aria-pressed=true]{color:var(--peach);background:#433749;border-color:var(--peach);box-shadow:inset 0 -3px #eda461}
+.debutMode[aria-pressed=true] small{color:inherit}
+#debutHint{margin-top:7px;font-size:13px;color:#c6d1ea}
+button.keyOption small{grid-column:1/-1}
+@media(max-width:630px){
+ .keyBody{padding:9px 12px 12px}
+ .debutModes{grid-template-columns:repeat(2,1fr)}
+ .debutMode{display:flex;align-items:center;justify-content:space-between;padding:9px;font-size:13px}
+ .debutMode small{font-size:11px}
 }

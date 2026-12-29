@@ -2,6 +2,7 @@ const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
 const {opening}=require('../site/checkpoints.js')
 const demo=()=>opening(D,18),P=D.pricing
+assert.deepEqual(P.modes,[0,2,3,4])
 const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
 function step(g,n=1){
  while(n--){
@@ -13,8 +14,8 @@ function step(g,n=1){
  const g=demo(),before=JSON.stringify(g),normal=D.operations(g)
  assert.equal(JSON.stringify(g),before)
  assert.equal(g.priceNews.firm,1)
- assert.equal(P.tier(g.foes[1].portfolio[0]),1)
- for(const bad of [-1,5,1.5,null,3])assert.equal(P.change(g,0,bad),false)
+ assert.equal(P.tier(g.foes[1].portfolio[0]),2)
+ for(const bad of [-1,1,5,1.5,null,3])assert.equal(P.change(g,0,bad),false)
  assert.equal(P.change(g,g.lines.findIndex(t=>!t.lv),2),false)
  assert.ok(P.change(g,0,0))
  const free=D.operations(g)
@@ -27,7 +28,21 @@ function step(g,n=1){
  assert.equal(P.change(saved,0,4),false)
  step(saved)
  assert.equal(P.change(saved,0,4),true)
- assert.ok(D.operations(saved).lines[5].income>0)
+ const quoted=D.operations(saved)
+ const row=quoted.f.outputs[0].board[0]
+ assert.ok(row.billable>0&&row.billable<row.share)
+ const copy=reload(saved)
+ assert.deepEqual(D.operations(copy),quoted)
+ delete copy.lines[0].renewal
+ assert.ok(quoted.lines[5].income>0&&quoted.lines[5].income<D.operations(copy).lines[5].income)
+ step(saved)
+ const m=saved.markets[0]
+ assert.ok(m.flow.cancelled>0)
+ assert.equal(D.round(m.share+D.sum(m.others)),100)
+ assert.equal(saved.books.lines[5].recentIncome.at(-1),quoted.lines[5].income)
+ step(saved)
+ assert.equal(m.flow.cancelled,undefined)
+ assert.equal(saved.books.lines[5].recentIncome.length,5)
  // Two products serve one market. Free users cost money but contribute no sales.
  g.lines[6].lv=2
  const {lines,f,overhead}=D.operations(g)
@@ -80,5 +95,46 @@ function step(g,n=1){
  const copy=reload(saved)
  step(saved,12);step(copy,12)
  assert.deepEqual(saved,copy)
+}
+{
+ let g=opening(D,21)
+ assert.equal(P.change(g,0,2),false)
+ assert.equal(D.launches.choosePrice(g,0,1),false)
+ assert.ok(D.launches.choosePrice(g,0,2))
+ g=reload(g)
+ const cash=g.cash
+ g.cash=0
+ assert.equal(D.launches.present(g,0,2),false)
+ assert.equal(P.tier(g.lines[0]),3)
+ assert.equal(P.wait(g,g.lines[0]),0)
+ g.cash=cash
+ assert.ok(D.launches.present(g,0,1))
+ assert.equal(P.wait(g,g.lines[0]),4)
+ assert.equal(P.tier(g.lines[0]),2)
+ step(g,4)
+ g.lines[0].lv=4
+ D.launches.queue(g,0)
+ assert.equal(D.launches.choosePrice(g,0,4),false)
+ assert.ok(D.launches.present(g,0,0))
+ assert.equal(P.tier(g.lines[0]),2)
+ assert.equal(P.wait(g,g.lines[0]),0)
+ const unattended=opening(D,21)
+ step(unattended)
+ assert.equal(unattended.lines[0].price,3)
+}
+{
+ const g=demo()
+ g.lines[0].price=g.priceNews.price=g.foes[1].portfolio[0].price=1
+ const saved=reload(g)
+ assert.equal(saved.lines[0].price,2)
+ assert.equal(saved.priceNews.price,2)
+ assert.equal(saved.foes[1].portfolio[0].price,2)
+ assert.ok(!saved.lines[0].renewal)
+ const chat=P.cancellations(0,3,4,2,0)
+ assert.ok(chat>P.cancellations(3,3,4,2,0)&&chat>P.cancellations(0,3,4,2,20))
+ const t=saved.foes[1].portfolio[0]
+ t.price=4;t.renewal={week:saved.week,from:0}
+ const rival=D.economic(saved).outputs[0].board[2]
+ assert.ok(rival.billable<rival.share)
 }
 console.log('Pricing, mixed billing, financing, exits and save migration passed')

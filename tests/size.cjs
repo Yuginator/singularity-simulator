@@ -43,12 +43,12 @@ const E=D.enterprise
   assert.ok(D.tick(g));assert.ok(D.tick(copy))
   assert.deepEqual(g.foes,copy.foes)
  }
- assert.equal(g.foes[4].size.tier,1)
- const r=g.foes[5]
+ assert.equal(g.foes[5].size.tier,1)
+ const r=g.foes[2]
  assert.equal(r.size.tier,2)
- assert.equal(D.cooperation.opinion(g,5).mood,'友好')
+ assert.equal(D.cooperation.opinion(g,2).mood,'友好')
  r.size.tier=1
- assert.equal(D.cooperation.opinion(g,5).mood,'忌惮')
+ assert.equal(D.cooperation.opinion(g,2).mood,'忌惮')
  // Older saves have no history. Do not announce changes on load.
  for(const f of g.foes)delete f.size
  const old=D.restore(JSON.parse(JSON.stringify(g)))
@@ -68,7 +68,7 @@ const E=D.enterprise
  const small=decision(0,3,200),big=decision(2,3,200)
  assert.ok(big.last.payroll>small.last.payroll)
  assert.equal(small.price,3)
- assert.equal(big.price,1)
+ assert.equal(big.price,2)
  assert.equal(decision(4,3,100).price,3)
  assert.equal(decision(0,13,800).pace,1)
  assert.ok(decision(2,13,800).pace>1)

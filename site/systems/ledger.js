@@ -60,6 +60,11 @@ function Ledger({
     const item=book.lines[l.i]
     item.cost=cents(item.cost+l.cost)
     item.income=cents(item.income+l.income)
+    if(l.i>=labCount&&g.lines[productId(l.i)].lv){
+     const recent=item.recentIncome??=[]
+     recent.push(l.income)
+     if(recent.length>5)recent.shift()
+    }
    }
    book.trend.push(f.net)
    if(book.trend.length>13)book.trend.shift()

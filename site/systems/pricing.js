@@ -1,10 +1,31 @@
 // Prices are relative to each industry's going rate. Existing products and
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
-function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMove,relations}){
- const tiers=[
-  ['免费',0,40,1.65],['补贴',.25,26,1.37],['低价',.6,15,1.16],
-  ['标准',1,0,1],['高端',1.6,-25,.68]
- ]
+function Pricing({PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,recordMove,relations}){
+ // Keep the shipped price IDs. Retire 1 (the old 25% subsidy) on load.
+ const tiers={
+  0:['免费开放',0,40,1.65],2:['低价普及',.6,18,1.22],
+  3:['标准订阅',1,0,1],4:['高端服务',1.6,-25,.68]
+ }
+ const modes=Object.keys(tiers).map(Number)
+ const sensitivity={
+  [PRODUCT.CHAT]:1.35,[PRODUCT.CODE]:.85,[PRODUCT.TUTOR]:1.15,[PRODUCT.MEDICINE]:.25,
+  [PRODUCT.SCIENCE]:.5,[PRODUCT.GOVERNMENT]:.4,[PRODUCT.COMPANION]:.55,[PRODUCT.ROBOTICS]:.8
+ }
+ // One renewal decision at the new price, before the first bill. Even customers
+ // who value quality highly may decline to go from free to paid.
+ function cancellations(id,from,to,level,lead){
+  if(from>=to)return 0
+  const jump=tiers[to][1]-tiers[from][1]
+  const resistance=cap(1-(level-1)*.06-lead*.009,.52,1.35)
+  return cap((jump*(.12+.23*sensitivity[id])+(from===0?.28:0))*resistance,0,.94)
+ }
+ function set(t,p,week,lockWeeks){
+  const old=tier(t)
+  if(p>old)t.renewal={week,from:old}
+  else delete t.renewal
+  t.price=p
+  t.reprice=week+lockWeeks
+ }
  // Larger firms have more fixed overhead but commit more of their reserves
  // to price campaigns and expand research sooner when profitable.
  const overhead=[0,.5,1.5,3,5]
@@ -16,8 +37,8 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
  function change(g,id,p){
   const t=g.lines[id]
   if(!Number.isInteger(id)||!t?.lv||g.end||g.queue.length||t.ad?.id===3||
-     !Number.isInteger(p)||!tiers[p]||p===tier(t)||wait(g,t))return false
-  t.price=p;t.reprice=g.week+4
+     !modes.includes(p)||p===tier(t)||wait(g,t)||g.premieres?.some(d=>d.id===id&&d.level===1))return false
+  set(t,p,g.week,4)
   log(g,'定价',products[id][0]+'改为'+tiers[p][0]+'。')
   return true
  }
@@ -43,7 +64,7 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
  function sectorSale(g,i,m,o){
   const row=o.board[i+1]
   if(!row.items.length)return 0
-  const base=g.markets[m].use*row.share/10000
+  const base=g.markets[m].use*row.billable/10000
   const best=Math.max(0,...o.board.filter(x=>x!==row).map(x=>x.best?.strength||0))
   const promo=row.items.reduce((v,p)=>v*[1,.7,1.65][p.ad?.id??0],1)
   return revenue(row,m,base,erosion(best))*(1+Math.max(...row.items.map(p=>p.lv))*.085)*promo*(m===3&&law(g,0)?.75:1)
@@ -54,7 +75,7 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
   for(const [m,o] of outputs.entries()){
    const row=o.board[i+1]
    if(!row.items.length)continue
-   const base=g.markets[m].use*row.share/10000
+   const base=g.markets[m].use*row.billable/10000
    sales+=sectorSale(g,i,m,o)
    usage+=inference(base,r.power,r.skills[3])
    marketing+=sum(row.items.map(p=>p.ad?[1.5,.75,1.125][p.ad.id]:0))
@@ -123,17 +144,17 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
    const runway=b.cash/Math.max(1,b.last.cost-b.last.backing)
    const reserve=reserves[r.size.tier]
    const push=(falling||row.share<20)&&runway>reserve&&g.markets[m].use>=18
-   if(old<=1||old===2&&b.last.net<0&&!falling)p=standard
-   else if(ahead&&row.share>38&&!falling&&!defend)p=4
-   else if(push&&!r.portfolio.some(line=>tier(line)<=1)&&g.week>=(t.nextSubsidy||0)&&[1,2,5].includes(i)){
-    p=runway>reserve+11&&(i===2||cheap)?0:1
+   if(old===0||old===2&&b.last.net<0&&!falling)p=standard
+   else if(ahead&&row.share>38&&!falling&&!defend&&old>=standard)p=4
+   else if(push&&sensitivity[t.id]>=.7&&!r.portfolio.some(line=>tier(line)===0)&&g.week>=(t.nextSubsidy||0)&&[1,2,5].includes(i)){
+    p=runway>reserve+11&&(i===2||cheap)?0:2
     t.nextSubsidy=g.week+48
    }else if(defend&&runway>reserve&&b.last.net>=0)p=2
-   else if((push||cheap&&row.share<28)&&runway>10&&[1,2,3,5].includes(i))p=2
+   else if(sensitivity[t.id]>=.5&&(push||cheap&&row.share<28)&&runway>10&&[1,2,3,5].includes(i))p=2
   }else if(!urgent&&row.share>50)p=4
   if(old===p)return
   recordMove(g,i,'price',t.id,old,p)
-  t.price=p;t.reprice=g.week+1+(p<=1?8:4)
+  set(t,p,g.week+1,p===0?8:4)
   if(g.lines.some((l,j)=>(l.lv||l.run)&&products[j][1]===m)){
    const name=rivals[i][0],text=name+'的'+products[t.id][0]+'改为'+tiers[p][0]+'。'
    log(g,'定价',text)
@@ -180,6 +201,6 @@ function Pricing({products,markets,rivals,cap,round,sum,log,law,halted,recordMov
    }
   }
  }
- return {sectorSale,tiers,tier,wait,change,stance,revenue,inference,erosion,init,settle}
+ return {sectorSale,tiers,modes,standard,sensitivity,cancellations,tier,wait,change,stance,revenue,inference,erosion,init,settle}
 }
 if(typeof module!=='undefined')module.exports=Pricing

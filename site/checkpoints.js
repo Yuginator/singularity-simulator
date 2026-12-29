@@ -83,6 +83,16 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===21){
+  const demo=D.fresh(411)
+  D.hire(demo,demo.pool[0])
+  demo.candidates[demo.team[0]][1][4]=83
+  D.assign(demo,5,demo.team[0])
+  D.start(demo,5,2,3)
+  demo.lines[0].p=.999
+  D.tick(demo)
+  return demo
+ }
  if(trial===19){
   // Several complementary firms. No pre-signed deals or scripted opinions.
   const demo=createCheckpoint(D,1,25)
@@ -107,7 +117,7 @@ function initialCompany(D,trial){
   demo.lines[0].run=false
   demo.lines[0].p=0
   demo.nextEvent=demo.week+12
-  // Seed a genuine subsidy decision using a low incumbent share and run
+  // Seed a genuine price cut using a low incumbent share and run
   // the previous week's settlement. No invented cash flow in this view.
   demo.markets[0].others=[22,12,0,25,0,0,10]
   demo.foes[1].portfolio[0].cooldown=9
@@ -166,7 +176,7 @@ function initialCompany(D,trial){
  }
  if(trial===4||trial===20){
   // Replay normal market turns so the size trial starts mid-streak.
-  const size=trial===20,demo=D.fresh(size?5:1),weeks=size?69:68
+  const size=trial===20,demo=D.fresh(size?54:1),weeks=size?63:68
   Object.assign(demo,{cash:size?5600:1600,people:16,cards:36})
   for(let i=0;i<weeks;i++){
    while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo

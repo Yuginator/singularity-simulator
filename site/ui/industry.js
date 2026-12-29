@@ -20,7 +20,7 @@ function moveText(i,[week,kind,id,from,to]){
   case 'renew':return product+'续约 26 周'
   case 'joint':return '与你联合研究'+skills[id]
   case 'ended':return ({expired:'模型授权到期',broken:'你提前解除了授权',closed:'合作终止',success:'联合研发成功',failed:'联合实验未通过验证'})[id]
-  case 'price':return product+'　'+D.pricing.tiers[from][0]+' → '+D.pricing.tiers[to][0]
+  case 'price':return product+'　'+(D.pricing.tiers[from]?.[0]??'补贴')+' → '+(D.pricing.tiers[to]?.[0]??'补贴')
   case 'model':return '发布 '+rivals[i][1]+' '+id+'.0'
   case 'finance':return '获得 '+dollars(id)+' 过桥融资'
   case 'pace':return id===0?'暂停研发':id<1?'缩减研发预算':id>1?'增加研发预算':'恢复常规研发'

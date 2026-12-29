@@ -31,27 +31,39 @@ function premiereStage(show,caption,body,locked){
  modalFrame=keynoteScene($('keyCanvas'),show)
  modalFrame(0)
 }
+function updateDebutPrice(draft){
+ const selected=draft.price??D.pricing.tier(g.lines[draft.id])
+ for(const b of dialog.querySelectorAll('.debutMode'))b.setAttribute('aria-pressed',Number(b.value)===selected)
+ $('debutHint').textContent=businessNote(selected)
+}
+function debutPicker(id){
+ const buttons=D.pricing.modes.map(k=>
+  '<button class="debutMode" value="'+k+'" data-do="debutPrice '+id+' '+k+'">'+
+  '<b>'+D.pricing.tiers[k][0]+'</b><small>'+priceRate(k)+'</small></button>').join('')
+ return '<div class="bizTitle">商业模式<small>4 周后可调价</small></div>'+
+  '<div class="debutModes" role="group" aria-label="商业模式">'+buttons+'</div>'+
+  '<div id="debutHint" aria-live="polite"></div>'
+}
 function premiereChoice(draft){
- const {id,fees,host}=draft
- const gap=D.launches.preview(g,draft).gap
- const rival=gap>0?'领先竞品 '+gap+' 分':gap<0?'落后竞品 '+Math.abs(gap)+' 分':'与竞品持平'
+ const {id,level,fees,host}=draft
  const copy=[
-  ['直接推送给用户','不会损失声望，也不会成为代表作'],
-  ['现场展示新功能','产品越强，越容易赢得口碑'],
-  ['名气越大，观众越多','失败会损失声望和公众支持']
+  '直接上线，声望不降',
+  '靠产品实力赢口碑',
+  '明星带来曝光，失手会掉声望'
  ]
  const opts=fees.map((fee,mode)=>{
   const why=mode===2 && host.stage===1?'需 ASI 主持':fee>g.cash?'资金不足':''
   return B('premiere '+id+' '+mode,'<strong>'+D.launches.modes[mode]+'</strong>'+
-   '<small>'+copy[mode][0]+'</small><b class="'+(fee?'gold':'green')+'">'+(why?why+' · ':'')+(fee?money(-fee):'免费')+'</b>'+
-   '<small>'+copy[mode][1]+'</small>','keyOption',!!why)
+   '<b class="'+(fee?'gold':'green')+'">'+(why||(fee?dollars(-fee):'$0'))+'</b>'+
+   '<small>'+copy[mode]+'</small>','keyOption',!!why)
  }).join('')
  const pending=g.premieres.length
  const tag=(pending>1?' · 还有 '+(pending-1)+' 场':'')
  premiereStage(draft,'新品发布'+tag,
-  '<div class="keyWords">'+debutLine(draft)+'</div>'+
-  pair(label(rival,gap>=0?'green':'red')+'　'+term('发布效果','观察 4 周'),'现金 '+money(g.cash),'keyMeta')+
+  (level===1?debutPicker(id):'<div class="keyWords">'+debutLine(draft)+'</div>'+row('商业模式',priceName(g.lines[id])))+
+  '<div class="bizTitle">'+term('发布效果','选择宣发方式')+'<small>现金 '+money(g.cash)+'</small></div>'+
   '<div class="keyOptions">'+opts+'</div>',true)
+ if(level===1)updateDebutPrice(draft)
 }
 function premiereSummary(run){
  const {id,host,level,grade,customers,delta}=run

@@ -58,7 +58,8 @@ function MarketCompetition({
    const strength=cooperation.strength(model,key)
    const [trust,business]=firm?profiles[firm-1]:[g.support,commercial(g,id)]
    const price=pricing.tier(t),terms=pricing.tiers[price]
-   const value=cap(model[3]+terms[2]+(ad===1?20:ad===2?-10:0))
+   const sensitivity=pricing.sensitivity[id]
+   const value=cap(model[3]+terms[2]*sensitivity+(ad===1?20:ad===2?-10:0))
    const parts=[strength,round(t.lv*100/maxLevel),value,trust,business]
    const score=round(sum(parts.map((n,k)=>n*weights[k])))
    // Campaigns change the chance of winning a customer, never the score of an existing account.
@@ -67,7 +68,7 @@ function MarketCompetition({
    if(leadWeeks(g,id))reach*=g.lines[id].debut.rival===firm-1?1.5:.75
    if(!firm&&t.referral?.through>=g.week)reach*=1+t.referral.boost/100
    if(!firm)reach=promotion(g,id,reach,score)
-   let interest=Math.exp((score-50)/12)*reach*acquisitionBonus(id,t.lv)*terms[3]
+   let interest=Math.exp((score-50)/12)*reach*acquisitionBonus(id,t.lv)*terms[3]**sensitivity
    if(firm&&monopoly(g))interest*=.7
    if(!firm){
     const sell=garrisoned(g,m)||m===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=6?1:cap(1-(g.reg-25)*.009,.22,1)
@@ -75,7 +76,8 @@ function MarketCompetition({
     interest*=sell*(1+traitBonus(g,t.lead,'sales'))*(1+(mod(g,'reach')+echoes(g)*mod(g,'inherit'))/100)
     if(!garrisoned(g,m)&&law(g,2)&&g.markets[m].share>50)interest*=.5
    }
-   return {firm,id,key,price,lv:t.lv,ad:t.ad,strength,parts,score,interest}
+   const from=t.renewal?.week===g.week?t.renewal.from:price
+   return {firm,id,key,price,from,lv:t.lv,ad:t.ad,strength,parts,score,interest}
   }
   function demand(g,i,ours){
    const m=g.markets[i],offers=ours.slice()
@@ -84,8 +86,13 @@ function MarketCompetition({
    })
    const shares=[m.share,...splitShare(100-m.share,m.others)]
    const board=shares.map((share,firm)=>({firm,share,items:[],interest:0,score:0}))
+   // A premium plan needs a competitive model. Compare to other firms only.
    for(const p of offers){
     const row=board[p.firm]
+    const bestOther=Math.max(0,...offers.filter(x=>x.firm!==p.firm).map(x=>x.strength))
+    const lead=bestOther?p.strength-bestOther:0
+    if(p.price===4)p.interest*=Math.exp(cap(lead/22,-1.6,.55))
+    if(p.from<p.price)p.cancel=pricing.cancellations(p.id,p.from,p.price,p.lv,lead)
     row.items.push(p)
     row.interest+=p.interest
     row.paidInterest=(row.paidInterest||0)+p.interest*pricing.tiers[p.price][1]
@@ -95,7 +102,23 @@ function MarketCompetition({
    legacy.score=16
    legacy.interest=Math.exp((legacy.score-50)/12)
    const total=sum(board.map(row=>row.interest))
-   for(const row of board)row.choice=row.interest/total
+   for(const row of board){
+    row.choice=row.interest/total
+    row.billable=row.share
+    if(!row.share||!row.items.some(p=>p.cancel))continue
+    // Split existing subscribers using the old offer, not the new, less attractive price.
+    const weights=row.items.map(p=>{
+     if(!p.cancel)return p.interest
+     const t=row.firm?g.foes[row.firm-1].portfolio.find(t=>t.id===p.id):g.lines[p.id]
+     const model=row.firm?g.foes[row.firm-1].skills:g.skills
+     return offer(g,row.firm,p.id,{...t,price:p.from},model).interest
+    })
+    if(!sum(weights))continue
+    const lost=sum(row.items.map((p,j)=>weights[j]*(p.cancel||0)))/sum(weights)
+    const loyal=!row.firm&&i===MARKET.INFORMATION&&m.use?faithful(g)/m.use:0
+    const protection=!row.firm&&i===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=6
+    if(!protection)row.billable-=Math.max(0,row.share-loyal)*lost
+   }
    const rivalsHere=offers.filter(p=>p.firm)
    const power=Math.max(0,...rivalsHere.map(p=>p.strength))
    const frontier=Math.max(power,...ours.map(p=>p.strength))
@@ -112,9 +135,9 @@ function MarketCompetition({
     if(!t.lv)return
     const p=offer(g,0,id,t,g.skills)
     ours[products[id][1]].push(p)
-    growth[id]=p.interest
    })
    const outputs=ours.map((items,m)=>demand(g,m,items))
+   for(const o of outputs)for(const p of o.board[0].items)growth[p.id]=p.interest
    return {growth,outputs}
   }
   // Only newly adopting customers and those willing to switch shop this week.
@@ -134,21 +157,26 @@ function MarketCompetition({
     const shield=row.firm?1:lv(g,PRODUCT.COMPANION)===maxLevel?0:i===MARKET.INFORMATION&&lv(g,PRODUCT.CHAT)>=4?.5:1
     const launch=releasing.some(r=>r.firm!==row.firm)
     const rate=cap(.078+pressure-loyalty-friction+(launch?.045*shield:0),.02,.28)*(row.firm?1:Math.max(0,1-mod(g,'guard')/100))
-    if(!row.firm&&i===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=5)return row.share*m.use*rate*(lv(g,PRODUCT.MEDICINE)>=6?0:.5)
+    if(!row.firm&&i===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=5)return row.billable*m.use*rate*(lv(g,PRODUCT.MEDICINE)>=6?0:.5)
     const loyal=!row.firm&&i===MARKET.INFORMATION?faithful(g):0
-    return (row.share*m.use-loyal)*rate*(!row.firm&&i===MARKET.INFORMATION&&lv(g,PRODUCT.COMPANION)>=5?.75:1)
+    return Math.max(0,row.billable*m.use-loyal)*rate*(!row.firm&&i===MARKET.INFORMATION&&lv(g,PRODUCT.COMPANION)>=5?.75:1)
    })
    const pool=o.adoption*100+sum(moving)
-   const customers=rows.map((r,k)=>r.share*m.use-moving[k]+pool*r.choice)
+   // People who declined a renewal can move to any other supplier this week.
+   const exits=rows.map(r=>(r.share-r.billable)*m.use)
+   const switched=rows.map((r,k)=>exits[k]/Math.max(1e-12,1-r.choice))
+   const restored=sum(switched)
+   const customers=rows.map((r,k)=>r.billable*m.use-moving[k]+(pool+restored-switched[k])*r.choice)
    const next=splitShare(100,customers)
    m.use=round(m.use+o.adoption)
    m.share=next[0];m.others=next.slice(1)
    m.delta=round(m.share-before)
    const fresh=o.adoption*100*rows[0].choice
-   const exchanges=rows.slice(1).map((r,k)=>moving[k+1]*rows[0].choice-moving[0]*r.choice)
-   m.flow={fresh:round(fresh),incoming:round((sum(moving)-moving[0])*rows[0].choice),
-    outgoing:round(moving[0]*(1-rows[0].choice)),exchanges:exchanges.map(round),
+   const exchanges=rows.slice(1).map((r,k)=>(moving[k+1]+switched[k+1])*rows[0].choice-(moving[0]+switched[0])*r.choice)
+   m.flow={fresh:round(fresh),incoming:round((sum(moving)-moving[0]+restored-switched[0])*rows[0].choice),
+    outgoing:round(moving[0]*(1-rows[0].choice)+exits[0]),exchanges:exchanges.map(n=>round(n)||0),
     changes:rows.map((r,k)=>round(next[k]-r.share)),net:round(fresh+sum(exchanges))}
+   if(exits[0]>0)m.flow.cancelled=round(exits[0])
    if(m.share>50&&before<=50)log(g,'主导',markets[i][0]+' · '+markets[i][2])
    if(m.share<=50&&before>50)log(g,'市场',markets[i][0]+'份额跌至 '+m.share+'%，行业奖励暂停。')
   }

@@ -67,6 +67,9 @@ function SaveMigration({
    }
    initRivals(g)
    initPortfolios(g)
+   // Retired subsidy plans move to the low-price plan without a reprice penalty.
+   for(const line of [...g.lines,...g.foes.flatMap(r=>r.portfolio)])if(line.price===1)line.price=2
+   if(g.priceNews?.price===1)g.priceNews.price=2
    if(!g.productStages){
     // A completed legacy line keeps its powers. Paid, unfinished stages keep their progress and crew.
     for(const t of [...g.lines,...g.foes.flatMap(r=>r.portfolio)])if(t.lv===5)t.lv=maxLevel
