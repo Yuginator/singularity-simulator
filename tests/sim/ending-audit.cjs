@@ -18,5 +18,5 @@ for(let seed=1;seed<=count;seed++)for(let world=0;world<6;world++)for(let side=0
    row.colonists=D.colonists(g)
   }
  },()=>{},world)
- console.log(JSON.stringify({...row,week,end,points:D.tree.points(last),picks:D.tree.active(last)}))
+ console.log(JSON.stringify({...row,week,end,picks:D.tree.active(last)}))
 }

@@ -44,9 +44,9 @@ function boardSeats(){
 }
 function culturePin(){
  if(!access().culture)return ''
- const available=D.tree.available(g)
- return B('cultureDesk','<b>'+art('culture',20)+sections[5]+'</b><small>理念点 '+D.tree.points(g)+'</small>',
-  'pin culturePin'+(available?' ready':''))
+ const pending=D.tree.pending(g)
+ return B('cultureDesk','<b>'+art('culture',20)+sections[5]+'</b>'+(pending?'<small>待讨论 · '+pending+'</small>':''),
+  'pin culturePin'+(pending?' ready':''))
 }
 function headquarters(){
  const {f,lines}=D.operations(g)

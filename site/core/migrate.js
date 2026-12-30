@@ -34,14 +34,14 @@ function SaveMigration({
    // IDs from the former 65-node charter do not map to these choices.
    if(g.ethos?.version===2){
     const active=g.ethos.active.filter(id=>id<6)
-    g.ethos={version:3,active,spent:active.length}
+    g.ethos={version:3,active}
    }
    if(g.ethos&&g.ethos.version!==3){
     delete g.ethos
     g.amend=0
-    log(g,'理念','理念树已更新。理念点已退回，请重新选择方向。')
+    log(g,'理念','请重新选择公司方针。')
    }
-   // Convert the retired fourth-week prompt into an unspent point.
+   if(g.ethos)delete g.ethos.spent
    if(g.queue.some(q=>q.kind==='charter'))g.queue=g.queue.filter(q=>q.kind!=='charter')
    // Opening the funding screen creates a save before the company is founded.
    if(g.week===1&&g.queue[0]?.kind==='founding')Object.assign(g,openingDate)

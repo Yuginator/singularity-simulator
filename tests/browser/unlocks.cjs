@@ -32,7 +32,7 @@ const {chromium}=require('playwright')
   await p.evaluate(()=>{g.lines[0].lv=1;D.launches.queue(g,0);done()})
   assert.ok(await modal.locator('#keyCanvas').isVisible())
   await click('premiere 0 0')
-  assert.match(await text(),/对话助手.*上线了/)
+  assert.match(await text(),/聊天机器人.*上线了/)
   assert.equal(await modal.locator('.unlockGroup').count(),1)
   assert.equal(await modal.locator('.unlockItem').count(),4)
   await checkSize()
@@ -85,7 +85,7 @@ const {chromium}=require('playwright')
   await p.waitForFunction(()=>!g.guidance.pending.length)
   await p.reload()
   assert.equal(await modal.count(),0)
-  // An early product is live when the first idea point and dispatch arrive.
+  // An early product is live when company culture and dispatch arrive.
   // Both choices in the same tree count as one destination, even after reload.
   await p.evaluate(()=>{g=D.fresh(7);D.choose(g,3);g.lines[0].lv=1;done()})
   await p.evaluate(()=>{g.week=5;g.compute=D.capacity.online(g);done()})

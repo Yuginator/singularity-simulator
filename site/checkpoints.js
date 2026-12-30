@@ -239,7 +239,7 @@ function initialCompany(D,trial){
   demo.skills[1]=49
   delete demo.foes[4].size
   D.enterprise.init(demo)
-  demo.ethos={version:3,active:[4],spent:1}
+  demo.ethos={version:3,active:[4]}
   demo.nextEvent=demo.week+9
   D.tick(demo)
   return demo

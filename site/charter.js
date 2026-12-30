@@ -25,7 +25,7 @@ function visibleIdea(id){
 function ideaCard(id){
  const n=D.tree.nodes[id],owned=D.tree.has(g,id),p=D.tree.plan(g,id)
  const state=owned?'learned':p.revision?'alternative':p.reason?'later':'ready'
- const tag=owned?'✓':p.revision?'改选':n.cost+' 点'
+ const tag=owned?'✓':p.revision?'改选':'›'
  return B('idea '+id,emblem(ideaIcons[id])+'<b>'+n.name+'</b><small>'+n.brief+'</small><i>'+tag+'</i>','idea '+state)
 }
 // Every visible node represents a question. Its two stances live in a separate view.
@@ -40,11 +40,10 @@ function debate(id){
 }
 function valueTree(){
  const v=D.tree,rows=[[],[],[]]
- let pending=0
+ const pending=v.pending(g)
  function add(level,x,id,title,icon,attr,parents=[]){
   const n=v.nodes[id],selected=n.issue?n.issue.choices.find(i=>v.has(g,i)):v.root(g,n.group)
   const set=selected!=null,known=v.visible(g,n)
-  if(!set&&known)pending++
   const caption=set?v.nodes[selected].name:title
   const badge=set?'✓':known?'›':'…'
   const btn=B('debate '+id,art(icon,30)+'<b>'+caption+'</b><span>'+badge+'</span>','branchNode '+(set?'chosen':known?'pending':'hiddenIdea'))
@@ -68,8 +67,7 @@ function valueTree(){
  }).join('')
  const status=D.halted(g)?B('project 4','停研 · 前往对齐研究 ›','link red'):
   v.has(g,10)?B('page 3 2','衍生模型 '+D.echoes(g)+' / 6 ›','link'):''
- return '<section class="valueTree"><div class="ideaHeader"><h2>'+(pending?'待讨论 · '+pending:'公司方针')+'</h2>'+
-  '<span>'+term('理念点')+' <b>'+v.points(g)+'</b></span></div>'+
+ return '<section class="valueTree"><div class="ideaHeader"><h2>'+(pending?'待讨论 · '+pending:'公司方针')+'</h2></div>'+
   '<div class="ideaMap">'+art('culture',32)+branches+'</div>'+status+'</section>'
 }
 function policyRules(id){
@@ -113,10 +111,10 @@ function issueVoices(id){
 }
 function ideaPanel(id){
  const v=D.tree,n=v.nodes[id],on=v.has(g,id),{reason,revision,removed}=v.plan(g,id)
- const consequence=!on&&revision?hint('取代「'+v.nodes[removed[0]].name+'」，已用点数不退。')+
+ const consequence=!on&&revision?hint('取代「'+v.nodes[removed[0]].name+'」')+
   effects([bad('资金',dollars(-8,true)),bad('对齐度','−5'),lv(g,2)===D.limit(2)&&D.pupils(g)>0&&bad('认同学生','−25%'),D.faithful(g)&&bad('教团信徒','−'+headcount(D.audience.people(0,Math.ceil(D.faithful(g)/2))))])+
   noteLine('改选后 13 周内不能再次改选。'):''
- const bottom=on?'':B('adopt '+id,reason||((revision?'改选':'采纳')+'「'+n.name+'」 · '+n.cost+' 点'),'primary wide',!!reason)
+ const bottom=on?'':B('adopt '+id,reason||((revision?'改选':'采纳')+'「'+n.name+'」'),'primary wide',!!reason)
  const week=g.ethos?.chosen?.[id]
  popup(n.name+(on?' · 已生效':''),(on&&week?noteLine('第 '+week+' 周采纳'):'')+'<p class="promise">'+n.story+'</p>'+
   effects([info(motives[n.aim]+'偏好','+'+n.weight),...nodeEffects(n),...policyRules(id)])+consequence+

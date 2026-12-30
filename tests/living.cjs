@@ -55,7 +55,7 @@ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' vs '+b)
  // No new income from in-kind benefits, even at saturation.
  const g=sample(TUTOR,MEDICINE,ROBOTICS,CODE,GOVERNMENT,CHAT,COMPANION)
  g.unemployment=65;g.cards=3000
- g.ethos={version:3,active:[8],spent:3}
+ g.ethos={version:3,active:[8]}
  g.foes.forEach(r=>r.portfolio=[])
  g.lines.forEach((t,i)=>{t.lv=D.limit(i);t.price=0})
  g.markets.forEach(m=>{m.share=m.use=100;m.others.fill(0)})

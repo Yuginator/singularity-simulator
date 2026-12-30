@@ -31,7 +31,7 @@ for(let n=start;n<start+count;n++){
   for(const k of ['H1','H2','H3','H4'])if(D.unlocked(g,k))row[k]??=j+1
   assert.ok(Number.isFinite(g.cash)&&g.foes.every(r=>Number.isFinite(r.business.cash)&&!r.portfolio.some(t=>D.isChip(t.id))))
  }
- Object.assign(row,{end:g.end,cards:g.cards,cash:g.cash,points:D.tree.points(g),unlocked:D.eligible(g).length,
+ Object.assign(row,{end:g.end,cards:g.cards,cash:g.cash,unlocked:D.eligible(g).length,
   rivals:g.foes.map(r=>r.hardware||{}),closed:g.foes.filter(r=>r.business.closed).length})
  console.log(JSON.stringify(row))
 }

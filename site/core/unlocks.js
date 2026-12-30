@@ -20,8 +20,8 @@ const Unlocks=(()=>{
   if(p.valuation)add('valuation','cash','估值与股权','公司完成了第一笔股权融资',
    '查看公司估值和各股东的持股比例。','资金','shop 0',true)
   if(p.culture){
-   add('culture','culture','文化与理念',g.week>=5?'公司运营满 4 周，获得第一个理念点':stage,
-    '用理念点选择公司方针。你的选择也会影响 AI 的偏好。','文化与理念','page 5')
+   add('culture','culture','文化与理念',g.week>=5?'公司运营满 4 周':stage,
+    '决定优先投入科研还是产品开发。你的选择会影响 AI 的偏好。','文化与理念','page 5')
    if(p.ideas[1])add('source','project6','开源与闭源',discovery,
     '现在可以决定是否公开模型。','文化与理念','page 5')
    if(p.ideas[0])add('safety','project4','AI 安全与技术乐观主义',p.near?intelligence:'对齐度降至 '+g.skills[4]+'%',

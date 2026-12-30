@@ -373,8 +373,6 @@ html{scroll-padding-block:calc(var(--hud-height) + 8px) calc(var(--dock) + 12px)
 .ideaHeader,.idea{display:flex;align-items:center;gap:7px}
 .ideaHeader{margin-bottom:10px;flex-wrap:wrap}
 .ideaHeader h2{font-size:18px}
-.ideaHeader>span{margin-left:auto;font-size:13px;color:#c3c8e1}
-.ideaHeader b{color:var(--peach);font-size:18px}
 .ideaMap{margin-top:-30px;text-align:center}
 .ideaMap>.pixel{display:block;margin:auto}
 .ideaMap>svg{display:block;width:100%;height:24px;fill:none;stroke:#7288ad;stroke-width:2}

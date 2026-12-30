@@ -983,7 +983,7 @@ function mind(g,paused,ratio){
   react(g,'stage')
   g.stage=s;g.queue.push({kind:'stage',id:s})
   g.speech=['','现在，我能自己设计实验了。','如果让我来管理公司，我们还能走得更快。','我已看到了所有可能。最后的决定，交给谁？'][s]
-  log(g,'跃迁',g.name+' 成为 '+stages[s]+' · 理念点 +2')
+  log(g,'跃迁',g.name+' 成为 '+stages[s])
  }
  if(!g.stage)return
  const a=g.skills[SKILL.ALIGNMENT],key=preference(g).find(i=>g.skills[i]<100)
@@ -1212,7 +1212,7 @@ function adopt(g,id){
  if(reason)return false
  const fee=tree.tuition(g,id)
  if(fee?.change&&!pricing.change(g,PRODUCT.TUTOR,fee.price))return false
- g.ethos??={version:3,active:[],spent:0}
+ g.ethos??={version:3,active:[]}
  const node=tree.nodes[id]
  // One reaction per decision, never a recurring penalty for dissent.
  for(const k of founders(g)){
@@ -1237,7 +1237,6 @@ function adopt(g,id){
   }
  }
  g.ethos.active=tree.active(g).filter(k=>!removed.includes(k)).concat(id)
- g.ethos.spent+=node.cost
  ;(g.ethos.chosen??={})[id]=g.week
  if(!canDelegate(g)&&g.plan.focus===3){
   g.plan.focus=0;log(g,'调度','自主判断已关闭，经营目标回到科研领先。')
@@ -1363,7 +1362,7 @@ const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : 
 const advanceWeek = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
  arrive:capacity.arrive, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
  mind, discover, rivalProducts, checkMilestones, enterprise, closeQuarter,
- conversation, tree, log, refreshTalent, update, checkEnd
+ conversation, log, refreshTalent, update, checkEnd
 })
 // Interactive clients select a launch before advancing. Headless callers
 // that advance without a selection always take the no-spend option.

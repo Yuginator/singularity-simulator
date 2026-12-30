@@ -5,7 +5,6 @@ const progress=typeof module!=='undefined'?require('./core/progression.js'):Prog
 const {PRODUCT:P,products}=typeof module!=='undefined'?require('./content/catalog.js'):GameCatalog
 const active=g=>g.ethos?.active??[]
 const has=(g,id)=>active(g).includes(id)
-const points=g=>Math.max(0,Math.floor((g.week-1)/4)+2*g.stage-(g.ethos?.spent??0))
 const roots=['研究有风险，先做什么？','要公开模型权重吗？','科研和产品，谁先拿预算？']
 const groups=['实验室','模型','产品']
 const issues=[
@@ -63,12 +62,15 @@ const rows=[
 const nodes=rows.map(([name,story,aim,mods,brief],id)=>{
  const issue=issues.find(x=>x.choices.includes(id))
  return {id,name,story,aim,mods,brief,issue,group:issue?issue.group:Math.floor(id/2),
-  cost:!issue?1:issue.group==null?5:3,weight:issue?8:6,charter:!!issue}
+  weight:issue?8:6,charter:!!issue}
 })
 const mod=(g,key)=>active(g).reduce((n,id)=>n+(nodes[id].mods[key]||0),0)
 const root=(g,i)=>active(g).find(k=>k<6&&nodes[k].group===i)
 const evidence=(g,issue)=>g.ethos?.issues?.[issue.key]
-const visible=(g,n)=>n.issue?!!evidence(g,n.issue):progress(g).ideas[n.group]||root(g,n.group)!=null
+function visible(g,n){
+ const p=progress(g)
+ return p.culture&&(n.issue?!!evidence(g,n.issue):p.ideas[n.group]||root(g,n.group)!=null)
+}
 function discover(g,log){
  if(!g.ethos)return
  for(const issue of issues){
@@ -93,13 +95,20 @@ function plan(g,id){
  const removed=active(g).filter(k=>n.issue?n.issue.choices.includes(k):!nodes[k].issue&&nodes[k].group===n.group)
  const revision=removed.length>0
  const reason=has(g,id)?'已生效':
+  !progress(g).culture?'文化与理念尚未开放':
   !visible(g,n)?(n.issue?'尚未遇到这个问题':n.group===0?'两项能力 ≥30':'先取得研究突破或发布产品'):
   revision&&g.week<g.amend?'第 '+g.amend+' 周可改选':
   revision&&g.cash<8?'修订资金不足':
-  points(g)<n.cost?'还差 '+(n.cost-points(g))+' 点理念':tuition(g,id)?.block||''
+  tuition(g,id)?.block||''
  return {reason,revision,removed}
 }
-const available=g=>points(g)>0&&nodes.some(n=>{const p=plan(g,n.id);return !p.reason&&!p.revision})
+function pending(g){
+ const p=progress(g)
+ if(!p.culture)return 0
+ const basic=p.ideas.filter((shown,i)=>shown&&root(g,i)==null).length
+ return basic+issues.filter(q=>evidence(g,q)&&!q.choices.some(id=>has(g,id))).length
+}
+const available=g=>pending(g)>0
 // Explicit interests take precedence over general disposition. No personal score is stored.
 const leanings=[
  [['AI 安全主义者','完美主义者','公共事务专家'],['技术加速主义者','科研天才']],
@@ -126,6 +135,6 @@ function accepts(g,k,id){
 function linkedPeople(g,id){
  return has(g,id)?g.team.filter(k=>!g.capital.stakes.some(s=>s.k===k)&&accepts(g,k,id)):[]
 }
-return {progress,nodes,groups,roots,issues,points,active,has,root,mod,plan,available,discover,evidence,visible,tuition,opinion,accepts,linkedPeople}
+return {progress,nodes,groups,roots,issues,pending,active,has,root,mod,plan,available,discover,evidence,visible,tuition,opinion,accepts,linkedPeople}
 })()
 if(typeof module!=='undefined')module.exports=ValueTree

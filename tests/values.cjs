@@ -11,15 +11,32 @@ function ready(){
 }
 function take(g,...ids){
  for(const id of ids){
-  const before=V.points(g)
   assert.ok(D.adopt(g,id),id+' '+V.plan(g,id).reason)
-  assert.equal(V.points(g),before-V.nodes[id].cost)
+  assert.equal(V.has(g,id),true)
   assert.equal(D.adopt(g,id),false)
  }
 }
 const demo=()=>require('../site/checkpoints.js').opening(D,27)
 const reveal=g=>V.discover(g,()=>{})
 assert.equal(V.nodes.length,16)
+{
+ const g=D.fresh(5)
+ assert.ok(!V.available(g)&&!D.adopt(g,4))
+ g.week=5
+ g.skills[0]=g.skills[1]=30
+ assert.equal(V.pending(g),3)
+ take(g,4,2,0)
+ assert.equal(V.pending(g),0)
+ assert.equal(g.week,5)
+ assert.ok(!('spent' in g.ethos))
+ g.ethos.spent=99
+ const copy=reload(g)
+ assert.ok(!('spent' in copy.ethos))
+ assert.deepEqual(V.active(copy),[4,2,0])
+ take(copy,5)
+ assert.equal(copy.amend,18)
+ assert.ok(!D.adopt(copy,3))
+}
 assert.equal(V.issues.length,5)
 for(const group of [0,1,2]){
  assert.equal(V.nodes.filter(n=>n.group===group&&!n.issue).length,2)
@@ -28,7 +45,7 @@ for(const group of [0,1,2]){
  const g=D.fresh(5)
  assert.ok(!D.adopt(g,0))
  for(let i=0;i<4;i++)assert.ok(D.tick(g))
- assert.equal(V.points(g),1)
+ assert.equal(V.pending(g),1)
  assert.ok(V.available(g))
  assert.ok(!D.adopt(g,0))
  g.skills[0]=g.skills[1]=30
@@ -217,7 +234,7 @@ for(let mask=0;mask<256;mask++){
  }
  const copy=reload(g)
  assert.deepEqual(V.active(copy),V.active(g))
- assert.equal(V.points(copy),V.points(g))
+ assert.equal(V.pending(copy),0)
  assert.ok(D.tick(copy))
  assert.ok([copy.cash,copy.control,copy.support,copy.reg,copy.unemployment,...copy.skills].every(Number.isFinite))
  assert.ok(!D.handover(g))
@@ -231,7 +248,7 @@ for(let mask=0;mask<256;mask++){
  g.amend=200;g.queue=[{kind:'charter'},{kind:'event',id:2}]
  const copy=reload(g)
  assert.deepEqual(V.active(copy),[])
- assert.equal(V.points(copy),40)
+ assert.equal(copy.ethos,undefined)
  assert.equal(copy.queue.length,1)
  assert.deepEqual(reload(copy),copy)
 }

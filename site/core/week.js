@@ -3,7 +3,7 @@
 function WeeklyCycle({
   arrive, halted, releaseStalled, all, launch, advance, deadlines, settleOperations, settleWorld,
   mind, discover, rivalProducts, checkMilestones, enterprise, closeQuarter,
-  conversation, tree, log, refreshTalent, update, checkEnd
+  conversation, log, refreshTalent, update, checkEnd
 }) {
   function resumePaid(g, jobs) {
     jobs.forEach((t, i) => { if (t.interrupted) launch(g, i) })
@@ -35,7 +35,6 @@ function WeeklyCycle({
     }
     g.week++
     arrive(g)
-    if ((g.week - 1) % 4 === 0 && tree.available(g)) log(g, '理念', '理念点 +1 · 可以选择新理念。')
     refreshTalent(g)
     update(g)
     if (paused !== halted(g)) {
