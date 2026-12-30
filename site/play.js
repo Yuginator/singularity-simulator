@@ -759,7 +759,7 @@ function respond(act,i,k,j){
    }
    return
   case 'powers':return powerPanel(i)
-  case 'combos':return comboPanel(i,k)
+  case 'combos':return comboPanel()
   case 'destination':return productDestination(i)
   case 'ending':return endingChoice(i)
   case 'occupy':if(!marketAction(D.occupy,i))return;return done(D.cities[i]+(g.markets[i].relief?'已进驻救援队':'已驻军'))
@@ -1063,3 +1063,7 @@ if(!dialog.open&&trial===23&&!g.end&&!g.queue.length&&g.week===18)computePanel()
 if(!dialog.open&&interviewTrial!=null&&g.week===18&&g.pool.includes(interviewTrial))interview(interviewTrial,-1)
 if(!dialog.open&&location.hash==='#goals'&&!g.end&&!g.queue.length)respond('goal')
 if(!dialog.open&&trial===5&&location.hash==='#capital'&&!g.end&&!g.queue.length)capitalPanel()
+if(!dialog.open&&!g.end&&!g.queue.length){
+ if(location.hash==='#network')comboPanel(1)
+ if(location.hash==='#network-endings')comboPanel(2)
+}
