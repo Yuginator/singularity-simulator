@@ -1,6 +1,6 @@
 // A report is a historical snapshot. Never dereference a past employee slot
 // when displaying it: those slots can be recycled after a departure.
-function Quarterly({round,cents,cap,researchScore,modelRank,dominates,productJob}){
+function Quarterly({round,cents,cap,researchScore,modelRank,dominates,productJob,isWorld}){
  function snapshot(g){
   const score=researchScore(g),powers=g.foes.map(r=>r.business.closed?-1:r.power),best=Math.max(0,...powers)
   return {score,rank:modelRank(g),best,leader:powers.indexOf(best),
@@ -45,6 +45,7 @@ function Quarterly({round,cents,cap,researchScore,modelRank,dominates,productJob
   const full=since===g.week-12
   const active=[]
   for(const [id,t] of g.lines.entries()){
+   if(isWorld(id))continue
    const {level,base,leaders}=lines[id]
    const end=totals(g.books.lines[productJob(id)])
    const income=cents(end[0]-base[0]),cost=cents(end[1]-base[1]),net=cents(income-cost)

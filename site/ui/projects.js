@@ -19,13 +19,13 @@ function labs(){
 }
 function researchEffects(i,state=g){
  const t=project(state,i),current=state.skills[i],extra=D.fieldBonus(state,i),rate=D.world.labRate(state,i)
- const points=i===4?16+D.traitBonus(state,t.lead,'align'):12+(lv(state,4)===D.limit(4)?3:0)+D.tree.mod(state,'gain')
+ const points=i===4?16+D.traitBonus(state,t.lead,'align'):12+D.bonus(state,'X9','gain')+D.tree.mod(state,'gain')
  return [
   compare(skills[i],current,cap(current+points),i===4?'%':''),
   extra>0&&good(['个人助理','深空探测器','','火星基地','信息市场'][i]+' · 研发速度','+'+extra+'%'),
   rate!==1&&(rate>1?good:bad)('安全法 · 研发速度',signed(Math.round((rate-1)*100))+'%'),
   i===4?state.control<100&&compare('人类控制权',state.control,cap(state.control+8),'%'):bad('成功时 · 对齐度','−1'),
-  i<4&&lv(state,4)===D.limit(4)&&good('火星基地 · '+skills[D.weakestOther(state,i)],'最多 +6'),
+  i<4&&D.unlocked(state,'X9')&&good('火星基地 · '+skills[D.weakestOther(state,i)],'最多 +'+D.bonus(state,'X9','secondary')),
   i===3&&current<95&&good('单次推理算力','−'+Math.round(100*(1-D.capacity.efficiency(cap(current+points))/D.capacity.efficiency(current)))+'%'),
   i===3&&current<60&&current+points>=60&&good('每名 AI 占用',change(2,1,' 卡'))
  ]
@@ -55,6 +55,8 @@ function productGaps(id){
  if(t.lv===D.limit(id))return ''
  const parents=D.missingProjects(g,id)
  if(parents.length)return parents.map(p=>B('destination '+p.id,'先研发'+p.name+' ›','link gap')).join('')
+ const needStage=D.stageFor(id,t.lv)
+ if(g.stage<needStage)return B('page 1','需要 '+stages[needStage]+' ›','link gap')
  return D.productNeeds(g,id).filter(([key,n])=>g.skills[key]<n)
   .map(([key,n])=>B('project '+key,skills[key]+' '+g.skills[key]+' / '+n+' ›','link skillGap')).join('')
 }
@@ -81,7 +83,7 @@ function route(id,focus=Math.min(lv(g,id),D.limit(id)-1)){
  popup(name+' · 研发路线',(known?productOrigin(id):'')+commandButton(id)+'<div class="path">'+shown.map(([n,s],k)=>
  '<section class="waypoint '+(k===focus?'focus ':'')+(k<lv(g,id)?'past':'')+'"><i>'+(k<lv(g,id)?'✓':k===D.limit(id)-1?'◆':k+1)+'</i><div>'+
  pair('<b>'+n+'</b>',chip(k<lv(g,id)?'已完成':D.productNeeds(g,id,k).map(([key,n])=>term(skills[key])+' '+n).join(' · ')+(D.stageFor(id,k)?' · '+term(stages[D.stageFor(id,k)]):''),k<lv(g,id)?'green':''))+
- (k===D.limit(id)-1&&(devMode||lv(g,id)===D.limit(id))?futureCanvas(id):'')+noteLine(s)+projectLinks(id,k)+effects(unlockStats(id,k))+'</div></section>').join('')+'</div>'+(!known?B('destination '+id,'发现条件 ›','primary wide'):lv(g,id)<D.limit(id)?B('project '+(D.productJob(id)),'配置项目','primary wide'):pilotLink(id,'primary wide')+manualButton(D.productJob(id))))
+ (k===D.limit(id)-1&&(devMode||lv(g,id)===D.limit(id))?futureCanvas(id):'')+noteLine(s)+projectLinks(id,k)+effects(unlockStats(id,k,true))+'</div></section>').join('')+'</div>'+(!known?B('destination '+id,'发现条件 ›','primary wide'):lv(g,id)<D.limit(id)?B('project '+(D.productJob(id)),'配置项目','primary wide'):pilotLink(id,'primary wide')+manualButton(D.productJob(id))))
  const selected=dialog.querySelector('.focus')
  if(selected&&selected.getBoundingClientRect().bottom>dialog.getBoundingClientRect().bottom)dialog.scrollTop=selected.offsetTop-80
 }
@@ -176,7 +178,7 @@ function pilotLink(id,style='btn compact'){
 }
 function pilotPanel(id){
  const t=g.lines[id]
- const results=[good('政务获客','×4'),bad('政务收入','−100%')]
+ const results=[good('企业智能体获客','×4'),bad('企业智能体收入','−100%')]
  const contract=t.pilot==='civil'?'民用合同 · 获客 ×1.5':t.pilot==='full'?'扩大采购 · 收入 +25%':'试点结束，已恢复收费。'
  popup('企业智能体 · 政府合同',t.pilotLeft?wallet('一美元试点 · 余 '+t.pilotLeft+' 周')+effects(results):
   t.pilot?hint(contract):order('startPilot '+id,'一美元试点 · 13 周','tower','向政府部门开放一季度。续约时，采购方可能提出新条件。',results))

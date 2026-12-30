@@ -11,6 +11,7 @@
 | 招募、满意度、声望、融资 | `site/systems/partners.js`、`reputation.js`、`finance.js` |
 | 行业容量、增长、留存、单价及推理成本 | `site/systems/audience.js`、`pricing.js` |
 | 企业晋级和降级 | `site/enterprise.js` |
+| 星核与竞品的研发路线 | `site/systems/planner.js` 解析前置，`site/genesis.js` 和 `site/systems/rivals.js` 选择目标并调度 |
 | 竞品发布、市场份额、成本归属 | `site/systems/rivals.js`、`markets.js`、`ledger.js` |
 | 算力分配、租用、招聘与扩建 | `site/systems/capacity.js`、`site/ui/resources.js` |
 | 就业、消费能力、定价与公众反应 | `site/systems/society.js`、`site/ui/society.js` |
@@ -34,6 +35,11 @@ for file in tests/*.cjs; do node "$file" || exit 1; done
 ```
 
 `tests/replay.cjs` 用五个固定开局检查 260 周的完整存档指纹。规则或存档格式有意变更时，先审查差异，再更新基准。仅调整表现时应保持结果一致。
+
+从仓库根目录运行以下两组研发模拟。要对比两版，可以在两个工作树根目录分别调用同一个脚本的绝对路径。
+
+- `node tests/sim/network.cjs 300` 轮流追求六个文明项目。`hits` 统计每个商业节点在多少局中至少有一家竞品完成，`falseReady` 统计前置未满足却提示可研发的次数。胜率只代表脚本使用的固定策略。
+- `node tests/sim/bottlenecks.cjs 30` 为火星基地、神经教育、无人兵工厂各构造 30 个缺少跨线前置的 ASI 开局。只授权产品经营，算力 36–43 卡，资金充足。统计 150 周内完成目标的局数和成功局平均用时。
 
 用相同的 100 个开局对比标准订阅、低价扩张、领先后提价和全免费。每局最多 520 周。
 

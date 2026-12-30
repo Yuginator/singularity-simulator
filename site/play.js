@@ -516,8 +516,8 @@ function pending(){
    n=name
    s=eventIntro(text,choices.some(([,e])=>e.cash<0||e.raise))+choices.map(([action,e,detail],j)=>{
     const cost=Math.max(0,-(e.cash||0)),stats=consequences(j,cost)
-    if(e.policy==='civil')stats.push(good('政务获客','×1.5'))
-    if(e.policy==='full')stats.push(good('政务收入','+25%'))
+    if(e.policy==='civil')stats.push(good('企业智能体获客','×1.5'))
+    if(e.policy==='full')stats.push(good('企业智能体收入','+25%'))
     if(e.protocol==='review')stats.push(bad('每轮自我改进','+2 周'),good('每轮对齐度损失','少 1 点'))
     if(e.follow)stats.push(info('后续','第 '+(g.nextEvent+1)+' 周'))
     if(e.exit)stats.push(bad('负责人','空缺'))

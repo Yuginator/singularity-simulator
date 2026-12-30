@@ -92,10 +92,10 @@ function lawEffects(i,repeal=false){
  }
  return i===1&&lv(g,5)>=2?[stats[repeal?1:0],info('财政管理','免维护费')]:stats
 }
-function unlockStats(id,j){
- if(!j&&!D.isWorld(id))return [good(markets[products[id][1]][0]+'市场','开放销售'),...products[id][5][0].slice(2)]
- return products[id][5][j].slice(2).map(([key,value,tone='green'])=>{
-  if(key==='每名 AI')value='占用 '+D.aiCost(g)+' 卡'
-  return [key,value,tone]
- })
+function unlockStats(id,j,full=false){
+ const node=D.step(id,j)
+ const rows=node.effects.map(([key,value,tone='green'])=>[key,value,tone])
+ if(!j&&!D.isWorld(id))rows.unshift(good(markets[products[id][1]][0]+'市场','开放销售'))
+ if(full||rows.length<=3)return rows
+ return [...rows.slice(0,2),info('其他效果',B('route '+id+' '+j,'查看全部 ›','link'))]
 }

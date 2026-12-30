@@ -235,6 +235,17 @@ function planPanel(){
 function planValues(){
  return [Array.from(dialog.querySelectorAll('[name=task]:checked'),el=>+el.value),+$('savings').value,+$('capacity').value,+dialog.querySelector('[name=priority]:checked').value]
 }
+function routePreview(preview){
+ const next=preview.previewStep
+ if(!next)return ''
+ const {node,gaps}=next,goal=D.owner[next.goal]
+ const known=p=>devMode||D.discovered(g,p.id)&&visibleStep(p.id,p.k)
+ const aim=known(goal)?goal.name:known(node)?D.products[node.id][0]:''
+ if(!aim)return ''
+ const via=gaps.length?'需要提升'+gaps.map(i=>D.skills[i]).join('、'):
+  known(node)&&node.name!==aim?'先研发'+node.name:''
+ return noteLine('研发目标 · '+aim+(via?'　'+via:''))
+}
 function showPlan(){
  const [tasks,cash,reserve,focus]=planValues()
  $('savingsValue').innerHTML=money(cash)
@@ -253,5 +264,5 @@ function showPlan(){
  const entries=preview.plan.history.filter(([w])=>w===g.week)
  const {net,load}=D.economic(preview)
  const stats=effects([info('剩余现金',money(preview.cash)),(net<0?bad:good)('调度后公司周净利',money(net,true)),info('空闲工程师',a.people+' 人'),load.short?bad('算力缺口',load.short+' 卡'):info('空闲算力',load.free+' 卡'),...moodChanges(preview)])
- $('trialPlan').innerHTML=stats+(entries.length?entries.reverse().map(([,s])=>'<div>'+moneyInText(s)+'</div>').join(''):noteLine(D.autonomous(preview)?preview.plan.status:'经营决策由你负责。'))
+ $('trialPlan').innerHTML=routePreview(preview)+stats+(entries.length?entries.reverse().map(([,s])=>'<div>'+moneyInText(s)+'</div>').join(''):noteLine(D.autonomous(preview)?preview.plan.status:'经营决策由你负责。'))
 }

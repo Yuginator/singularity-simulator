@@ -16,7 +16,7 @@ function calendar(g,week=g.week){
 const {
   PRODUCT, MARKET, SKILL, labCount, productJob, productId, startingSkills, stages, skills, research,
   markets, products, paths, milestones, maxLevel, stageFor, combos, endings, scales,
-  limit, step, routes, owner, requires, missing, maturity, world:isWorld, worlds, productBudget, acquisitionBonus
+  limit, step, routes, owner, unlocked, bonus, requires, missing, maturity, world:isWorld, worlds, productBudget, acquisitionBonus
 } = (typeof module !== 'undefined' ? require('./content/catalog.js') : GameCatalog)
 function linked(g,key){
  const [,a,x,b,y]=combos[key]
@@ -38,7 +38,7 @@ function discover(g,quiet=false){
  g.lines.forEach((t,id)=>{
   if(t.discovery||missingProjects(g,id,0).length||!ready(g.skills,id))return
   t.discovery={week:quiet?0:g.week,source:requires(id,0).length?'network':'lab'}
-  if(!quiet)log(g,'新品','产品工坊新增「'+products[id][0]+'」，可以立项了。')
+  if(!quiet)log(g,'新品','产品工坊新增「'+products[id][0]+'」。'+gate(g,productJob(id)))
  })
 }
 // A public example saves up to one research breakthrough. Later stages still use the core skill.
@@ -78,7 +78,7 @@ const rights=[
  {name:'自我改进',detail:'自行提升能力，持续占用 4 张卡。',icon:'star',stage:1,board:true},
  {name:'人事任免',detail:'安排合伙人，也能接替人类负责人。',icon:'people',stage:1,board:true},
  {name:'研发管理',detail:'启动研究，分配空闲工程师和算力。',icon:'lab',stage:1},
- {name:'产品经营',detail:'开发新产品，选择发布方式。',icon:'box',stage:1},
+ {name:'产品经营',detail:'规划产品路线，补齐前置，安排新品发布。',icon:'box',stage:1},
  {name:'财务管理',detail:'招人或购买算力，每周最多一次。',icon:'cash',stage:2}
 ]
 // A routine plan cannot grant or revoke a board power.
@@ -144,11 +144,11 @@ const reserved=t=>t.run
 // A live product still needs its AI lead for sales, even between releases.
 const leadActive=(t,i)=>t.run||i>=labCount&&t.lv>0&&!isWorld(productId(i))
 const leadCards=(t,i)=>t.lead===-2&&leadActive(t,i)?2:0
-const robots=g=>lv(g,PRODUCT.CODE)>=3
+const robots=g=>unlocked(g,'A3')
 const aiCost=g=>g.skills[3]>=60?1:2
 const halted=g=>g.skills[SKILL.ALIGNMENT]<mod(g,'moratorium')
 const selfCards=g=>g.rights[POWER.SELF]&&!halted(g)?4:0
-const seats=(g,t)=>Math.max(1,t.h-(lv(g,PRODUCT.TUTOR)>=2?1:0))
+const seats=(g,t)=>Math.max(1,t.h-bonus(g,'X10','seats'))
 // trial previews just one launch. Other waiting jobs never compete for stock.
 function allocation(g,trial=-1){
  let people=g.people,cards=g.cards-selfCards(g),bots=0
@@ -167,7 +167,7 @@ function allocation(g,trial=-1){
  })
  return {people:robots(g)?0:people,cards,bots,used}
 }
-const canBot=g=>g.stage>=1||lv(g,PRODUCT.CODE)>=2
+const canBot=g=>g.stage>=1||unlocked(g,'A2')
 function requirements(g,i){
  if(i>=labCount){
   const t=g.lines[productId(i)]
@@ -181,7 +181,7 @@ function requirements(g,i){
 function weekly(g,i){
  const l=requirements(g,i)
  if(i<labCount)return l.weekly
- const factor=linked(g,'auto')?.4:lv(g,PRODUCT.CODE)>=3 ? .8 : 1
+ const factor=linked(g,'auto')?.4:1-bonus(g,'A3','discount')/100
  return Math.round(l.weekly*factor*100)/100
 }
 // Renewal preserves any higher commitment; the new minimum is a request,
@@ -193,8 +193,8 @@ function prepareRenewal(t,id){
 }
 const cycle=g=>(g.stage>=2?8:4)+(g.company.protocol==='review'?2:0)
 const recursionEffect=g=>mod(g,'recurse')-(g.company.protocol==='review'?1:2)
-const improvement=g=>mod(g,'self')+(g.stage>=2?2:5)+(lv(g,PRODUCT.SCIENCE)>=3?2:0)
-function gate(g,i){
+const improvement=g=>mod(g,'self')+(g.stage>=2?2:5)+bonus(g,'F3','gain')
+function gate(g,i,relative=false){
  const t=project(g,i)
  if(i===SKILL.ALIGNMENT&&!tree.progress(g).alignment)return '先取得研究突破或发布产品'
  if(i<4&&halted(g))return '停研 · 对齐度需 ≥80%'
@@ -205,6 +205,7 @@ function gate(g,i){
  const parents=missingProjects(g,id)
  if(parents.length)return '先研发'+parents.map(p=>p.name).join('、')
  const missing=productNeeds(g,productId(i)).filter(([key,n])=>g.skills[key]<n)
+ if(missing.length&&relative)return '还差'+missing.map(([key,n])=>skills[key]+' '+round(n-g.skills[key])+' 点').join('、')
  if(missing.length)return '需要'+missing.map(([key,n])=>skills[key]+' '+n).join('、')+' 点'
  if(g.stage<stageFor(id,t.lv))return '需要 '+stages[stageFor(id,t.lv)]
  return ''
@@ -257,7 +258,7 @@ function launch(g,i){
  }else{
   if(i<4)t.tier=scales.indexOf(requirements(g,i))
   books(g).lines[i].opening+=cost(g,i)
-  spend(g,cost(g,i));t.stop=false
+  spend(g,cost(g,i));t.stop=false;delete t.shelved
   if(t.managed)dispatchNote(g,'续研'+title(i)+' · −'+cost(g,i)+' 万')
  }
  t.humans=a.used[i].human;t.wait=false;t.run=true
@@ -337,13 +338,13 @@ function convert(g,social){
 }
 // Social reach uses the same market sample as patients and followers.
 const reach=(g,m)=>g.markets[m].use*g.markets[m].share/10000
-const referrals=g=>lv(g,PRODUCT.CHAT)>=2?round(reach(g,0)*(lv(g,PRODUCT.PARTNER)>0?50:25)):0
+const referrals=g=>unlocked(g,'C2')?round(reach(g,0)*(bonus(g,'X3','referral')||bonus(g,'C2','referral'))):0
 const monopoly=g=>lv(g,PRODUCT.PARTNER)>0&&owns(g,MARKET.INFORMATION)
 const pupils=g=>lv(g,PRODUCT.TUTOR)>=1?Math.floor(g.lines[PRODUCT.TUTOR].pupils||0):0
 // As students graduate, the AI's strongest value shapes the workforce.
-const graduates=g=>lv(g,PRODUCT.TUTOR)>=2?pupils(g)/10000:0
+const graduates=g=>unlocked(g,'X10')?pupils(g)/10000:0
 const teaching=(g,aim)=>intent(g)===aim?round(graduates(g)*30):0
-const colonists=g=>lv(g,PRODUCT.SCIENCE)>=5?g.lines[PRODUCT.SCIENCE].settlers||100:0
+const colonists=g=>unlocked(g,'X9')?g.lines[PRODUCT.SCIENCE].settlers||100:0
 const arrivals=g=>linked(g,'settlers')?300:100
 const supplyWeeks=g=>13-(g.lines[PRODUCT.SCIENCE].weeks||0)%13
 function communities(g,social){
@@ -353,8 +354,8 @@ function communities(g,social){
   school.pupils=old+Math.max(0,social.coverage[PRODUCT.TUTOR]*10000-old)/(school.lv>=2?13:26)*(linked(g,'press')?2:1)*(1+social.benefits[PRODUCT.TUTOR]*3)
  }
  if(g.week%4===0){
-  if(mars.lv>=5)g.cards+=2
-  if(lv(g,PRODUCT.CODE)>=4)g.cards+=Math.floor(g.markets[MARKET.INDUSTRY].share/10)
+  g.cards+=bonus(g,'X9','cards')
+  if(unlocked(g,'A4'))g.cards+=Math.floor(g.markets[MARKET.INDUSTRY].share/bonus(g,'A4','share'))
  }
  if(mars.lv>=5){
   mars.weeks=(mars.weeks||0)+1
@@ -389,31 +390,31 @@ function occupy(g,i){
 const weakestOther=(g,i)=>[0,1,2,3].filter(j=>j!==i).sort((a,b)=>g.skills[a]-g.skills[b])[0]
 function sharedSkills(g,k){
  const base=g.candidates[k][1]
- const trained=lv(g,PRODUCT.TUTOR)>=2?base.map((n,i)=>Math.max(n,...g.team.map(j=>g.candidates[j][1][i]))):base
- const boost=(lv(g,PRODUCT.MEDICINE)>=5?5:0)+(linked(g,'human')?10:0)
+ const trained=unlocked(g,'X10')?base.map((n,i)=>Math.max(n,...g.team.map(j=>g.candidates[j][1][i]))):base
+ const boost=bonus(g,'X13','skill')+(linked(g,'human')?10:0)
  return boost?trained.map(n=>cap(n+boost)):trained
 }
 function odds(g,i){
  if(i===SKILL.ALIGNMENT)return 100
- const chance=Math.min(96,66+role(g,i)[2]+g.labs[i].pity+mod(g,'odds')+(lv(g,PRODUCT.SCIENCE)>=2?8:0)+(lv(g,PRODUCT.CHAT)>=2?8:0)+Math.max(0,Math.floor(g.labs[i].c/requirements(g,i).scale)-5)*2)
+ const chance=Math.min(96,66+role(g,i)[2]+g.labs[i].pity+mod(g,'odds')+bonus(g,'F2','odds')+bonus(g,'C2','odds')+Math.max(0,Math.floor(g.labs[i].c/requirements(g,i).scale)-5)*2)
  // Both labs must fail for the project to fail.
- return lv(g,PRODUCT.SCIENCE)>=5?round(100-(100-chance)**2/100):chance
+ return unlocked(g,'X9')?round(100-(100-chance)**2/100):chance
 }
 const duration=(g,i)=>i<labCount?i===SKILL.ALIGNMENT?8:15+Math.floor(requirements(g,i).skill/25):requirements(g,i).weeks
-const outageRate=g=>lv(g,PRODUCT.SCIENCE)>=5?1:lv(g,PRODUCT.FACTORY)>0?.75:.5
+const outageRate=g=>unlocked(g,'X9')?1:unlocked(g,'X1')?bonus(g,'X1','outage')/100:.5
 // Research teams learn from products in use, without a separate inventory.
 function fieldBonus(g,i){
- if(i===0&&lv(g,PRODUCT.CHAT)>=2)return round(5+10*reach(g,0))
- if(i===1&&lv(g,PRODUCT.SCIENCE)>=4)return round(5+10*reach(g,4))
+ if(i===0&&unlocked(g,'C2'))return round(5+10*reach(g,0))
+ if(i===1&&unlocked(g,'F4'))return round(5+10*reach(g,4))
  if(i===3)return Math.min(10,Math.floor(colonists(g)/100))
  if(i===SKILL.ALIGNMENT&&owns(g,MARKET.INFORMATION))return 20
  return 0
 }
 function speed(g,i,ratio){
  const t=project(g,i)
- const bonus=i<labCount?world.labRate(g,i)*(1+(g.openResearch||0))*(owns(g,MARKET.SCIENCE)?1.25:1)*(lv(g,PRODUCT.CODE)>=4?1.2:1)*(law(g,1)?1.3:1):(owns(g,MARKET.EDUCATION)?1.2:1)*(lv(g,PRODUCT.CODE)>=2?1.15:1)*(lv(g,PRODUCT.FACTORY)>0?1.1:1)
+ const multiplier=i<labCount?world.labRate(g,i)*(1+(g.openResearch||0))*(owns(g,MARKET.SCIENCE)?1.25:1)*(1+bonus(g,'A4','speed')/100)*(law(g,1)?1.3:1):(owns(g,MARKET.EDUCATION)?1.2:1)*(1+bonus(g,'A2','speed')/100)*(1+bonus(g,'X1','speed')/100)
  const l=requirements(g,i)
- const rate=(Math.max(l.h,t.h)*.19+Math.max(l.c,t.c)*.085)/l.scale*(1+role(g,i)[0])*bonus*(1+fieldBonus(g,i)/100)*(1+(mod(g,i<labCount?'lab':'dev')+(i<labCount?teaching(g,0):0))/100)
+ const rate=(Math.max(l.h,t.h)*.19+Math.max(l.c,t.c)*.085)/l.scale*(1+role(g,i)[0])*multiplier*(1+fieldBonus(g,i)/100)*(1+(mod(g,i<labCount?'lab':'dev')+(i<labCount?teaching(g,0):0))/100)
  // Extra staff, leadership, and automation only accelerate engineering.
  const pace=l.field?l.weeks/(l.field+(l.weeks-l.field)/rate):rate
  return pace*(g.blackout?outageRate(g):1)*(ratio??(t.run?capacity.snapshot(g).pace:1))
@@ -459,7 +460,7 @@ function advance(g,i,ratio){
    react(g,'fail',[t.lead])
    reputation.failure(g,i,t.lead)
    t.pity+=16
-   if(lv(g,PRODUCT.SCIENCE)>=2&&!t.retry){t.retry=true;t.run=true;t.p=.5}
+   if(unlocked(g,'F2')&&!t.retry){t.retry=true;t.run=true;t.p=.5}
    else t.retry=false
    g.speech='这次没成功。再让我试一次，好吗？'
    bulletin(g,i,{failed:true,retry:t.retry})
@@ -470,10 +471,10 @@ function advance(g,i,ratio){
   if(i<4&&g.company.follow?.id==='paper')g.company.follow.published=true
   t.pity=0;t.retry=false;t.lv++
   const old=g.skills[i],oldStage=stage(g),oldRank=modelRank(g)
-  g.skills[i]=cap(old+(i===SKILL.ALIGNMENT?(16+traitBonus(g,t.lead,'align')):12+mod(g,'gain')+(lv(g,PRODUCT.SCIENCE)>=5?3:0)))
-  if(i<4&&lv(g,PRODUCT.SCIENCE)>=5){
+  g.skills[i]=cap(old+(i===SKILL.ALIGNMENT?(16+traitBonus(g,t.lead,'align')):12+mod(g,'gain')+bonus(g,'X9','gain')))
+  if(i<4&&unlocked(g,'X9')){
    const j=weakestOther(g,i),before=g.skills[j]
-   g.skills[j]=cap(before+6)
+   g.skills[j]=cap(before+bonus(g,'X9','secondary'))
    if(before<100)log(g,'突破','火星实验室 · '+skills[j]+' '+before+' → '+g.skills[j])
   }
   if(i===SKILL.ALIGNMENT)g.control+=8
@@ -497,7 +498,7 @@ function advance(g,i,ratio){
  for(const [key,[combo,a,x,b,y]] of Object.entries(combos)){
   if(((id===a&&t.lv===x)||(id===b&&t.lv===y))&&linked(g,key))log(g,'组合',combo+' · '+products[a][0]+' × '+products[b][0])
  }
- if(id===PRODUCT.MEDICINE&&t.lv===limit(id))g.reg+=5
+ if(step(id,t.lv-1).key==='X13')g.reg+=bonus(g,'X13','reg')
  if(id===PRODUCT.CODE&&t.lv===3){
   g.people=0
   if(g.orders?.some(o=>o.kind===0)){
@@ -508,6 +509,7 @@ function advance(g,i,ratio){
  }
  if(t.lv<limit(id)&&!t.stop){t.wait=true;prepareRenewal(t,id)}
  else delete t.managed
+ if(t.stop&&t.lv<limit(id))t.shelved=true
  t.humans=null
  t.stop=false
 }
@@ -532,12 +534,13 @@ function economic(g){
   o.sales=Math.max(o.sales,1+maturity(id,t.lv)*.085)
  })
  const social=labour.impact(g,outputs,load.service,economy)
+ const premiumFor=key=>1+bonus(g,key,'sales')/100
+ const salesPremium=[premiumFor('C5'),1,premiumFor('E2'),premiumFor('B2')*premiumFor('A4'),1,1]
  let raw=0
  outputs.forEach((o,i)=>{
   const {use}=g.markets[i]
   const base=use*o.board[0].billable/10000
-  const contract=i===MARKET.GOVERNMENT?world.govSales(g):1
-  const premium=[lv(g,PRODUCT.COMPANION)>=2?1.25:1,1,lv(g,PRODUCT.MEDICINE)>=2?1.3:1,(lv(g,PRODUCT.ROBOTICS)>=2?1.25:1)*(lv(g,PRODUCT.CODE)>=4?1.3:1),1,1][i]
+  const premium=salesPremium[i]
   o.discount=pricing.erosion(o.power)
   // Restricted service reduces both billable usage and next week's customer choice.
   o.service=load.service
@@ -545,7 +548,7 @@ function economic(g){
    const own=o.board[0],remaining=1-own.choice*(1-load.service)
    for(const row of o.board)row.choice*=row.firm?1/remaining:load.service/remaining
   }
-  o.sales=round(load.service*pricing.revenue(o.board[0],i,base,o.discount)*o.sales*premium*contract*(i===3&&law(g,0)?.75:1)*(1+mod(g,'pay')/100))
+  o.sales=round(load.service*pricing.revenue(o.board[0],i,base,o.discount)*o.sales*premium*(i===3&&law(g,0)?.75:1)*(1+mod(g,'pay')/100))
   // Larger deployments use longer contexts and more simultaneous sessions.
   o.inference=pricing.inference(o.board[0],i,base*load.service,score,g.skills[3])
   raw+=o.inference
@@ -558,7 +561,7 @@ function economic(g){
  const power=round((g.cards*.135+raw)*(1-saving)*(g.powerDeal?.through>=g.week?1-g.powerDeal.discount/100:1)+load.fee)
  const wage=round(g.people*.46+sum(g.team.map(k=>g.partners[k][2])))
  const dev=allocation(g).cards<0?0:round(sum(all(g).map((_,i)=>researchBill(g,i,load.pace))))
- const compliance=parliament.fees(g,round(income-royalties),score,lv(g,PRODUCT.GOVERNMENT)>=2)
+ const compliance=parliament.fees(g,round(income-royalties),score,unlocked(g,'X12'))
  const lobby=g.company.tier>=2&&g.bill?.lobby?1:0
  const other=round(.4+compliance+lobby)
  const expense=round(power+wage+dev+other+licenses)
@@ -615,13 +618,63 @@ function setPlan(g,enabled,cash,reserve,focus){
  Object.assign(g.plan,{cash,reserve,focus,status:''})
  return true
 }
-function importance(g,i,report){
+// Give an existing cross-line bottleneck first claim on the next free team.
+// Player-paused and manual branches may supply finished nodes, never new work.
+const planner=typeof module!=='undefined'?require('./systems/planner.js'):ResearchPlanner
+const destinations=[
+ ['X9','X11','X13'], // research
+ ['X12','X1','C5'],  // profit
+ ['C5','X3','X10','D4'] // reach
+]
+function starPlan(g){
+ if(!allowed(g,POWER.PRODUCT))return {front:[]}
+ const goals=[]
+ for(const [id,t] of g.lines.entries()){
+  if(t.wait&&!t.interrupted&&!t.manual&&!isWorld(id)&&
+     (missingProjects(g,id).length||!gate(g,productJob(id))&&affordable(g,cost(g,productJob(id))+4*weekly(g,productJob(id)))))goals.push(step(id,t.lv).key)
+ }
+ const waiting=new Set(goals)
+ if(tree.has(g,8))goals.push('X10','X13')
+ if(tree.has(g,6))goals.push('X12')
+ const motives=[destinations[0],['X10','X13','X3'],destinations[1]]
+ goals.push(...(g.plan.focus===3?motives[intent(g)]:destinations[target(g)]))
+ // New companies still need a first, affordable source of revenue.
+ if(!g.lines.some(t=>t.lv||t.run))goals.unshift('C1')
+ const locked=p=>{
+  const t=g.lines[p.id]
+  return t.manual||t.stop||t.shelved
+ }
+ const needs=p=>!p.k&&!discovered(g,p.id)?paths[p.id]:productNeeds(g,p.id,p.k)
+ const plan=planner.plan(goals,id=>g.lines[id].lv,g.skills,needs,locked)
+ // Keep parallel branches, but don't spend a blocked project's last cards
+ // on unrelated launches while its prerequisites are being built.
+ const feasible=p=>{
+  const i=productJob(p.id),t=g.lines[p.id],l=requirements(g,i)
+  const h=t.wait?Math.max(t.h,l.h):l.h,c=t.wait?Math.max(t.c,l.c):l.c
+  const min=c+Math.max(0,h-(robots(g)?0:g.people))*aiCost(g)-traitBonus(g,t.lead,'card')
+  return affordable(g,cost(g,i))&&(min<=g.cards-buffer(g)-selfCards(g)||allowed(g,POWER.FINANCE))
+ }
+ const urgent=plan.front.find(({goal,node:p,gaps})=>waiting.has(goal)&&
+  (g.lines[p.id].run||(!gaps.length&&feasible(p))||
+   (allowed(g,POWER.RESEARCH)&&gaps.some(j=>!g.labs[j].manual))))
+ if(urgent){
+  plan.focus=urgent.goal
+  plan.front=plan.front.filter(x=>x.goal===urgent.goal)
+ }
+ plan.next=plan.front[0]
+ plan.front=plan.front.filter(({node:p})=>!g.lines[p.id].run)
+ return plan
+}
+function importance(g,i,report,plan){
+ const rank=plan.front.findIndex(({node,gaps})=>i<4?gaps.includes(i):productJob(node.id)===i)
+ const priority=rank<0?0:Math.max(20,75-rank*14)
+
  const goal=target(g),aim=intent(g)
  if(i===SKILL.ALIGNMENT)return tree.has(g,7)&&g.skills[4]<90?550:g.skills[SKILL.ALIGNMENT]<70||g.control<70?500:g.skills[SKILL.ALIGNMENT]<80?65:0
  if(i<4){
   const needed=g.lines.filter((t,id)=>(t.wait||!t.lv&&discovered(g,id))&&productNeeds(g,id).some(([key,n])=>key===i&&g.skills[i]<n)).length
   const weak=Math.min(...g.skills.slice(0,4))===g.skills[i]
-  return (tree.has(g,9)&&weak?60:0)+(goal===0?110:45)+(weak?22:0)+needed*24+((goal===1&&i===3)?40:0)+(preference(g)[0]===i?8:0)
+  return priority+(tree.has(g,9)&&weak?60:0)+(goal===0?110:45)+(weak?22:0)+needed*24+((goal===1&&i===3)?40:0)+(preference(g)[0]===i?8:0)
  }
  const id=productId(i),m=products[id][1],market=g.markets[m]
  const fresh=!g.lines.some((t,j)=>!isWorld(j)&&(t.lv||t.run)&&products[j][1]===m)
@@ -632,7 +685,7 @@ function importance(g,i,report){
  ][aim].includes(id)
  const profit=report.lines[i].net
  const preferred=tree.has(g,8)?[PRODUCT.TUTOR,PRODUCT.MEDICINE]:tree.has(g,6)?[PRODUCT.CODE,PRODUCT.GOVERNMENT]:[]
- return (preferred.includes(id)?90:0)+(goal===0?40:95)+(fit?12:0)+(goal===1?Math.min(45,profit)+markets[m][3]*market.use*.4:
+ return priority+(preferred.includes(id)?90:0)+(goal===0?40:95)+(fit?12:0)+(goal===1?Math.min(45,profit)+markets[m][3]*market.use*.4:
   (fresh?24:0)+(market.share<50?market.share*.4:0))
 }
 // Try the real allocation before committing. Never take a worker or a card from another job.
@@ -739,18 +792,22 @@ function procure(g,order,open){
 function forecast(g,...settings){
  const copy=structuredClone(g)
  if(!setPlan(copy,...settings))return null
- dispatch(copy)
+ const path=starPlan(copy)
+ dispatch(copy,path)
+ copy.previewStep=path.next
  return copy
 }
-function dispatch(g){
+function dispatch(g,plan=starPlan(g)){
  if(!autonomous(g))return
  const report=operations(g)
- const scores=all(g).map((_,i)=>importance(g,i,report))
+ const scores=all(g).map((_,i)=>importance(g,i,report,plan))
  const order=scores.map((_,i)=>i).filter(i=>i<labCount||discovered(g,productId(i))).sort((a,b)=>scores[b]-scores[a])
  const open=i=>{
+  if(plan.focus&&i!==SKILL.ALIGNMENT&&!plan.front.some(({node,gaps})=>i<4?gaps.includes(i):productJob(node.id)===i))return false
   const t=project(g,i)
   if(t.run||t.wait||t.manual||gate(g,i))return false
-  return i<labCount?allowed(g,POWER.RESEARCH)&&(i!==4||g.skills[SKILL.ALIGNMENT]<(tree.has(g,7)?90:80)||g.control<70):allowed(g,POWER.PRODUCT)&&!t.lv&&!isWorld(productId(i))
+  return i<labCount?allowed(g,POWER.RESEARCH)&&(i!==4||g.skills[SKILL.ALIGNMENT]<(tree.has(g,7)?90:80)||g.control<70):allowed(g,POWER.PRODUCT)&&!t.shelved&&!isWorld(productId(i))&&
+   (!t.lv||plan.front.some(({node})=>node.id===productId(i)))
  }
  if(allowed(g,POWER.FINANCE))procure(g,order,open)
  for(const i of order)if(open(i))launchPlan(g,i)
@@ -768,7 +825,7 @@ function dispatch(g){
 // Player and automated hand-back share the same stage boundary.
 function stopAfterStage(t){
  if(t.run||t.interrupted)t.stop=true
- else {t.wait=false;delete t.managed}
+ else {t.wait=false;t.shelved=true;delete t.managed}
 }
 function toggleRenewal(g,i){
  const t=project(g,i)
@@ -885,13 +942,13 @@ function society(g,f){
  g.openResearch=f.social.science*.3
  g.recovery=g.unemployment<7?(g.recovery||0)+1:0
  parliament.scrutiny(g,f.social)
- g.reg+=mod(g,'reg')-(owns(g,MARKET.GOVERNMENT)?.35:0)-(lv(g,PRODUCT.GOVERNMENT)>=2?.4:0)
+ g.reg+=mod(g,'reg')-(owns(g,MARKET.GOVERNMENT)?.35:0)-bonus(g,'X12','reg')
  g.control+=mod(g,'control')
  g.skills[SKILL.ALIGNMENT]+=mod(g,'align')
  if(lv(g,PRODUCT.HIVE)>0)g.skills[SKILL.ALIGNMENT]-=.3
  parliament.begin(g)
 }
-const lobbyPower=g=>(1.8+(lv(g,PRODUCT.GOVERNMENT)>=2?1:0))*(owns(g,MARKET.GOVERNMENT)?1.5:1)+influence(g)+round(graduates(g)*3)+mod(g,'lobby')
+const lobbyPower=g=>(1.8+bonus(g,'X12','lobby'))*(owns(g,MARKET.GOVERNMENT)?1.5:1)+influence(g)+round(graduates(g)*3)+mod(g,'lobby')
 function politics(g){
  const b=g.bill
  if(!b)return
@@ -956,7 +1013,7 @@ function settleWorld(g,f){
   const t=g.lines[PRODUCT.LEGION]
   t.weeks=(t.weeks||0)+1
   if(t.weeks%3===0)g.cards+=4
- }else if(lv(g,PRODUCT.DEFENSE)>=2&&g.week%6===0)g.cards+=2
+ }else if(unlocked(g,'X14')&&g.week%bonus(g,'X14','period')===0)g.cards+=bonus(g,'X14','cards')
 }
 function closeQuarter(g){
  const q=reports.close(g,reputation.profitLeader)
@@ -1141,7 +1198,7 @@ const {
 const {
   recordMove, rivals, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
 } = (typeof module !== 'undefined' ? require('./systems/rivals.js') : RivalCompanies)({
-  PRODUCT, products, paths, step, missing, limit, ready, debut, log, rng, sum, round,
+  PRODUCT, products, paths, step, missing, limit, debut, log, rng, sum, round,
   cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i),researchRate:(g,r)=>parliament.researchRate(g,r)*(1+(g.openResearch||0))
 })
 const parliament=(typeof module!=='undefined'?require('./systems/parliament.js'):Parliament)({
@@ -1160,14 +1217,14 @@ const labour=(typeof module!=='undefined'?require('./systems/society.js'):Social
 const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarkets, settleMarket} =
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({
     audience, PRODUCT, MARKET, rivals, markets, products, maxLevel, maturity, isWorld, round, sum, cap, log,
-    labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
-    traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion:(...args)=>launches.promotion(...args)
+    labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, unlocked, teaching, referrals,
+    traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales:world.govSales, promotion:(...args)=>launches.promotion(...args)
  })
 const capacity=(typeof module!=='undefined'?require('./systems/capacity.js'):Capacity)({
  all,allocation,aiCost,leadCards,selfCards,labCount,robots,log,sum,forecastMarkets,intensity:pricing.intensity
 })
 const reports=(typeof module!=='undefined'?require('./quarterly.js'):Quarterly)({
- round,cents,cap,researchScore,modelRank,dominates,productJob
+ round,cents,cap,researchScore,modelRank,dominates,productJob,isWorld
 })
 const reputation = (typeof module !== 'undefined' ? require('./systems/reputation.js') : Reputation)({
  cap, products, skills, stages, markets, limit, stage, modelRank, productJob,
@@ -1190,7 +1247,7 @@ const interviews = (typeof module !== 'undefined' ? require('./systems/interview
  labCount, project, gate, hireBlock, hire, assign, log, commitments, careers, tree, available, portfolio:(g,k)=>launches.portfolio(g,k)
 })
 const launches = (typeof module !== 'undefined' ? require('./systems/launches.js') : ProductLaunches)({
- audience, products, productJob, milestones, pricing, cap, round, economic, books, spend, log, reputation,
+ audience, products, productJob, milestones, maturity, isWorld, pricing, cap, round, economic, books, spend, log, reputation,
  dispatchNote, canPublish:g=>allowed(g,POWER.PRODUCT), target, tree, PRODUCT
 })
 const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterprise)({
@@ -1222,7 +1279,7 @@ function tick(g){
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
   PRODUCT, MARKET, SKILL, POWER, audience, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
-  limit, step, routes, owner, requires, missingProjects, maturity, isWorld, worlds, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
+  limit, step, routes, owner, unlocked, bonus, requires, missingProjects, maturity, isWorld, worlds, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,
   brigades, deployment, garrisoned, occupy, faithful, influence, patients,
@@ -1231,7 +1288,7 @@ return {
   acquisitionNames, weights, commercial, discovered, catalog, discover, paths,
   productNeeds, leadWeeks, recentProduct, requirements, productBudget, weekly,
   world, recursionEffect, cycle, improvement, conversations, tasks, priorities, autonomous, buffer, setPlan,
-  manualProject, toggleRenewal, forecast, traits, moments, common, moraleBands,
+  manualProject, toggleRenewal, forecast, starPlan, traits, moments, common, moraleBands,
   mood, reaction, quitChance, restore, available, hireBlock, traitBonus, move, post,
   directors, working, oversight, hire, leave, fresh, tick, stages, skills, research,
   markets, products, rivals, motives, values, rights, bills, stories, requests,

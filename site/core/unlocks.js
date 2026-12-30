@@ -83,11 +83,12 @@ const Unlocks=(()=>{
    const reason=line.discovery?.source==='market'&&first>=0?D.rivals[first][0]+'率先推出了同类产品':
     [...D.requires(id,0).map(p=>p.name+'完成'),...D.paths[id].map(([k,n])=>skills[k]+' ≥'+n)].join('，')
    const job=D.productJob(id)
-   const gaps=D.productNeeds(g,id,0).filter(([k,n])=>g.skills[k]<n)
+   const reasonBlocked=D.gate(g,job,true)
    const entry='「'+products[id][5][0][0]+'」'
    const market=markets[products[id][1]][0]+'市场'
-   const impact=D.isWorld(id)?'可以立项研发'+entry+'。达到奇点后，由你决定它的用途。':gaps.length?'想用'+entry+'进入'+market+'，还差'+
-    gaps.map(([k,n])=>skills[k]+' '+D.round(n-g.skills[k])+' 点').join('、')+'。':
+   const impact=line.lv||line.run?entry+(line.lv?'已完成。':'研发中。'):
+    reasonBlocked?'已发现'+entry+'。'+reasonBlocked+'。':
+    D.isWorld(id)?'可以立项研发'+entry+'。达到奇点后，由你决定它的用途。':
     '可以开发'+entry+'，进入'+market+'。'
    add('line'+id,'project'+job,products[id][0],reason,impact,'产品工坊','project '+job)
   }

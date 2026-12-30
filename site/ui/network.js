@@ -63,7 +63,8 @@ function comboPanel(mode=0){
   const t=g.lines[p.id]
   if(t.lv===p.k&&t.run)return '研发中'
   if(t.lv===p.k&&t.wait)return '待续研'
-  if(!D.discovered(g,p.id)||t.lv!==p.k||gate(g,D.productJob(p.id)))return '未解锁'
+  if(!D.discovered(g,p.id)||t.lv!==p.k)return '未解锁'
+  if(gate(g,D.productJob(p.id)))return '已发现'
   return '可研发'
  }
  function edge(from,to){

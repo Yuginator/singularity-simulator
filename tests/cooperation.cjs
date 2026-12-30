@@ -83,6 +83,9 @@ function step(g,n=1){
  assert.ok(C.sign(g,4,'sell',3))
  step(g,22)
  const renewed=reload(g)
+ // The buyer may now specialize in perception before the renewal. Test both sides of the cutoff.
+ renewed.skills[1]=80
+ assert.equal(C.renewal(renewed,4),'')
  assert.ok(C.renew(renewed,4))
  assert.equal(renewed.foes[4].deal.until,g.week+30)
  assert.equal(C.renew(renewed,4),false)

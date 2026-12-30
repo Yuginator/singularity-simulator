@@ -1,8 +1,8 @@
 function MarketCompetition({
   audience,
   PRODUCT, MARKET, rivals, markets, products, maxLevel, maturity, isWorld, round, sum, cap, log,
-  labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
-  traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion
+  labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, unlocked, teaching, referrals,
+  traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales, promotion
 }) {
   // Index 0 is our firm, 1–6 are the labs, and the final bucket is older specialist software.
   const otherFirm=rivals.length+1
@@ -78,7 +78,7 @@ function MarketCompetition({
     interest*=cap(1-(g.foes[firm-1].reg-25)*.009,.22,1)
     if(law(g,2)&&g.markets[m].others[firm-1]>50)interest*=.5
    }else{
-    const sell=garrisoned(g,m)||m===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=5?1:cap(1-(g.reg-25)*.009,.22,1)
+    const sell=garrisoned(g,m)||m===MARKET.HEALTH&&unlocked(g,'X13')?1:cap(1-(g.reg-25)*.009,.22,1)
     interest*=(1+teaching(g,2)/100)*(m===MARKET.INFORMATION?1:1+referrals(g)/100)
     interest*=sell*(1+traitBonus(g,t.lead,'sales'))*(1+(mod(g,'reach')+echoes(g)*mod(g,'inherit'))/100)
     if(!garrisoned(g,m)&&law(g,2)&&g.markets[m].share>50)interest*=.5
@@ -108,6 +108,8 @@ function MarketCompetition({
     row.interest+=p.interest
     // Mature products sell broader contracts at the same relative price.
     p.paid=p.interest*pricing.tiers[p.price][1]*p.volume*[0,1,1.1,1.3,1.7,2.4,3.2,4][p.depth]
+    // A pilot changes one contract, even if another product serves this same sector.
+    if(!p.firm&&p.id===PRODUCT.GOVERNMENT)p.paid*=govSales(g)
     row.paidInterest=(row.paidInterest||0)+p.paid
     row.churn=(row.churn||0)+p.interest*Math.max(0,1-p.volume)*.12
     if(p.score>row.score){row.score=p.score;row.best=p}
@@ -130,7 +132,7 @@ function MarketCompetition({
     if(!sum(weights))continue
     const lost=sum(row.items.map((p,j)=>weights[j]*(p.cancel||0)))/sum(weights)
     const loyal=!row.firm&&i===MARKET.INFORMATION&&m.use?faithful(g)/m.use:0
-    const protection=!row.firm&&i===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=5
+    const protection=!row.firm&&i===MARKET.HEALTH&&unlocked(g,'X13')
     if(!protection)row.billable-=Math.max(0,row.billable-loyal)*lost
    }
    const rivalsHere=offers.filter(p=>p.firm)
@@ -170,14 +172,14 @@ function MarketCompetition({
     const active=row.users-exits[k]
     if(k&&g.foes[k-1]?.business.closed)return active
     const loyalty=(row.best?.depth||0)*.04+(row.best?.parts[3]||0)*.002
-    const shield=k?1:lv(g,PRODUCT.HIVE)>0?0:i===MARKET.INFORMATION&&lv(g,PRODUCT.CHAT)>=2?.5:1
+    const shield=k?1:unlocked(g,'W3')?0:i===MARKET.INFORMATION&&unlocked(g,'C2')?.5:1
     const launch=releasing.some(r=>r.firm!==k)
     const churn=row.interest?(row.churn||0)/row.interest:0
     let rate=sector.switching*(1+cap((best-row.score)/30,0,1.5)-loyalty+(launch?.5*shield:0))+churn
     if(!k){
      rate=rate*Math.max(0,1-mod(g,'guard')/100)+(1-o.service)*.1
-     if(i===MARKET.HEALTH&&lv(g,PRODUCT.MEDICINE)>=4)rate*=lv(g,PRODUCT.MEDICINE)>=5?0:.5
-     if(i===MARKET.INFORMATION)rate*=lv(g,PRODUCT.PARTNER)>0?.75:lv(g,PRODUCT.COMPANION)>=1?.85:1
+     if(i===MARKET.HEALTH&&unlocked(g,'X7'))rate*=unlocked(g,'X13')?0:.5
+     if(i===MARKET.INFORMATION)rate*=unlocked(g,'X3')?.75:unlocked(g,'C3')?.85:1
     }
     const loyal=!k&&i===MARKET.INFORMATION?audience.people(i,faithful(g)):0
     return Math.round(Math.max(0,active-loyal)*cap(rate,0,1))

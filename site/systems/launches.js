@@ -1,6 +1,6 @@
 // A premiere belongs to a shipped version. Later assignments and upgrades cannot
 // transfer the credit. Mode 0 is also the fallback for unattended simulations.
-function ProductLaunches({audience,products, productJob, milestones, pricing, cap, round, economic, books,
+function ProductLaunches({audience,products, productJob, milestones, maturity, isWorld, pricing, cap, round, economic, books,
   spend, log, reputation, dispatchNote, canPublish, target, tree, PRODUCT}) {
   const modes = ['低调上线', '技术演示', '全球发布会']
   const grades = ['发布翻车', '不及预期', '反响平平', '表现良好', '大获成功', '现象级产品']
@@ -14,7 +14,7 @@ function ProductLaunches({audience,products, productJob, milestones, pricing, ca
     const star=g.candidates[k][1][4]>=70
     const works=Object.keys(portfolio(g,k)?.works||{}).map(Number)
     if (star) {
-      const current=g.lines.findIndex(t=>t.lead===k&&t.lv)
+      const current=g.lines.findIndex((t,id)=>!isWorld(id)&&t.lead===k&&t.lv)
       if (current>=0 && !works.includes(current)) works.push(current)
     }
     return {products:works, support:star||works.length?5:3}
@@ -26,7 +26,7 @@ function ProductLaunches({audience,products, productJob, milestones, pricing, ca
       return {k, name, face, fame: stats[4], signature: !!portfolio(g,k)?.works[id]}
     }
     if (k === -2 && g.stage) {
-      const hits = g.lines.filter((t,id) => t.lv === products[id][5].length).length
+      const hits = g.lines.filter((t,id) => !isWorld(id)&&t.lv === products[id][5].length).length
       const reach = Math.round(cap([0,12,40,68][g.stage] + g.support*.32 + hits*2))
       return {k, name:g.name, stage:g.stage, fame:reach}
     }
@@ -36,7 +36,7 @@ function ProductLaunches({audience,products, productJob, milestones, pricing, ca
     const line = g.lines[id]
     if (!milestones[id].includes(line.lv) || line.premiere?.level === line.lv ||
         line.lastPremiere?.level === line.lv || g.premieres?.some(d=>d.id===id && d.level===line.lv)) return
-    const scale = (1 + g.company.tier*.45) * [1,1,1.25,1.6,2,3,5][line.lv-1]
+    const scale = (1 + g.company.tier*.45) * [1,1,1.25,1.6,2,3,5][maturity(id,line.lv)-1]
     const draft = {id, level:line.lv, host:host(g,id), tier:g.company.tier, week:g.week,
       fees:[0, Math.round(6*scale), Math.round(25*scale)]}
     if (line.premiere) line.nextPremiere = draft
