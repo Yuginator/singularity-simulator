@@ -236,15 +236,17 @@ function planValues(){
  return [Array.from(dialog.querySelectorAll('[name=task]:checked'),el=>+el.value),+$('savings').value,+$('capacity').value,+dialog.querySelector('[name=priority]:checked').value]
 }
 function routePreview(preview){
+ const pin=preview.plan.priority
+ if(pin&&D.priorityBlock(preview,pin))return noteLine('★ '+D.owner[pin].name+' · '+D.priorityBlock(preview,pin))
  const next=preview.previewStep
  if(!next)return ''
  const {node,gaps}=next,goal=D.owner[next.goal]
  const known=p=>devMode||D.discovered(g,p.id)&&visibleStep(p.id,p.k)
- const aim=known(goal)?goal.name:known(node)?D.products[node.id][0]:''
+ const aim=pin===next.goal||known(goal)?goal.name:known(node)?D.products[node.id][0]:''
  if(!aim)return ''
  const via=gaps.length?'需要提升'+gaps.map(i=>D.skills[i]).join('、'):
   known(node)&&node.name!==aim?'先研发'+node.name:''
- return noteLine('研发目标 · '+aim+(via?'　'+via:''))
+ return noteLine((pin===next.goal?'★ 优先研发 · ':'研发目标 · ')+aim+(via?'　'+via:''))
 }
 function showPlan(){
  const [tasks,cash,reserve,focus]=planValues()

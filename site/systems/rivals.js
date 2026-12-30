@@ -5,19 +5,41 @@ function RivalCompanies({
   const rivals=[
    ['顶峰实验室','Apex','闭源旗舰',4,11,7],['云渊科技','澜','开源社区',1,8,5],['矩阵集团','M','企业渠道',0,10,6],
    ['映界','Prism','工业视觉',3,9,6],['月港研究所','Luna','医学研究',2,13,9],['车库联盟','Seed','公共服务',5,7,4]]
-  const {stageFor}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
+  const {stageFor,owner}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
   const planner=typeof module!=='undefined'?require('./planner.js'):ResearchPlanner
   // Training bias and commercial destinations in priority order.
   const strategies=[
-   [0,2,['F4','X9','X13','C1']],      // space
-   [3,0,['C4','X10','C5','X11']],     // education
-   [2,3,['A4','X12','X1','X14','C1']],      // enterprise
-   [1,2,['B3','X3','D4','C1']],       // consumer robotics
-   [1,0,['E3','X13','X11','C1']],     // medicine
-   [2,3,['X14','X12','C1']]      // manufacturing
+   [0,2,['X9','X11','X13']],     // frontier labs
+   [3,0,['X10','C5','X11']],     // education
+   [2,3,['X12','X1','X14']],     // enterprise
+   [1,2,['X3','D4','X6']],       // consumer robotics
+   [1,0,['X13','X11','X10']],    // medicine
+   [2,3,['X14','X1','X12']]      // manufacturing
   ]
+  const level=(r,id)=>r.portfolio.find(t=>t.id===id)?.lv||0
+  // Keep a strategic commitment until delivery. A cash squeeze can force a review.
+  // Score destinations, not individual prerequisites. Tie-breaking uses the firm's own seed.
+  function chooseDirection(g,r,i){
+   const done=key=>level(r,owner[key].id)>owner[key].k
+   const squeeze=r.business.pace<1
+   if(r.direction&&!done(r.direction)&&(!squeeze||r.review>g.week))return
+   const goals=strategies[i][2].filter(k=>!done(k))
+   if(!goals.length){delete r.direction;return}
+   let best=-Infinity
+   for(const key of goals){
+    const {id,tier}=owner[key],[,market,skill]=products[id],m=g.markets[market]
+    const share=m.others[i],trained=r.skills[skill],progress=level(r,id)
+    const rivalsHere=g.foes.filter(f=>f!==r&&level(f,id)>progress).length
+    const defend=share>10&&m.flow?.changes[i+1]<0?12:0
+    const score=(key===strategies[i][2][0]?19:0)+trained*.25+progress*4+defend+
+     Math.min(15,share*.4)-rivalsHere*5-(squeeze?tier*6:0)+rng(r)*33
+    if(score>best){best=score;r.direction=key}
+   }
+   r.review=g.week+26
+  }
   function roadmap(r,i){
-   return planner.plan(strategies[i][2],id=>r.portfolio.find(t=>t.id===id)?.lv||0,r.skills)
+   const goals=r.direction?[r.direction,'C1']:strategies[i][2].concat('C1')
+   return planner.plan(goals,id=>level(r,id),r.skills)
   }
   function trainRival(r,i){
    const [main,secondary]=strategies[i]
@@ -70,7 +92,8 @@ function RivalCompanies({
   function rivalProducts(g){
    g.foes.forEach((r,i)=>{
     const {closed,pace}=r.business
-    if(closed)return
+    if(closed||!pace)return
+    chooseDirection(g,r,i)
     const owns=id=>r.portfolio.find(t=>t.id===id)?.lv||0
     const blocked=(id,k)=>missing(owns,id,k).length>0
     const {front}=roadmap(r,i)
@@ -86,12 +109,15 @@ function RivalCompanies({
       if(line.progress>=10+step(id,lv).tier*6){
        line.lv++;line.progress=0
        recordMove(g,i,'upgrade',id,line.lv)
-       log(g,'竞争',rivals[i][0]+'升级了'+products[id][0]+'，达到第 '+line.lv+' 阶段。')
+       log(g,'竞争',rivals[i][0]+'推出了「'+step(id,line.lv-1).name+'」。')
       }
     }
-    if(!pace)return
     if(!r.build){
-     const next=front.find(p=>!p.node.k&&!p.gaps.length)
+     // If the main route is waiting on the model, prepare one secondary branch.
+     let next=front.find(p=>!p.node.k&&!p.gaps.length)
+     if(!next&&r.direction&&front.some(p=>p.gaps.length)&&pace>=1){
+      next=planner.plan(strategies[i][2],owns,r.skills).front.find(p=>!p.node.k&&!p.gaps.length)
+     }
      if(!next)return
      const id=next.node.id
      const effort=paths[id].length===2?15:8
@@ -99,7 +125,7 @@ function RivalCompanies({
     }
     if((r.build.left-=pace)<=0){
      const {id}=r.build
-     if(g.lines[id].debut||g.lines[id].lv)log(g,'竞争',rivals[i][0]+'推出了'+products[id][0]+'。')
+     if(g.lines[id].debut||g.lines[id].lv)log(g,'竞争',rivals[i][0]+'推出了「'+step(id,0).name+'」。')
      else debut(g,id,i)
      recordMove(g,i,'launch',id)
      r.portfolio.push(rivalLine(id))

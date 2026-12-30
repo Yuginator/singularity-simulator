@@ -1,6 +1,7 @@
 // Shared workbench and project setup for HQ and department views.
 function headBtn(i,compact=false){
  const t=project(g,i),vacant=t.lead===-1,ai=t.lead===-2
+ if(D.retiredPost(g,i)&&vacant)return chip('已建成','green')
  const size=compact?24:54
  const face=vacant?'<span aria-hidden="true">＋</span>':ai?art('child',size):portrait(t.lead,size)
  const name=vacant&&compact?'空缺':lead(t)

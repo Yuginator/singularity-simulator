@@ -10,7 +10,7 @@ const {chromium}=require('playwright')
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   const click=s=>p.locator('[data-do="'+s+'"]:visible').first().click()
-  const saved=()=>p.evaluate(()=>localStorage.getItem('adventIV.genesis.2'))
+  const saved=()=>p.evaluate(()=>localStorage.getItem(saveKey(0)))
   const panel=p.locator('dialog[open]')
   await p.goto(url)
   const original=await saved()

@@ -24,7 +24,7 @@ function Ledger({
     const traffic=row?sum(row.items.map(p=>p.interest*workload(p))):0
     const item=row?.items.find(p=>p.id===productId(i))
     const salesShare=item&&row?.paidInterest?item.paid/row.paidInterest:0
-    return {i,...used,cards:used.cards+leadCards(t,i),fraction,
+    return {i,...used,pressure:item?.pressure,cards:used.cards+leadCards(t,i),fraction,
      sales:salesShare? salesShare*f.outputs[market].sales:0,
      salary:used.human*.46+(g.partners[t.lead]?.[2]||0),
      usage:item&&traffic?item.interest*workload(item)/traffic*f.outputs[market].inference:0,

@@ -56,7 +56,13 @@ function comboPanel(mode=0){
   '<div class="netViewport"><div class="netStage"></div></div><div class="netDetail" aria-live="polite"></div></div>')
  const root=dialog.querySelector('.networkMap'),viewport=root.querySelector('.netViewport'),stage=root.querySelector('.netStage'),info=root.querySelector('.netDetail')
  let zoom=1,selected,drag
- const available=p=>p.action?mode===2:mode>0||known.has(p.key)
+ const pinnedPath=new Set()
+ function includeTarget(key){
+  if(!key||pinnedPath.has(key))return
+  pinnedPath.add(key)
+  nodes[key].deps.forEach(includeTarget)
+ }
+ const available=p=>p.action?mode===2:mode>0||known.has(p.key)||pinnedPath.has(p.key)
  function status(p){
   if(p.action)return '结局'
   if(shipped(p))return '已完成'
@@ -75,6 +81,8 @@ function comboPanel(mode=0){
    '<path transform="translate('+x+' '+y+') rotate('+angle+')" d="M0 0l-13 -7v14z" fill="currentColor"/></g>'
  }
  function paint(){
+  pinnedPath.clear()
+  includeTarget(g.plan.priority)
   const width=mode===2?2490:2120,height=1406,top=87
   const place=([x,y,w,h,c])=>'style="left:'+(x-w/2)/width*100+'%;top:'+(y-h/2-top)/height*100+'%;width:'+w/width*100+'%;height:'+h/height*100+'%;--ink:'+c+'"'
   const list=all.filter(p=>!p.action||mode===2)
@@ -85,7 +93,7 @@ function comboPanel(mode=0){
    const key=p.key,box=place(pos[key])
    if(!available(p))return '<div class="netVeil" aria-hidden="true" '+box+'>◆</div>'
    const state=status(p),world=key[0]==='W'
-   const badge=state==='已完成'?'✓':state==='研发中'?'▶':state==='待续研'?'Ⅱ':''
+   const badge=g.plan.priority===p.key?'★':state==='已完成'?'✓':state==='研发中'?'▶':state==='待续研'?'Ⅱ':''
    const type=p.action?'choice':world?'civil':key[0]==='X'?'cross':'base'
    return '<button data-key="'+key+'" '+box+' aria-label="'+p.name+' · '+state+'" aria-pressed="false" class="netNode '+type+
     (state==='研发中'?' running':'')+'">'+(p.action?'<small>'+p.action+'</small>':'')+
@@ -130,9 +138,13 @@ function comboPanel(mode=0){
   const need=p.deps.filter(key=>!shipped(nodes[key]))
   const reason=need.length?'还缺 '+need.map(key=>nodes[key].name).join('、'):
    !p.action&&t.lv===k&&!t.run?gate(g,D.productJob(id)):''
+  const pinned=g.plan.priority===p.key
+  const why=pinned?'':D.priorityBlock(g,p.key)
+  const button=(!p.action&&!D.isWorld(id)&&!shipped(p)&&g.rights[D.POWER.PRODUCT]&&!inspecting&&!g.end)?
+   '<button class="btn netTarget" data-priority="'+p.key+'" '+(why?'disabled':'')+'>'+(pinned?'★ 取消优先':why||'让星核优先研发')+'</button>':''
   const action=done?'goal':'destination '+id
   info.innerHTML='<button class="netClear" aria-label="取消选中">×</button><div class="netCopy"><b>'+p.name+'</b> <span>'+state+'</span> '+
-   (reason?'<em>'+reason+'</em>':'')+'<p>'+p.lore+'</p></div>'+
+   (reason?'<em>'+reason+'</em>':'')+'<p>'+p.lore+'</p></div>'+button+
    B(action,done?'查看目标 ›':D.discovered(g,id)?'前往工坊 ›':'研发条件 ›','btn')
  }
  function select(key){
@@ -150,7 +162,9 @@ function comboPanel(mode=0){
  root.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!e.target.closest('details'))root.querySelector('details')?.removeAttribute('open')
-  if(b?.hasAttribute('data-mode')){
+  if(b?.dataset.priority){
+   if(!inspecting&&D.prioritize(g,b.dataset.priority)){save();paint()}
+  }else if(b?.hasAttribute('data-mode')){
    mode=+b.dataset.mode
    paint()
    scale(1)

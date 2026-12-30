@@ -93,7 +93,7 @@ const Unlocks=(()=>{
    add('line'+id,'project'+job,products[id][0],reason,impact,'产品工坊','project '+job)
   }
   for(const [key,[name,a,x,b,y,effect]] of Object.entries(D.combos)){
-   if(D.linked(g,key))add(key,'parcel',name,products[a][0]+'达到第 '+x+' 阶段，'+products[b][0]+'达到第 '+y+' 阶段',effect,'产品组合','combos')
+   if(D.linked(g,key))add(key,'parcel',name,'已完成「'+D.step(a,x-1).name+'」和「'+D.step(b,y-1).name+'」',effect,'产品组合','combos')
   }
   const robot=D.PRODUCT.LEGION
   if(g.lines[robot].lv)add('brigades','project'+D.productJob(robot),'调遣军团','机械军团已集结',

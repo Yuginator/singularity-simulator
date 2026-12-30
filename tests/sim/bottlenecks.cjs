@@ -30,9 +30,9 @@ for(const key of ['X9','X10','X14']){
     assert.equal(D.missingProjects(g,id,s.run?s.lv:s.lv-1).length,0)
    }
    if(!i){
-    const firstJob=g.plan.history.at(-1)?.[1]||''
+    const firstJob=g.plan.history.findLast(([,text])=>text.startsWith('启动'))?.[1]||''
     const branch=key==='X10'?[3,8]:key==='X14'?[10]:[1,7]
-    if(branch.some(id=>firstJob.includes(D.title(D.productJob(id)))))first++
+    if(branch.some(id=>firstJob.startsWith('启动'+D.step(id,0).name+' ·')||firstJob.startsWith('启动'+D.title(D.productJob(id))+' ·')))first++
    }
   }
   if(t.lv>goal.k)weeks.push(g.week-1)

@@ -88,6 +88,32 @@ function MarketCompetition({
    const from=t.renewal?.week===g.week?t.renewal.from:price
    return {firm,id,key,price,volume,appeal,from,lv:t.lv,depth:maturity(id,t.lv),pilotLeft:t.pilotLeft,strength,parts,score,interest}
   }
+  // Buyers negotiate against a deployed substitute, not an unrelated product in
+  // the same sector. A discount can close the gap. Only the strongest offer counts.
+  function comparison(p,offers,board){
+   let pressure=null
+   for(const q of offers){
+    if(q.id!==p.id||q.firm===p.firm||!board[q.firm].users)continue
+    const advantage=(q.depth-p.depth)*11+(q.strength-p.strength)*.65
+    if(advantage<=4)continue
+    const coverage=Math.min(1,board[q.firm].share/15)
+    const priceGap=(p.pilotLeft?0:pricing.tiers[p.price][1])-(q.pilotLeft?0:pricing.tiers[q.price][1])
+    const gap=Math.round(cap((advantage-4+priceGap*22*pricing.sensitivity[p.id])*coverage,0,38))
+    if(gap>(pressure?.gap||0))pressure={firm:q.firm,lv:q.lv,gap}
+   }
+   return pressure
+  }
+  function compareOffer(p,offers,board){
+   const bestOther=Math.max(0,...offers.filter(x=>x.id===p.id&&x.firm!==p.firm&&board[x.firm].users).map(x=>x.strength))
+   const lead=bestOther?p.strength-bestOther:0
+   if(p.price===4)p.interest*=Math.exp(cap(lead/22,-1.6,.55))
+   const pressure=comparison(p,offers,board)
+   if(pressure){
+    p.pressure=pressure
+    p.interest*=1-pressure.gap/100
+   }
+   return lead
+  }
   function demand(g,i,ours,economy){
    const m=g.markets[i],offers=ours.slice()
    g.foes.forEach((r,k)=>{
@@ -100,14 +126,14 @@ function MarketCompetition({
    // A premium plan needs a competitive model. Compare to other firms only.
    for(const p of offers){
     const row=board[p.firm]
-    const bestOther=Math.max(0,...offers.filter(x=>x.firm!==p.firm).map(x=>x.strength))
-    const lead=bestOther?p.strength-bestOther:0
-    if(p.price===4)p.interest*=Math.exp(cap(lead/22,-1.6,.55))
+    const lead=compareOffer(p,offers,board)
     if(p.from<p.price)p.cancel=pricing.cancellations(p.id,p.from,p.price,p.depth,lead)
     row.items.push(p)
     row.interest+=p.interest
     // Mature products sell broader contracts at the same relative price.
     p.paid=p.interest*pricing.tiers[p.price][1]*p.volume*[0,1,1.1,1.3,1.7,2.4,3.2,4][p.depth]
+    // Only this product's paying users buy its higher-tier features.
+    p.paid*= (1+p.depth*.085)*(1-(p.pressure?.gap||0)/100)
     // A pilot changes one contract, even if another product serves this same sector.
     if(!p.firm&&p.id===PRODUCT.GOVERNMENT)p.paid*=govSales(g)
     row.paidInterest=(row.paidInterest||0)+p.paid
@@ -127,7 +153,9 @@ function MarketCompetition({
      if(!p.cancel)return p.interest
      const t=row.firm?g.foes[row.firm-1].portfolio.find(t=>t.id===p.id):g.lines[p.id]
      const model=row.firm?g.foes[row.firm-1].skills:g.skills
-     return offer(g,row.firm,p.id,{...t,price:p.from},model,economy).interest
+     const previous=offer(g,row.firm,p.id,{...t,price:p.from},model,economy)
+     compareOffer(previous,offers,board)
+     return previous.interest
     })
     if(!sum(weights))continue
     const lost=sum(row.items.map((p,j)=>weights[j]*(p.cancel||0)))/sum(weights)

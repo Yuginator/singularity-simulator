@@ -78,7 +78,7 @@ function Pricing({audience,PRODUCT,products,isWorld,markets,rivals,cap,round,sum
   if(!row.items.length)return 0
   const base=g.markets[m].use*row.billable/10000
   const best=Math.max(0,...o.board.filter(x=>x!==row).map(x=>x.best?.strength||0))
-  return revenue(row,m,base,erosion(best))*(1+Math.max(...row.items.map(p=>p.depth??p.lv))*.085)*(m===3&&law(g,0)?.75:1)
+  return revenue(row,m,base,erosion(best))*(m===3&&law(g,0)?.75:1)
  }
  function statement(g,i,outputs,flow,lobby=0){
   const r=g.foes[i],b=r.business,[,fixed,budget,grant]=profiles[i]
@@ -114,7 +114,7 @@ function Pricing({audience,PRODUCT,products,isWorld,markets,rivals,cap,round,sum
    theirs+=base
    if(!player.items.length||!firm.items.length)continue
    exposed+=base
-   const undercut=Math.min(...player.items.map(p=>p.price))<Math.min(...firm.items.map(p=>p.price))
+   const undercut=player.items.some(p=>firm.items.some(q=>q.id===p.id&&(p.pilotLeft?0:p.price)<q.price))
    const lost=(market.flow?.exchanges[i]||0)>audience.people(m,Math.max(1,base*1.5))
    const close=player.share>=8&&Math.abs(player.share-firm.share)<=10
    shared.push({m,base,share:player.share,undercut,lost,close})
@@ -140,12 +140,14 @@ function Pricing({audience,PRODUCT,products,isWorld,markets,rivals,cap,round,sum
  function reprice(g,i,t,out,urgent,attitude){
   if(wait(g,t)>1)return
   const r=g.foes[i],b=r.business,m=products[t.id][1],row=out.board[i+1]
-  const peers=out.board.filter(x=>x!==row&&x.items.length)
+  const item=row.items.find(x=>x.id===t.id)
+  if(!item)return
+  const peers=out.board.flatMap(x=>x===row?[]:x.items.filter(q=>q.id===t.id))
   // Ignore minor entrants' discounts. Defend a threatened core business
   // without granting extra financing or bypassing the normal price lock.
-  const cheap=peers.some(x=>(x.firm||!['轻视','观望','友好'].includes(attitude.mood))&&x.items.some(p=>p.price<standard))
+  const cheap=peers.some(x=>(x.firm||!['轻视','观望','友好'].includes(attitude.mood))&&(x.pilotLeft||x.price<standard))
   const defend=attitude.mood==='敌对'&&attitude.focus.m===m
-  const ahead=row.score>=Math.max(0,...peers.map(x=>x.score))+6
+  const ahead=!item.pressure&&item.score>=Math.max(0,...peers.map(x=>x.score))+6
   const falling=row.choice*100<row.share-3
   const old=tier(t)
   let p=standard
@@ -166,12 +168,11 @@ function Pricing({audience,PRODUCT,products,isWorld,markets,rivals,cap,round,sum
   if(old===p)return
   recordMove(g,i,'price',t.id,old,p)
   set(t,p,g.week+1,p===0?8:4)
-  if(g.lines.some((l,j)=>!isWorld(j)&&(l.lv||l.run)&&products[j][1]===m)){
+  if(g.lines[t.id].lv||g.lines[t.id].run){
    const name=rivals[i][0],text=name+'的'+products[t.id][0]+'改为'+tiers[p][0]+'。'
    log(g,'定价',text)
-   if(p<old&&(!g.priceNews||g.priceNews.week!==g.week+1||g.priceNews.price>p)){
-    const id=g.lines[t.id].lv?t.id:g.lines.findIndex((l,j)=>l.lv&&!isWorld(j)&&products[j][1]===m)
-    if(id>=0)g.priceNews={week:g.week+1,id,product:t.id,firm:i,price:p}
+   if(g.lines[t.id].lv&&p<old&&(!g.priceNews||g.priceNews.week!==g.week+1||g.priceNews.price>p)){
+    g.priceNews={week:g.week+1,id:t.id,product:t.id,firm:i,price:p}
    }
   }
  }

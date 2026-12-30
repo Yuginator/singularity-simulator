@@ -1,5 +1,5 @@
 // Roots refer to the three pairs in the company value tree.
-function Careers({tree,founders,post,labCount,products,modelRank,react,log}){
+function Careers({tree,founders,post,labCount,products,isWorld,modelRank,react,log}){
  const goals={
   model:['世界第一','带队研究时，模型登上全球榜首',[4,1]],
   singularity:['见证奇点','和公司一起走到奇点',[1,4]],
@@ -46,7 +46,7 @@ function Careers({tree,founders,post,labCount,products,modelRank,react,log}){
    const age=g.week-(g.morale[k].joined||1)
    if(age<1)continue
    const i=post(g,k),lab=i>=0&&i<labCount,t=i>=labCount?g.lines[i-labCount]:null
-   const market=t?.lv?g.markets[products[i-labCount][1]]:null
+   const market=t?.lv&&!isWorld(i-labCount)?g.markets[products[i-labCount][1]]:null
    const review=g.lines.find(l=>l.lastPremiere?.week===w&&l.lastPremiere.host.k===k)?.lastPremiere
    const experiment=lab&&g.bulletins?.some(b=>b.week===w&&b.i===i&&!b.failed)
    const release=g.lines.some(l=>l.premiere?.host.k===k&&l.premiere.start===w)

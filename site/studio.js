@@ -232,7 +232,7 @@ function productOffice(i,line,single){
  const header=pair(identity,single?headBtn(i):market,'productHeadline')
  const ledger=B('ledger '+i,line.net||t.lv?'<span>周净利</span>'+shortProfit(line.net)+' ›':'项目账单 ›','lineProfit')
 
- const actions=t.lv&&!D.isWorld(id)?priceLink(id)+pilotLink(id):''
+ const actions=t.lv&&!D.isWorld(id)?priceLink(id,line.pressure)+pilotLink(id):''
  const refer=t.referral
  const referral=refer?.through>=g.week?label(refer.name+'推荐 · 获客 +'+refer.boost+'% · 余 '+(refer.through-g.week+1)+' 周','green'):''
  return '<div class="workScene">'+header+room+

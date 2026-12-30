@@ -36,6 +36,9 @@ const ResearchPlanner=(()=>{
   }
   return {front}
  }
- return {plan}
+ function blocked(key,level,skip){
+  return routes.get(key)?.find(p=>level(p.id)<=p.k&&skip(p))
+ }
+ return {plan,blocked}
 })()
 if(typeof module!=='undefined')module.exports=ResearchPlanner

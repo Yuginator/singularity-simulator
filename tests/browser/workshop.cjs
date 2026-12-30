@@ -17,8 +17,10 @@ const {chromium}=require('playwright')
   assert.equal(await bench.locator('[data-do="lead 5"]').count(),1)
   assert.match(await hold.innerText(),/推理还差 4 点/)
   assert.match(await bench.locator('.workResources').innerText(),/2 卡/)
-  assert.equal(await bench.locator('.productPath .sealed').count(),4)
-  assert.doesNotMatch(await bench.innerText(),/查看原因|个人助理|营销|一美元试点/)
+  assert.equal(await bench.locator('.productPath button').count(),2)
+  assert.match(await bench.innerText(),/个人助理/)
+  assert.match(await bench.innerText(),/全球发布会/)
+  assert.doesNotMatch(await bench.innerText(),/查看原因|每日简报|营销|一美元试点/)
   for(const width of [1366,1024,768,390,320]){
    await p.setViewportSize({width,height:844})
    assert.ok(await fit(),String(width))
@@ -28,7 +30,7 @@ const {chromium}=require('playwright')
   assert.match(await panel.innerText(),/2 人 · 2 卡/)
   await click('close')
   await p.setViewportSize({width:1366,height:768})
-  for(const [act,title] of [['review 0',/发布/],['pricing 0',/定价/],['route 0 2',/每日简报/],['ledger 5',/账单/]]){
+  for(const [act,title] of [['pricing 0',/定价/],['route 0 1',/个人助理/],['ledger 5',/账单/]]){
    await click(act)
    assert.match(await panel.innerText(),title)
    await click('close')
@@ -52,17 +54,26 @@ const {chromium}=require('playwright')
   await p.goto(url+'?trial=asi')
   await click('page 2')
   const tiles=p.locator('.productTile')
-  assert.equal(await tiles.count(),8)
+  const groups=await p.evaluate(()=>[0,1].map(j=>D.catalog(g).filter(id=>workGroup(id)===j).map(D.productJob)))
+  assert.deepEqual(groups.map(a=>a.length),[6,4])
   for(const width of [1366,390,320]){
    await p.setViewportSize({width,height:768})
-   for(let k=0;k<8;k++){
-    await tiles.nth(k).click()
-    assert.ok(await fit(),width+' / '+k)
-    assert.equal(await p.locator('#view [data-do="lead '+(k+5)+'"]').count(),1)
+   for(const [j,group] of groups.entries()){
+    await click('workGroup '+j)
+    assert.equal(await tiles.count(),group.length)
+    for(const job of group){
+     await click('selectWork '+job)
+     assert.ok(await fit(),width+' / '+job)
+     assert.equal(await p.locator('#view [data-do="lead '+job+'"]').count(),1)
+    }
    }
   }
   await p.goto(url+'?trial=future')
-  assert.ok(await bench.locator('[data-do="powers 7"]').isVisible())
+  assert.ok(await p.locator('[data-do="workGroup 2"]').isVisible())
+  await click('combos')
+  await p.locator('[data-mode="1"]').click()
+  await p.locator('[data-key="X9"]').click()
+  assert.match(await panel.locator('.netDetail').innerText(),/火星基地/)
   assert.deepEqual(errors,[])
   console.log('Workshop launch, shortcuts, gaps, saved progress, pricing, all product tabs and layouts passed')
  }finally{await browser.close()}

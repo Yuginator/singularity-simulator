@@ -79,3 +79,10 @@
 @media(max-width:760px){
  .netStage{height:calc(max(100%,590px) * var(--zoom))}
 }
+
+.netTarget{color:#ffe098;border-color:#907451;background:#382f37}
+.netTarget:disabled{white-space:normal;max-width:14em}
+@media(max-width:760px){
+ .netDetail:has(.netTarget) .netCopy{flex-basis:calc(100% - 50px)}
+ .netDetail .netTarget{margin-left:auto}
+}
