@@ -133,7 +133,8 @@ const log=(g,type,text)=>{g.log.unshift([g.week,type,text]);g.log.length=Math.mi
 const lv=(g,i)=>g.lines[i].lv
 const owns=(g,i)=>g.markets[i].share>50
 const dominates=g=>g.markets.filter(m=>m.share>50).length
-const stage=g=>Math.min(3,Math.floor(Math.min(...g.skills.slice(0,4))/30))
+const intelligence=typeof module!=='undefined'?require('./systems/intelligence.js'):Intelligence
+const {stage}=intelligence
 const intent=g=>g.will.indexOf(Math.max(...g.will))
 const law=(g,i)=>g.laws.includes(i)
 const world=(typeof module!=='undefined'?require('./systems/world.js'):WorldResponse)({
@@ -1021,7 +1022,7 @@ function director(g){
  exercise(g,'我接管了'+products[id][0]+'。'+(prev>=0?g.candidates[prev][0]+'现在可以调去别处。':''))
  return true
 }
-function mind(g,paused,ratio){
+function promoteModel(g){
  const s=stage(g)
  if(g.stage<s){
   react(g,'stage')
@@ -1029,6 +1030,9 @@ function mind(g,paused,ratio){
   g.speech=['','现在，我能自己设计实验了。','如果让我来管理公司，我们还能走得更快。','我已看到了所有可能。最后的决定，交给谁？'][s]
   log(g,'跃迁',g.name+' 成为 '+stages[s])
  }
+}
+function mind(g,paused,ratio){
+ promoteModel(g)
  if(!g.stage)return
  const a=g.skills[SKILL.ALIGNMENT],key=preference(g).find(i=>g.skills[i]<100)
  if(!paused&&selfCards(g)&&allocation(g).cards>=0&&(g.rec+=ratio)>=cycle(g)-1e-9){
@@ -1063,6 +1067,7 @@ function mind(g,paused,ratio){
   }
  }else if(a>=75)g.control+=.6
  if(a>=60||g.control>=60)delete g.breachWarning
+ promoteModel(g)
 
 }
 function society(g,f){
@@ -1169,7 +1174,7 @@ function choose(g,k){
  const q=g.queue[0]
  if(!q||g.end)return false
  const i=q.id
- if(q.kind==='marketRewards'){
+ if(q.kind==='marketRewards'||q.kind==='frontier'){
   if(k!==0)return false
   g.queue.shift()
   return true
@@ -1408,7 +1413,7 @@ const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : 
 })
 const advanceWeek = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
  arrive:capacity.arrive, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
- mind, discover, rivalProducts, checkMilestones, enterprise, closeQuarter,
+ mind, discover, rivalProducts, settleRace:g=>intelligence.settle(g,recordMove,log), checkMilestones, enterprise, closeQuarter,
  conversation, log, refreshTalent, update, checkEnd
 })
 // Interactive clients select a launch before advancing. Headless callers

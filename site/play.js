@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals','race']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
@@ -11,7 +11,7 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手',33:'全球首次突破'})[trial]??'创业起点'
 const trialProduct={8:D.PRODUCT.ECONOMY,28:D.PRODUCT.VIDEO,29:D.PRODUCT.CHIP,31:D.PRODUCT.CHAT}[trial]
 const trialPage=[4,19,20,30,32].includes(trial)?3:trial===27?5:[24,25,26].includes(trial)?6:
  trialProduct!=null||[3,22].includes(trial)?2:0
@@ -20,7 +20,7 @@ function selectTrialProduct(){
  if(trialProduct!=null)selectedWork[2]=D.productJob(trialProduct)
 }
 selectTrialProduct()
-const industryStart=location.hash==='#ranking'?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
+const industryStart=location.hash==='#ranking'||trial===33?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
 let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart?3:trialPage,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
@@ -530,6 +530,7 @@ function pending(){
  switch(q.kind){
   case 'founding':return foundingPanel()
   case 'bridge':return investmentOffersPanel()
+  case 'frontier':return showFrontier(q.id)
   case 'promotion':case 'stage':return showMilestone(q)
   case 'marketRewards':
    n=q.changes.length>1?'行业奖励变动':q.changes[0].to>50?'获得行业奖励':'失去行业奖励'
@@ -680,6 +681,7 @@ function checkpointPanel(){
   '<a href="?trial=living" class="link wide gap">全民教育 · 谁来付学费？ ›</a>'+
   '<a href="?trial=parliament" class="link wide gap">议会交锋 · 全民基本收入 ›</a>'+
   '<a href="?trial=society" class="link wide gap">失业潮 · 订阅缩水 ›</a>'+
+  '<a href="?trial=race" class="link wide gap">智能竞赛 · 首个 AGI ›</a>'+
   '<a href="?trial=rivals" class="link wide gap">随机对手 · 行业竞争 ›</a>'+
   '<a href="?trial=hardware" class="link wide gap">芯片竞赛 · 星核与矩阵集团 ›</a>'+
   '<a href="?trial=chips" class="link wide gap">'+(devMode?'自研芯片 · 代工还是自建厂':'算力生产')+' ›</a>'+
@@ -1015,8 +1017,9 @@ function respond(act,i,k,j){
   }
   case 'lobby':if(!D.enterprise.lobby(g,i))return;break
   case 'answer':{
-   const starting=atFounding()
+   const starting=atFounding(),ranking=g.queue[0]?.kind==='frontier'&&k===2
    if(!marketAction(D.choose,i))return
+   if(ranking){page=3;industryView=2;window.scrollTo(0,0)}
    if(dialog.dataset.layer==='unlockMilestone')acknowledgeGuides()
    if(starting)return done(i===3?'独资创业 · 你持股 100%':g.candidates[g.team[0]][0]+' 加入董事会 · 你持股 '+founderPct())
    break

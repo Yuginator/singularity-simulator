@@ -59,6 +59,7 @@ function reconcile(g){
  assert.ok(D.start(g,0,3,4))
  assert.equal(g.books.lines[0].opening,10)
  for(let i=0;i<15;i++){
+  if(g.queue[0]?.kind==='frontier')assert.ok(D.choose(g,0))
   const f=D.economic(g)
   assert.ok(D.tick(g))
   assert.equal(g.books.trend.at(-1),f.net)

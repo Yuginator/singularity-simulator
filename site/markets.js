@@ -304,7 +304,7 @@ function hasTrend(i){return access().trend(i)}
 function modelStandings(){
  const list=g.foes.map((f,i)=>({i,name:f.profile.brand[0],power:f.power,model:f.profile.brand[1]+' '+f.gen+'.0',note:f.profile.brand[2]+(!access().asi?'':' · '+(!D.rivalRate(g,f)?'研发暂停':'预计 '+Math.max(1,Math.ceil((f.next-g.week+1)/D.rivalRate(g,f)))+' 周后发布'))+
   (f.inherited!=null?' · 继承「'+motives[f.inherited]+'」':'')})).filter(({i})=>!g.foes[i].business.closed)
- list.unshift({i:-1,name:'你的公司',power:D.researchScore(g),model:g.name,note:stages[g.stage]})
+ list.unshift({i:-1,name:'你的公司',power:D.researchScore(g),model:g.name,note:g.company.name})
  let rank=0
  return list.sort((a,b)=>b.power-a.power).map((entry,j)=>{
   if(!j||list[j-1].power!==entry.power)rank=j+1

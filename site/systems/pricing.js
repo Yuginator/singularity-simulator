@@ -2,6 +2,7 @@
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
 function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,relations}){
  // Keep the shipped price IDs. Retire 1 (the old 25% subsidy) on load.
+ const {operatingPlan}=typeof module!=='undefined'?require('./intelligence.js'):Intelligence
  const {rivalBill}=typeof module!=='undefined'?require('./hardware.js'):Hardware
  const tiers={
   0:['免费开放',0,40,1.65],2:['低价普及',.6,18,1.22],
@@ -88,7 +89,9 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,
    sales+=sectorSale(g,i,m,o)
    usage+=inference(row,m,base,r.power,r.skills[3])
   }
-  const payroll=round(fixed+r.portfolio.length*.5+overhead[r.size.tier])
+  const wages=round(fixed+r.portfolio.length*.5+overhead[r.size.tier])
+  const ai=operatingPlan(r,wages,halted(g))
+  const payroll=round(wages-(ai?.staff||0))
   let research=round((budget*(1+r.power/100)+r.portfolio.length*.65)*b.pace*(halted(g) ? .35 : 1))
   const backing=g.week<=104?grant:0
   const hardware=rivalBill(r,usage,research)
@@ -96,9 +99,10 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,
   const chips=round(hardware.fab+hardware.investment)
   const transfer=flow?(flow.kind==='buy'?flow.amount:-flow.amount):0
   const compliance=parliament.fees(g,sales,r.power,r.portfolio.some(p=>p.id===PRODUCT.GOVERNMENT&&p.lv>=2))
-  const cost=round(payroll+research+usage+chips+compliance+lobby-Math.min(0,transfer))
+  const cost=round(payroll+research+usage+(ai?.compute||0)+chips+compliance+lobby-Math.min(0,transfer))
   const net=round(sales+backing+Math.max(0,transfer)-cost)
   const report={sales,usage,payroll,research,backing,compliance,lobby,cost,net}
+  if(ai)report.ai=ai
   if(chips)report.chips=chips
   if(hardware.work)report.chipWork=hardware.work
   if(flow)report.cooperation={kind:flow.kind,transfer}
@@ -200,7 +204,7 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,
    if(b.cash<=0){
     b.closed=g.week;b.pace=0
     recordMove(g,i,'closed')
-    r.portfolio=[];delete r.build;delete r.inherited
+    r.portfolio=[];delete r.build;delete r.expansion;delete r.inherited
     log(g,'竞争',name+'资金耗尽，产品全部停运。')
     continue
    }

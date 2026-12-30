@@ -132,7 +132,7 @@ function rivalBook(i){
   action?'游说中':delegate.work===8?'游说结束':'暂停游说')+noteLine(delegate.why):''
  const runway=p.reserves&&f?.net<0&&!b.closed?Math.ceil(b.cash/-f.net):0
  const details=f?'<details class="firmCosts"><summary>每周成本　'+value(f.cost)+'</summary>'+
-  row('研发',value(f.research))+row('薪酬与运营',value(f.payroll))+row('推理',value(f.usage))+
+  (f.ai?row('AI 算力',value(f.ai.compute)):'')+row('研发',value(f.research))+row('薪酬与运营',value(f.payroll))+row('推理',value(f.usage))+
   (f.chips?row('芯片研发与生产',value(f.chips)):'')+
   (f.compliance?row('法定缴费',value(f.compliance)):'')+(f.lobby?row('游说经费',money(f.lobby)):'')+
   (f.cooperation?.transfer<0?row('支付授权费',value(-f.cooperation.transfer)):'')+'</details>':''
@@ -146,6 +146,7 @@ function rivalBook(i){
   '<div class="quoteBanner">'+art('r'+(i+1),44)+(p.reserves?'<div><small>现金储备</small><b>'+value(Math.max(0,b.cash))+'</b></div>':'')+
   '<div><small>企业规模</small>'+sizeBadge(r)+'</div>'+
   (p.agi?'<div><small>研发投入</small><b>'+paceLabel(b)+'</b></div>':'')+'</div>'+
+  modelActivity(r,p)+
   (!b.closed&&p.social?row('监管压力',round(r.reg)+' / 100'):'')+position+firmBeliefs(r)+
   (!b.closed&&!g.end&&p.industry?dealButton(i):'')+
   (b.closed?noteLine('第 '+b.closed+' 周资金耗尽，全部产品停运。'):'')+
@@ -154,6 +155,7 @@ function rivalBook(i){
    row('经营净现金流',profit(rivalEstimate(f.net)))+'</div>':f&&p.revenue?row('周收入估算',value(f.sales)):'')+
   (b.raised?noteLine('第 '+b.raised+' 周获得过桥融资。'):'')+
   (p.agi&&b.pace&&!b.closed&&r.build&&visibleStep(r.build.id,0)?row('正在研发',D.step(r.build.id,0).name):'')+
+  (p.agi&&r.expansion&&!b.closed&&visibleStep(r.expansion.id,0)?row('AI 团队',D.step(r.expansion.id,0).name):'')+
   (p.agi&&r.hardware&&!b.closed?row('自研硬件',[...new Set(Object.keys(r.hardware).map(key=>rivalProduct(D.owner[key].id,0)))].join('、')):'')+
   firmHistory(i)+
   (productsHere?'<div class="gap">'+productsHere+'</div>':'')+(!p.industry||page===3&&industryView===0?'':B('page 3','全部对手 ›','link gap')))

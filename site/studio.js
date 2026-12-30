@@ -13,7 +13,7 @@ function industryPanel(lines){
   '<strong>产品在研 '+running+' / '+ids.length+'</strong>'
  const rankRows=list.filter(x=>devMode||x.rank<=3||x.i===-1).map(({i,rank,name,power})=>
   '<span class="standing'+(i<0?' mine':'')+'"><small>'+rank+'</small>'+art('r'+(i+1),17)+
-  '<span>'+(i<0?g.name:name)+'</span><b>'+power+'</b></span>').join('')
+  '<span>'+(i<0?g.name:name)+'</span>'+stageTag(i<0?g.stage:g.foes[i].stage)+'<b>'+power+'</b></span>').join('')
  const teams=ids.map(id=>{
   const t=g.lines[id],net=lines[D.productJob(id)].net
   const blocked=t.wait||t.run&&shortage

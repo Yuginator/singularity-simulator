@@ -63,7 +63,7 @@ function step(g,n=1){
  assert.ok(f.usage>0&&f.research>0&&f.payroll>0)
  assert.equal(f.sales,0)
  assert.equal(b.cash,D.round(initial-f.cost))
- assert.equal(f.cost,D.round(f.usage+f.research+f.payroll))
+ assert.equal(f.cost,D.round(f.usage+f.research+f.payroll+f.ai.compute))
  // With no second bridge, closure freezes development and releases customers.
  b.cash=1;b.raised=g.week-1;r.power=100
  const rank=D.modelRank(g)

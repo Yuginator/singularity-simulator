@@ -37,6 +37,7 @@ function moveText(i,[week,kind,id,from,to]){
   case 'renew':return product+'续约 26 周'
   case 'ended':return ({expired:'模型授权到期',broken:'你提前解除了授权',closed:'合作终止'})[id]
   case 'price':return product+'　'+(D.pricing.tiers[from]?.[0]??'补贴')+' → '+(D.pricing.tiers[to]?.[0]??'补贴')
+  case 'stage':return '智能突破 · '+stages[id]
   case 'idea':return '确立方针 · '+D.tree.nodes[id].name
   case 'model':return '发布 '+g.foes[i].profile.brand[1]+' '+id+'.0'
   case 'finance':return '获得 '+dollars(id)+' 过桥融资'
@@ -64,7 +65,7 @@ function firmMoves(i,limit){
  return [...moves].sort((a,b)=>b[0]-a[0]||order(a)-order(b)).slice(0,limit).map(move=>{
   const [week,kind,id,from,to]=move
   const icon=['price','launch','upgrade','hardware'].includes(kind)?appArt(id,20):
-    art(kind==='idea'?'culture':kind==='scale'?'office':kind==='model'?'r'+(i+1):kind==='pace'?'flask':'cash',20)
+    art(kind==='idea'?'culture':kind==='scale'?'office':kind==='model'||kind==='stage'?'r'+(i+1):kind==='pace'?'flask':'cash',20)
   return '<span class="firmMove'+(kind==='price'&&to<from?' gold':'')+'">'+icon+
    '<span>'+moveText(i,move)+'</span><small>'+(week===g.week-1?'上周':'第 '+week+' 周')+'</small></span>'
  }).join('')
@@ -150,7 +151,7 @@ function rivalCard(i,a){
  const facts=b.closed?'':'<span class="firmFacts"'+(p.agi&&f?' data-tip="上周净现金流包含资助，不含融资。'+(devMode?'':'对手财务为估算值。')+'"':'')+'>'+metrics.filter(Boolean).join('')+'</span>'
  const fallback=b.closed?'第 '+b.closed+' 周停运':r.profile.brand[1]+' '+r.gen+'.0'+(r.portfolio.length?' · '+r.portfolio.map(t=>products[t.id][0]).join('、'):'')
  const beliefs=r.ethos.active.filter(id=>id<6).sort((a,b)=>a-b).map(id=>D.tree.nodes[id].name).join(' · ')
- const strategy='<span class="firmStrategy">'+beliefs+'</span>'
+ const strategy='<span class="firmStrategy">'+stageTag(r.stage)+beliefs+'</span>'
  const call=!b.closed&&!g.end&&(r.deal||!a.refusal)?dealButton(i,true,a.mood==='友好'):''
  return '<div class="firmTile">'+B('rivalBook '+i,artPanel+strategy+(b.closed?'':firmComparison(i))+facts+'<span class="firmMoves">'+(firmMoves(i,2)||'<small>'+fallback+'</small>')+'</span>','rivalCard'+(b.closed?' inactive':''))+call+'</div>'
 }
@@ -166,8 +167,30 @@ function modelBoard(){
   const scores=i<0?g.skills:g.foes[i].skills
   const abilities=skills.slice(0,4).map((n,k)=>'<span class="modelMetric"><small>'+n+'</small><b>'+scores[k]+'</b><i><i style="width:'+scores[k]+'%"></i></i></span>').join('')
   return B(i<0?'page 1':'rivalBook '+i,'<b class="modelPosition">#'+rank+'</b>'+art('r'+(i+1),34)+
-   '<span class="modelText"><b>'+model+'</b>　'+name+'<small>'+note+'</small></span>'+abilities+
+   '<span class="modelText">'+stageTag(i<0?g.stage:g.foes[i].stage)+'<b>'+model+'</b>　'+name+'<small>'+note+'</small></span>'+abilities+
    '<strong>'+power+'</strong>'+I('chevron'),'modelEntry'+(i<0?' ours':''))
  }).join('')
- return '<div class="modelBoard">'+pair('<b>全球模型榜</b>',term('能力分','排名规则'))+rows+'</div>'
+ return '<div class="modelBoard">'+pair('<b>全球模型榜</b>',term('能力分','排名规则'))+raceHistory()+rows+'</div>'
+}
+
+function stageTag(id){
+ return '<span class="stageTag level'+id+'" data-tip="'+(id?'推理、感知、执行、效率均 ≥'+30*id:'至少一项能力低于 30')+'">'+stages[id]+'</span>'
+}
+function raceHistory(){
+ const ids=[1,2,3].filter(id=>g.race[id]?.week)
+ if(!ids.length)return ''
+ return '<div class="raceHistory"><small>全球首次突破</small>'+ids.map(id=>
+  '<span>'+stageTag(id)+firstLabs(id)+'<small>第 '+g.race[id].week+' 周</small></span>').join('')+'</div>'
+}
+function modelActivity(r,p){
+ const ai=r.business.last?.ai
+ const model=r.profile.brand[1]+' '+r.gen+'.0'
+ let text=row('当前模型',stageTag(r.stage)+model)
+ if(!r.stage||r.business.closed)return text
+ const low=Math.min(...r.skills),focus=skills[r.skills.indexOf(low)]
+ const status=low===100?'能力已满':ai?.self?focus+' · '+(r.rec||0)+'/6 周':ai?'暂停':'准备中'
+ text+=row('自我改进',status+(r.rewrites?' · 累计 '+r.rewrites+' 次':''))
+ if(r.stage>=2)text+=row('自主经营',!r.expansion?'AI 负责日常运营':ai?.team?'并行开发中':'第二支团队待命')
+ if(p.agi&&ai)text+=row('上周节省薪酬',money(rivalEstimate(ai.staff)))+row('上周 AI 算力费',money(rivalEstimate(ai.compute)))
+ return text
 }

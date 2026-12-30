@@ -13,6 +13,7 @@
 | 企业晋级和降级 | `site/enterprise.js` |
 | 星核与竞品的研发路线 | `site/systems/planner.js` 解析前置，`site/genesis.js` 和 `site/systems/rivals.js` 选择目标并调度 |
 | 随机对手、经营理念、合作与游说 | `site/systems/industry.js`、`cooperation.js`、`parliament.js` |
+| 智能阶段、全球首次突破、对手自我改进与并行研发 | `site/systems/intelligence.js`、`site/ui/industry.js` |
 | 竞品发布、市场份额、成本归属 | `site/systems/rivals.js`、`markets.js`、`ledger.js` |
 | 算力分配、租用、招聘与扩建 | `site/systems/capacity.js`、`site/ui/resources.js` |
 | 就业、消费能力、定价与公众反应 | `site/systems/society.js`、`site/ui/society.js` |
@@ -63,3 +64,5 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 正常开局按种子生成六家公司，档内的公司编号只用于关联账本、合同和市场记录。`D.fresh(seed, true)` 仅供需要固定初始公司的回归用例和教学场景使用。`?trial=rivals` 从随机行业的第 67 周开始，使用独立存档。点公司卡片，展开「经营理念」可看形成原因与经营影响。
 
 `node tests/sim/industry.cjs 300 1 > /tmp/industry.jsonl` 从种子 1 连跑 300 局。玩家使用相同的扩张策略，选择产品、开源和技术乐观主义，延迟接管以完整观察 208 周。每行记录一局，含开局及第 52、104、208 周结算后的快照。行业领先者仅在仍经营该市场的六家对手中比较，−1 表示没有对手。游说记录的每对数字分别是实际立场、同一时刻去掉对手理念后重算的立场。1 支持，−1 反对，0 不表态。对照结果不写回游戏。
+
+用 `?trial=race` 从全球首次 AGI 突破开始试玩。运行 `node tests/sim/intelligence.cjs 1`，将起始种子依次换成 101 和 201，合计观察 300 局各 208 周的智能竞赛。参数 0 另跑 100 局允许触发结局的对照组，沿用 `play.cjs` 的固定经营策略。

@@ -73,6 +73,7 @@ function createCheckpoint(D,id,atWeek){
   D.start(state,i,Math.max(h,l.h),Math.max(c,l.c))
  }
  if(state.lines[0].run)state.lines[0].p=.42
+ delete state.race
  return D.restore(state)
 }
 
@@ -318,15 +319,16 @@ function initialCompany(D,trial){
   }
   return demo
  }
- if(trial===4||trial===20||trial===32){
+ if([4,20,32,33].includes(trial)){
   // Replay normal market turns so the size trial starts mid-streak.
-  const size=trial===20,demo=trial===32?D.fresh():D.fresh(size?57:1,true),weeks=size?65:66
-  Object.assign(demo,{cash:size||trial===32?5600:1600,people:16,cards:36,compute:{policy:1,auto:true,budget:50}})
+  const size=trial===20,demo=trial===33?D.fresh(1):trial===32?D.fresh():D.fresh(size?57:1,true),weeks=size?65:66
+  Object.assign(demo,{cash:size||trial>=32?5600:1600,people:16,cards:36,compute:{policy:1,auto:true,budget:50}})
   for(let i=0;i<weeks;i++){
    while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo
-   if(trial===32)for(const id of [5,2,1])if(!D.tree.has(demo,id))D.adopt(demo,id)
+   if(trial>=32)for(const id of [5,2,1])if(!D.tree.has(demo,id))D.adopt(demo,id)
    for(const j of [5,7,6,8,9,10,0,2,1,3])D.start(demo,j,j<5?4:2,j<5?8:3)
    if(!D.tick(demo))break
+   if(trial===33&&demo.race[1])break
   }
   // The size demo opens with one former market leader already in decline.
   if(size){

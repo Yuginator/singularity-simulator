@@ -2,7 +2,7 @@
 // applying new abilities, then let automation use whatever remains free.
 function WeeklyCycle({
   arrive, halted, releaseStalled, all, launch, advance, deadlines, settleOperations, settleWorld,
-  mind, discover, rivalProducts, checkMilestones, enterprise, closeQuarter,
+  mind, discover, rivalProducts, settleRace, checkMilestones, enterprise, closeQuarter,
   conversation, log, refreshTalent, update, checkEnd
 }) {
   function resumePaid(g, jobs) {
@@ -59,6 +59,7 @@ function WeeklyCycle({
     mind(g, paused, accounts.load.pace)
     discover(g)
     rivalProducts(g)
+    settleRace(g)
     checkMilestones(g)
     enterprise.settle(g)
     if (g.week % 13 === 0) closeQuarter(g)

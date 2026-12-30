@@ -2,6 +2,7 @@ function RivalCompanies({
   PRODUCT, products, paths, step, missing, limit, debut, log, rng, sum, round,
   cap, halted, researchScore, mod, intent, motives, openBooks, researchRate
 }) {
+  const intelligence=typeof module!=='undefined'?require('./intelligence.js'):Intelligence
   const industry=typeof module!=='undefined'?require('./industry.js'):RivalWorld
   const {stageFor,owner,internal,productBudget}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
   const planner=typeof module!=='undefined'?require('./planner.js'):ResearchPlanner
@@ -73,6 +74,7 @@ function RivalCompanies({
     r.seed=(g.seed+Math.imul(i+1,2654435761))>>>0
     trainRival(r,i)
    })
+   intelligence.init(g)
   }
   function rivalLine(id){
    return {id,lv:1,progress:0}
@@ -86,6 +88,12 @@ function RivalCompanies({
     })
    })
   }
+  function launch(g,r,i,id){
+   if(g.lines[id].debut||g.lines[id].lv)log(g,'竞争',r.profile.brand[0]+'推出了「'+step(id,0).name+'」。')
+   else debut(g,id,i)
+   recordMove(g,i,'launch',id)
+   r.portfolio.push(rivalLine(id))
+  }
   function rivalProducts(g){
    g.foes.forEach((r,i)=>{
     const {closed,pace}=r.business
@@ -93,6 +101,15 @@ function RivalCompanies({
     industry.develop(g,r,i,rng,recordMove)
     const ideas=r.ethos.active
     const delivery=pace*(ideas.includes(5)?1.22:ideas.includes(4)?.9:1)*(ideas.includes(20)?1.15:ideas.includes(21)?.9:1)
+    const owns=id=>level(r,id)
+    // An independent commercial team can keep working during chip development.
+    if(r.expansion&&r.business.last?.ai?.team&&(r.expansion.left-=delivery)<=0){
+     launch(g,r,i,r.expansion.id)
+     if(r.expansion.outside)r.diversified=true
+     delete r.expansion
+    }
+    const extra=intelligence.expansion(g,r,owns)
+    if(extra)r.expansion={...extra,left:paths[extra.id].length===2?19:12}
     // Settle the work paid for this week even if next week's budget was cut.
     if(r.build&&internal(r.build.id)){
      r.build.left-=r.business.last?.chipWork||0
@@ -107,7 +124,6 @@ function RivalCompanies({
     }
     if(!pace)return
     chooseDirection(g,r,i)
-    const owns=id=>level(r,id)
     const blocked=(id,k)=>missing(owns,id,k).length>0
     const {front}=roadmap(r,i)
     const upgrades=r.portfolio.filter(({id,lv})=>lv<limit(id)&&!blocked(id,lv)&&
@@ -127,9 +143,9 @@ function RivalCompanies({
     }
     if(!r.build){
      // If the main route is waiting on the model, prepare one secondary branch.
-     let next=front.find(p=>!p.node.k&&!p.gaps.length)
+     let next=front.find(p=>!p.node.k&&!p.gaps.length&&p.node.id!==r.expansion?.id)
      if(!next&&r.direction&&front.some(p=>p.gaps.length)&&pace>=1){
-      next=planner.plan(r.profile.goals,owns,r.skills).front.find(p=>!p.node.k&&!p.gaps.length)
+      next=planner.plan(r.profile.goals,owns,r.skills).front.find(p=>!p.node.k&&!p.gaps.length&&p.node.id!==r.expansion?.id)
      }
      if(!next)return
      const id=next.node.id
@@ -143,11 +159,7 @@ function RivalCompanies({
      r.build={id,left:effort+Math.floor(rng(r)*9)}
     }
     if((r.build.left-=delivery)<=0){
-     const {id}=r.build
-     if(g.lines[id].debut||g.lines[id].lv)log(g,'竞争',r.profile.brand[0]+'推出了「'+step(id,0).name+'」。')
-     else debut(g,id,i)
-     recordMove(g,i,'launch',id)
-     r.portfolio.push(rivalLine(id))
+     launch(g,r,i,r.build.id)
      delete r.build
     }
    })
@@ -165,6 +177,7 @@ function RivalCompanies({
    g.foes.forEach((r,i)=>{
     const [name,model,,,period,strength]=r.profile.brand
     if(r.business.closed)return
+    intelligence.improve(r)
     const speed=rivalRate(g,r)
     if(!speed){r.next++;return}
     r.next=round(r.next+1-speed)

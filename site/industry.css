@@ -119,3 +119,16 @@
  .rivalCard .firmStrategy{line-height:16px;padding-block:4px 0}
  .rivalGrid{gap:8px}
 }
+.stageTag{display:inline-block;vertical-align:middle;white-space:nowrap;font-size:12px;line-height:1.5;padding:0 5px;margin-right:7px;border-radius:4px;background:#313d5d;color:#cfdaec;font-weight:750}
+.stageTag.level1{background:#174548;color:#76f3da}
+.stageTag.level2{background:#463668;color:#e2c1ff}
+.stageTag.level3{background:#573b2d;color:#ffda88}
+.hqRanks .standing{grid-template-columns:14px 18px 1fr auto auto}
+.hqRanks .stageTag{font-size:10px;margin-right:0}
+.raceHistory,.raceHistory>span,.raceActions{display:flex;align-items:center;flex-wrap:wrap}
+.raceHistory{gap:5px 18px;font-size:13px;color:#f4f1ff}
+.raceHistory>span small{margin-left:6px;color:#afbfda}
+.raceEvent>b{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.raceActions{gap:10px}
+.raceActions>*{flex:1}
+@media(max-width:540px){.raceHistory{display:grid}.firmStrategy{font-size:12px}}
