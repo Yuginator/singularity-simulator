@@ -1,9 +1,8 @@
 const assert=require('node:assert/strict')
 const D=require('../../site/genesis.js')
-function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true){
+function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,supply=null){
  const g=D.fresh(seed)
- // This expansion strategy leases up to ten cards while waiting for construction.
- D.capacity.configure(g,1,true,5)
+ D.capacity.configure(g,1)
  assert.ok(D.assign(g,0,g.pool.find(k=>g.candidates[k][5]===0)))
  // Keep a starter product for cash, then follow actual prerequisites.
  const projects=new Set([D.PRODUCT.CHAT])
@@ -21,10 +20,11 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true){
   if(g.end)return
   // Grant self-improvement from the permissions panel once we trust the AI.
   if(g.stage&&!g.rights[0]&&g.skills[4]>=70)D.permit(g,0)
-  if(D.allocation(g).cards<0)buy(2)
+  if(supply)supply(g)
+  else if(D.allocation(g).cards<0)buy(2)
   if(D.economic(g).net>10&&g.cash>200){
-   if(g.cards<40)buy(2)
-   if(g.stage&&g.cash>5000&&g.cards<180&&!g.orders?.some(o=>o.kind===2))D.purchase(g,2,10)
+   if(!supply&&g.cards<40)buy(2)
+   if(!supply&&g.stage&&g.cash>5000&&g.cards<180&&!g.orders?.some(o=>o.kind===2))D.purchase(g,2,10)
    if(g.people<15&&!g.stage)buy(0)
   }
   if(g.skills[4]<75)D.start(g,4,2,4)
@@ -34,13 +34,13 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true){
     const l=D.requirements(g,i)
     D.start(g,i,Math.max(2,l.h),Math.max(3,l.c))
    }
-   if(t.wait&&D.block(g,i).includes('算力'))buy(2)
+   if(!supply&&t.wait&&D.block(g,i).includes('算力'))buy(2)
   }
   for(const i of [0,1,2,3].sort((a,b)=>g.skills[a]-g.skills[b])){
    if(g.skills[i]>=90||g.labs[i].run)continue
    const {h,c,fee,scale}=D.requirements(g,i)
    if(scale>1&&g.cash<fee*1.4+65)continue
-   if(scale>1&&g.cards<scale*16&&!g.orders?.some(o=>o.kind===2))D.purchase(g,2,Math.ceil((scale*16-g.cards)/4))
+   if(!supply&&scale>1&&g.cards<scale*16&&!g.orders?.some(o=>o.kind===2))D.purchase(g,2,Math.ceil((scale*16-g.cards)/4))
    D.start(g,i,Math.ceil(3*scale),Math.ceil(5*scale))||D.start(g,i,Math.max(3,h),Math.max(5,c))
   }
  }

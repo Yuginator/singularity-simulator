@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals','race']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals','race','cloud']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
@@ -11,7 +11,7 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手',33:'全球首次突破'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手',33:'全球首次突破',34:'云算力与工程师'})[trial]??'创业起点'
 const trialProduct={8:D.PRODUCT.ECONOMY,28:D.PRODUCT.VIDEO,29:D.PRODUCT.CHIP,31:D.PRODUCT.CHAT}[trial]
 const trialPage=[4,19,20,30,32].includes(trial)?3:trial===27?5:[24,25,26].includes(trial)?6:
  trialProduct!=null||[3,22].includes(trial)?2:0
@@ -283,13 +283,13 @@ function paintClock(){
 function resources({load:c,net}){
  const stock=[
   ['cash','资金',dollars(g.cash),label(dollars(net,true)+'/周',net>=0?'green rate':'gold rate')],
-  ['people','工程师',robots(g)?'按需':c.available,robots(g)?' · 算力供给':' / '+g.people],
+  ['people','工程师',c.available,' / '+g.people],
   ['chip','算力',Math.max(0,allocation(g).cards),' / '+g.cards]
  ]
  return stock.map(([icon,name,value,unit],i)=>{
   const low=i===2&&c.short>0||i===0&&g.cash<40&&net<0
   return '<button data-do="shop '+i+'" aria-haspopup="dialog" data-help="'+name+'" class="'+(low?'overload':'')+'">'+
-   art(icon,26)+'<span class="stockLabel">'+(['资金',robots(g)?'AI 工程师':'可用工程师','可调算力'][i])+'</span><span class="amount"><b class="'+(low?'red':'')+'">'+value+
+   art(icon,26)+'<span class="stockLabel">'+(['资金',robots(g)?'待命工程师':'可用工程师','可调算力'][i])+'</span><span class="amount"><b class="'+(low?'red':'')+'">'+value+
    '</b><small>'+unit+'</small></span>'+(i&&typeof value==='number'?freeMeter(value,i===1?g.people:g.cards):'')+'<span aria-hidden="true" class="add">'+(i===2&&low?'!':'+')+'</span></button>'
  }).join('')
 }
@@ -536,8 +536,6 @@ function pending(){
    n=q.changes.length>1?'行业奖励变动':q.changes[0].to>50?'获得行业奖励':'失去行业奖励'
    s=rewardReport(q.changes)+next
    break
-  case 'robot':
-   n='无人研发中心';s=hint('工程师交还了最后一批工牌。合伙人仍照常领薪。')+effects([good('普通员工工资','归零'),info('AI 工程师',D.workerCards(g,10)+' 卡 / 10 人'),all(g).some(t=>t.interrupted)&&bad('缺算力的项目','暂停，保留进度')])+next;break
   case 'story':{
    const {name,text,choices}=D.enterprise.describe(g,q)
    n=name
@@ -685,6 +683,7 @@ function checkpointPanel(){
   '<a href="?trial=rivals" class="link wide gap">随机对手 · 行业竞争 ›</a>'+
   '<a href="?trial=hardware" class="link wide gap">芯片竞赛 · 星核与矩阵集团 ›</a>'+
   '<a href="?trial=chips" class="link wide gap">'+(devMode?'自研芯片 · 代工还是自建厂':'算力生产')+' ›</a>'+
+  '<a href="?trial=cloud" class="link wide gap">云算力与工程师 · 租卡开工 ›</a>'+
   '<a href="?trial=compute" class="link wide gap">算力告急 · 研发还是用户 ›</a>'+
   '<a href="?trial=size" class="link wide gap">企业规模 · 对手的兴衰 ›</a>'+
   '<a href="?trial=partners" class="link wide gap">公司合作 · 模型授权 ›</a>'+
@@ -911,9 +910,16 @@ function respond(act,i,k,j){
   case 'ledger':return ledger(i)
   case 'shop':return shop(i)
   case 'batch':$('orderQty').value=k;quoteOrder();if(i===2)showCapacity();return
+  case 'staffing':
+   if(!D.staffing(g,!!i))return
+   render();engineerPanel();return
+  case 'cloudQty':$('cloudCount').value=i;showCapacity();return
+  case 'lease':
+   if(!D.capacity.lease(g,i))return
+   return returnToProject(null,(i>0?'已租用 ':'已退租 ')+Math.abs(i)+' 卡')
   case 'savePower':
    if(!$('dispatchPolicy'))return
-   if(!D.capacity.configure(g,...powerSettings()))return
+   if(!D.capacity.configure(g,policyChoice()))return
    return returnToProject(null,'已更新算力分配')
   case 'cutStaff':{
    const input=$('cutQty')
@@ -937,6 +943,13 @@ function respond(act,i,k,j){
   case 'project':if(i!==4||D.tree.progress(g).alignment)return projectForm(i);return
   case 'preset':return unitPreset(i)
   case 'unit':case 'adjust':return changeUnits(i,k,act==='adjust')
+  case 'rentStart':{
+   if(!draft||!$('unitRack'))return
+   const copy=structuredClone(g)
+   if(!D.capacity.lease(copy,i)||!D.start(copy,draft.i,draft.h,draft.c))return
+   g=copy
+   return done(title(draft.i)+'已开始 · 增租 '+i+' 卡')
+  }
   case 'start':if(!D.start(g,draft.i,draft.h,draft.c))return;return done(title(draft.i)+'已开始')
   case 'stop':if(!D.toggleRenewal(g,i))return;break
   case 'catalog':
@@ -1060,6 +1073,7 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('input',e=>{
  if(e.target.id==='orderQty'){quoteOrder();if($('rackStats'))showCapacity();return}
+ if(e.target.closest('#leaseBox'))return showCapacity(e.target.name==='leaseDir')
  if(e.target.closest('#dispatchPolicy'))return showCapacity()
  if(e.target.closest('#delegation'))return showPlan()
  if(e.target.id==='edit'||e.target.id==='firmInput')e.target.setCustomValidity('')
@@ -1104,6 +1118,7 @@ if(atFounding())page=0
 render();pending()
 if(!dialog.open&&trial===18&&page===0&&g.week===20)pricePanel(0)
 if(!dialog.open&&trial===17)openChronicle()
+if(!dialog.open&&trial===34&&!g.end&&!g.queue.length&&g.week===18&&!g.labs[1].run&&!g.labs[1].wait&&g.cloud===12)projectForm(1)
 if(!dialog.open&&trial===23&&!g.end&&!g.queue.length&&g.week===18)computePanel()
 if(!dialog.open&&interviewTrial!=null&&g.week===18&&g.pool.includes(interviewTrial))interview(interviewTrial,-1)
 if(!dialog.open&&location.hash==='#goals'&&!g.end&&!g.queue.length)respond('goal')

@@ -6,14 +6,14 @@ const D=require('../site/genesis.js')
  g.cash=1000
  for(const [i,count] of [[0,0],[1,-1],[2,1.25],[2,101],[3,2],[4,2]])assert.equal(D.purchase(g,i,count),false)
  assert.ok(D.purchase(g,0,10)&&!D.purchase(g,1,5)&&D.purchase(g,2,25))
- assert.deepEqual([g.cash,g.people,g.cards],[680,8,14])
- assert.deepEqual(g.orders.map(o=>[o.count,o.due]),[[10,6],[25,11]])
+ assert.deepEqual([g.cash,g.people,g.cards],[530,8,14])
+ assert.deepEqual(g.orders.map(o=>[o.count,o.due]),[[10,6],[25,13]])
  const before=structuredClone(g)
  assert.ok(!D.purchase(g,0,100))
  assert.deepEqual(g,before)
  g.markets[3].share=55
  assert.ok(D.purchase(g,2,5))
- assert.equal(g.cash,650)
+ assert.equal(g.cash,482)
 }
 {
  let previous=[0,0,0,0]
@@ -90,7 +90,7 @@ console.log('40 weeks, same prices. Weak vs strong share:',weak.share,strong.sha
  assert.equal(forecast.orders[0].count,8)
  assert.ok(!forecast.labs[0].run)
  assert.ok(D.allocation(forecast).cards>=D.buffer(forecast))
- assert.equal(forecast.cash,22500-8*10)
+ assert.equal(forecast.cash,22500-8*16)
  const reserved=D.forecast(g,tasks,600,20,0)
  assert.equal(reserved.cash,22500)
  assert.equal(reserved.cards,10)

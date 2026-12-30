@@ -38,14 +38,14 @@ const Unlocks=(()=>{
   }
   if(p.alignment)add('alignment','project4','对齐研究',discovery,
    '让 AI 更愿意服从你的决定。','研究院','project 4')
-  if(g.compute)add('compute','chip','算力调度',load?.short?'本周需要 '+load.demand+' 张卡，自有 '+load.owned+' 张':'公司首次出现算力缺口',
-   '选择优先保障研发还是用户服务，也可以临时租卡。','算力中心','shop 2')
+  if(g.compute)add('compute','chip','算力调度',load?.short?'本周需要 '+load.demand+' 张卡，现有 '+load.total+' 张':'公司首次出现算力缺口',
+   '选择优先保障研发还是用户服务。','算力中心','shop 2')
   if(p.industry)add('industry','earth','行业竞争',launch,
    '比较同行的定价和市场份额，洽谈模型授权。','行业竞争','page 3 0')
   if(p.agi)add('agi','project0','自主经营',stage,
    '选择把哪些经营决策交给 AI。','自主经营','plan')
   if(D.canBot(g))add('bots','people','AI 员工',p.agi?stage:'Software Factory 已上线',
-   '工程师不足时，AI 可以自动补位。每个 AI 岗位占用算力。','工程师','shop 1')
+   '缺人时 AI 会补位。也可以让 AI 接手研发，原有员工留任。','工程师','shop 1')
   if(p.asi)add('finance','cash','财务管理',stage,
    '授权后，AI 可以在预算内自行招聘工程师或购买算力。','自主经营','plan')
   if(p.agi&&D.canDelegate(g))add('delegate','project2','自主决策',g.stage===3?stage:'公司采纳了「自主研究」',

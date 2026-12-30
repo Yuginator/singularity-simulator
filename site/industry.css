@@ -112,7 +112,12 @@
 .firmBeliefs small{color:#b4c7e0}
 .firmBeliefs span{width:100%;font-size:14px;color:#8fecd8}
 @media(min-width:1021px) and (max-height:840px){
- .rivalCard .firmFacts>span{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+ .rivalCard .firmFacts>span{display:grid;gap:1px}
+ .rivalCard .firmFacts,.rivalCard .firmMoves{padding-block:4px}
+ .rivalCard .firmFacts{line-height:1.15}
+ .rivalCard .firmMoves{gap:2px;line-height:1.2}
+ .rivalCard .firmMoves{gap:3px}
+ .rivalCard .firmBanner{min-height:60px;padding-block:5px}
  .rivalCard .firmFacts>span:last-child{justify-content:end}
  .rivalCard .firmFacts>span:only-child{justify-content:start}
  .rivalCard .firmFacts b{font-size:15px}

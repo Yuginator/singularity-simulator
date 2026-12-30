@@ -143,7 +143,8 @@ function estimate(){
  const a=allocation(copy,i),used=a.used[i],check=launchCheck(copy,i,a),why=check.reason
  $('unitRack').innerHTML='<div class="presets"><small>快速分配</small>'+['最低','均衡','最大'].map((v,j)=>B('preset '+j,v,'btn compact')).join('')+'</div>'+unitRow(0)+unitRow(1)
  draw($('unitRack'));readOnly($('unitRack'))
- const net=!why&&D.start(copy,i,h,c)?D.economic(copy).net:null
+ const rent=check.cards&&!check.people&&!check.cash&&!check.rule&&!check.minimum&&!check.reserve?check.cards:0
+ const net=(!why||rent&&D.capacity.lease(copy,rent))&&D.start(copy,i,h,c)?D.economic(copy).net:null
  const human=check.extra?crewCount(used):(used.human+check.people)+' 人'
  const weeks=D.workWeeks(copy,i)
  const load=D.capacity.snapshot(copy),before=D.capacity.snapshot(g)
@@ -152,11 +153,14 @@ function estimate(){
  effects([info('开工需调入',human+' · '+(check.required+extraLead)+' 卡'),net!=null&&load.service<before.service&&bad('服务率',utilization(before.service)+' → '+utilization(load.service)),
   check.extra&&info(robots(g)?'其中 AI 员工':'其中 AI 补位',used.bots+' 名 · '+check.extra+' 卡'),extraLead>0&&info('含 AI 负责人','2 卡'),
   lab&&info('成功率',D.odds(copy,i)+'%'),bad('开工费',money(-D.cost(g,i))),bad('满速研发费',money(-D.weekly(g,i))+' / 周'),Number.isFinite(weeks)&&bad('预计总投入',money(-D.cost(g,i)-D.weekly(g,i)*D.workWeeks(copy,i,1))),
+  rent&&bad('云算力 · 持续至退租',money(-rent*D.capacity.rent,true)+' / 周'),
   net!==null&&(net<0?bad:good)('开工后公司周净利',money(net,true))])+
  (lab?'':noteLine(t.lv<D.limit(D.productId(i))-1?term('自动续研')+' · 开启':'最后一阶段'))
  draft.weeks=weeks
  const btn=dialog.querySelector('[data-do=start]');btn.disabled=!!why||!!inspecting;btn.textContent=shortfall(check)||'开始研发'
- $('fix').innerHTML=resourceFix(i,check);readOnly($('fix'))
+ btn.hidden=!!rent&&net!==null
+ $('fix').innerHTML=(btn.hidden?B('rentStart '+rent,'租 '+rent+' 卡并开工　'+money(-rent*D.capacity.rent,true)+' / 周','primary wide',!!inspecting):'')+resourceFix(i,check)
+ readOnly($('fix'))
 }
 function shortfall(check){
  const {rule,minimum,people,cards,cash,reason}=check
@@ -172,7 +176,7 @@ function resourceFix(i,check){
  if(!project(g,i).interrupted&&gate(g,i))return (i>=D.labCount&&productGaps(D.productId(i)))||B('page 1','研究院 ›','link gap')
  const canHire=check.people||check.cards&&check.extra&&!robots(g)
  return '<div class="fixLinks">'+(canHire?B('shop 1','招人 ›','link'):'')+
-  (check.cards?B('shop 2','扩建机房 ›','link'):'')+(check.cash?B('shop 0','融资 ›','link'):'')+'</div>'
+  (check.cards?B('shop 2','算力中心 ›','link'):'')+(check.cash?B('shop 0','融资 ›','link'):'')+'</div>'
 }
 function pilotLink(id,style='btn compact'){
  const t=g.lines[id]

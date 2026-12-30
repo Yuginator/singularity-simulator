@@ -25,7 +25,7 @@ dialog:has(.resourceDesk){width:min(800px,95%)}
 .loadList details[open] summary span:first-of-type:after{content:' ﹀'}
 .loadList summary:hover{color:var(--mint)}
 .loadHint .loadLine,.loadHint .loadItem{padding-block:2px}
-.resourceDesk .between{margin:7px 0}
+.resourceDesk .between{margin:6px 0}
 .resourceDesk .gap{margin-top:13px}
 .resourceDesk h3{font-size:15px;color:var(--gold)}
 .resourceDesk small{font-size:12px}
@@ -35,12 +35,7 @@ dialog:has(.resourceDesk){width:min(800px,95%)}
 .policyRow span,.orderCount button,.orderCount input{display:block;text-align:center;border:1px solid #475777;border-radius:5px;background:#232e4b;padding:8px 2px;font-size:13px;white-space:nowrap}
 .policyRow input:focus-visible+span{outline:2px solid white}
 .policyRow :checked+span,.orderCount .chosen{border-color:var(--mint);background:#1a3a45;color:var(--mint)}
-.rentSwitch{display:flex;align-items:center;gap:7px;cursor:pointer;padding-top:10px;margin-top:10px;border-top:1px solid var(--line)}
-.rentSwitch input{width:18px;height:18px;margin:0}
-.rentSwitch small{margin-left:auto}
-#rentLimit{font-size:13px}
-.loadRates,#rentResult{display:flex;gap:12px;justify-content:space-between;font-size:13px}
-#rentResult{margin:5px 0}
+.loadRates{display:flex;gap:12px;justify-content:space-between;font-size:13px}
 .fabPanel,.buildTime,.supplyOrder,.layoff{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
 .fabPanel small{display:block;margin-top:6px}
 .orderCount button{flex:1;min-width:0}
@@ -52,11 +47,21 @@ dialog:has(.resourceDesk){width:min(800px,95%)}
  .resourceDesk .loadLine{padding:5px 0}
  .resourceDesk .rackRoom{max-height:96px}
  .resourceDesk .between{gap:4px}
- .loadRates,#rentResult{flex-wrap:wrap;gap:4px}
+ .loadRates{flex-wrap:wrap;gap:4px}
  #stock .amount{white-space:nowrap}
  #stock button:not(:first-child) .amount small{display:inline;font-size:10px}
  #stock .loadBar{height:3px;bottom:1px}
  .orderCount{gap:3px}
  .orderCount input{width:45px}
 }
-#capBudget{width:100%;margin:5px 0}
+#dispatchPolicy{margin-top:15px;border-top:1px solid var(--line);padding-top:10px}
+#leaseQuick{display:contents}
+#cloudQuote button{margin:4px 0 8px}
+#leaseBox label:has(:disabled){opacity:.55;cursor:default}
+#leaseQty input{width:66px}
+.leaseRisk{font-size:13px;color:var(--red);margin:8px 0}
+@media(min-width:711px) and (max-height:820px){
+ .resourceDesk .orderCount,.resourceDesk .policyRow{margin:7px 0}
+ .resourceDesk .supplyOrder,.resourceDesk #dispatchPolicy{padding-top:6px;margin-top:9px}
+}
+.workPlan button[hidden]{display:none}

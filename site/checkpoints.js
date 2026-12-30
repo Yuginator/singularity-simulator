@@ -22,7 +22,7 @@ function createCheckpoint(D,id,atWeek){
  const {skills,cash,people,cards,speech}=spec
  const week=atWeek??spec.week
  const state=D.fresh(84+id,true)
- Object.assign(state,{week,skills:skills.slice(),cash,people,cards,speech,principle:id===8?1:0,
+ Object.assign(state,{week,skills:skills.slice(),cash,people,cards,cloud:0,aiFirst:!people,speech,principle:id===8?1:0,
   nextBill:week+7,nextEvent:week+5,request:week+9})
  state.stage=D.stage(state)
  if(id===10)state.control=68
@@ -100,6 +100,13 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===34){
+  const demo=createCheckpoint(D,1)
+  Object.assign(demo,{cards:12,cloud:12,compute:{policy:1}})
+  demo.markets[0].use=6;demo.markets[3].use=6
+  demo.speech='工程师在等算力。租卡今天就能开工。'
+  return demo
+ }
  if(trial===31){
   const demo=createCheckpoint(D,1)
   D.permit(demo,D.POWER.STAFF)
@@ -322,7 +329,7 @@ function initialCompany(D,trial){
  if([4,20,32,33].includes(trial)){
   // Replay normal market turns so the size trial starts mid-streak.
   const size=trial===20,demo=trial===33?D.fresh(1):trial===32?D.fresh():D.fresh(size?57:1,true),weeks=size?65:66
-  Object.assign(demo,{cash:size||trial>=32?5600:1600,people:16,cards:36,compute:{policy:1,auto:true,budget:50}})
+  Object.assign(demo,{cash:size||trial>=32?5600:1600,people:16,cards:36,cloud:0,compute:{policy:1}})
   for(let i=0;i<weeks;i++){
    while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo
    if(trial>=32)for(const id of [5,2,1])if(!D.tree.has(demo,id))D.adopt(demo,id)

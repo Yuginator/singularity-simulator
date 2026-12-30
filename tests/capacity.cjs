@@ -9,13 +9,12 @@ const tick=g=>{
 for(const [policy,[expectedUsers,expectedWork]] of [[45,45],[53,37],[65,25]].entries()){
  const load=C.split(100,10,45,65,{policy,auto:false})
  assert.deepEqual([load.staff,load.served,load.running,load.short],[10,expectedUsers,expectedWork,20])
- for(const [budget,rented] of [[0,0],[5,10],[10,20],[15,20]]){
-  const settings={policy,auto:true,budget}
-  const c=C.split(100,10,45,65,settings)
+ for(const rented of [0,10,20,30]){
+  const c=C.split(100,10,45,65,{policy},rented)
   assert.equal(c.rented,rented)
-  assert.equal(c.fee,rented*.5)
+  assert.equal(c.fee,rented*.3)
   assert.equal(c.staff+c.running+c.served+c.free,c.total)
-  assert.equal(C.split(100,10,45,35,settings).fee,0)
+  assert.equal(C.split(100,10,45,35,{policy},rented).fee,c.fee)
  }
 }
 assert.deepEqual([20,40,60,80,100].map(x=>Math.round(C.efficiency(x)*100)),[100,80,60,40,25])
@@ -34,20 +33,21 @@ for(let i=0;i<4;i++)assert.ok(results[0][i]<results[1][i]&&results[1][i]<results
 {
  const g=demo()
  assert.equal(C.online(g).policy,1)
- assert.ok(!C.configure(g,3,true,5)&&!C.configure(g,0,true,-1)&&!C.configure(g,2,true,NaN))
- assert.ok(C.configure(g,1,true,10))
+ assert.ok(!C.configure(g,3)&&!C.lease(g,-1)&&!C.lease(g,NaN))
+ assert.ok(C.lease(g,6))
  const {f,lines,overhead}=D.operations(g)
  assert.equal(f.load.rented,6)
  assert.equal(f.load.pace,1)
  assert.equal(f.load.service,1)
- assert.equal(f.load.fee,3)
+ assert.equal(D.round(f.load.fee),1.8)
  assert.equal(Math.round((D.sum(lines.map(l=>l.cost))+overhead)*100),Math.round(f.expense*100))
  assert.equal(Math.round(D.sum(lines.map(l=>l.income))*100),Math.round(f.income*100))
  const saved=D.restore(JSON.parse(JSON.stringify(g)))
  assert.deepEqual(saved.compute,g.compute)
  g.cards+=6
- assert.equal(C.snapshot(g).rented,0)
- assert.ok(f.power-D.economic(g).power>2&&f.power-D.economic(g).power<3)
+ assert.equal(C.snapshot(g).rented,6)
+ assert.ok(C.lease(g,-6))
+ assert.ok(Math.abs(f.power-D.economic(g).power-1.2)<=.11)
  g.lines[0].price=3
  assert.ok(C.snapshot(g).users<f.load.users)
  g.skills[3]=100
@@ -66,7 +66,7 @@ for(let i=0;i<4;i++)assert.ok(results[0][i]<results[1][i]&&results[1][i]<results
  assert.equal(g.rec,0)
  assert.equal(g.labs[0].p,0)
  assert.deepEqual(D.allocation(g),before)
- C.configure(g,2,true,25)
+ assert.ok(C.lease(g,50))
  tick(g)
  assert.ok(g.labs[0].p>0&&g.rec>0)
 }
@@ -76,11 +76,11 @@ for(let i=0;i<4;i++)assert.ok(results[0][i]<results[1][i]&&results[1][i]<results
  g.cash=2000
  for(let i=0;i<10;i++)assert.ok(D.purchase(g,0,1))
  assert.ok(D.purchase(g,2,1))
- assert.deepEqual(g.orders.map(o=>[o.kind,o.count,o.due]),[[0,10,6],[2,1,3]])
+ assert.deepEqual(g.orders.map(o=>[o.kind,o.count,o.due]),[[0,10,6],[2,1,5]])
  const saved=D.restore(JSON.parse(JSON.stringify(g)))
  for(let j=1;j<=6;j++){
   tick(saved)
-  assert.equal(saved.cards,j>=2?18:14)
+  assert.equal(saved.cards,j>=4?18:14)
   assert.equal(saved.people,j>=5?18:8)
  }
  assert.ok(!saved.orders)

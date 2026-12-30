@@ -61,7 +61,7 @@ function headquarters(){
   const icon=lab?'flask':'parcel'
   return B(action,art(icon,21)+name,'wingSign '+(lab?'labPin':'productPin'))
  }
- const supplies=[['people',robots(g)?'AI 员工':'招聘工程师'],['chip','算力中心']]
+ const supplies=[['people','工程师'],['chip','算力中心']]
  const supplyBar='<div class="supplies" role="group" aria-label="公司资源">'+supplies.map(([icon,name],j)=>
   B('shop '+(j+1),art(icon,25)+'<i aria-hidden="true">+</i>','supply',false,name)).join('')+'</div>'
  const trialLink=!storageOK?'<span class="saveWarning" role="alert">无法保存进度，请检查浏览器存储权限</span>':trial>0?'<span class="trialTag">'+trialTitle()+' 试玩'+trialExit()+'</span>':''
@@ -310,7 +310,7 @@ function productBarrier(i,check){
  }
  if(check.minimum)return notice(art('people',28),check.minimum,fix('project '+i,'调整配置'))
  const missing=[[check.people,'people','还缺 '+check.people+' 人','shop 1','招聘工程师'],
-  [check.cards,'chip','还缺 '+check.cards+' 张算力卡','shop 2','扩建机房'],
+  [check.cards,'chip','还缺 '+check.cards+' 张算力卡','shop 2','租卡或自建'],
   [check.cash,'cash','还缺 '+money(check.cash),'shop 0','查看资金']].filter(([amount])=>amount)
  if(missing.length)return missing.map(([,icon,text,act,name])=>notice(art(icon,28),text,fix(act,name))).join('')
  if(check.reserve)return notice(art('child',28),check.reserve,fix('plan','调整授权'))

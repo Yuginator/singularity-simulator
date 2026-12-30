@@ -112,7 +112,7 @@ function founding(seed){
  return g
 }
 function fresh(seed=Date.now(),reference=false){
- const g={version:2,productStages:maxLevel,seed:seed>>>0,name:'星核',...openingDate,week:1,cash:240,people:8,cards:14,
+ const g={version:2,productStages:maxLevel,seed:seed>>>0,name:'星核',...openingDate,week:1,cash:240,people:8,cards:14,cloud:14,
  skills:[...startingSkills],stage:0,control:100,will:[5,4,3],principle:-1,amend:0,rights:rights.map(()=>false),plan:planDefaults(),boardOnly:[],rec:0,
  labs:skills.map((_,i)=>({...job(),h:i===SKILL.ALIGNMENT?2:3,c:i===SKILL.ALIGNMENT?3:5,pity:0})),lines:products.map(job),team:[],morale:{},ban:{},firstMarkets:markets.map(()=>false),jobCrisis:false,
  markets:markets.map((_,i)=>({use:[16,11,8,14,6,5][i],share:0,delta:0})),
@@ -148,12 +148,12 @@ const reserved=t=>t.run
 // A live product still needs its AI lead for sales, even between releases.
 const leadActive=(t,i)=>t.run||i>=labCount&&t.lv>0&&!nonCommercial(productId(i))
 const leadCards=(t,i)=>t.lead===-2&&leadActive(t,i)?2:0
-const robots=g=>unlocked(g,'A3')
-const aiCost=g=>g.skills[3]>=60?1:2
+const robots=g=>!!g.aiFirst&&canBot(g)
+const aiCost=g=>g.skills[3]>=60||unlocked(g,'A3')?1:2
 const halted=g=>g.skills[SKILL.ALIGNMENT]<mod(g,'moratorium')
 const workerCards=(g,n)=>Math.round(n*aiCost(g)*(unlocked(g,'H2')?.7:1))
 const selfCost=g=>unlocked(g,'H3')?2:4
-const selfCards=g=>g.rights[POWER.SELF]&&!halted(g)?selfCost(g):0
+const selfCards=g=>g.rights[POWER.SELF]&&!halted(g)&&!g.selfPaused&&g.cards>=selfCost(g)?selfCost(g):0
 const seats=(g,t)=>Math.max(1,t.h-bonus(g,'X10','seats'))
 // trial previews just one launch. Other waiting jobs never compete for stock.
 function allocation(g,trial=-1){
@@ -171,9 +171,31 @@ function allocation(g,trial=-1){
   cards-=cost
   return {human,bots:n-human,cards:cost}
  })
- return {people:robots(g)?0:people,cards,bots,used}
+ return {people,cards,bots,used}
 }
 const canBot=g=>g.stage>=1||unlocked(g,'A2')
+// Reassign all active seats in one pass. This never changes headcount,
+// payroll, recruitment orders, leaders or project progress.
+function staffing(g,ai){
+ if(g.end||g.queue.length||!canBot(g)||typeof ai!=='boolean'||ai===robots(g))return false
+ const jobs=all(g).filter(t=>t.run)
+ const before=jobs.map(t=>t.humans)
+ const old=g.aiFirst
+ g.aiFirst=ai
+ let available=g.people
+ for(const t of jobs){
+  t.humans=ai?0:Math.min(available,seats(g,t))
+  available-=t.humans
+ }
+ if(allocation(g).cards<0){
+  jobs.forEach((t,i)=>t.humans=before[i])
+  if(old===undefined)delete g.aiFirst
+  else g.aiFirst=old
+  return false
+ }
+ log(g,'团队',ai?'AI 接手工程岗位，原有工程师留任。':'工程师优先上岗，缺人时由 AI 补位。')
+ return true
+}
 const accelerated=scales.map(l=>{
  const c=Math.round(l.c*.7)
  return {...l,c,credit:l.c-c,weekly:Math.round(l.weekly*80)/100}
@@ -243,6 +265,7 @@ const block=(g,i,a)=>launchCheck(g,i,a).reason
 // Automation or losing a lead's discount can overload running jobs.
 // Suspend the smallest job covering the shortage, or the largest if several must stop.
 function releaseStalled(g){
+ if(g.selfPaused&&allocation(g).cards>=selfCost(g))delete g.selfPaused
  if(halted(g))for(const t of g.labs.slice(0,4)){
   if(t.run)Object.assign(t,{run:false,wait:true,interrupted:true,humans:null})
  }
@@ -297,7 +320,7 @@ function leadership(g){
   const v=cap(skill,30,g.stage>=3?90:g.stage===2?89:59)
   return Math.round(v<45?a+(b-a)*(v-30)/15:v<60?b+(c-b)*(v-45)/15:c+(d-c)*(v-60)/30)
  }
- const limit=g.stage===3?Infinity:g.stage===2?3:g.stage===1?(execution>=45?2:1):0
+ const limit=g.stage===3?Infinity:(g.stage===2?3:g.stage===1?(execution>=45?2:1):0)+Number(!!g.stage&&unlocked(g,'A4'))
  return {limit,speed:curve(reason,10,20,35,50),success:curve(reason,3,6,10,14),business:curve(sense,55,65,75,85)}
 }
 const aiCount=g=>all(g).filter(t=>t.lead===-2).length
@@ -552,14 +575,6 @@ function advance(g,i,ratio){
   if(((id===a&&t.lv===x)||(id===b&&t.lv===y))&&linked(g,key))log(g,'组合',combo+' · '+products[a][0]+' × '+products[b][0])
  }
  if(step(id,t.lv-1).key==='X13')g.reg+=bonus(g,'X13','reg')
- if(id===PRODUCT.CODE&&t.lv===3){
-  g.people=0
-  if(g.orders?.some(o=>o.kind===0)){
-   g.orders=g.orders.filter(o=>o.kind!==0)
-   log(g,'招聘','工程团队已无人化，停止招聘。')
-  }
-  g.queue.push({kind:'robot'})
- }
  if(t.lv<limit(id)&&!t.stop){t.wait=true;prepareRenewal(t,id)}
  else delete t.managed
  if(t.stop&&t.lv<limit(id))t.shelved=true
@@ -606,7 +621,7 @@ function economic(g){
  const licenses=round(sum(flows.map(x=>x.kind==='buy'?x.amount:0)))
  const income=round(sum(outputs.map(o=>o.sales))+royalties)
  const saving=Math.max(0,...g.team.map(k=>working(g,k)?traitBonus(g,k,'saving'):0))
- const power=round((g.cards*.135+raw)*(1-saving)*(g.powerDeal?.through>=g.week?1-g.powerDeal.discount/100:1)+load.fee)
+ const power=round(((load.upkeep+raw)*(1-saving)+load.fee)*(g.powerDeal?.through>=g.week?1-g.powerDeal.discount/100:1))
  const wage=round(g.people*.46+sum(g.team.map(k=>g.partners[k][2])))
  const dev=allocation(g).cards<0?0:round(sum(all(g).map((_,i)=>researchBill(g,i,load.pace))))
  const compliance=parliament.fees(g,round(income-royalties),score,unlocked(g,'X12'))
@@ -614,7 +629,7 @@ function economic(g){
  const other=round(.4+compliance+lobby)
  const fab=capacity.production(g)
  const expense=round(power+wage+dev+other+licenses+fab.fee)
- return {outputs,growth,load,fab,income,expense,net:round(income-expense),wage,power,dev,other,compliance,lobby,social,flows,royalties,licenses}
+ return {outputs,growth,load,fab,income,expense,net:round(income-expense),wage,power,saving,dev,other,compliance,lobby,social,flows,royalties,licenses}
 }
 const cents=n=>Math.round(n*100)/100
 // Quote the tax once at filing. Each company compares the same customer
@@ -774,7 +789,7 @@ function launchPlan(g,i){
  const t=project(g,i)
  if(!affordable(g,cost(g,i)))return
  const l=requirements(g,i),flexible=allowed(g,POWER.RESEARCH)
- const h=Math.max(l.h,flexible?Math.min(t.h,allocation(g).people):t.h)
+ const h=Math.max(l.h,flexible?Math.min(t.h,robots(g)?0:allocation(g).people):t.h)
  const c=Math.max(l.c,flexible?Math.min(t.c,spare(g)):t.c)
  const before=[t.h,t.c]
  for(let n=h;n>=(flexible?l.h:h);n--){
@@ -833,8 +848,8 @@ function reinforce(g,order){
    const l=requirements(g,i)
    const bots=a.used[i].bots
    const extra=workerCards(g,bots+1)-workerCards(g,bots)
-   const hireBot=!a.people&&free>=extra&&(robots(g)||t.c===l.maxC)
-   const person=t.h<l.maxH&&(a.people>0||hireBot)
+   const hireBot=canBot(g)&&free>=extra&&(robots(g)||!a.people&&t.c===l.maxC)
+   const person=t.h<l.maxH&&(!robots(g)&&a.people>0||hireBot)
    const card=t.c<l.maxC&&free-(person&&hireBot?extra:0)>0
    if(!person&&!card)continue
    t.base??=[t.h,t.c]
@@ -861,7 +876,7 @@ function procure(g,order,open,f){
   const t=project(g,i),l=requirements(g,i)
   const fixed=t.interrupted||t.wait||!allowed(g,POWER.RESEARCH)
   const h=fixed?Math.max(l.h,t.h):l.h,c=fixed?Math.max(l.c,t.c):l.c
-  const bots=Math.max(0,Math.max(1,h-bonus(g,'X10','seats'))-a.people)
+  const bots=Math.max(0,Math.max(1,h-bonus(g,'X10','seats'))-(robots(g)?0:a.people))
   return c+workerCards(g,bots)+(t.lead===-2?2:0)-traitBonus(g,t.lead,'card')
  }
  const next=need.slice(0,2).map(demand)
@@ -892,8 +907,7 @@ function procure(g,order,open,f){
   if(purchase(g,0,1))dispatchNote(g,'招聘 1 名工程师 · −7 万')
   return
  }
- // Rental covers a short service spike if the player enabled it. Avoid
- // buying a permanent card to serve a project ending before delivery.
+ // Avoid buying a permanent card to serve a project ending before delivery.
  const shortage=Math.max(gap-8*supply,urgent-release-2*supply)
  if(shortage<=0||!next.length&&load.demand<=g.cards)return
  const batch=n=>Math.min(100,Math.ceil(n*25/(100-g.plan.reserve)))
@@ -975,7 +989,7 @@ function revoke(g,i){
  g.rights[i]=false
  if(i===POWER.FINANCE||i===POWER.PRODUCT)delete g.plan.fabUntil
  if(i===POWER.STAFF)all(g).forEach(t=>{if(t.lead===-2)t.lead=-1})
- if(i===POWER.SELF)g.rec=0
+ if(i===POWER.SELF){g.rec=0;delete g.selfPaused}
  if(i===POWER.PRODUCT){delete g.plan.priority;g.lines.forEach(handBack)}
 }
 function permit(g,i){
@@ -1286,8 +1300,7 @@ function adopt(g,id){
  }
  g.ethos.active=tree.active(g).filter(k=>!removed.includes(k)).concat(id)
  if(id===18||id===19){
-  const settings=capacity.online(g)
-  capacity.configure(g,id===18?2:0,settings.auto,settings.budget)
+  capacity.configure(g,id===18?2:0)
  }
  ;(g.ethos.chosen??={})[id]=g.week
  if(!canDelegate(g)&&g.plan.focus===3){
@@ -1301,7 +1314,7 @@ function adopt(g,id){
 }
 // Purchase ID 1 was retired with the training stock. Keep other action IDs stable.
 const prices=g=>{
- const group=owns(g,MARKET.INDUSTRY)?6:10
+ const group=owns(g,MARKET.INDUSTRY)?9.6:16
  return [7,null,group,0,null,15,round(group*.65),600]
 }
 function purchase(g,i,count=1){
@@ -1309,7 +1322,7 @@ function purchase(g,i,count=1){
  const n=round(prices(g)[i]*count)
  if(n>g.cash)return false
  switch(i){
-  case 0:if(robots(g))return false;capacity.schedule(g,i,count);break
+  case 0:capacity.schedule(g,i,count);break
   case 6:if(!unlocked(g,'H1')||count<5)return false
    capacity.schedule(g,i,count);break
   case 7:if(!unlocked(g,'H4')||g.orders?.some(o=>o.kind===7))return false
@@ -1374,7 +1387,7 @@ const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarket
     linked, traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales:world.govSales, promotion:(...args)=>launches.promotion(...args)
  })
 const capacity=(typeof module!=='undefined'?require('./systems/capacity.js'):Capacity)({
- all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,robots,log,sum,forecastMarkets,intensity:pricing.intensity
+ all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity:pricing.intensity
 })
 const reports=(typeof module!=='undefined'?require('./quarterly.js'):Quarterly)({
  round,cents,cap,researchScore,modelRank,dominates,productJob,nonCommercial
@@ -1447,7 +1460,7 @@ return {
   markets, products, rivalRate, motives, values, rights, bills, stories, requests,
   charges, calendar, round, cap, sum, all, lv, project, stage, owns, dominates,
   intent, law, title, reserved, leadActive, leadCards, robots, aiCost, workerCards, selfCost, allocation,
-  leadership,aiCount,aiBlock,canBot, fieldBonus, gate, cost, launchCheck, block, start, role, assign, odds,
+  leadership,aiCount,aiBlock,canBot,staffing, fieldBonus, gate, cost, launchCheck, block, start, role, assign, odds,
   duration, speed, eta, startPilot, researchScore, operations, economic, humans,
   authority, permit, lobbyPower, parliament, vote:parliament.vote, checkEnd, choose, prices, purchase
 }

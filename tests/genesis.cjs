@@ -181,25 +181,27 @@ function step(g,n=1){
  Object.assign(g.lines[1],{run:true,stop:true,p:.99,humans:2})
  assert.ok(D.start(g,0,4,6))
  g.cards=9
+ const workers=g.people
+ assert.ok(D.purchase(g,0,2))
  step(g)
- assert.ok(D.robots(g))
+ assert.ok(D.unlocked(g,'A3')&&!D.robots(g))
+ assert.ok(g.people>=workers&&g.labs[0].run)
  assert.equal(D.allocation(g).bots,0)
- assert.equal(D.allocation(g).cards,9)
- assert.ok(g.labs[0].interrupted&&g.labs[0].wait&&!D.reserved(g.labs[0]))
- assert.equal(D.block(g,0),'缺少 1 张算力卡')
- assert.equal(D.operations(g).lines[0].dev,0)
+ assert.equal(D.allocation(g).cards,3)
  const opening=g.books.lines[0].opening
- assert.equal(D.economic(g).wage,0)
+ assert.ok(!D.staffing(g,true)) // Cannot silently overload the lab.
+ assert.ok(D.capacity.lease(g,1)&&D.staffing(g,true))
+ assert.equal(D.allocation(g).bots,4)
+ assert.equal(D.allocation(g).people,g.people)
+ assert.ok(D.economic(g).wage>0)
  const p=g.labs[0].p
- step(g)
- assert.equal(g.labs[0].p,p)
- D.purchase(g,2);step(g,2)
- assert.equal(g.labs[0].p,p)
- step(g)
+ step(g,2)
+ assert.equal(g.people,workers+2)
  assert.ok(g.labs[0].p>p)
  assert.equal(g.books.lines[0].opening,opening)
- assert.equal(D.allocation(g).bots,4)
- assert.equal(D.purchase(g,0),false)
+ assert.ok(D.staffing(g,false))
+ assert.equal(D.allocation(g).used[0].human,4)
+ assert.ok(D.purchase(g,0))
 }
 {
  const g=game()

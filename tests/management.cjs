@@ -57,10 +57,10 @@ function deliver(g){
  for(const [id,policy] of [[18,2],[19,0]]){
   const a=structuredClone(g)
   D.adopt(a,10)
-  a.compute={policy:1,auto:true,budget:40}
+  a.compute={policy:1}
   D.tree.discover(a,()=>{})
   assert.ok(D.adopt(a,id))
-  assert.deepEqual(a.compute,{policy,auto:true,budget:40})
+  assert.deepEqual(a.compute,{policy})
  }
 }
 console.log('Leadership, mismatches, promises, late swaps, handoffs and dispatch passed')

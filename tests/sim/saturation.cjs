@@ -5,7 +5,7 @@ const assert=require('node:assert/strict')
 const D=require('../../site/genesis'),play=require('./play.cjs')
 function extend(company,buy){
  const g=structuredClone(company),week=g.week,initial=g.cash,cards=g.cards
- assert.ok(D.capacity.configure(g,1,false,0))
+ assert.ok(D.capacity.configure(g,1))
  let weeksShort=0,negative=0,minimum=g.cash,paid=0,added=0,peak=0,six
  for(let j=0;j<260&&!g.end;j++){
   while(g.queue.length&&!g.end)assert.ok([0,1,2,3].some(i=>D.choose(g,i)))

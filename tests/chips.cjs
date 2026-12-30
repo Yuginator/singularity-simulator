@@ -26,11 +26,11 @@ for(const key of ['H2','H3'])assert.deepEqual(D.owner[key].deps,['H1'])
  const before=g.cash,owned=g.cards,w=g.week
  assert.ok(D.purchase(g,6,5))
  assert.ok(D.purchase(g,2,5))
- assert.equal(g.cash,before-82.5)
+ assert.equal(g.cash,before-132)
  assert.equal(g.cards,owned)
- assert.equal(g.orders.find(o=>o.kind===6).due,w+9)
+ assert.equal(g.orders.find(o=>o.kind===6).due,w+11)
  const saved=reload(g)
- for(const [n,cards] of [[4,0],[5,20],[8,20],[9,40],[10,40]]){
+ for(const [n,cards] of [[6,0],[7,20],[10,20],[11,40],[12,40]]){
   saved.week=w+n;D.capacity.arrive(saved)
   assert.equal(saved.cards,owned+cards)
  }

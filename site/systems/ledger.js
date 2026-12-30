@@ -39,16 +39,17 @@ function Ledger({
    const idlePay=Math.max(0,a.people)*.46+sum(directors(g).map(k=>g.partners[k][2]))
    const wages=apportion(f.wage,[...lines.map(l=>l.salary),idlePay])
    const dev=apportion(f.dev,lines.map(l=>l.research))
-   // Price physical capacity by actual service. Charge the temporary burst
-   // to the products whose customers generated it, never to idle cards.
-   const load=f.load,unit=.135,discount=(f.power-load.fee)/(g.cards*unit+sum(lines.map(l=>l.usage))||1)
+   // Split the pool at its blended rate. Idle leases remain overhead.
+   const load=f.load
+   const discount=1-f.saving
+   const unit=(load.upkeep*discount+load.fee)/(load.total||1)
    const demand=sum(load.inference)
    const weights=lines.map(l=>{
     const def=load.fixed[l.i],served=l.cards-def+def*load.pace
     const share=l.i<labCount||!demand?0:load.inference[productId(l.i)]/demand
-    return discount*((served+share*(load.users*load.service-load.rented))*unit+l.usage)+share*load.fee
+    return (served+share*load.users*load.service)*unit+l.usage*discount
    })
-   const power=apportion(f.power,[...weights,(load.free+selfCards(g)*load.pace)*unit*discount])
+   const power=apportion(f.power,[...weights,(load.free+selfCards(g)*load.pace)*unit])
    for(const l of lines){
     const i=l.i
     l.income=income[i];l.wage=wages[i];l.dev=dev[i];l.power=power[i]

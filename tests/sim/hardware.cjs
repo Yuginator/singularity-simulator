@@ -14,7 +14,7 @@ for(let n=start;n<start+count;n++){
  g.cards=Math.ceil(stage===1?28+rng()*50:n%3===1?36+rng()*84:160+rng()*320)
  g.cash=Math.ceil((.15+rng())*(stage===1?25000:125000))
  const row={n,stage,focus,initial:g.cards,buy:0,contract:0,expand:0,stops:0,resumes:0,short:0,rent:0}
- D.capacity.configure(g,1,true,5)
+ D.capacity.configure(g,1)
  for(let j=0;j<208&&!g.end;j++){
   while(g.queue.length&&!g.end)assert.ok([0,1,2,3].some(k=>D.choose(g,k)))
   if(g.end)break

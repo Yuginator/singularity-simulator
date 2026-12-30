@@ -27,7 +27,7 @@ const issues=[
   discover(g){
    if(!g.lines[P.TUTOR].lv)return
    if(g.unemployment>=10)return '失业率达到 '+Math.floor(g.unemployment)+'%。一批转行的学员申请免学费。'
-   if(g.lines[P.CODE].lv>=3)return 'AI 员工接手了整组人的工作。被裁的程序员想用私人导师转行。'
+   if(g.lines[P.CODE].lv>=3)return 'AI 已经能接手整组人的工作。公司该把省下来的钱花在哪里？'
   }},
  {key:'link',parents:['tuition','limits'],icon:'project8',title:'谁能读到你的记忆？',choices:[12,13],
   discover(g){

@@ -1,21 +1,39 @@
-// Only owned cards can be locked into a project. A burst of traffic must
-// never make an engineer or a committed card available to another team.
-function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,robots,log,sum,forecastMarkets,intensity}){
+// g.cards is the whole schedulable pool. Deliveries add owned cards only.
+// Leases survive idle weeks, job completion, deliveries and save/load.
+function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity}){
  const {worlds,PRODUCT,products}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
  const policies=['研发优先','均衡分配','用户优先']
- const rent=.5 // $5,000 per card-week
- const defaults=()=>({policy:1,auto:false,budget:10})
- const online=g=>g.compute||defaults()
- function configure(g,policy,auto,budget){
-  if(g.end||g.queue.length||!Number.isInteger(policy)||!policies[policy]||typeof auto!=='boolean'||
-     !Number.isInteger(budget/rent)||budget<0||budget>500)return false
-  g.compute={policy,auto,budget}
+ const rent=.3,maintenance=.1
+ const leased=g=>Math.min(g.cards,g.cloud||0)
+ const online=g=>({policy:g.compute?.policy??1})
+ function configure(g,policy){
+  if(g.end||g.queue.length||!Number.isInteger(policy)||!policies[policy])return false
+  g.compute={policy}
+  return true
+ }
+ function lease(g,delta){
+  const count=leased(g)+delta
+  if(g.end||g.queue.length||!Number.isSafeInteger(delta)||!delta||count<0||count>1000000&&delta>0)return false
+  if(g.cards+delta<selfCards(g))g.selfPaused=true
+  g.cloud=count
+  g.cards+=delta
+  log(g,'算力',(delta>0?'租用 ':'退租 ')+Math.abs(delta)+' 卡，云端共 '+count+' 卡。')
+  if(delta>0&&g.selfPaused)releaseStalled(g)
+  if(delta<0&&allocation(g).cards<0){
+   releaseStalled(g)
+   // Only an active AI manager or self-improvement can still hold cards.
+   for(const [i,t] of all(g).entries()){
+    if(allocation(g).cards>=0)break
+    if(!leadCards(t,i))continue
+    t.lead=-1;delete t.autoLead
+    log(g,'算力','退租后算力不足，AI 卸任「'+products[i-labCount][0]+'」负责人。')
+   }
+  }
   return true
  }
  // Use continuous shares for progress and revenue. Round only the displayed split.
- function split(owned,staff,work,users,settings){
+ function split(owned,staff,work,users,settings,rented=0){
   const demand=staff+work+users
-  const rented=settings.auto?Math.min(Math.max(0,demand-owned),Math.floor(settings.budget/rent)):0
   const total=owned+rented,free=Math.max(0,total-demand),short=Math.max(0,demand-total)
   const pool=Math.max(0,total-staff-free)
   const ratio=pool/(users+work||1)
@@ -23,7 +41,7 @@ function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCo
    ratio*users
   const service=users?(settings.policy===1?ratio:served/users):1
   const pace=work?(settings.policy===1?ratio:(pool-served)/work):1
-  return {demand,owned,total,staff,work,users,free,short,rented,fee:rented*rent,
+  return {demand,owned,total,upkeep:owned*maintenance,staff,work,users,free,short,rented,fee:rented*rent,
    service,pace,served:Math.round(served),running:pool-Math.round(served)}
  }
  const efficiency=skill=>Math.max(.25,1.2-skill/100)
@@ -64,7 +82,7 @@ function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCo
   }
   const users=Math.ceil(Math.round(sum(inference)*10)/10)
   const settings=online(g)
-  const load=split(g.cards,workers+leaders,lab+product,users,settings)
+  const load=split(g.cards-leased(g),workers+leaders,lab+product,users,settings,leased(g))
   for(let j=0;j<worlds.length;j++){
    const id=PRODUCT.ECONOMY+j
    worldFees[id]=inference[id]*load.service*worldRate
@@ -77,7 +95,7 @@ function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCo
   const hiring=kind===0,prev=g.orders?.find(o=>o.kind===kind&&o.start===g.week)
   const n=(prev?.count||0)+count
   const org=Math.max(0,...g.team.map(k=>g.candidates[k][1][3]))
-  const weeks=hiring?Math.ceil(1.4*Math.sqrt(n)-.4):Math.ceil(2*Math.sqrt(n))
+  const weeks=hiring?Math.ceil(1.4*Math.sqrt(n)-.4):2+Math.ceil(2*Math.sqrt(n))
   const duration=kind===7?20:kind===6?weeks+4:hiring?Math.max(1,Math.ceil(weeks*(1-org*.0035))):weeks
   return {kind,count:n,start:g.week,due:g.week+duration}
  }
@@ -96,7 +114,7 @@ function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCo
     g.expansions=(g.expansions||0)+1
     log(g,'机房','晶圆厂扩建完成，每周可多生产 12 卡。')
    }else if(o.kind===0){
-    if(!robots(g)){g.people+=o.count;log(g,'招聘',o.count+' 名工程师到岗。')}
+    g.people+=o.count;log(g,'招聘',o.count+' 名工程师到岗。')
    }else{
     g.cards+=4*o.count
     log(g,'机房',(o.kind===6?'代工交付':'数据中心投用')+'，算力 +'+4*o.count+'。')
@@ -106,7 +124,7 @@ function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCo
   if(!g.orders.length)delete g.orders
  }
  function dismiss(g,count){
-  if(g.end||g.queue.length||robots(g)||!Number.isInteger(count)||count<1||count>allocation(g).people)return false
+  if(g.end||g.queue.length||!Number.isInteger(count)||count<1||count>allocation(g).people)return false
   g.people-=count
   log(g,'团队','裁撤了 '+count+' 名空闲工程师。')
   return true
@@ -123,6 +141,6 @@ function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCo
   g.fabPaused=!g.fabPaused
   return true
  }
- return {worldRate,operation,production,toggleFab,policies,rent,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}
+ return {worldRate,operation,production,toggleFab,policies,rent,maintenance,leased,lease,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}
 }
 if(typeof module!=='undefined')module.exports=Capacity

@@ -130,9 +130,9 @@ const GameCatalog = (() => {
   }
   const increase=n=>'+'+n+'%'
   const details={
-   A2:b=>[['产品研发速度',increase(b.speed)],['缺人时','可用 AI 员工补位']],
-   A3:b=>[['全部工程岗位','改用 AI 员工'],['产品周研发费','−'+b.discount+'%']],
-   A4:b=>[['实验速度',increase(b.speed)],['工商业收入',increase(b.sales)]],
+   A2:b=>[['产品研发速度',increase(b.speed)],['工程团队','可切换为 AI 优先']],
+   A3:b=>[['AI 工程师','每人最多占 1 卡'],['产品周研发费','−'+b.discount+'%']],
+   A4:b=>[['AI 带队上限','+1 个项目'],['实验速度',increase(b.speed)],['工商业收入',increase(b.sales)]],
    B2:b=>[['工商业收入',increase(b.sales)]],
    C2:b=>[['推理研究','随用户覆盖率加快 5%–15%'],['实验成功率','+'+b.odds+'%'],['其他市场获客','最多 '+increase(b.referral)],['信息市场','对手发新模型时，额外流失减半']],
    C5:b=>[['信息收入',increase(b.sales)]],

@@ -65,7 +65,7 @@ const {chromium}=require('playwright')
   await click('answer 0')
   assert.equal(await p.locator('.district.ruled').count(),1)
   // A weekly settlement can cross back below the threshold.
-  await p.evaluate(()=>{g.markets[1].share=50.1;render()})
+  await p.evaluate(()=>{g.markets[0].share=50.1;g.markets[1].share=60;render()})
   await click('week')
   assert.equal(await panel.locator('.rewardChange.lost').count(),1)
   await click('answer 0')
