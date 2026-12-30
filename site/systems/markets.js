@@ -1,15 +1,14 @@
 function MarketCompetition({
   audience,
-  PRODUCT, MARKET, rivals, markets, products, maxLevel, maturity, nonCommercial, round, sum, cap, log,
+  PRODUCT, MARKET, rivalCount, markets, products, maxLevel, maturity, nonCommercial, round, sum, cap, log,
   labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, unlocked, teaching, referrals,
   linked, traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales, promotion
 }) {
   // Index 0 is our firm, 1–6 are the labs, and the final bucket is older specialist software.
-  const otherFirm=rivals.length+1
+  const otherFirm=rivalCount+1
   const acquisitionNames=['模型能力','产品等级','性价比','公众信任','商业能力']
   const weights=[.4,.25,.15,.1,.1]
-  const profiles=[[78,56],[69,60],[60,86],[58,66],[82,46],[50,64]]
-  const firmName=firm=>firm===0?'你的公司':firm===otherFirm?'其他厂商':rivals[firm-1][0]
+  const firmName=(g,firm)=>firm===0?'你的公司':firm===otherFirm?'其他厂商':g.foes[firm-1].profile.brand[0]
   function initShares(g){
    g.markets.forEach((m,i)=>{
     if(m.others){
@@ -23,7 +22,7 @@ function MarketCompetition({
      return
     }
     // Historical saves know only our position. Preserve it and split the rest across incumbents.
-    const mix=g.foes.map(r=>r.portfolio.some(p=>products[p.id][1]===i)?1:0)
+    const mix=g.foes.map(r=>r.portfolio.some(p=>products[p.id][1]===i)?1+r.profile.tier*.5:0)
     m.others=splitShare(100-m.share,[...mix,.5])
    })
   }
@@ -60,7 +59,12 @@ function MarketCompetition({
    const [,m,key]=products[id]
    model=cooperation.model(g,firm,id,model)
    const strength=cooperation.strength(model,key)
-   const [trust,business]=firm?profiles[firm-1]:[g.support,commercial(g,id)]
+   let [trust,business]=firm?g.foes[firm-1].profile.market:[g.support,commercial(g,id)]
+   if(firm){
+    const ideas=g.foes[firm-1].ethos.active
+    trust=cap(trust+(ideas.includes(21)?13:ideas.includes(20)?-6:0)+(ideas.includes(0)?6:0))
+    if(ideas.includes(18))business=cap(business+8)
+   }
    const price=pricing.tier(t),terms=pricing.tiers[price]
    const sensitivity=pricing.sensitivity[id]
    const value=cap(model[3]+terms[2]*sensitivity)

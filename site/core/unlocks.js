@@ -80,7 +80,7 @@ const Unlocks=(()=>{
   for(const id of D.catalog(g)){
    if(id===D.PRODUCT.CHAT)continue
    const line=g.lines[id],first=line.debut?.rival
-   const reason=line.discovery?.source==='market'&&first>=0?D.rivals[first][0]+'率先推出了同类产品':
+   const reason=line.discovery?.source==='market'&&first>=0?g.foes[first].profile.brand[0]+'率先推出了同类产品':
     [...D.requires(id,0).map(p=>p.name+'完成'),...D.paths[id].map(([k,n])=>skills[k]+' ≥'+n)].join('，')
    const job=D.productJob(id)
    const reasonBlocked=D.gate(g,job,true)

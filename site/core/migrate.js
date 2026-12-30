@@ -1,7 +1,7 @@
 function SaveMigration({leadership,
   log, openingDate, planDefaults, rights, initTalent, discover, initRivals,
   initPortfolios, maxLevel, initShares, migrateCapital, enterprise, all, title,
-  job, prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivals
+  job, prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivalCount
 }) {
   // Refuse truncated saves before migrating or allowing an autosave.
   function compatible(g) {
@@ -11,7 +11,7 @@ function SaveMigration({leadership,
       [g.queue, g.team, g.log, g.rights].every(Array.isArray) && g.rights.length===rights.length &&
       Array.isArray(g.skills) && g.skills.length === skills.length && g.skills.every(Number.isFinite) &&
       (rows(g.lines, products.length)||rows(g.lines, PRODUCT.CHIP)||rows(g.lines, PRODUCT.VIDEO)) && rows(g.labs, skills.length) &&
-      rows(g.markets, markets.length) && rows(g.foes, rivals.length)
+      rows(g.markets, markets.length) && rows(g.foes, rivalCount)
   }
 
   function restore(g){
@@ -57,6 +57,7 @@ function SaveMigration({leadership,
    }
    g.plan??=planDefaults()
    for(const k of g.team)delete g.ban[k]
+   initRivals(g)
    if(!g.pool)initTalent(g)
    // Strip generated placeholder employers without inventing ties to a rival.
    for(const person of g.candidates){
@@ -74,7 +75,6 @@ function SaveMigration({leadership,
     })
     discover(g,true)
    }
-   initRivals(g)
    initPortfolios(g)
    // Retired subsidy plans move to the low-price plan without a reprice penalty.
    for(const line of [...g.lines,...g.foes.flatMap(r=>r.portfolio)])if(line.price===1)line.price=2

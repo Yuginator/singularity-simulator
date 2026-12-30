@@ -132,7 +132,7 @@ function weeklyBreakdown({f,lines}){
  const rank=items=>items.filter(x=>x.amount>0).sort((a,b)=>b.amount-a.amount)
  const income=rank([
   ...lines.slice(D.labCount).map(l=>({name:title(l.i),icon:'project'+l.i,amount:l.income,act:'ledger '+l.i})),
-  ...f.flows.filter(x=>x.kind==='sell').map(x=>({name:rivals[x.i][0]+'授权费',icon:'r'+(x.i+1),amount:x.amount,act:'deals '+x.i}))
+  ...f.flows.filter(x=>x.kind==='sell').map(x=>({name:g.foes[x.i].profile.brand[0]+'授权费',icon:'r'+(x.i+1),amount:x.amount,act:'deals '+x.i}))
  ])
  const purchase=f.flows.find(x=>x.kind==='buy')
  const expense=rank([

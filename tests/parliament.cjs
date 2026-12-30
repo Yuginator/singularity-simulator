@@ -3,7 +3,7 @@ const D=require('../site/genesis.js')
 const {opening}=require('../site/checkpoints.js')
 const P=D.parliament
 function recess(){
- const g=D.fresh(16)
+ const g=D.fresh(16,true)
  g.nextBill=1
  return g
 }
@@ -43,7 +43,7 @@ function step(g,n=1){
  m.use=70;m.others=[0,80,15,0,0,0,5]
  P.begin(g)
  assert.equal(g.bill.id,2)
- assert.ok(g.bill.reason.includes(D.rivals[1][0]))
+ assert.ok(g.bill.reason.includes(g.foes[1].profile.brand[0]))
  assert.equal(g.bill.delegates.find(d=>d.i===1).dir,-1)
  const interest=()=>D.economic(g).outputs[0].board[2].interest
  const baseline=interest()

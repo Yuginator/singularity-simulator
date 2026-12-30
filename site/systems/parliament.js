@@ -1,6 +1,6 @@
 // Parliament owns industry rules. A firm's scrutiny follows its own conduct.
 // Market firm IDs: 0 is the player, 1..6 are rivals. No political currency.
-function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,rivals,taxPositions,POWER,oversight,researchScore,recordMove}){
+function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove}){
  const levels=['自由发展','有限监管','严格监管','高度管制','紧急状态']
  const weight=[2,1,1,1,1,2,2]
  function climate(g){
@@ -41,7 +41,7 @@ function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,rivals,ta
   let top=0,leader='',sectors=0,dominant=''
   for(const [i,r] of [g,...g.foes].entries()){
    if(r.business?.closed)continue
-   const firm=i?rivals[i-1][0]:'你的公司'
+   const firm=i?g.foes[i-1].profile.brand[0]:'你的公司'
    const max=Math.max(0,...majors.map(m=>share(m,i)))
    const count=dominance(g,i)
    if(max>top){top=max;leader=firm}
@@ -76,7 +76,7 @@ function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,rivals,ta
    return {id,ready,priority,reason,odds:cap(odds,25,78),repeal}
   })
  }
- function stance(g,r,i,id,benefit){
+ function interest(g,r,i,id,benefit){
   const consumer=r.portfolio.some(t=>products[t.id][1]<=MARKET.EDUCATION)
   const industry=r.portfolio.some(t=>products[t.id][1]===MARKET.INDUSTRY)
   const large=r.size.tier>=2
@@ -89,6 +89,27 @@ function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,rivals,ta
    case 5:return benefit>0?[1,'新增收入能抵掉税款']:benefit<0?[-1,'新增收入抵不上税款']:null
    case 6:return large&&r.business.cash>=500?[1,'牌照能挡住追赶者']:r.power>=45?[-1,'许可费会挤占研发预算']:null
   }
+ }
+ // Support and opposition use the same choices as the player's company.
+ // Thin reserves and a direct competitive threat put the balance sheet first.
+ const positions=[
+  [[0,7,8],[1,9,5]], [[2,4,10],[3,11]], [[2,10],[3,11]],
+  [[8,0],[1,5]], [[0,7,21],[1,9,20]], [[8,0,18],[1,5,19]], [[0,7],[2,9,20]]
+ ]
+ function stance(g,r,i,id,benefit){
+  const stake=interest(g,r,i,id,benefit)
+  const [yes,no]=positions[id].map(ids=>ids.filter(k=>tree.has(r,k)))
+  const lean=yes.length-no.length
+  if(!lean)return stake
+  const dir=Math.sign(lean),side=dir>0?yes:no
+  const reason=side.map(k=>tree.nodes[k].name).join('、')
+  if(!stake)return [dir,reason]
+  if(dir===stake[0])return [dir,stake[1]+' · '+reason]
+  const f=r.business.last
+  const urgent=r.business.pace<1||r.business.cash<13*Math.max(1,-(f?.net||0))
+  const exposed=id===2&&dominance(g,i+1)||id===5&&Math.abs(benefit)>(f?.sales||0)*.06
+  if(urgent||exposed||Math.abs(lean)<2)return [stake[0],stake[1]]
+  return [dir,reason+' · 理念优先']
  }
  function begin(g){
   if(g.bill||g.week<g.nextBill)return
@@ -107,7 +128,7 @@ function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,rivals,ta
    const position=stance(g,r,i,id,benefits[i])
    if(!position)continue
    const [dir,why]=position
-   g.bill.delegates.push({i,dir:repeal?-dir:dir,why,work:0})
+   g.bill.delegates.push({i,dir:repeal?-dir:dir,why:repeal?'原法案 · '+why:why,work:0})
   }
   log(g,'议会','开始审议'+(repeal?'废止':'')+'《'+bills[id][0]+'》。'+reason)
  }

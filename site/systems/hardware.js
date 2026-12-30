@@ -8,21 +8,21 @@ const Hardware=(()=>{
  // In the macro simulation, the supplier's margin is part of the running
  // compute bill. In-house supply replaces only that portion, never all usage.
  const margin=.08
- const profiles=[
-  ['H3','H2'],['H2'],['H4','H2','H3'],['H2','H4'],['H2','H3'],['H2']
- ]
  function rivalGoal(r,i){
   const {last:f,cash,closed,pace}=r.business
   if(closed||!f||pace<1||f.net<=0||r.power<35)return
   const h=r.hardware||{}
-  for(const key of profiles[i]){
+  const ideas=r.ethos.active
+  const preferred=ideas.includes(19)?'H3':ideas.includes(18)?'H2':null
+  const order=r.profile.hardware
+  for(const key of preferred?[preferred,...order.filter(k=>k!==preferred)]:order){
    if(h[key])continue
    const design=h.H1?0:buildCost('H1')
    const cost=buildCost(key)+design
    // Conservative firms require a longer operating reserve. Large fabs
    // need sustained industrial demand and cash to finish construction.
-   const spare=cash-f.cost*(i===5?26:10)
-   if(spare<cost||key==='H4'&&(r.power<55||f.usage<(i===2?11000:8500)))continue
+   const spare=cash-f.cost*(ideas.includes(0)?18:10)
+   if(spare<cost||key==='H4'&&(r.power<55||f.usage<(ideas.includes(5)?8500:11000)))continue
    const saving=key==='H4'?f.usage*margin-4.8:key==='H2'?f.usage*.25:f.research*.2
    if(saving*(key==='H3'?180:52)>cost)return key
   }

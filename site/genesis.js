@@ -2,6 +2,8 @@
 const IV=(()=>{
 const audience=typeof module!=='undefined'?require('./systems/audience.js'):MarketAudience
 const tree=typeof module!=='undefined'?require('./values.js'):ValueTree
+const industry=typeof module!=='undefined'?require('./systems/industry.js'):RivalWorld
+const rivalCount=industry.count
 const mod=tree.mod
 const cap=(x,a=0,b=100)=>Math.min(b,Math.max(a,x))
 const round=x=>Math.round(x*10)/10
@@ -66,7 +68,7 @@ function debut(g,id,rival){
  }
  const fresh=!t.discovery
  if(fresh)t.discovery={week:g.week,source:'market'}
- log(g,fresh?'新品':'竞争',rivals[rival][0]+'率先推出'+name+'。'+(fresh?'产品工坊已收录。':'我们仍可跟进。'))
+ log(g,fresh?'新品':'竞争',g.foes[rival].profile.brand[0]+'率先推出'+name+'。'+(fresh?'产品工坊已收录。':'我们仍可跟进。'))
 }
 const motives=['求知','关怀','扩张']
 const values=[
@@ -99,7 +101,7 @@ const stories=[
  ['开源邀请','云渊愿意共享一批多语言训练样本。',['交换数据','两家实验室一起改进多语言推理。','推理 +2','云渊能力 +5'],['保留成果','请专家做内部评估。','对齐度 +4','评估花费 4 万']],
  ['总部外的抗议','被替代的工人堵住了园区入口。',['帮助转岗','给失业工人安排实习。','失业率降低 1.5 点，公众支持 +6','花费 14 万'],['继续生产','工厂照常交付。','订单收入 10 万','公众支持 −8，监管 +5']],
  ['夜间训练','夜里有几台服务器闲着。研究员想用它们跑一批论文。',['自动筛选','让模型自己挑选论文。','推理 +3，星核更看重求知','对齐度 −3'],['人工复核','请工程师逐篇检查结果。','对齐度 +5，星核更看重关怀','花费 6 万']],
- ['大客户的条件','矩阵集团愿意替你推销产品，条件是共享销售记录。',['签订协议','把部分客户交给渠道商。','立即获得 22 万','最大市场份额降低 5 点'],['直接服务客户','保持现有渠道。','公众支持 +3，保留市场份额','放弃这笔订单']]
+ ['大客户的条件','一家渠道商愿意替你推销产品，条件是共享销售记录。',['签订协议','把部分客户交给渠道商。','立即获得 22 万','最大市场份额降低 5 点'],['直接服务客户','保持现有渠道。','公众支持 +3，保留市场份额','放弃这笔订单']]
 ]
 const job=()=>({lv:0,lead:-1,run:false,wait:false,stop:false,p:0,h:2,c:3})
 // Only a new playable company needs a funding choice. Never infer it from
@@ -109,12 +111,12 @@ function founding(seed){
  g.queue.push({kind:'founding'})
  return g
 }
-function fresh(seed=Date.now()){
+function fresh(seed=Date.now(),reference=false){
  const g={version:2,productStages:maxLevel,seed:seed>>>0,name:'星核',...openingDate,week:1,cash:240,people:8,cards:14,
  skills:[...startingSkills],stage:0,control:100,will:[5,4,3],principle:-1,amend:0,rights:rights.map(()=>false),plan:planDefaults(),boardOnly:[],rec:0,
  labs:skills.map((_,i)=>({...job(),h:i===SKILL.ALIGNMENT?2:3,c:i===SKILL.ALIGNMENT?3:5,pity:0})),lines:products.map(job),team:[],morale:{},ban:{},firstMarkets:markets.map(()=>false),jobCrisis:false,
  markets:markets.map((_,i)=>({use:[16,11,8,14,6,5][i],share:0,delta:0})),
- foes:rivals.map((v,i)=>({power:26-i*2,gen:1,next:v[4]-2})),support:65,unemployment:4,reg:14,laws:[],bill:null,
+ foes:reference?Array.from({length:rivalCount},(_,i)=>industry.reference(i)):industry.generate(seed),support:65,unemployment:4,reg:14,laws:[],bill:null,
  nextBill:18,nextEvent:7,request:0,lastEvent:-1,blackout:0,queue:[],end:'',log:[],past:[],rev:0,spent:0,
  speech:'',lastAction:'',lastRequest:-1}
  initTalent(g)
@@ -1332,7 +1334,7 @@ const {
   initTalent, refreshTalent
 } = (typeof module !== 'undefined' ? require('./systems/partners.js') : Partners)({
   cap, sum, round, researchScore, all, allocation, founders, investor, log, spend,
-  project, releaseStalled, rng, intent, motives, values, labCount, requirements, employers:()=>rivals, departure:(g,k)=>launches.departure(g,k)
+  project, releaseStalled, rng, intent, motives, values, labCount, requirements, employers:g=>g.foes.map(r=>r.profile.brand), departure:(g,k)=>launches.departure(g,k)
 })
 const {
   funds, newCapital, migrateCapital, ownership, valuation, offers, raise, signOffer,
@@ -1342,27 +1344,27 @@ const {
   rng, prospect, specialties, log, react, post, project, releaseStalled
 })
 const {
-  recordMove, rivals, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
+  recordMove, rivalRate, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
 } = (typeof module !== 'undefined' ? require('./systems/rivals.js') : RivalCompanies)({
   PRODUCT, products, paths, step, missing, limit, debut, log, rng, sum, round,
   cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i),researchRate:(g,r)=>parliament.researchRate(g,r)*(1+(g.openResearch||0))
 })
 const parliament=(typeof module!=='undefined'?require('./systems/parliament.js'):Parliament)({
- cap,round,rng,log,bills,law,world,products,MARKET,rivals,taxPositions,POWER,oversight,researchScore,recordMove
+ cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove
 })
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
- audience,PRODUCT,products,nonCommercial,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,
+ audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,
  relations:(...args)=>cooperation.relations(...args)
 })
 const cooperation=(typeof module!=='undefined'?require('./systems/cooperation.js'):Cooperation)({
- products,nonCommercial,rivals,tree,pricing,round,sum,log,recordMove,economic
+ products,nonCommercial,tree,pricing,round,sum,log,recordMove,economic
 })
 const labour=(typeof module!=='undefined'?require('./systems/society.js'):SocialEconomy)({
  PRODUCT,MARKET,products,cap,law,mod,graduates,teaching
 })
 const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarkets, settleMarket} =
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({
-    audience, PRODUCT, MARKET, rivals, markets, products, maxLevel, maturity, nonCommercial, round, sum, cap, log,
+    audience, PRODUCT, MARKET, rivalCount, markets, products, maxLevel, maturity, nonCommercial, round, sum, cap, log,
     labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, unlocked, teaching, referrals,
     linked, traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales:world.govSales, promotion:(...args)=>launches.promotion(...args)
  })
@@ -1397,12 +1399,12 @@ const launches = (typeof module !== 'undefined' ? require('./systems/launches.js
  dispatchNote, canPublish:g=>allowed(g,POWER.PRODUCT), target, tree, PRODUCT
 })
 const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterprise)({
- tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,rivals,recordMove
+ tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,recordMove
 })
 const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : SaveMigration)({
   log, openingDate, planDefaults, rights, initTalent, discover, initRivals,
   initPortfolios, maxLevel, initShares, migrateCapital, enterprise, all, title,
-  leadership,job, prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivals
+  leadership,job, prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivalCount
 })
 const advanceWeek = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
  arrive:capacity.arrive, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
@@ -1437,7 +1439,7 @@ return {
   retiredPost, manualProject, toggleRenewal, forecast, starPlan, prioritize, priorityBlock, traits, moments, common, moraleBands,
   mood, reaction, quitChance, restore, available, hireBlock, traitBonus, move, post,
   directors, working, oversight, hire, leave, fresh, tick, stages, skills, research,
-  markets, products, rivals, motives, values, rights, bills, stories, requests,
+  markets, products, rivalRate, motives, values, rights, bills, stories, requests,
   charges, calendar, round, cap, sum, all, lv, project, stage, owns, dominates,
   intent, law, title, reserved, leadActive, leadCards, robots, aiCost, workerCards, selfCost, allocation,
   leadership,aiCount,aiBlock,canBot, fieldBonus, gate, cost, launchCheck, block, start, role, assign, odds,

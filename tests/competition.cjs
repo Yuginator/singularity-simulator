@@ -4,7 +4,7 @@ const D=require('../site/genesis.js')
 const sector=g=>D.economic(g).outputs[0]
 const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
 function company(seed=1){
- const g=D.fresh(seed)
+ const g=D.fresh(seed,true)
  Object.assign(g,{cash:1e6,principle:0,request:999,nextTalk:999,nextBill:999,nextEvent:999})
  g.lines[0].lv=1
  return g
@@ -106,6 +106,8 @@ function check(g){
 // Multiple rivals can launch and upgrade the same product. Menus and restores cannot change the race.
 {
  const g=company(31)
+ // Both labs target the same medical launch, irrespective of their later pivots.
+ for(const i of [0,4])g.foes[i].profile.goals=["X13"]
  let upgraded=false
  for(let week=1;week<=145;week++){
   step(g);check(g)

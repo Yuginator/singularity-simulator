@@ -19,7 +19,7 @@ assert.deepEqual(next(['W1','W2','W3','W4','W5','W6']),[])
 assert.deepEqual(planner.plan(['X1'],levels('A2','B2'),[80,80,47,27]).front[0].gaps,[2,3])
 // Every commercial destination can be reached. Check each step at the time of release.
 {
- const g=D.fresh(3)
+ const g=D.fresh(3,true)
  const {rivalProducts}=rivalCompanies({...D,missing:catalog.missing,log:()=>{},debut:()=>{},rng:()=>0})
  for(const r of g.foes){r.skills.fill(100);r.business.pace=1;r.business.closed=false}
  g.foes[0].business.pace=0

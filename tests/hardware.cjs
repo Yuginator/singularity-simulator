@@ -55,7 +55,7 @@ const forecast=g=>D.forecast(g,full,100,10,1)
  assert.ok(D.forecast(stopped,[4],100,10,1).fabPaused)
 }
 {
- const r={business:{pace:1,cash:1e6,last:{cost:20000,net:20,usage:15000,research:100}},power:85}
+ const r={...D.fresh(2,true).foes[2],business:{pace:1,cash:1e6,last:{cost:20000,net:20,usage:15000,research:100}},power:85}
  assert.equal(rivalGoal(r,2),'H4')
  r.business.cash=5
  assert.ok(!rivalGoal(r,2))

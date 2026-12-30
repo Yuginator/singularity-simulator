@@ -36,7 +36,7 @@ const scan=g=>{
  assert.ok(rows.support.intel)
  g.lines[1].discovery={week:9,source:'market'}
  g.lines[1].debut={week:9,rival:0}
- assert.ok(scan(g).line1.reason.includes(D.rivals[0][0]))
+ assert.ok(scan(g).line1.reason.includes(g.foes[0].profile.brand[0]))
  assert.match(scan(g).line1.impact,/还差推理 2 点、执行 2 点/)
  g.markets[0].shareHistory=Array.from({length:4},(_,i)=>[i,1])
  assert.ok(scan(g).trends)

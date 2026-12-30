@@ -13,7 +13,7 @@ function weekPosition(rows,w){
  const first=rows[0][0],last=rows.at(-1)[0]
  return first===last?100:100*(w-first)/(last-first)
 }
-const trendColor=f=>f===rivals.length+1?'#96a5bd':firmColors[f]
+const trendColor=f=>f===g.foes.length+1?'#96a5bd':firmColors[f]
 const weekLabel=w=>'第 '+w+' 周'
 function trendPlot({rows,firms},detail=false){
  const first=rows[0][0],last=rows.at(-1)[0]
@@ -23,7 +23,7 @@ function trendPlot({rows,firms},detail=false){
  const lines=firms.slice().reverse().map(f=>{
   const points=rows.map(r=>weekPosition(rows,r[0]).toFixed(2)+','+(100-r[f+1]).toFixed(1)).join(' ')
   return '<polyline data-curve="'+f+'" points="'+points+'" stroke="'+trendColor(f)+'" vector-effect="non-scaling-stroke"'+
-   (f===rivals.length+1?' stroke-dasharray="4 4"':'')+'/>'
+   (f===g.foes.length+1?' stroke-dasharray="4 4"':'')+'/>'
  }).join('')
  const markers=firms.map(f=>'<i data-curve="'+f+'" style="background:'+trendColor(f)+';top:'+(100-rows.at(-1)[f+1])+'%"></i>').join('')
  return '<span class="sharePlot" '+(detail?'tabindex="0" role="slider" aria-label="查看每周市场份额" aria-valuemin="'+first+'" aria-valuemax="'+last+'"':'aria-hidden="true"')+'>'+
@@ -33,7 +33,7 @@ function trendPlot({rows,firms},detail=false){
 }
 function trendLegend(firms,now){
  return '<div class="plotLegend">'+firms.map(f=>'<button type="button" data-firm="'+f+'" aria-pressed="false" style="--firm:'+trendColor(f)+'">'+
-  '<i></i>'+D.firmName(f)+(now?'<b>'+now[f+1]+'%</b>':'')+'</button>').join('')+'</div>'
+  '<i></i>'+D.firmName(g,f)+(now?'<b>'+now[f+1]+'%</b>':'')+'</button>').join('')+'</div>'
 }
 function trendOverview(sectors){
  const data=sectors.map(s=>trendData(s.m,s.out))
@@ -43,7 +43,7 @@ function trendOverview(sectors){
   '<div class="districts">'+sectors.map(({i,m,out},index)=>{
    const leader=out.board.reduce((a,b)=>b.share>a.share?b:a)
    return B('sector '+i,'<span class="plotHeader"><canvas data-district="'+i+'" width="176" height="72" aria-hidden="true"></canvas><b>'+markets[i][0]+'</b><strong>'+shareText(m,i)+' '+shareDelta(m.share,m.delta)+'</strong></span>'+
-    trendPlot(data[index])+'<span class="plotLeader">领先 <b style="color:'+trendColor(leader.firm)+'">'+D.firmName(leader.firm)+'</b> '+leader.share+'%</span>',
+    trendPlot(data[index])+'<span class="plotLeader">领先 <b style="color:'+trendColor(leader.firm)+'">'+D.firmName(g,leader.firm)+'</b> '+leader.share+'%</span>',
     'district trendCard',false,markets[i][0]+'市场 · 你的份额 '+m.share+'% · 查看每周变化')
   }).join('')+'</div></div>'
 }
@@ -85,7 +85,7 @@ function mountTrend(m,out,span=0){
    values[i].textContent=row[f+1]+'%'
   })
   plot.setAttribute('aria-valuenow',w)
-  plot.setAttribute('aria-valuetext',weekLabel(w)+'，'+firms.map(f=>D.firmName(f)+row[f+1]+'%').join('，'))
+  plot.setAttribute('aria-valuetext',weekLabel(w)+'，'+firms.map(f=>D.firmName(g,f)+row[f+1]+'%').join('，'))
  }
  select(rows.length-1)
  function scrub(e){

@@ -57,7 +57,7 @@ function quarterPanel(q,reveal=false){
  const ranking='<section class="qTech"><div><small>全球模型榜</small><div class="qPlace">#'+q.rank+
   ' <small>'+change(q.start.rank-q.rank)+'</small></div></div><div class="qModelNames">'+
   pair('<b>'+q.name+'</b>',label((q.start.score!==q.score?q.start.score+' → ':'')+q.score,'green'))+
-  pair('<span>'+(rivals[q.leader]?.[0]||'无在营对手')+'</span>',q.best)+'</div>'+
+  pair('<span>'+(g.foes[q.leader]?.profile.brand?.[0]||'无在营对手')+'</span>',q.best)+'</div>'+
   '<div class="qTrend" data-tip="实线为我们的模型，虚线为各期最强对手">'+quarterPlot(scores.map(v=>v.score),scores.map(v=>v.best))+'</div>'+
   '<div class="qGap" data-tip="'+initial+'"><small>'+(gap>0?'领先第二名':gap<0?'距第一名':'并列第一')+'</small><b>'+Math.abs(gap)+' 分</b></div></section>'
  function priority(t){

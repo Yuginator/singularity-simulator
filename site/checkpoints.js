@@ -21,7 +21,7 @@ function createCheckpoint(D,id,atWeek){
  const spec=checkpoints.find(s=>s.id===id)
  const {skills,cash,people,cards,speech}=spec
  const week=atWeek??spec.week
- const state=D.fresh(84+id)
+ const state=D.fresh(84+id,true)
  Object.assign(state,{week,skills:skills.slice(),cash,people,cards,speech,principle:id===8?1:0,
   nextBill:week+7,nextEvent:week+5,request:week+9})
  state.stage=D.stage(state)
@@ -190,6 +190,8 @@ function initialCompany(D,trial){
   info[info.length-1]+=info[0]
   info[0]=0
   D.parliament.begin(demo)
+  // Keep the tutorial vote reproducible independently of the opponents' training rolls.
+  demo.seed=400
   demo.speech='给每户人家发钱，多出来的税由谁来付？'
   return demo
  }
@@ -224,7 +226,7 @@ function initialCompany(D,trial){
   return demo
  }
  if(trial===21){
-  const demo=D.fresh(411)
+  const demo=D.fresh(411,true)
   D.hire(demo,demo.pool[0])
   demo.candidates[demo.team[0]][1][4]=83
   D.assign(demo,5,demo.team[0])
@@ -290,7 +292,7 @@ function initialCompany(D,trial){
  }
  if(trial===11)return quarterDemo(D)
  if(trial===9){
-  const demo=D.fresh(41)
+  const demo=D.fresh(41,true)
   Object.assign(demo,{week:19,stage:1,skills:[45,42,37,36,87],people:18,cards:46,cash:810,
    principle:0,nextBill:28,nextEvent:25,request:29,speech:'点图标看进度，点空位开新项目。'})
   D.discover(demo,true)
@@ -306,7 +308,7 @@ function initialCompany(D,trial){
  }
  if(checkpoints.some(s=>s.id===trial))return createCheckpoint(D,trial)
  if(trial===5){
-  const demo=D.fresh(38)
+  const demo=D.fresh(38,true)
   D.raise(demo,D.offers(demo)[1].firm)
   D.assign(demo,5,demo.team[0])
   D.start(demo,5,2,3)
@@ -316,12 +318,13 @@ function initialCompany(D,trial){
   }
   return demo
  }
- if(trial===4||trial===20){
+ if(trial===4||trial===20||trial===32){
   // Replay normal market turns so the size trial starts mid-streak.
-  const size=trial===20,demo=D.fresh(size?57:1),weeks=size?65:66
-  Object.assign(demo,{cash:size?5600:1600,people:16,cards:36,compute:{policy:1,auto:true,budget:50}})
+  const size=trial===20,demo=trial===32?D.fresh():D.fresh(size?57:1,true),weeks=size?65:66
+  Object.assign(demo,{cash:size||trial===32?5600:1600,people:16,cards:36,compute:{policy:1,auto:true,budget:50}})
   for(let i=0;i<weeks;i++){
    while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo
+   if(trial===32)for(const id of [5,2,1])if(!D.tree.has(demo,id))D.adopt(demo,id)
    for(const j of [5,7,6,8,9,10,0,2,1,3])D.start(demo,j,j<5?4:2,j<5?8:3)
    if(!D.tick(demo))break
   }
@@ -338,7 +341,7 @@ function initialCompany(D,trial){
  }
  if(trial===3){
   // Replay a real opening so the trial keeps its research, opponent progress and ledger.
-  const demo=D.fresh(1)
+  const demo=D.fresh(1,true)
   D.start(demo,0,4,8)
   D.start(demo,5,2,3)
   for(let i=0;i<19;i++){

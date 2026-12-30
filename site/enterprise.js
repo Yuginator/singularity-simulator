@@ -1,6 +1,6 @@
 // Company reach is measured in percentage points of the whole sector.
 // Each promotion needs the same sector(s) to qualify throughout the period.
-function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,rivals,recordMove}){
+function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,recordMove}){
  // Annualise four weeks of ordinary receipts. Neither capital raises nor
  // one-off grants count. Scale is independent of cash on hand and AI stage.
  const ranks=[
@@ -26,7 +26,7 @@ function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,pos
  function initSize(g,r,i){
   if(r.size)return
   const f=r.business.last
-  r.size={tier:0,history:[],sales:f?[income(f)]:[],down:0}
+  r.size={tier:r.profile.tier,history:[],sales:f?[income(f)]:[],down:0}
  }
  function scaleProgress(s){
   const next=ranks[s.tier+1]
@@ -58,7 +58,7 @@ function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,pos
   s.change={week:g.week,from}
   const up=s.tier>from
   recordMove(g,i,'scale',s.tier,from)
-  log(g,'竞争',rivals[i][0]+(up?'晋升为':'降为')+ranks[s.tier].name+'。')
+  log(g,'竞争',g.foes[i].profile.brand[0]+(up?'晋升为':'降为')+ranks[s.tier].name+'。')
  }
  const valid=name=>typeof name==='string'&&/^[\p{L}\p{N} ·._-]{1,12}$/u.test(name)&&/[\p{L}\p{N}]/u.test(name)
  function rename(g,name){

@@ -47,7 +47,7 @@ function productOrigin(id){
  const who=d?.source==='legacy'?'已发现':'自主发现'
  if(!first)return '<div class="origin">'+emblem('test')+who+' · 可争取'+term('首发优势')+'</div>'
  const ours=first.rival===-1
- const status=ours?'全球首发':rivals[first.rival][0]+'已首发'
+ const status=ours?'全球首发':g.foes[first.rival].profile.brand[0]+'已首发'
  const effect=left?term('首发优势',(devMode?'获客能力 '+(ours?'+50%':'−25%'):'首发期')+' · 余 '+left+' 周'):''
  return '<div class="origin '+(ours?'green':'gold')+'">'+(ours?emblem('flag'):art('r'+(first.rival+1),18))+status+effect+'</div>'
 }

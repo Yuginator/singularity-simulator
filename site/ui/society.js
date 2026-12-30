@@ -61,7 +61,7 @@ function coalitions(b){
   if(!group.length)return ''
   return '<div class="lobbySide"><strong class="'+(dir>0?'green':'red')+'">'+(dir>0?'支持':'反对')+'</strong>'+
    group.map(d=>'<span data-tip="'+d.why+' · '+d.note+'">'+
-    B('rivalBook '+d.i,art('r'+(d.i+1),18)+rivals[d.i][0],d.action?'lobbyFirm':'lobbyFirm retired')+'</span>').join('')+'</div>'
+    B('rivalBook '+d.i,art('r'+(d.i+1),18)+g.foes[d.i].profile.brand[0],d.action?'lobbyFirm':'lobbyFirm retired')+'</span>').join('')+'</div>'
  }
  const shifts=(b.industry?'同行 '+signed(b.industry):'')+(b.shift?'　我方 '+signed(b.shift):'')
  return (firms.length?'<div class="coalitions">'+side(1)+side(-1)+'</div>':'')+

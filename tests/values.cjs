@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const D=require('../site/genesis.js'),V=D.tree
 const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
 function ready(){
- const g=D.fresh(77)
+ const g=D.fresh(77,true)
  Object.assign(g,{cash:20000,week:145,stage:2,skills:[72,72,72,72,85],cards:120,people:33,
   nextTalk:199,nextEvent:199,nextBill:199,request:199})
  D.discover(g,true)
@@ -114,7 +114,7 @@ for(const group of [0,1,2]){
  const open=ready(),closed=ready()
  for(const g of [open,closed]){
   g.lines[0].lv=2
-  for(const r of g.foes){r.gen=3;r.next=g.week}
+  for(const r of g.foes){r.gen=3;r.next=g.week-1}
  }
  take(open,2);take(closed,3);reveal(open);reveal(closed);take(open,10);take(closed,11)
  assert.ok(D.economic(open).growth[0]>D.economic(closed).growth[0])

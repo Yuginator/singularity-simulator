@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
 function setup(seed=15){
- const g=D.fresh(seed)
+ const g=D.fresh(seed,true)
  Object.assign(g,{cash:10000,nextEvent:999,nextBill:999,request:999,nextTalk:999,principle:0})
  return g
 }

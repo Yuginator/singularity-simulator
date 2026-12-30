@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const D=require('../../site/genesis.js')
-function play(seed,policy=()=>{},observe=()=>{},world=0){
+function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true){
  const g=D.fresh(seed)
  // This expansion strategy leases up to ten cards while waiting for construction.
  D.capacity.configure(g,1,true,5)
@@ -45,10 +45,10 @@ function play(seed,policy=()=>{},observe=()=>{},world=0){
   }
  }
  // Allow up to ten years for multi-year deployments. Track the original five-year split too.
- for(let j=0;j<520&&!g.end;j++){
+ for(let j=0;j<weeks&&!g.end;j++){
   act();if(g.end)break
   policy(g)
-  if(!D.handover(g,D.eligible(g)[0])&&D.tick(g))observe(g)
+  if((!claim||!D.handover(g,D.eligible(g)[0]))&&D.tick(g))observe(g)
  }
  return [g.week,g.end,g.stage,g.capital.round,g.skills,g.cash]
 }

@@ -102,8 +102,8 @@ function Partners({
    if(talentRoll(g)<.67+q*.33)tags.push(pick([['技术加速主义者','开源支持者','完美主义者'],['人道主义者','AI 安全主义者','开源支持者'],['野心勃勃','技术加速主义者','忠诚']][aim]))
    if(tags.length===2&&talentRoll(g)<.14+q*.65)tags.push(pick(['忠诚','野心勃勃','完美主义者',...specialties.map(x=>x[0])].filter(t=>!tags.includes(t))))
    const seniority=q>.60
-   const firm=pick(employers().map((_,j)=>j+1))
-   const bio=seniority?senior:'前'+employers()[firm-1][0]+' · '+junior
+   const firm=pick(employers(g).map((_,j)=>j+1))
+   const bio=seniority?senior:'前'+employers(g)[firm-1][0]+' · '+junior
    g.candidates[k]=[name,stats,bio,seniority?achievement:story,look,specialty,seniority?0:firm]
    g.partners[k]=[aim,Math.round(5+q*15+tags.length),Math.round(8+q*15+tags.length)/20,tags]
    g.pool.push(k)

@@ -8,7 +8,7 @@ function priceFlag(){
  const n=g.priceNews
  if(!n||n.read||n.week+3<g.week||g.foes[n.firm].business.closed)return ''
  return '<div class="dispatchFlag gold">'+B('pricing '+n.id,art('r'+(n.firm+1),32)+
-  '<span><b>'+rivals[n.firm][0]+'降价</b><small class="gold">'+products[n.product][0]+' · '+D.pricing.tiers[n.price][0]+' ›</small></span>','resultButton')+'</div>'
+  '<span><b>'+g.foes[n.firm].profile.brand[0]+'降价</b><small class="gold">'+products[n.product][0]+' · '+D.pricing.tiers[n.price][0]+' ›</small></span>','resultButton')+'</div>'
 }
 const priceRate=k=>['$0',null,'六折','标准价','1.6 倍'][k]
 const businessNote=k=>[
@@ -31,7 +31,7 @@ function serviceNote(id,lv,k){
  return (k===0?'免订阅费，仍要付算力费。':'按六折收费。')+reason
 }
 function rivalPricing(competitors,news){
- const rows=competitors.map(p=>B('rivalBook '+(p.firm-1),firmArt(p)+'<span>'+D.firmName(p.firm)+'</span>'+
+ const rows=competitors.map(p=>B('rivalBook '+(p.firm-1),firmArt(p)+'<span>'+D.firmName(g,p.firm)+'</span>'+
   '<small>'+rivalProduct(p.id,p.lv-1)+'</small>'+label(D.pricing.tiers[p.price][0]+' ›',p.price<3?'gold':''),'pricePeer'))
  const focus=competitors.findIndex(p=>news&&news.firm===p.firm-1&&news.product===p.id&&news.price===p.price)
  let banner=''
@@ -97,7 +97,7 @@ function previewPrice(id,k){
   return '<span>'+from+(unit==='%'?'%':'')+' → '+label(to+unit,(to>from)!==lower?'green':'red')+'</span>'
  }
  const rival=affected?.pressure
- const competition=rival?pair(D.firmName(rival.firm)+' · '+rivalProduct(id,rival.lv-1),
+ const competition=rival?pair(D.firmName(g,rival.firm)+' · '+rivalProduct(id,rival.lv-1),
   label((k?'单客收入、获客吸引力':'获客吸引力')+' −'+rival.gap+'%','gold'),'socialQuote'):
   old.lines[line.i].pressure?pair('同类竞品',label('已抵消领先优势','green')):''
  const cost=pair('推理需求',sample(load.inference[id],old.f.load.inference[id],' 卡',true))+
@@ -123,7 +123,7 @@ function rivalEstimate(n){
  return Math.round(n/step)*step
 }
 function rivalBook(i){
- const r=g.foes[i],b=r.business,f=b.last,[name,,style]=rivals[i]
+ const r=g.foes[i],b=r.business,f=b.last,[name,,style]=g.foes[i].profile.brand
  const p=access()
  const value=n=>money(rivalEstimate(n))
  const delegate=g.bill?.delegates?.find(d=>d.i===i)
@@ -146,7 +146,7 @@ function rivalBook(i){
   '<div class="quoteBanner">'+art('r'+(i+1),44)+(p.reserves?'<div><small>现金储备</small><b>'+value(Math.max(0,b.cash))+'</b></div>':'')+
   '<div><small>企业规模</small>'+sizeBadge(r)+'</div>'+
   (p.agi?'<div><small>研发投入</small><b>'+paceLabel(b)+'</b></div>':'')+'</div>'+
-  (!b.closed&&p.social?row('监管压力',round(r.reg)+' / 100'):'')+position+
+  (!b.closed&&p.social?row('监管压力',round(r.reg)+' / 100'):'')+position+firmBeliefs(r)+
   (!b.closed&&!g.end&&p.industry?dealButton(i):'')+
   (b.closed?noteLine('第 '+b.closed+' 周资金耗尽，全部产品停运。'):'')+
   (f&&p.agi?'<div class="gap">'+pair('<small>上周财务 · '+(devMode?'实际':'估算')+'</small>',runway?label('现金约够 '+runway+' 周',runway<=13?'red':'muted'):'')+

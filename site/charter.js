@@ -11,7 +11,7 @@ function nodeEffects(n){
   if(key==='displace')return []
   if(key==='delegate')return [good('经营目标 · 自主判断','提前至 AGI 解锁')]
   if(key==='moratorium')return [bad('对齐度 <'+amount+'%','暂停能力研究和自我改进'),good('竞争对手','同步暂停发布新模型'),info('对齐研究、产品开发','照常进行')]
-  if(key==='community')return [bad('云渊科技、车库联盟','每代模型能力 +'+amount)]
+  if(key==='community')return [bad('开源同行','落后时更快追上你')]
   if(key==='inherit')return [info('云渊、车库和落后对手','下次发布时继承首要偏好'),info('求知、关怀、扩张','分别偏重推理、感知、执行'),good('每个偏好一致的衍生模型','获客能力 +'+amount+'%')]
   const [name,unit,lower]=ideaUnits[key]
   const v=key==='guard'?-amount:amount

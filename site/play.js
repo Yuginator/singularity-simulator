@@ -1,19 +1,19 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
 const D=IV,$=id=>document.getElementById(id),dialog=$('modal'),key=saveKey(trial)
-const {rivals,skills,markets,products,stages,rights,bills,values,motives,round,cap,lv,all,project,allocation,reserved,role,title,owns,post,robots}=D
+const {skills,markets,products,stages,rights,bills,values,motives,round,cap,lv,all,project,allocation,reserved,role,title,owns,post,robots}=D
 // A local display preference, shared across saves. Never unlocks a project.
 const modeKey='singularity.developer'
 let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手'})[trial]??'创业起点'
 const trialProduct={8:D.PRODUCT.ECONOMY,28:D.PRODUCT.VIDEO,29:D.PRODUCT.CHIP,31:D.PRODUCT.CHAT}[trial]
-const trialPage=[4,19,20,30].includes(trial)?3:trial===27?5:[24,25,26].includes(trial)?6:
+const trialPage=[4,19,20,30,32].includes(trial)?3:trial===27?5:[24,25,26].includes(trial)?6:
  trialProduct!=null||[3,22].includes(trial)?2:0
 function selectTrialProduct(){
  selectedWork.length=0
@@ -57,7 +57,19 @@ const I=k=>'<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none"
 const art=(id,n=31)=>'<canvas class="pixel" width="18" height="18" data-art="'+id+'" style="width:'+n+'px;height:'+n+'px"></canvas>'
 function draw(root){
  root.querySelectorAll('[data-future]').forEach(futureArt)
- root.querySelectorAll('[data-art]').forEach(drawArt)
+ root.querySelectorAll('[data-art]').forEach(el=>{
+  const id=el.dataset.art
+  const firm=/^r[1-6]$/.test(id)?Number(id[1]):0
+  const logo=firm&&g?.foes[firm-1]?.profile.logo
+  if(!logo)return drawArt(el)
+  const c=el.getContext('2d')
+  c.clearRect(0,0,18,18)
+  for(let y=0;y<5;y++)for(let x=0;x<5;x++){
+   if(!(logo&(1<<(3*y+Math.min(x,4-x)))))continue
+   c.fillStyle=y===0?'#fff2ce':firmColors[firm]
+   c.fillRect(2+x*3,2+y*3,3,3)
+  }
+ })
  root.querySelectorAll('[data-firm-sky]').forEach(firmSky)
  root.querySelectorAll('[data-district]').forEach(el=>district(el,+el.dataset.district))
 }
@@ -356,7 +368,7 @@ function animateRooms(root){
  }}
 }
 function feed(n,offset=0){
- const items=[...g.log,[1,'公司','实验室通电了。你是唯一的创始人。'],[1,'市场','矩阵集团正把助手装进办公套件。'],[1,'科研','顶峰实验室领跑全球模型榜。']]
+ const items=[...g.log,[1,'公司','实验室通电了。你是唯一的创始人。']]
  return items.slice(offset,n).map(([w,k,t])=>'<div class="feed"><time>第 '+w+' 周</time><div>'+label('<b>'+k+'</b>',({失败:'red',拒绝:'red',自主:'purple',竞争:'gold',新品:'blue',首发:'gold',市场:'gold',科研:'blue',任命:'blue'})[k]||'green')+moneyInText(preferenceText(k==='企业'?rankNotice(t):publicNews(k,t)))+'</div></div>').join('')
 }
 function stateText(i,etaPrefix=''){
@@ -479,7 +491,7 @@ function consequences(k,charge=0){
  delta('人类控制权',g.control,state.control)
  skills.forEach((n,i)=>delta(i===4?'对齐度':n,g.skills[i],state.skills[i]))
  g.markets.forEach((m,i)=>delta(markets[i][0]+'市场份额',m.share,state.markets[i].share,false,' 点'))
- g.foes.forEach((f,i)=>delta(rivals[i][0]+'能力',f.power,state.foes[i].power,true))
+ g.foes.forEach((f,i)=>delta(g.foes[i].profile.brand[0]+'能力',f.power,state.foes[i].power,true))
  if(q.kind==='event'&&q.id===1)out.push(k&&D.outageRate(g)<1?bad('研发速度 · 3 周','−'+(100-D.outageRate(g)*100)+'%'):good('研发进度','不受影响'))
  if(q.kind==='event'&&q.id===5&&k===1)out.push(info('放弃订单',money(22)))
  g.will.forEach((n,i)=>{if(state.will[i]!==n)out.push(info(motives[i]+'偏好',signed(state.will[i]-n)))})
@@ -668,6 +680,7 @@ function checkpointPanel(){
   '<a href="?trial=living" class="link wide gap">全民教育 · 谁来付学费？ ›</a>'+
   '<a href="?trial=parliament" class="link wide gap">议会交锋 · 全民基本收入 ›</a>'+
   '<a href="?trial=society" class="link wide gap">失业潮 · 订阅缩水 ›</a>'+
+  '<a href="?trial=rivals" class="link wide gap">随机对手 · 行业竞争 ›</a>'+
   '<a href="?trial=hardware" class="link wide gap">芯片竞赛 · 星核与矩阵集团 ›</a>'+
   '<a href="?trial=chips" class="link wide gap">'+(devMode?'自研芯片 · 代工还是自建厂':'算力生产')+' ›</a>'+
   '<a href="?trial=compute" class="link wide gap">算力告急 · 研发还是用户 ›</a>'+
@@ -820,7 +833,7 @@ function respond(act,i,k,j){
   case 'exitDeal':return exitDeal(i)
   case 'signDealWithFirm':
    if(!D.cooperation.sign(g,i,dealKinds[k],j))return toast('条件有变，请重新查看合同')
-   return done(rivals[i][0]+' · 模型授权已生效')
+   return done(g.foes[i].profile.brand[0]+' · 模型授权已生效')
   case 'renewDeal':
    if(!D.cooperation.renew(g,i))return toast('暂时无法续约')
    return done('已续约 26 周')

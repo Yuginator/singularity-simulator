@@ -12,6 +12,7 @@
 | 行业容量、增长、留存、单价及推理成本 | `site/systems/audience.js`、`pricing.js` |
 | 企业晋级和降级 | `site/enterprise.js` |
 | 星核与竞品的研发路线 | `site/systems/planner.js` 解析前置，`site/genesis.js` 和 `site/systems/rivals.js` 选择目标并调度 |
+| 随机对手、经营理念、合作与游说 | `site/systems/industry.js`、`cooperation.js`、`parliament.js` |
 | 竞品发布、市场份额、成本归属 | `site/systems/rivals.js`、`markets.js`、`ledger.js` |
 | 算力分配、租用、招聘与扩建 | `site/systems/capacity.js`、`site/ui/resources.js` |
 | 就业、消费能力、定价与公众反应 | `site/systems/society.js`、`site/ui/society.js` |
@@ -55,3 +56,10 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 `node tests/sim/society.cjs 200` 按公司达到的最高智能阶段统计失业率峰值。用 `?trial=society` 进入「失业潮」独立试玩，查看六个市场的需求变化、调价和再就业基金。
 
 桌面端检查需要 Playwright 和 Chromium。在仓库根目录运行 `python3 -m http.server 3000 --directory site`，再运行 `node tests/browser/cleanup.cjs`。可用环境变量 `CHROMIUM` 指定浏览器路径。测试使用隔离的浏览器上下文。
+
+
+## 随机对手
+
+正常开局按种子生成六家公司，档内的公司编号只用于关联账本、合同和市场记录。`D.fresh(seed, true)` 仅供需要固定初始公司的回归用例和教学场景使用。`?trial=rivals` 从随机行业的第 67 周开始，使用独立存档。点公司卡片，展开「经营理念」可看形成原因与经营影响。
+
+`node tests/sim/industry.cjs 300 1 > /tmp/industry.jsonl` 从种子 1 连跑 300 局。玩家使用相同的扩张策略，选择产品、开源和技术乐观主义，延迟接管以完整观察 208 周。每行记录一局，含开局及第 52、104、208 周结算后的快照。行业领先者仅在仍经营该市场的六家对手中比较，−1 表示没有对手。游说记录的每对数字分别是实际立场、同一时刻去掉对手理念后重算的立场。1 支持，−1 反对，0 不表态。对照结果不写回游戏。

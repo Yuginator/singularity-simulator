@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 const D=require('../site/genesis.js'),{opening}=require('../site/checkpoints.js')
 const E=D.enterprise
 {
- const g=D.fresh(1),r=g.foes[0]
+ const g=D.fresh(1,true),r=g.foes[0]
  r.portfolio=[{id:0,lv:1},{id:2,lv:1},{id:3,lv:1}]
  for(const m of g.markets.slice(0,3)){
   m.use=90;m.others=[60,0,0,0,0,0,40]
@@ -58,7 +58,7 @@ const E=D.enterprise
 }
 {
  function decision(tier,week,cash){
-  const g=D.fresh(1),r=g.foes[1]
+  const g=D.fresh(1,true),r=g.foes[1]
   g.week=week
   Object.assign(g.markets[0],{use:90,others:week===3?[0,14,75,0,0,0,11]:[0,68,20,0,0,0,12]})
   r.size.tier=tier;r.business.cash=cash

@@ -1,6 +1,6 @@
 // Prices are relative to each industry's going rate. Existing products and
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
-function Pricing({audience,PRODUCT,products,nonCommercial,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,relations}){
+function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,relations}){
  // Keep the shipped price IDs. Retire 1 (the old 25% subsidy) on load.
  const {rivalBill}=typeof module!=='undefined'?require('./hardware.js'):Hardware
  const tiers={
@@ -67,12 +67,8 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,rivals,cap,rou
  const erosion=power=>Math.round(cap((power-40)*.78,0,42))
  // Opening funds, fixed payroll, research, outside weekly backing, financing limit.
  // Money uses the same $10k unit as the player. Backing ends after two years.
- const profiles=[
-  [3000,5,13,0,500],[800,2,5,0,320],[10000,8,11,10,0],
-  [1200,3,6,0,350],[1500,4,9,5,350],[200,1,2,0,120]
- ]
  function init(r,i){
-  r.business??={cash:profiles[i][0],pace:1}
+  r.business??={cash:r.profile.funding[0],pace:1}
  }
  // Combine this week's settled accounts before deciding next week's moves.
  function sectorSale(g,i,m,o){
@@ -83,7 +79,7 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,rivals,cap,rou
   return revenue(row,m,base,erosion(best))*(m===3&&law(g,0)?.75:1)
  }
  function statement(g,i,outputs,flow,lobby=0){
-  const r=g.foes[i],b=r.business,[,fixed,budget,grant]=profiles[i]
+  const r=g.foes[i],b=r.business,[,fixed,budget,grant]=r.profile.funding
   let sales=0,usage=0
   for(const [m,o] of outputs.entries()){
    const row=o.board[i+1]
@@ -156,6 +152,8 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,rivals,cap,rou
   const ahead=!item.pressure&&item.score>=Math.max(0,...peers.map(x=>x.score))+6
   const falling=row.choice*100<row.share-3
   const old=tier(t)
+  const ideas=r.ethos.active
+  const expand=ideas.includes(2)||ideas.includes(5)
   let p=standard
   if(!urgent&&peers.length){
    // A subsidy is a campaign, never an endless default. Recovery is funded
@@ -165,17 +163,19 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,rivals,cap,rou
    const push=(falling||row.share<20)&&runway>reserve&&g.markets[m].use>=18
    if(old===0||old===2&&b.last.net<0&&!falling)p=standard
    else if(ahead&&row.share>38&&!falling&&!defend&&old>=standard)p=4
-   else if(push&&sensitivity[t.id]>=.7&&!r.portfolio.some(line=>tier(line)===0)&&g.week>=(t.nextSubsidy||0)&&[1,2,5].includes(i)){
-    p=runway>reserve+11&&(i===2||cheap)?0:2
+   else if(push&&sensitivity[t.id]>=.7&&!r.portfolio.some(line=>tier(line)===0)&&g.week>=(t.nextSubsidy||0)&&expand){
+    p=runway>reserve+11&&(ideas.includes(5)||cheap)?0:2
     t.nextSubsidy=g.week+48
    }else if(defend&&runway>reserve&&b.last.net>=0)p=2
-   else if(sensitivity[t.id]>=.5&&(push||cheap&&row.share<28)&&runway>10&&[1,2,3,5].includes(i))p=2
+   else if(sensitivity[t.id]>=.5&&(push||cheap&&row.share<28)&&runway>10&&(expand||ideas.includes(20)))p=2
   }else if(!urgent&&row.share>50)p=4
+  if(!urgent&&t.id===PRODUCT.TUTOR&&ideas.includes(8)&&b.last.net>=0)p=0
+  if(t.id===PRODUCT.TUTOR&&ideas.includes(6))p=Math.max(standard,p)
   if(old===p)return
   recordMove(g,i,'price',t.id,old,p)
   set(t,p,g.week+1,p===0?8:4)
   if(g.lines[t.id].lv||g.lines[t.id].run){
-   const name=rivals[i][0],text=name+'的'+products[t.id][0]+'改为'+tiers[p][0]+'。'
+   const name=g.foes[i].profile.brand[0],text=name+'的'+products[t.id][0]+'改为'+tiers[p][0]+'。'
    log(g,'定价',text)
    if(g.lines[t.id].lv&&p<old&&(!g.priceNews||g.priceNews.week!==g.week+1||g.priceNews.price>p)){
     g.priceNews={week:g.week+1,id:t.id,product:t.id,firm:i,price:p}
@@ -188,10 +188,10 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,rivals,cap,rou
    const b=r.business
    if(b.closed)continue
    const f=statement(g,i,outputs,flows.find(x=>x.i===i),lobby[i])
-   const name=rivals[i][0]
+   const name=g.foes[i].profile.brand[0]
    b.last=f
    b.cash=round(b.cash+f.net)
-   const bridge=profiles[i][4]
+   const bridge=r.profile.funding[4]
    if(bridge&&!b.raised&&b.cash<Math.max(0,-f.net*6)&&r.portfolio.length&&f.sales>0){
     b.raised=g.week;b.cash=round(b.cash+bridge)
     recordMove(g,i,'finance',bridge)

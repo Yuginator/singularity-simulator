@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
 function game(){
- const g=D.fresh(42)
+ const g=D.fresh(42,true)
  // Known people from the legacy roster keep trait-specific assertions deterministic.
  delete g.pool
  g.ban=Object.fromEntries(Array.from({length:12},(_,k)=>[k,1]))

@@ -12,7 +12,7 @@ function dealButton(i,compact=false,friendly=false){
 function projectDealLink(job){
  if(job<D.labCount)return ''
  const i=g.foes.findIndex(r=>r.deal?.kind==='buy'&&r.deal.id===D.productId(job))
- return i<0||g.end?'':B('deals '+i,'模型来自 '+rivals[i][0]+' ›','link green')
+ return i<0||g.end?'':B('deals '+i,'模型来自 '+g.foes[i].profile.brand[0]+' ›','link green')
 }
 function renewalFlag(){
  if(g.end)return ''
@@ -28,7 +28,7 @@ function dealBanner(i,d,subtitle){
   '<div><b>'+dealSubject(d)+'</b><small>'+subtitle+'</small></div>'+(d.kind==='buy'?artRight:who)+'</div>'
 }
 function dealPanel(i){
- const r=g.foes[i],d=r.deal,name=rivals[i][0],coop=D.cooperation
+ const r=g.foes[i],d=r.deal,name=g.foes[i].profile.brand[0],coop=D.cooperation
  if(d){
   const flow=D.economic(g).flows.find(x=>x.i===i)
   const out=d.kind==='buy',left=d.until-g.week
@@ -58,12 +58,14 @@ function dealPanel(i){
  const first=options[0]
  const line=first&&a.mood==='友好'?['「我们想让'+dealSubject(first)+'用上你们的模型。收入分你们两成，怎么样？」','「你们的'+dealSubject(first)+'，要不要试试我们的模型？」'][dealKinds.indexOf(first.kind)]:''
  popup(name+' · 商谈合作',pair(art('r'+(i+1),38),stanceBadge(a))+
-  (D.tree.has(g,11)?noteLine('模型自用 · 不再对外授权'):'')+(line?noteLine(line):'')+(list||noteLine(a.refusal||'暂时没有能从授权中受益的在售产品。'))+
+  (D.tree.has(g,11)?noteLine('你的模型仅供自用。'):'')+
+  (D.tree.has(r,11)?noteLine(name+'已停止对外授权。'):'')+
+  (line?noteLine(line):'')+(list||noteLine(a.refusal||'目前没有合适的授权项目。'))+
   (!a.refusal&&existing?noteLine('已为'+dealSubject(existing.deal)+'引进模型，合同结束后才能换产品。'):'')+
   (list?'<small class="dealLimit">与同一家公司同时签一份合同</small>':''))
 }
 function dealTerms(i,k,id){
- const coop=D.cooperation,kind=dealKinds[k],name=rivals[i][0]
+ const coop=D.cooperation,kind=dealKinds[k],name=g.foes[i].profile.brand[0]
  const q=coop.options(g,i).find(o=>o.kind===kind&&o.id===id)
  if(!q)return dealPanel(i)
  let body=dealBanner(i,q,dealNames[k]+' · 26 周')
@@ -79,6 +81,6 @@ function dealTerms(i,k,id){
 }
 function exitDeal(i){
  const r=g.foes[i]
- popup('提前解约？',noteLine(dealSubject(r.deal)+'将立即停止使用授权模型。'+rivals[i][0]+'将在 13 周内拒绝合作。')+
+ popup('提前解约？',noteLine(dealSubject(r.deal)+'将立即停止使用授权模型。'+g.foes[i].profile.brand[0]+'将在 13 周内拒绝合作。')+
   B('back','保留合同','primary wide gap')+B('breakDeal '+i,'确认解约','danger wide gap'))
 }

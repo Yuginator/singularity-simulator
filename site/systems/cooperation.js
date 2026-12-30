@@ -1,8 +1,8 @@
 // Bilateral agreements live on the counterparty. No extra currency or turn.
-function Cooperation({products,nonCommercial,rivals,tree,pricing,round,sum,log,recordMove,economic}){
+function Cooperation({products,nonCommercial,tree,pricing,round,sum,log,recordMove,economic}){
  const term=26,rate=.2
  // Use the existing research/product and open/closed branches of the value tree.
- const values=[3,2,5,5,4,2]
+ const axes=[[0,1],[2,3],[4,5],...tree.issues.map(q=>q.choices)]
  const active=(r,kind,id)=>r.deal?.kind===kind&&r.deal.id===id
  const strength=(model,key)=>round(model[key]*.62+sum(model.slice(0,4))*.095)
  function model(g,firm,id,native){
@@ -15,9 +15,11 @@ function Cooperation({products,nonCommercial,rivals,tree,pricing,round,sum,log,r
  function relations(g,i,outputs,a){
   const r=g.foes[i],reasons=[]
   if(r.business.closed)return a
-  const value=values[i]
-  const aligned=tree.active(g).includes(value)
-  const different=tree.active(g).includes(value^1)
+  const match=[],conflict=[]
+  for(const axis of axes){
+   const ours=axis.find(id=>tree.has(g,id)),theirs=axis.find(id=>tree.has(r,id))
+   if(ours!=null&&theirs!=null)(ours===theirs?match:conflict).push(tree.nodes[theirs].name)
+  }
   let leader,complement
   for(const {m} of a.shared){
    const rows=outputs[m].board
@@ -36,13 +38,13 @@ function Cooperation({products,nonCommercial,rivals,tree,pricing,round,sum,log,r
   }
   const cooling=r.breachUntil>g.week
   const trusted=r.fulfilledUntil>g.week
-  if(leader)reasons.push('你们都在追赶'+rivals[leader.firm-1][0])
+  if(leader)reasons.push('你们都在追赶'+g.foes[leader.firm-1].profile.brand[0])
   if(complement)reasons.push(complement)
-  if(aligned)reasons.push('双方都支持'+tree.nodes[value].name)
+  if(match.length)reasons.push('双方都支持'+match.join('、'))
   if(trusted)reasons.push('上次按约完成合作')
   if(r.deal)reasons.push('正在合作')
-  const goodwill=reasons.length-Number(different)
-  if(different)reasons.push('对方偏好'+tree.nodes[value].name+'，与你理念不同')
+  const goodwill=reasons.length+Number(match.length>1)-Math.min(2,conflict.length)
+  if(conflict.length)reasons.push('对方偏好'+conflict.join('、')+'，与你理念不同')
   if(cooling)reasons.push('你提前解约，对方要到第 '+r.breachUntil+' 周才愿意再谈')
   const hostile=a.mood==='敌对'
   const friendly=!cooling&&!hostile&&goodwill>=(a.mood==='忌惮'?3:a.mood==='竞争'&&!leader?2:1)
@@ -59,7 +61,7 @@ function Cooperation({products,nonCommercial,rivals,tree,pricing,round,sum,log,r
   function offer(kind,id){
    const sell=kind==='sell',source=sell?g.skills:r.skills,target=sell?r.skills:g.skills
    const key=products[id][2]
-   if(sell&&tree.has(g,11))return
+   if(tree.has(sell?g:r,11))return
    if(!sell&&g.foes.some(f=>f.deal?.kind==='buy'))return
    const before=strength(target,key),after=strength(source,key)
    if(after<=before)return
@@ -71,7 +73,7 @@ function Cooperation({products,nonCommercial,rivals,tree,pricing,round,sum,log,r
  }
  function announce(g,i,kind,id,message){
   recordMove(g,i,kind,id)
-  log(g,'合作',rivals[i][0]+' · '+message)
+  log(g,'合作',g.foes[i].profile.brand[0]+' · '+message)
  }
  const subject=d=>products[d.id][0]+'授权'
  const ready=(g,i)=>Number.isInteger(i)&&g.foes[i]&&!g.foes[i].business.closed&&!g.end&&!g.queue.length
@@ -100,6 +102,7 @@ function Cooperation({products,nonCommercial,rivals,tree,pricing,round,sum,log,r
  function renewal(g,i){
   const r=g.foes[i],d=r?.deal
   if(!d||d.until-g.week>4)return '尚未到续约期'
+  if(d.kind==='buy'&&tree.has(r,11))return '对方已停止对外授权'
   if(d.kind==='sell'&&tree.has(g,11))return '公司已停止对外授权'
   const a=opinion(g,i)
   if(a.refusal)return a.refusal

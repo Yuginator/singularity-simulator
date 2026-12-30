@@ -37,7 +37,8 @@ function moveText(i,[week,kind,id,from,to]){
   case 'renew':return product+'续约 26 周'
   case 'ended':return ({expired:'模型授权到期',broken:'你提前解除了授权',closed:'合作终止'})[id]
   case 'price':return product+'　'+(D.pricing.tiers[from]?.[0]??'补贴')+' → '+(D.pricing.tiers[to]?.[0]??'补贴')
-  case 'model':return '发布 '+rivals[i][1]+' '+id+'.0'
+  case 'idea':return '确立方针 · '+D.tree.nodes[id].name
+  case 'model':return '发布 '+g.foes[i].profile.brand[1]+' '+id+'.0'
   case 'finance':return '获得 '+dollars(id)+' 过桥融资'
   case 'pace':return id===0?'暂停研发':id<1?'缩减研发预算':id>1?'增加研发预算':'恢复常规研发'
   case 'closed':return '资金耗尽，全部产品停运'
@@ -51,7 +52,7 @@ function firmMoves(i,limit){
  // Existing saves only have the shared log. Use its dated announcements
  // until the first recorded action, without inventing older transactions.
  if(!moves.length){
-  const name=rivals[i][0]
+  const name=g.foes[i].profile.brand[0]
   return g.log.filter(([,type,text])=>['竞争','新品','定价'].includes(type)&&text.startsWith(name))
    .slice(0,limit).map(([week,,text])=>{
     const title=publicNews('竞争',text).slice(name.length).replace(/^的/,'').split('。')[0].replace(/[<>&]/g,'')
@@ -63,7 +64,7 @@ function firmMoves(i,limit){
  return [...moves].sort((a,b)=>b[0]-a[0]||order(a)-order(b)).slice(0,limit).map(move=>{
   const [week,kind,id,from,to]=move
   const icon=['price','launch','upgrade','hardware'].includes(kind)?appArt(id,20):
-    art(kind==='scale'?'office':kind==='model'?'r'+(i+1):kind==='pace'?'flask':'cash',20)
+    art(kind==='idea'?'culture':kind==='scale'?'office':kind==='model'?'r'+(i+1):kind==='pace'?'flask':'cash',20)
   return '<span class="firmMove'+(kind==='price'&&to<from?' gold':'')+'">'+icon+
    '<span>'+moveText(i,move)+'</span><small>'+(week===g.week-1?'上周':'第 '+week+' 周')+'</small></span>'
  }).join('')
@@ -111,13 +112,34 @@ function firmComparison(i){
  return '<span class="firmComparison" data-tip="模型能力 · 竖线是你的模型（'+ours+'）">'+
   '<span>模型 '+power+'</span><i><b style="width:'+scale(power)+'%"></b><em style="left:'+scale(ours)+'%"></em></i><small>'+diff+'</small></span>'
 }
+// Show the three founding questions on the tile. The ledger records later
+// decisions, their trigger and the concrete policy (not player-side modifiers).
+const rivalPolicies={
+ 0:'多花时间做安全测试，客户更信任它',1:'加快模型迭代',
+ 2:'更愿意降价，也能跟进开源模型',3:'保护模型优势，倾向反对反垄断法',
+ 4:'优先训练模型，新产品开发较慢',5:'优先推新品，愿意降价争客户',
+ 6:'导师按标准价或更高收费',8:'收支平衡时免费，亏损时恢复收费',
+ 7:'放慢模型迭代，支持安全审查',9:'加快模型迭代，反对安全审查',
+ 10:'愿意授权模型，支持公共算力',11:'不再对外授权或续约',
+ 18:'优先做推理芯片，放慢训练',19:'优先做训练芯片，加快模型迭代',
+ 20:'更早发布，牺牲部分口碑',21:'推迟上线，换取更好的口碑'
+}
+function firmBeliefs(r){
+ const {active,history}=r.ethos
+ const rows=active.map(id=>{
+  const decision=history.find(d=>d.id===id)
+  const why=decision?'第 '+decision.week+' 周 · '+decision.reason:'创立时'
+  return '<div><b>'+D.tree.nodes[id].name+'</b><small>'+why+'</small><span>'+rivalPolicies[id]+'</span></div>'
+ })
+ return '<details class="firmBeliefs"><summary>经营理念 · '+active.length+'</summary>'+rows.join('')+'</details>'
+}
 function rivalCard(i,a){
  const r=g.foes[i],b=r.business,f=b.last
  const p=access(),contact=knowsFirm(i,a)
  const runway=p.reserves&&f?.net<0?Math.ceil(b.cash/-f.net):Infinity
- const state=runway<=13&&!b.closed?'现金仅够 '+runway+' 周':p.agi||b.closed?paceLabel(b):rivals[i][2]
+ const state=runway<=13&&!b.closed?'现金仅够 '+runway+' 周':b.closed||p.agi&&b.pace<1?paceLabel(b):r.profile.brand[2]
  const artPanel='<span class="firmBanner"><canvas data-firm-sky="'+i+'" width="176" height="42" aria-hidden="true"></canvas>'+
-  art('r'+(i+1),40)+'<span class="firmIdentity"><b>'+rivals[i][0]+'</b><small>'+sizeBadge(r)+(b.closed?'':' · '+state)+'</small></span>'+(contact?stanceBadge(a):'')+'</span>'
+  art('r'+(i+1),40)+'<span class="firmIdentity"><b>'+r.profile.brand[0]+'</b><small>'+sizeBadge(r)+(b.closed?'':' · '+state)+'</small></span>'+(contact?stanceBadge(a):'')+'</span>'
  const stat=(name,value)=>'<span><small>'+name+'</small><b>'+value+'</b></span>'
  const metrics=[
   p.reserves&&stat(devMode?'现金':'现金估算',dollars(rivalEstimate(Math.max(0,b.cash)))),
@@ -126,9 +148,11 @@ function rivalCard(i,a){
   p.social&&stat('监管压力',round(r.reg))
  ]
  const facts=b.closed?'':'<span class="firmFacts"'+(p.agi&&f?' data-tip="上周净现金流包含资助，不含融资。'+(devMode?'':'对手财务为估算值。')+'"':'')+'>'+metrics.filter(Boolean).join('')+'</span>'
- const fallback=b.closed?'第 '+b.closed+' 周停运':rivals[i][1]+' '+r.gen+'.0'+(r.portfolio.length?' · '+r.portfolio.map(t=>products[t.id][0]).join('、'):'')
+ const fallback=b.closed?'第 '+b.closed+' 周停运':r.profile.brand[1]+' '+r.gen+'.0'+(r.portfolio.length?' · '+r.portfolio.map(t=>products[t.id][0]).join('、'):'')
+ const beliefs=r.ethos.active.filter(id=>id<6).sort((a,b)=>a-b).map(id=>D.tree.nodes[id].name).join(' · ')
+ const strategy='<span class="firmStrategy">'+beliefs+'</span>'
  const call=!b.closed&&!g.end&&(r.deal||!a.refusal)?dealButton(i,true,a.mood==='友好'):''
- return '<div class="firmTile">'+B('rivalBook '+i,artPanel+(b.closed?'':firmComparison(i))+facts+'<span class="firmMoves">'+(firmMoves(i,2)||'<small>'+fallback+'</small>')+'</span>','rivalCard'+(b.closed?' inactive':''))+call+'</div>'
+ return '<div class="firmTile">'+B('rivalBook '+i,artPanel+strategy+(b.closed?'':firmComparison(i))+facts+'<span class="firmMoves">'+(firmMoves(i,2)||'<small>'+fallback+'</small>')+'</span>','rivalCard'+(b.closed?' inactive':''))+call+'</div>'
 }
 function firmHistory(i){
  const a=D.pricing.stance(g,i,D.economic(g).outputs),moves=firmMoves(i,6)

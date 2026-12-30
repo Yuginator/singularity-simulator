@@ -75,7 +75,7 @@ console.log('40 weeks, same prices. Weak vs strong share:',weak.share,strong.sha
  assert.equal(g.markets[0].share,91)
  assert.equal(o.discount,42)
  assert.equal('limit' in o,false)
- assert.equal(D.sum(g.markets[0].others),9)
+ assert.equal(D.round(D.sum(g.markets[0].others)),9)
 }
 // Late-stage autonomous purchasing must cover AI workers and preserve reserved cards.
 {
