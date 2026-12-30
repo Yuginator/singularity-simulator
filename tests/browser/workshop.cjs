@@ -69,6 +69,7 @@ const {chromium}=require('playwright')
   }
   await p.goto(url+'?trial=future')
   assert.ok(await p.locator('.productRail h3').filter({hasText:'文明项目'}).isVisible())
+  await click('menu');await click('devMode');await click('close')
   await click('combos')
   await p.locator('[data-mode="1"]').click()
   await p.locator('[data-key="X9"]').click()

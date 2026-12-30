@@ -237,12 +237,13 @@ function planValues(){
  return [Array.from(dialog.querySelectorAll('[name=task]:checked'),el=>+el.value),+$('savings').value,+$('capacity').value,+dialog.querySelector('[name=priority]:checked').value]
 }
 function routePreview(preview){
+ const known=p=>visibleStep(p.id,p.k)
  const pin=preview.plan.priority
+ if(pin&&!known(D.owner[pin]))return noteLine('已指定优先路线。'+B('clearPriority','取消优先','link'))
  if(pin&&D.priorityBlock(preview,pin))return noteLine('★ '+D.owner[pin].name+' · '+D.priorityBlock(preview,pin))
  const next=preview.previewStep
  if(!next)return ''
  const {node,gaps}=next,goal=D.owner[next.goal]
- const known=p=>devMode||D.discovered(g,p.id)&&visibleStep(p.id,p.k)
  const aim=pin===next.goal||known(goal)?goal.name:known(node)?D.products[node.id][0]:''
  if(!aim)return ''
  const via=gaps.length?'需要提升'+gaps.map(i=>D.skills[i]).join('、'):

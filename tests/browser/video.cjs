@@ -4,10 +4,11 @@ const {chromium}=require('playwright')
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM})
  try{
   const url=process.env.GAME_URL||'http://localhost:3000/'
-  const p=await browser.newPage({viewport:{width:1366,height:768}})
+  const p=await browser.newPage({viewport:{width:1366,height:768},ignoreHTTPSErrors:process.env.IGNORE_HTTPS==='1'})
   p.setDefaultTimeout(5500)
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
+  await p.addInitScript(()=>localStorage.setItem('singularity.developer','1'))
   await p.goto(url+'?trial=video#network-endings')
   const graph=p.locator('.networkMap')
   assert.equal(await graph.locator('[data-key]').count(),70)

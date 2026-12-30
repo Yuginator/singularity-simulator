@@ -66,7 +66,7 @@ function headquarters(){
   B('shop '+(j+1),art(icon,25)+'<i aria-hidden="true">+</i>','supply',false,name)).join('')+'</div>'
  const trialLink=!storageOK?'<span class="saveWarning" role="alert">无法保存进度，请检查浏览器存储权限</span>':trial>0?'<span class="trialTag">'+trialTitle()+' 试玩'+trialExit()+'</span>':''
  const story=g.log.find(([w,k])=>w>=g.week-2&&['组合','授权','新品','首发','主导','市场','议会','自主','世界','融资','回购','教团','军团'].includes(k))
- const news=story?moneyInText(preferenceText(story[2]),dollars):''
+ const news=story?moneyInText(preferenceText(publicNews(story[1],story[2])),dollars):''
  return '<section class="skyline" aria-label="公司总部"><canvas id="city" aria-hidden="true"></canvas>'+
   '<div class="worldTools">'+B('goal',I('goal')+objective,'skyLink')+
   (g.stage?B('plan',I('mind')+(D.autonomous(g)?D.priorities[g.plan.focus]:'自主经营'),'skyLink'):'')+
@@ -155,7 +155,7 @@ function chooseProject(lab){
   const t=project(g,i),complete=!lab&&t.lv===D.limit(D.productId(i))
   const status=t.wait||t.run?stateText(i,'还需 '):
    complete?'已完成':gate(g,i)||('开工 '+money(D.cost(g,i)))
-  const next=lab?skills[i]+' '+g.skills[i]+(i===4?'%':' 点'):products[D.productId(i)][5][Math.min(t.lv,D.limit(D.productId(i))-1)][0]
+  const next=lab?skills[i]+' '+g.skills[i]+(i===4?'%':' 点'):stageCopy(D.productId(i),Math.min(t.lv,D.limit(D.productId(i))-1))[0]
   return B('project '+i,projectIcon(i,40)+'<span class="deskName"><b>'+title(i)+'</b><small>'+next+'</small></span>'+
    '<span class="deskStatus">'+status+((t.run||t.interrupted)?bar(t.p*100,t.wait?'gold':'green'):'')+'</span>',
    'deskPick'+(t.wait?' blocked':t.run?' working':''))
@@ -180,7 +180,7 @@ function stationSlot(i,button){
 }
 function productStation(i,selected){
  const id=D.productId(i),t=g.lines[id],[name,,,,,steps]=products[id],done=t.lv===steps.length
- const blocked=t.wait?shortfall(D.launchCheck(g,i)):!done&&!t.run?gate(g,i):''
+ const blocked=t.wait?shortfall(launchCheck(g,i)):!done&&!t.run?gate(g,i):''
  const chipStatus=D.isChip(id)&&done?['委托代工','推理费 −25%','实验周费 −20%',g.fabPaused?'已停产':'+'+D.capacity.production(g).output+' 卡 / 周'][id-D.PRODUCT.CHIP]:''
  const status=chipStatus|| (done?(name===steps.at(-1)[0]?'已完成':'◆ '+steps.at(-1)[0]):blocked?blocked.replace('需要','需').replace('缺少','缺'):
   t.wait?'等待复工':t.run?(t.stop?'将暂停':'研发中')+' · '+remaining(i):
@@ -195,7 +195,53 @@ function productStation(i,selected){
   projectIcon(i,26)+'<b>'+name+'</b><small>'+status+'</small><span class="tileProgress">'+progress+'</span></button>'
 }
 // Level counts completed stages. The next stage is visible for planning.
-function visibleStep(id,k){return devMode||k<=lv(g,id)}
+function knownStep(id,k){
+ const t=g.lines[id]
+ return !!t&&(k<t.lv||k===t.lv&&k<D.limit(id)&&D.discovered(g,id)&&
+  (!k||t.run||!D.missingProjects(g,id,k).length))
+}
+function visibleStep(id,k){return devMode||knownStep(id,k)}
+// Follow locked junctions back to a step the player can actually see.
+function nextInputs(id){
+ const found=new Map(),visited=new Set()
+ function visit(p){
+  if(visited.has(p.key)||p.k<lv(g,p.id))return
+  visited.add(p.key)
+  if(visibleStep(p.id,p.k))found.set(p.key,p)
+  else D.requires(p.id,p.k).forEach(visit)
+ }
+ D.missingProjects(g,id).forEach(visit)
+ return [...found.values()]
+}
+function visibleRule(i,rule){
+ if(devMode||!rule||i<D.labCount)return rule
+ const id=D.productId(i)
+ if(!D.missingProjects(g,id).length)return rule
+ const inputs=nextInputs(id)
+ return inputs.length?'先研发'+inputs.map(p=>p.name).join('、'):'尚未发现所需技术'
+}
+function gate(state,i,relative){return visibleRule(i,D.gate(state,i,relative))}
+function launchCheck(state,i,a){
+ const check=D.launchCheck(state,i,a)
+ const rule=visibleRule(i,check.rule)
+ return rule===check.rule?check:{...check,rule,reason:rule}
+}
+function stageCopy(id,k){
+ if(!visibleStep(id,k))return ['后续研发','需要其他产品的技术。']
+ const node=D.step(id,k)
+ if(devMode)return [node.name,node.lore]
+ if(node.deps.some(key=>!knownStep(D.owner[key].id,D.owner[key].k)))return [node.name,'已有同行推出同类产品。']
+ // Describe the invention without narrating either outcome.
+ const brief={
+  W1:'从接单到分配商品，整条供应链都交给 AI 调度。',
+  W2:'把军用机器人编成可供调遣的部队。',
+  W3:'通过脑机接口，人们可以互相分享记忆和感受。',
+  W4:'让上传的意识在虚拟世界里生活。',
+  W5:'用数字分身延续一个人的记忆和性格。',
+  W6:'让第一批移民在火星安家，建立永久聚居地。'
+ }
+ return [node.name,brief[node.key]||node.lore]
+}
 function productPath(id){
  const t=g.lines[id]
  if(D.limit(id)===1)return ''
@@ -212,6 +258,7 @@ function comboButton(id){
  return B('combos','✦ 研发图谱 ›','ghost')
 }
 function productDestination(id){
+ if(!visibleStep(id,0))return
  if(D.discovered(g,id)){
   selectedWork[2]=D.productJob(id)
   return respond('page',2)
@@ -246,8 +293,9 @@ function productBarrier(i,check){
  const fix=(act,name)=>B(act,name+' ›','primary')
  const notice=(icon,text,action)=>'<div class="workHold">'+icon+'<div>'+text+'</div>'+action+'</div>'
  if(check.rule){
-  const parent=D.missingProjects(g,id)[0]
+  const parent=nextInputs(id)[0]
   if(parent)return notice(appArt(parent.id,36),check.rule,fix('destination '+parent.id,'查看前置'))
+  if(D.missingProjects(g,id).length)return notice(art('flask',30),check.rule,fix('combos','研发图谱'))
   const gaps=D.productNeeds(g,id).filter(([k,n])=>g.skills[k]<n)
   if(!gaps.length)return notice(art('flask',30),check.rule,fix('page 1','去研究院'))
   return gaps.map(([k,n])=>{
@@ -280,8 +328,8 @@ function workResources(i,line,check){
 }
 function productBench(i,line){
  const id=D.productId(i),t=g.lines[id],steps=products[id][5],done=t.lv===steps.length
- const j=Math.min(t.lv,steps.length-1),[stage,story]=steps[j]
- const check=!done&&!t.run&&(t.wait||gate(g,i))?D.launchCheck(g,i):null
+ const j=Math.min(t.lv,steps.length-1),[stage,story]=stageCopy(id,j)
+ const check=!done&&!t.run&&(t.wait||gate(g,i))?launchCheck(g,i):null
  const duration=t.run?remaining(i, '还需 '):!check&&!done?'预计 '+workTime(D.workWeeks(g,i)):''
  const tag=done?'已完成':t.run?'研发中':check?.reason?'研发受阻':t.wait?'待复工':t.lv?'已暂停':'待开发'
  const state=label(tag,done||t.run?'green':check?.reason?'gold':'muted')
@@ -293,7 +341,7 @@ function productBench(i,line){
  const auto=t.wait&&!t.interrupted?'条件满足后自动续研':t.stop?'本阶段后暂停':'自动续研已开启'
  return '<section class="bench productBench">'+productOffice(i,line)+
   '<div class="workInfo">'+productPath(id)+heading+progress+noteLine(story)+
-  projectLinks(id,j)+effects(unlockStats(id,j))+futureStatus(id)+(done?'':workResources(i,line,check))+
+  projectLinks(id,j)+(visibleStep(id,j)?effects(unlockStats(id,j)):'')+futureStatus(id)+(done?'':workResources(i,line,check))+
   '<div class="workActions">'+primary+'</div>'+
   (control?pair(term('自动续研',auto),control,'routeActions'):'')+'</div></section>'
 }

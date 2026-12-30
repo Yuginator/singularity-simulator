@@ -32,7 +32,7 @@ function serviceNote(id,lv,k){
 }
 function rivalPricing(competitors,news){
  const rows=competitors.map(p=>B('rivalBook '+(p.firm-1),firmArt(p)+'<span>'+D.firmName(p.firm)+'</span>'+
-  '<small>'+D.step(p.id,p.lv-1).name+'</small>'+label(D.pricing.tiers[p.price][0]+' ›',p.price<3?'gold':''),'pricePeer'))
+  '<small>'+rivalProduct(p.id,p.lv-1)+'</small>'+label(D.pricing.tiers[p.price][0]+' ›',p.price<3?'gold':''),'pricePeer'))
  const focus=competitors.findIndex(p=>news&&news.firm===p.firm-1&&news.product===p.id&&news.price===p.price)
  let banner=''
  if(focus>=0){
@@ -97,7 +97,7 @@ function previewPrice(id,k){
   return '<span>'+from+(unit==='%'?'%':'')+' → '+label(to+unit,(to>from)!==lower?'green':'red')+'</span>'
  }
  const rival=affected?.pressure
- const competition=rival?pair(D.firmName(rival.firm)+' · '+D.step(id,rival.lv-1).name,
+ const competition=rival?pair(D.firmName(rival.firm)+' · '+rivalProduct(id,rival.lv-1),
   label((k?'单客收入、获客吸引力':'获客吸引力')+' −'+rival.gap+'%','gold'),'socialQuote'):
   old.lines[line.i].pressure?pair('同类竞品',label('已抵消领先优势','green')):''
  const cost=pair('推理需求',sample(load.inference[id],old.f.load.inference[id],' 卡',true))+
@@ -138,8 +138,8 @@ function rivalBook(i){
   (f.cooperation?.transfer<0?row('支付授权费',value(-f.cooperation.transfer)):'')+'</details>':''
  const productsHere=r.portfolio.map(t=>{
   const m=products[t.id][1]
-  if(!p.industry||!p.market(m))return '<div class="companyQuote">'+appArt(t.id,24)+'<span class="grow">'+D.step(t.id,t.lv-1).name+'</span>'+priceName(t)+'</div>'
-  return B('sector '+m,appArt(t.id,24)+'<span class="grow">'+D.step(t.id,t.lv-1).name+'</span>'+label(priceName(t),D.pricing.tier(t)<3?'gold':'')+
+  if(!p.industry||!p.market(m))return '<div class="companyQuote">'+appArt(t.id,24)+'<span class="grow">'+rivalProduct(t.id,t.lv-1)+'</span>'+priceName(t)+'</div>'
+  return B('sector '+m,appArt(t.id,24)+'<span class="grow">'+rivalProduct(t.id,t.lv-1)+'</span>'+label(priceName(t),D.pricing.tier(t)<3?'gold':'')+
    '<small>'+markets[m][0]+' '+g.markets[m].others[i]+'% ›</small>','companyQuote')
  }).join('')
  popup(name+' · '+style,
@@ -153,8 +153,8 @@ function rivalBook(i){
    row('产品收入',value(f.sales))+(f.cooperation?.transfer>0?row('模型授权收入',value(f.cooperation.transfer)):'')+(f.backing?row('外部资助',value(f.backing)):'')+details+
    row('经营净现金流',profit(rivalEstimate(f.net)))+'</div>':f&&p.revenue?row('周收入估算',value(f.sales)):'')+
   (b.raised?noteLine('第 '+b.raised+' 周获得过桥融资。'):'')+
-  (p.agi&&b.pace&&!b.closed&&r.build&&(D.isChip(r.build.id)||D.discovered(g,r.build.id))?row('正在研发',D.step(r.build.id,0).name):'')+
-  (p.agi&&r.hardware&&!b.closed?row('自研硬件',Object.keys(r.hardware).map(key=>D.owner[key].name).join('、')):'')+
+  (p.agi&&b.pace&&!b.closed&&r.build&&visibleStep(r.build.id,0)?row('正在研发',D.step(r.build.id,0).name):'')+
+  (p.agi&&r.hardware&&!b.closed?row('自研硬件',[...new Set(Object.keys(r.hardware).map(key=>rivalProduct(D.owner[key].id,0)))].join('、')):'')+
   firmHistory(i)+
   (productsHere?'<div class="gap">'+productsHere+'</div>':'')+(!p.industry||page===3&&industryView===0?'':B('page 3','全部对手 ›','link gap')))
 }

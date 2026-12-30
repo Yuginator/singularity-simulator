@@ -165,7 +165,7 @@ function standings(out,m){
   const delta=m.flow?.changes[r.firm]
   const info=r.items.map(p=>{
    const pilot=p.pilotLeft?label('一美元试点 · '+p.pilotLeft+' 周','gold'):''
-   return '<div class="offerDetail"><div class="between"><b>'+products[p.id][0]+' · '+p.lv+'/'+D.limit(p.id)+'　'+D.pricing.tiers[p.price][0]+'</b>'+pilot+'</div>'+
+   return '<div class="offerDetail"><div class="between"><b>'+(visibleStep(p.id,0)?products[p.id][0]:rivalProduct(p.id,0))+' · '+p.lv+'/'+D.limit(p.id)+'　'+D.pricing.tiers[p.price][0]+'</b>'+pilot+'</div>'+
     '<div class="breakdown">'+p.parts.map((v,i)=>'<span>'+term(D.acquisitionNames[i])+'<b>'+v+'</b></span>').join('')+'</div>'+
     '<small>竞争力 '+p.score+'　·　新客偏好 '+round(100*p.interest/r.interest*r.choice)+'%</small></div>'
   }).join('')

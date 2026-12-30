@@ -20,8 +20,9 @@ for(const [id,p] of D.products.entries()){
    const path=ui.productPath(id)
    if(D.limit(id)===1){assert.equal(path,'');continue}
    for(const [step,[name]] of p[5].entries()){
-    assert.equal(path.includes(name),enabled||step<=level,name)
-    assert.equal(path.includes('route '+id+' '+step),enabled||step<=level)
+    const visible=enabled||step<level||step===level&&D.discovered(g,id)&&(!step||!D.missingProjects(g,id,step).length)
+    assert.equal(path.includes(name),visible,name)
+    assert.equal(path.includes('route '+id+' '+step),visible)
    }
    assert.equal(JSON.stringify(g),before)
   }

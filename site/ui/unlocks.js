@@ -28,7 +28,7 @@ function noteDestination(action){
 let guideEntries=[],guideVisit=null
 const ideaGuides={culture:2,source:1,safety:0}
 function syncGuides(load){
- guideEntries=Unlocks.entries(D,g,load)
+ guideEntries=Unlocks.entries({...D,gate},g,load)
  const known=g.guidance?.known.length
  Unlocks.track(g,guideEntries)
  const pending=g.guidance.pending=g.guidance.pending.filter(id=>!familiar.has(id)&&!g.guidance.viewed?.includes(id))

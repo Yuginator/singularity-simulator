@@ -4,7 +4,7 @@ const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
 const D=IV,$=id=>document.getElementById(id),dialog=$('modal'),key=saveKey(trial)
-const {rivals,skills,markets,products,stages,rights,bills,values,motives,round,cap,lv,all,project,allocation,reserved,role,title,gate,owns,post,robots}=D
+const {rivals,skills,markets,products,stages,rights,bills,values,motives,round,cap,lv,all,project,allocation,reserved,role,title,owns,post,robots}=D
 // A local display preference, shared across saves. Never unlocks a project.
 const modeKey='singularity.developer'
 let devMode=false
@@ -183,7 +183,7 @@ function readBulletin(week,i){
  const [tone,status,detail]=resultInfo(item)
  const name=i<D.labCount?D.research[i][0]:D.isChip(D.productId(i))?title(i):detail
  const text=item.rescued?item.rescued+'找到了问题，团队从 75% 继续，不用再付开工费。':item.failed?(item.retry?'保留了一半进度，团队已开始重试。':'下次再试，成功率会提高。'):
-  i<D.labCount?D.research[i][2]:products[D.productId(i)][5][item.level-1][1]
+  i<D.labCount?D.research[i][2]:stageCopy(D.productId(i),item.level-1)[1]
  const rows=item.failed?[]:i<D.labCount?[good(skills[i],detail)]:unlockStats(D.productId(i),item.level-1)
  dismissBulletin(week,i)
  const more=g.bulletins.length
@@ -357,11 +357,11 @@ function animateRooms(root){
 }
 function feed(n,offset=0){
  const items=[...g.log,[1,'公司','实验室通电了。你是唯一的创始人。'],[1,'市场','矩阵集团正把助手装进办公套件。'],[1,'科研','顶峰实验室领跑全球模型榜。']]
- return items.slice(offset,n).map(([w,k,t])=>'<div class="feed"><time>第 '+w+' 周</time><div>'+label('<b>'+k+'</b>',({失败:'red',拒绝:'red',自主:'purple',竞争:'gold',新品:'blue',首发:'gold',市场:'gold',科研:'blue',任命:'blue'})[k]||'green')+moneyInText(preferenceText(k==='企业'?rankNotice(t):t))+'</div></div>').join('')
+ return items.slice(offset,n).map(([w,k,t])=>'<div class="feed"><time>第 '+w+' 周</time><div>'+label('<b>'+k+'</b>',({失败:'red',拒绝:'red',自主:'purple',竞争:'gold',新品:'blue',首发:'gold',市场:'gold',科研:'blue',任命:'blue'})[k]||'green')+moneyInText(preferenceText(k==='企业'?rankNotice(t):publicNews(k,t)))+'</div></div>').join('')
 }
 function stateText(i,etaPrefix=''){
  const t=project(g,i)
- return t.run?allocation(g).cards<0?'算力不足':remaining(i,etaPrefix):t.wait?shortfall(D.launchCheck(g,i))||'下周继续':gate(g,i)||(t.lv?'待续研':'未立项')
+ return t.run?allocation(g).cards<0?'算力不足':remaining(i,etaPrefix):t.wait?shortfall(launchCheck(g,i))||'下周继续':gate(g,i)||(t.lv?'待续研':'未立项')
 }
 function constitution(){
  const d=D.intent(g),p=access()
@@ -407,7 +407,7 @@ function goals(){
   const done=lv(g,id)
   return '<section class="routeGoal '+(done?'complete':'')+'">'+pair('<b>'+appArt(id,24)+' '+name+'</b>',
    !done?B('destination '+id,'查看项目 ›','link'):label('已完成','green'))+
-   (done?'<h3>'+q+'</h3>'+choices.map(([action,title],i)=>B('ending '+(2*j+i),action+(devMode?' · '+title:'')+' ›','btn wide gap',!D.canHandover(g))).join(''):projectLinks(id,0))+'</section>'
+   (done&&(devMode||D.canHandover(g))?'<h3>'+q+'</h3>'+choices.map(([action,title],i)=>B('ending '+(2*j+i),action+(devMode?' · '+title:'')+' ›','btn wide gap',!D.canHandover(g))).join(''):projectLinks(id,0))+'</section>'
  }).join('')
  return pair('<b>'+term(stages[Math.min(3,g.stage+1)])+'</b>',term('人类控制权')+' '+g.control+'%')+
   '<div class="goalSkills">'+progress+'</div>'+
@@ -664,12 +664,12 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
-  '<a href="?trial=ideas" class="link wide gap">理念分歧 · 脑机接口与机械军团 ›</a>'+
+  '<a href="?trial=ideas" class="link wide gap">理念分歧'+(devMode?' · 脑机接口与机械军团':'')+' ›</a>'+
   '<a href="?trial=living" class="link wide gap">全民教育 · 谁来付学费？ ›</a>'+
   '<a href="?trial=parliament" class="link wide gap">议会交锋 · 全民基本收入 ›</a>'+
   '<a href="?trial=society" class="link wide gap">失业潮 · 订阅缩水 ›</a>'+
   '<a href="?trial=hardware" class="link wide gap">芯片竞赛 · 星核与矩阵集团 ›</a>'+
-  '<a href="?trial=chips" class="link wide gap">自研芯片 · 代工还是自建厂 ›</a>'+
+  '<a href="?trial=chips" class="link wide gap">'+(devMode?'自研芯片 · 代工还是自建厂':'算力生产')+' ›</a>'+
   '<a href="?trial=compute" class="link wide gap">算力告急 · 研发还是用户 ›</a>'+
   '<a href="?trial=size" class="link wide gap">企业规模 · 对手的兴衰 ›</a>'+
   '<a href="?trial=partners" class="link wide gap">公司合作 · 模型授权 ›</a>'+
@@ -774,6 +774,9 @@ function respond(act,i,k,j){
    }
    return
   case 'powers':return powerPanel(i)
+  case 'clearPriority':
+   if(g.plan.priority&&!inspecting&&D.prioritize(g,g.plan.priority)){save();showPlan()}
+   return
   case 'combos':return comboPanel()
   case 'destination':return productDestination(i)
   case 'ending':return endingChoice(i)

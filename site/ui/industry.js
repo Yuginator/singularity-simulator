@@ -12,8 +12,23 @@ function industryPage(){
  const {outputs}=D.economic(g)
  return '<div class="rivalGrid">'+g.foes.map((r,i)=>rivalCard(i,D.pricing.stance(g,i,outputs))).join('')+'</div>'
 }
+// Rivals can launch ahead of us. Report the news without naming future tiers.
+function rivalProduct(id,k){
+ return visibleStep(id,k)?D.step(id,k).name:D.isChip(id)?'自研硬件':
+  D.discovered(g,id)?products[id][0]+'新版':markets[products[id][1]][0]+'产品'
+}
+// History is also displayed in the foyer and the journal. Do not rewrite saves.
+function publicNews(type,text){
+ if(devMode||!['竞争','调度'].includes(type))return text
+ for(const p of Object.values(D.owner)){
+  if(!text.includes(p.name)||visibleStep(p.id,p.k))continue
+  if(type==='调度')return '星核调整了研发优先级。'
+  text=text.replaceAll(p.name,rivalProduct(p.id,p.k))
+ }
+ return text
+}
 function moveText(i,[week,kind,id,from,to]){
- const product=products[id]?.[0]
+ const product=products[id]&&!visibleStep(id,0)?rivalProduct(id,0):products[id]?.[0]
  switch(kind){
   case 'lobby':return (from>0?'支持':'反对')+(to?'废止':'')+'《'+bills[id][0]+'》'
   case 'scale':return (id>from?'晋升为':'降为')+D.enterprise.ranks[id].name
@@ -27,8 +42,8 @@ function moveText(i,[week,kind,id,from,to]){
   case 'pace':return id===0?'暂停研发':id<1?'缩减研发预算':id>1?'增加研发预算':'恢复常规研发'
   case 'closed':return '资金耗尽，全部产品停运'
   case 'hardware':return (id===D.PRODUCT.FAB?'建成':'完成')+product
-  case 'launch':return '推出'+D.step(id,0).name
-  case 'upgrade':return '推出'+D.step(id,from-1).name
+  case 'launch':return '推出'+rivalProduct(id,0)
+  case 'upgrade':return '推出'+rivalProduct(id,from-1)
  }
 }
 function firmMoves(i,limit){
@@ -39,7 +54,7 @@ function firmMoves(i,limit){
   const name=rivals[i][0]
   return g.log.filter(([,type,text])=>['竞争','新品','定价'].includes(type)&&text.startsWith(name))
    .slice(0,limit).map(([week,,text])=>{
-    const title=text.slice(name.length).replace(/^的/,'').split('。')[0].replace(/[<>&]/g,'')
+    const title=publicNews('竞争',text).slice(name.length).replace(/^的/,'').split('。')[0].replace(/[<>&]/g,'')
     return '<span class="firmMove">'+art('r'+(i+1),20)+'<span>'+title+'</span><small>第 '+week+' 周</small></span>'
    }).join('')
  }

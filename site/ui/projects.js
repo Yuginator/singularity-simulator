@@ -55,7 +55,7 @@ function productGaps(id){
  const t=g.lines[id]
  if(t.lv===D.limit(id))return ''
  const parents=D.missingProjects(g,id)
- if(parents.length)return parents.map(p=>B('destination '+p.id,'先研发'+p.name+' ›','link gap')).join('')
+ if(parents.length)return nextInputs(id).map(p=>B('destination '+p.id,'先研发'+p.name+' ›','link gap')).join('')||B('combos','研发图谱 ›','link gap')
  const needStage=D.stageFor(id,t.lv)
  if(g.stage<needStage)return B('page 1','需要 '+stages[needStage]+' ›','link gap')
  return D.productNeeds(g,id).filter(([key,n])=>g.skills[key]<n)
@@ -81,10 +81,10 @@ function route(id,focus=Math.min(lv(g,id),D.limit(id)-1)){
  const [name,,,,,steps]=products[id],known=D.discovered(g,id)
  if(!known&&!devMode)return
  const shown=steps.filter((_,k)=>visibleStep(id,k))
- popup(name+' · 研发路线',(known?productOrigin(id):'')+commandButton(id)+'<div class="path">'+shown.map(([n,s],k)=>
+ popup(name+' · 研发路线',(known?productOrigin(id):'')+commandButton(id)+'<div class="path">'+shown.map(([n],k)=>
  '<section class="waypoint '+(k===focus?'focus ':'')+(k<lv(g,id)?'past':'')+'"><i>'+(k<lv(g,id)?'✓':k===D.limit(id)-1?'◆':k+1)+'</i><div>'+
  pair('<b>'+n+'</b>',chip(k<lv(g,id)?'已完成':D.productNeeds(g,id,k).map(([key,n])=>term(skills[key])+' '+n).join(' · ')+(D.stageFor(id,k)?' · '+term(stages[D.stageFor(id,k)]):''),k<lv(g,id)?'green':''))+
- (k===D.limit(id)-1&&(devMode||lv(g,id)===D.limit(id))?futureCanvas(id):'')+noteLine(s)+projectLinks(id,k)+effects(unlockStats(id,k,true))+'</div></section>').join('')+'</div>'+(!known?B('destination '+id,'发现条件 ›','primary wide'):lv(g,id)<D.limit(id)?B('project '+(D.productJob(id)),'配置项目','primary wide'):pilotLink(id,'primary wide')+manualButton(D.productJob(id))))
+ (k===D.limit(id)-1&&(devMode||lv(g,id)===D.limit(id))?futureCanvas(id):'')+noteLine(stageCopy(id,k)[1])+projectLinks(id,k)+effects(unlockStats(id,k,true))+'</div></section>').join('')+'</div>'+(!known?B('destination '+id,'发现条件 ›','primary wide'):lv(g,id)<D.limit(id)?B('project '+(D.productJob(id)),'配置项目','primary wide'):pilotLink(id,'primary wide')+manualButton(D.productJob(id))))
  const selected=dialog.querySelector('.focus')
  if(selected&&selected.getBoundingClientRect().bottom>dialog.getBoundingClientRect().bottom)dialog.scrollTop=selected.offsetTop-80
 }
@@ -109,14 +109,14 @@ let draft
 function projectForm(i,previous){
  const t=project(g,i),id=D.productId(i),lab=i<D.labCount
  if(!lab&&t.lv===D.limit(id))return route(id)
- const [name,story]=lab?[]:products[id][5][t.lv]
+ const [name,story]=lab?[]:stageCopy(id,t.lv)
  const a=allocation(g),locked=t.run||t.wait
- const limit=D.requirements(g,i),check=t.wait?D.launchCheck(g,i):null
+ const limit=D.requirements(g,i),check=t.wait?launchCheck(g,i):null
  const restart=check&&restartLoad(i,check)
  draft={i,h:cap(previous?.h??t.h,limit.h,limit.maxH),c:cap(previous?.c??t.c,limit.c,limit.maxC)}
  popup(title(i),(locked?'':'<div class="workPlan"><div>')+pair(headBtn(i),chip(locked?t.run||t.interrupted?(t.run?'研发中':'暂停')+' · '+Math.floor(t.p*100)+'%':'等待续研':lab?'研究院':'第 '+(t.lv+1)+' 阶段',locked?'gold':''))+
  leadWish(i)+(locked?roomView(i,true):'')+
- '<div class="gap">'+(lab?noteLine(D.research[i][1])+effects(researchEffects(i))+researchLead(i):nodes(id)+productOrigin(id)+'<h3 class="gap">'+name+'</h3>'+noteLine(story)+projectLinks(id,t.lv)+effects(unlockStats(id,t.lv)))+'</div>'+
+ '<div class="gap">'+(lab?noteLine(D.research[i][1])+effects(researchEffects(i))+researchLead(i):nodes(id)+productOrigin(id)+'<h3 class="gap">'+name+'</h3>'+noteLine(story)+projectLinks(id,t.lv)+(visibleStep(id,t.lv)?effects(unlockStats(id,t.lv)):''))+'</div>'+
  (locked?
  (t.run||t.interrupted?'<div class="gap">'+bar(t.p*100,t.wait?'gold':'green')+'</div>':'')+
  (t.wait?hint(stateText(i)+' · 资源已归还')+
@@ -140,7 +140,7 @@ function crewCount({human,bots}){
 function estimate(){
  const {i,h,c}=draft,copy=structuredClone(g),t=project(copy,i),lab=i<D.labCount
  Object.assign(t,{h,c,humans:null})
- const a=allocation(copy,i),used=a.used[i],check=D.launchCheck(copy,i,a),why=check.reason
+ const a=allocation(copy,i),used=a.used[i],check=launchCheck(copy,i,a),why=check.reason
  $('unitRack').innerHTML='<div class="presets"><small>快速分配</small>'+['最低','均衡','最大'].map((v,j)=>B('preset '+j,v,'btn compact')).join('')+'</div>'+unitRow(0)+unitRow(1)
  draw($('unitRack'));readOnly($('unitRack'))
  const net=!why&&D.start(copy,i,h,c)?D.economic(copy).net:null

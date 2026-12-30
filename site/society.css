@@ -79,3 +79,18 @@
  .civicStats{padding:10px 14px;gap:9px 15px}
  .livingKey{font-size:11px}
 }
+
+/* Separate the law itself from the company's estimate at today's prices. */
+.lawImpact{margin:12px 0;padding:10px 14px;background:#0c152a;border-left:3px solid #709acc;border-radius:4px}
+.lawImpact .between{gap:5px;flex-wrap:wrap;color:#bedcff}
+.lawImpact small{font-size:12px}
+.lawImpact>details{margin:5px 0 0}
+.lawImpact>details summary{font-size:12px;color:#a4bfdf}
+@media(min-width:1050px){
+ .lawImpact>.effects{display:flex;gap:12px;margin-top:5px}
+ .lawImpact>.effects .stat{flex:1;display:grid;gap:2px;font-size:13px}
+ .lawImpact>.effects .stat:first-child{flex:1.35}
+ .lawImpact>.effects .stat i{display:none}
+ .lawImpact>.effects .stat strong{text-align:left;max-width:none;font-size:16px}
+}
+.statute>summary .green{font-size:13px}
