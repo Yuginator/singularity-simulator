@@ -18,9 +18,10 @@ const {
   markets, products, paths, milestones, maxLevel, stageFor, combos, endings, scales,
   limit, step, routes, owner, unlocked, bonus, requires, missing, maturity, world:isWorld, worlds, productBudget, acquisitionBonus
 } = (typeof module !== 'undefined' ? require('./content/catalog.js') : GameCatalog)
-function linked(g,key){
+function linked(g,key,firm=0){
  const [,a,x,b,y]=combos[key]
- return g.lines[a].lv>=x&&g.lines[b].lv>=y
+ const level=id=>firm?g.foes[firm-1].portfolio.find(t=>t.id===id)?.lv:g.lines[id].lv
+ return level(a)>=x&&level(b)>=y
 }
 const missingProjects=(g,id,k=g.lines[id].lv)=>missing(j=>g.lines[j].lv,id,k)
 const endingProgress=(g,id)=>lv(g,endings[id][1][0])
@@ -623,7 +624,7 @@ const planner=typeof module!=='undefined'?require('./systems/planner.js'):Resear
 const destinations=[
  ['X9','X11','X13'], // research
  ['X12','X1','C5'],  // profit
- ['C5','X3','X10','D4'] // reach
+ ['C5','X3','X10','G3','D4'] // reach
 ]
 const protectedLine=(g,p)=>{
  const t=g.lines[p.id]
@@ -1242,7 +1243,7 @@ const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarket
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({
     audience, PRODUCT, MARKET, rivals, markets, products, maxLevel, maturity, isWorld, round, sum, cap, log,
     labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, unlocked, teaching, referrals,
-    traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales:world.govSales, promotion:(...args)=>launches.promotion(...args)
+    linked, traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales:world.govSales, promotion:(...args)=>launches.promotion(...args)
  })
 const capacity=(typeof module!=='undefined'?require('./systems/capacity.js'):Capacity)({
  all,allocation,aiCost,leadCards,selfCards,labCount,robots,log,sum,forecastMarkets,intensity:pricing.intensity
@@ -1280,7 +1281,7 @@ const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterpr
 const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : SaveMigration)({
   log, openingDate, planDefaults, rights, initTalent, discover, initRivals,
   initPortfolios, maxLevel, initShares, migrateCapital, enterprise, all, title,
-  prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivals
+  job, prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivals
 })
 const advanceWeek = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
  arrive:capacity.arrive, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,

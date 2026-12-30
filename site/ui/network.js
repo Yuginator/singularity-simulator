@@ -31,7 +31,7 @@ function projectLinks(id,k){
 
 // All lanes share one surface. Tracing follows logical dependencies, never line crossings.
 function comboPanel(mode=0){
- const {pos,rows,lanes,path}=NetworkLayout
+ const {pos,rows,lanes,path,extras,bounds}=NetworkLayout
  const nodes={...D.owner},known=new Set()
  for(const p of Object.values(nodes)){
   if(devMode||D.discovered(g,p.id)&&visibleStep(p.id,p.k)||p.deps.some(key=>shipped(nodes[key])))known.add(p.key)
@@ -41,10 +41,8 @@ function comboPanel(mode=0){
   for(const parent of nodes[key].deps)if(!known.has(parent)){known.add(parent);reveal(parent)}
  }
  for(const key of known)reveal(key)
- D.worlds.forEach((world,j)=>world.slice(4).forEach(([action,name,lore],n)=>{
-  const source='W'+(j+1),key=source+(n?'R':'L')
-  nodes[key]={key,name,lore,action,deps:[source],id:nodes[source].id}
- }))
+ Object.assign(nodes,extras)
+ for(const p of Object.values(extras))if(p.combo&&(devMode||D.linked(g,p.key)))known.add(p.key)
  const all=Object.values(nodes)
  const perks=Object.entries(D.combos).filter(([key])=>D.linked(g,key))
  const bonuses=perks.length?'<details class="netPerks"><summary>组合效果 · '+perks.length+'</summary><div>'+
@@ -65,6 +63,7 @@ function comboPanel(mode=0){
  const available=p=>p.action?mode===2:mode>0||known.has(p.key)||pinnedPath.has(p.key)
  function status(p){
   if(p.action)return '结局'
+  if(p.combo)return D.linked(g,p.key)?'已生效':'自动组合'
   if(shipped(p))return '已完成'
   const t=g.lines[p.id]
   if(t.lv===p.k&&t.run)return '研发中'
@@ -75,7 +74,7 @@ function comboPanel(mode=0){
  }
  function edge(from,to){
   const {d,x,y,angle}=path(from,to)
-  const choice=nodes[to].action,muted=!available(nodes[to])||!available(nodes[from])
+  const choice=nodes[to].action||nodes[to].combo,muted=!available(nodes[to])||!available(nodes[from])
   return '<g data-from="'+from+'" data-to="'+to+'" color="'+pos[from][4]+'" class="wire'+(muted?' unknown':'')+'">'+
    '<path d="'+d+'" stroke="#0c1427" stroke-width="11"/><path d="'+d+'" stroke="currentColor" stroke-width="3.5" '+(choice?'stroke-dasharray="7 6"':'')+'/>'+
    '<path transform="translate('+x+' '+y+') rotate('+angle+')" d="M0 0l-13 -7v14z" fill="currentColor"/></g>'
@@ -83,21 +82,21 @@ function comboPanel(mode=0){
  function paint(){
   pinnedPath.clear()
   includeTarget(g.plan.priority)
-  const width=mode===2?2490:2120,height=1406,top=87
+  const {top,height}=bounds,width=mode===2?bounds.full:bounds.width
   const place=([x,y,w,h,c])=>'style="left:'+(x-w/2)/width*100+'%;top:'+(y-h/2-top)/height*100+'%;width:'+w/width*100+'%;height:'+h/height*100+'%;--ink:'+c+'"'
   const list=all.filter(p=>!p.action||mode===2)
   const wires=list.map(p=>p.deps.map(key=>edge(key,p.key)).join('')).join('')
   const headings=lanes.map(([title,c],i)=>'<div class="netLane" '+place([77,rows[i],140,120,c])+'>'+
-   appArt(nodes['ABCDEF'[i]+'1'].id,30)+title+'</div>').join('')
+   appArt(nodes[lanes[i][3]+'1'].id,30)+title+'</div>').join('')
   const tiles=list.map(p=>{
    const key=p.key,box=place(pos[key])
    if(!available(p))return '<div class="netVeil" aria-hidden="true" '+box+'>◆</div>'
    const state=status(p),world=key[0]==='W'
-   const badge=g.plan.priority===p.key?'★':state==='已完成'?'✓':state==='研发中'?'▶':state==='待续研'?'Ⅱ':''
-   const type=p.action?'choice':world?'civil':key[0]==='X'?'cross':'base'
+   const badge=g.plan.priority===p.key?'★':state==='已完成'||state==='已生效'?'✓':state==='研发中'?'▶':state==='待续研'?'Ⅱ':''
+   const type=p.combo?'effect':p.action?'choice':world?'civil':key[0]==='X'?'cross':'base'
    return '<button data-key="'+key+'" '+box+' aria-label="'+p.name+' · '+state+'" aria-pressed="false" class="netNode '+type+
     (state==='研发中'?' running':'')+'">'+(p.action?'<small>'+p.action+'</small>':'')+
-    '<span>'+p.name.split(' · ')[0]+'</span>'+(badge?'<i>'+badge+'</i>':'')+'</button>'
+    '<span>'+(p.combo?'✧ ':'')+p.name.split(' · ')[0]+'</span>'+(badge?'<i>'+badge+'</i>':'')+'</button>'
   }).join('')
   stage.innerHTML='<svg aria-hidden="true" viewBox="0 '+top+' '+width+' '+height+'" preserveAspectRatio="none" fill="none">'+wires+'</svg>'+headings+tiles
   stage.style.setProperty('--base',Math.max(1150,width*.49)+'px')
@@ -131,10 +130,15 @@ function comboPanel(mode=0){
  function detail(){
   const p=nodes[selected]
   if(!p){
-   info.innerHTML='<div class="netLegend"><b>✓ 已完成</b><b>▶ 研发中</b><b>◆ 跨线研发</b><b>◆ 文明项目</b></div><small>点击项目追踪路线 · 拖动画布移动</small>'
+   info.innerHTML='<div class="netLegend"><b>✓ 已完成</b><b>▶ 研发中</b><b>◆ 跨线研发</b><b class="pink">✧ 自动组合</b><b>◆ 文明项目</b></div><small>点击项目追踪路线 · 拖动画布移动</small>'
    return
   }
   const {id,k}=p,t=g.lines[id],state=status(p),done=D.isWorld(id)&&t.lv
+  if(p.combo){
+   info.innerHTML='<button class="netClear" aria-label="取消选中">×</button><div class="netCopy"><b>'+p.name+'</b> '+state+
+    ' · '+p.deps.map(key=>nodes[key].name+(shipped(nodes[key])?' ✓':'')).join(' ＋ ')+'<p>'+p.lore+'</p></div>'
+   return
+  }
   const need=p.deps.filter(key=>!shipped(nodes[key]))
   const reason=need.length?'还缺 '+need.map(key=>nodes[key].name).join('、'):
    !p.action&&t.lv===k&&!t.run?gate(g,D.productJob(id)):''

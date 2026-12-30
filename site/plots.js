@@ -1,7 +1,7 @@
 // The same miniature identifies a project on the floor, in pickers and in reports.
 const projectColors=['#ff97bf','#83ccff','#ffa656','#ffdc5e','#5bf1c3',
  '#69eeea','#92acff','#fbc166','#78f6a7','#cda1ff','#ffdf9c','#ff7897','#ff986a',
- '#c3a3ff','#ff93b8','#73dfd5','#86dbff','#ff917e','#ffce60','#ff765b','#da96ff','#6ef2b6','#adbcff','#ffb883']
+ '#c3a3ff','#ff93b8','#73dfd5','#86dbff','#ff917e','#ffce60','#ff765b','#da96ff','#6ef2b6','#adbcff','#ffb883','#ff84a0','#9be3ff']
 const projectIcon=(i,size=30)=>art('project'+i,size)
 function drawProject(el,i){
  const {r,oval,line,star,sprite,c}=painter(el)
@@ -94,6 +94,15 @@ function drawProject(el,i){
    for(let x=3;x<17;x+=4){const y=x%3*2+2;r(x,y,2,10,shade);r(x,y+5,2,4,a);r(x,y+9,2,2,white)}break
   case 22:
    for(const x of [5,13]){oval(x,9,4,5,a);oval(x,9,2,3,dark)}r(8,8,3,2,white);break
+  case 24: // Film slate
+   r(2,6,14,10,shade);r(2,6,14,8,a)
+   for(let j=0;j<7;j++)r(2+j*2,4-Math.floor(j/2),2,2,j%2?white:dark)
+   for(let j=0;j<3;j++)r(7+j*2,7+j,2,6-j*2,dark)
+   break
+  case 25: // Headset with a panoramic screen
+   r(1,4,16,9,shade);r(2,3,14,9,a);r(3,5,12,6,dark)
+   for(let j=0;j<5;j++)r(4+j*2,9-j%3,2,2+j%3,shade)
+   r(11,6,2,2,white);r(8,11,2,3,dark);star(3,3,2,white);break
   case 23:
    oval(9,9,6,6,a);line(1,13,16,5,white,2);r(5,5,4,2,shade);star(14,2,2,white);break
  }

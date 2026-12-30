@@ -86,3 +86,6 @@
  .netDetail:has(.netTarget) .netCopy{flex-basis:calc(100% - 50px)}
  .netDetail .netTarget{margin-left:auto}
 }
+.netNode.effect{border-style:dashed;border-radius:2cqw;background:#332036;color:var(--ink);font-size:min(calc(var(--unit)*.94),3cqh)}
+.netLegend .pink{color:#ffb6de}
+.netLegend{flex-wrap:wrap;row-gap:3px}

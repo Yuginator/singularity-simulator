@@ -5,7 +5,7 @@ function futureCanvas(id){
 function futureArt(canvas){
  const project=+canvas.dataset.future
  // Reuse skyline motifs only for matching themes.
- const id=[0,1,2,3,4,5,-1,-1,-1,-1,1,-1,7,5,7,6,-1,-1,4][project]
+ const id=[0,1,2,3,4,5,-1,-1,-1,-1,1,-1,7,5,7,6,-1,-1,4,8,9][project]
  const {c,r,line,oval,star,sprite}=painter(canvas)
  const [dusk,accent]=[['#144889','#62f5ed'],['#404594','#9abaff'],['#65377c','#4efdeb'],['#126f7e','#94ffbb'],['#682e94','#ffa9fd'],['#423460','#ffdf82'],['#9d3b74','#ffb9d4'],['#ae463d','#ffb044']][id]||['#343171',projectColors[D.productJob(project)]]
  const ink='#0a1028',light='#fff4ce',trim='#454870',metal='#8384a2'
@@ -31,7 +31,39 @@ function futureArt(canvas){
   oval(x,y,6,7,trim);r(x-4,y-3,8,6,ink);r(x-2,y,5,1,accent)
   oval(x,y+13,10,6,trim);r(x-6,y+10,13,8,ink)
  }
- if(id===-1){
+ if(id===8||id===9){
+  // Two cuts of the same film. The headset removes the screen and auditorium.
+  const theater=id===8
+  for(let y=0;y<65;y++){
+   r(0,y,200,1,['#17234b','#323574','#504187','#855295','#c56492','#ec8274','#ffb97d'][Math.floor(y/10)])
+  }
+  for(let n=0;n<48;n++)r(rnd(200),rnd(31),1,1,light)
+  oval(124,37,15,15,'#ffce85');oval(124,36,13,13,'#fff0bc')
+  for(let x=0;x<200;x++){
+   const h=4+Math.floor(5*Math.sin(x*.11)+4*Math.cos(x*.17))
+   r(x,53-h,1,21+h,'#543664')
+   r(x,61-Math.floor(Math.abs(x-105)*.28+4*Math.sin(x*.15)),1,42,'#251f46')
+  }
+  for(let y=60;y<94;y++){
+   const w=(y-60)*1.7
+   r(112-w,y,2*w,1,'#785996');r(122-rnd(14),y,rnd(14),1,y%2?accent:'#ffdca7')
+  }
+  if(theater){
+   for(const x of [0,181]){r(x,0,19,94,'#641d46');for(let i=0;i<4;i++)r(x+i*5,0,2,94,'#b23859')}
+   r(0,0,200,5,ink);r(18,5,164,2,light);r(0,67,200,27,ink);r(18,66,164,1,accent)
+   for(let k=0;k<3;k++)for(let x=k%2?9:0;x<200;x+=17){
+    const y=71+k*9
+    oval(x+6,y-1,5,5,ink);r(x,y,14,9,k?'#542349':'#942957')
+    r(x+1,y,12,1,k?'#b23961':accent)
+   }
+  }else{
+   for(let k=0;k<3;k++)ring(100,40,68+k*6,55+k*4,k?trim:accent)
+   for(const x of [0,168]){r(x,0,32,94,ink);r(x+6,3,20,88,trim);r(x+14,24,4,47,accent)}
+   for(let j=0;j<13;j++){const y=67+j*2;r(93-j*2,y,14+j*4,2,ink);r(93-j*2,y,14+j*4,1,accent)}
+   oval(98,46,4,5,ink);r(94,51,9,12,ink);r(94,63,3,7,ink);r(100,63,3,7,ink)
+   r(94,49,10,2,'#ff7758');line(93,50,83,46,'#ff7758',2);star(113,53,3,light)
+  }
+ }else if(id===-1){
   city()
   const emblem=document.createElement('canvas')
   emblem.width=emblem.height=18

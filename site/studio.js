@@ -227,7 +227,7 @@ function productOffice(i,line,single){
  const finished=t.lv===D.limit(id)
  const preview=finished||devMode&&t.lv===D.limit(id)-1&&!t.run&&!t.wait
  const room=B('project '+i,preview?futureCanvas(id):roomView(i),'zoomRoom',false,'查看'+name+(finished?'路线':'工位和资源'))
- const market=D.isWorld(id)?chip('文明级项目','gold'):access().industry&&access().market(m)?B('sector '+m,markets[m][0]+'市场 · '+headcount(D.audience.count(g.markets[m],m))+' 用户 ›','link'):''
+ const market=D.isWorld(id)?chip('文明级项目','gold'):access().industry&&access().market(m)?B('sector '+m,markets[m][0]+'市场 · 公司用户 '+headcount(D.audience.count(g.markets[m],m))+' ›','link'):''
  const identity='<h2>'+appArt(id,32)+name+'</h2>'+comboButton(id)
  const header=pair(identity,single?headBtn(i):market,'productHeadline')
  const ledger=B('ledger '+i,line.net||t.lv?'<span>周净利</span>'+shortProfit(line.net)+' ›':'项目账单 ›','lineProfit')

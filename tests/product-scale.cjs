@@ -60,6 +60,7 @@ for(let id=0;id<D.products.length;id++){
 // A late automatic renewal needs an operating reserve, not an advance payment.
 {
  const g=company(),t=g.lines[8]
+ g.lines[D.PRODUCT.VIDEO].lv=4;g.lines[D.PRODUCT.CINEMA].lv=1
  t.lv=2
  const l=D.requirements(g,13)
  assert.ok(D.start(g,13,l.h,l.c))

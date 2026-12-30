@@ -10,7 +10,7 @@ function Pricing({audience,PRODUCT,products,isWorld,markets,rivals,cap,round,sum
  const sensitivity={
   [PRODUCT.CHAT]:1.35,[PRODUCT.CODE]:.85,[PRODUCT.TUTOR]:1.15,[PRODUCT.MEDICINE]:.25,
   [PRODUCT.SCIENCE]:.5,[PRODUCT.GOVERNMENT]:.4,[PRODUCT.COMPANION]:.55,[PRODUCT.ROBOTICS]:.8,
-  [PRODUCT.VR]:1.1,[PRODUCT.PARTNER]:.65,[PRODUCT.FACTORY]:.7,[PRODUCT.NEURAL]:.35,[PRODUCT.DEFENSE]:.25
+  [PRODUCT.VIDEO]:1.2,[PRODUCT.CINEMA]:.85,[PRODUCT.VR]:1.1,[PRODUCT.PARTNER]:.65,[PRODUCT.FACTORY]:.7,[PRODUCT.NEURAL]:.35,[PRODUCT.DEFENSE]:.25
  }
  // One renewal decision at the new price, before the first bill. Even customers
  // who value quality highly may decline to go from free to paid.
@@ -52,7 +52,8 @@ function Pricing({audience,PRODUCT,products,isWorld,markets,rivals,cap,round,sum
   return unit*(row.paidInterest/row.interest)
  }
  // Public deployments serve more requests per user, especially advanced services.
- const intensity=p=>({0:1.7,2:1.25,3:1,4:.8}[p.price]+Math.max(0,(p.depth??p.lv)-2)*(p.price===0?.26:p.price===2?.04:0))
+ const renderLoad=id=>id===PRODUCT.VIDEO?2:id===PRODUCT.CINEMA?1.5:1
+ const intensity=p=>renderLoad(p.id)*({0:1.7,2:1.25,3:1,4:.8}[p.price]+Math.max(0,(p.depth??p.lv)-2)*(p.price===0?.26:p.price===2?.04:0))
  function inference(row,m,base,score,efficiency){
   if(!row.interest||!base)return 0
   const sector=audience.sectors[m]

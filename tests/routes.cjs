@@ -2,8 +2,8 @@ const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
 const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
 const all=Object.values(D.owner)
-assert.equal(all.length,41)
-assert.equal(all.filter(p=>!p.deps.length).length,6)
+assert.equal(all.length,46)
+assert.equal(all.filter(p=>!p.deps.length).length,7)
 assert.equal(D.endings.length,12)
 assert.deepEqual(D.products[1][5].map(s=>s[0]),['Coding Agent','Software Factory','AI 员工','AI 管理层'])
 assert.deepEqual(D.products[D.PRODUCT.VR][5].map(s=>s[0]),['AR 眼镜','VR 头盔','元宇宙游戏','虚拟世界'])
@@ -124,4 +124,4 @@ for(const [key,[,a,x,b,y]] of Object.entries(D.combos)){
  g.lines[b].lv++
  assert.ok(D.linked(reload(g),key))
 }
-console.log('41 projects, independent gates, cross-line renewal, 6 worlds and 12 choices passed')
+console.log('46 projects, independent gates, cross-line renewal, 6 worlds and 12 choices passed')

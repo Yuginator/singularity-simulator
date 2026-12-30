@@ -12,7 +12,7 @@ function RivalCompanies({
    [0,2,['X9','X11','X13']],     // frontier labs
    [3,0,['X10','C5','X11']],     // education
    [2,3,['X12','X1','X14']],     // enterprise
-   [1,2,['X3','D4','X6']],       // consumer robotics
+   [1,2,['X3','D4','X6','G3']],       // consumer robotics
    [1,0,['X13','X11','X10']],    // medicine
    [2,3,['X14','X1','X12']]      // manufacturing
   ]

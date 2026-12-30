@@ -2,7 +2,7 @@ function MarketCompetition({
   audience,
   PRODUCT, MARKET, rivals, markets, products, maxLevel, maturity, isWorld, round, sum, cap, log,
   labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, unlocked, teaching, referrals,
-  traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales, promotion
+  linked, traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales, promotion
 }) {
   // Index 0 is our firm, 1–6 are the labs, and the final bucket is older specialist software.
   const otherFirm=rivals.length+1
@@ -73,6 +73,9 @@ function MarketCompetition({
    if(!firm&&t.referral?.through>=g.week)reach*=1+t.referral.boost/100
    if(!firm)reach=promotion(g,id,reach,score)
    let interest=Math.exp((score-50)/12)*reach*acquisitionBonus(id,t.lv)*terms[3]**sensitivity
+   if(id===PRODUCT.COMPANION&&linked(g,'drama',firm))interest*=1.25
+   if(id===PRODUCT.TUTOR&&linked(g,'lesson',firm))interest*=1.25
+   if(id===PRODUCT.CHAT&&linked(g,'feed',firm))interest*=1.2
    if(firm&&monopoly(g))interest*=.7
    if(firm){
     interest*=cap(1-(g.foes[firm-1].reg-25)*.009,.22,1)
@@ -135,6 +138,7 @@ function MarketCompetition({
     // Only this product's paying users buy its higher-tier features.
     p.paid*= (1+p.depth*.085)*(1-(p.pressure?.gap||0)/100)
     // A pilot changes one contract, even if another product serves this same sector.
+    if(p.id===PRODUCT.VIDEO&&linked(g,'idol',p.firm))p.paid*=1.2
     if(!p.firm&&p.id===PRODUCT.GOVERNMENT)p.paid*=govSales(g)
     row.paidInterest=(row.paidInterest||0)+p.paid
     row.churn=(row.churn||0)+p.interest*Math.max(0,1-p.volume)*.12

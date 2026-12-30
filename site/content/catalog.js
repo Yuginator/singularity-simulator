@@ -3,7 +3,7 @@
 const GameCatalog = (() => {
   const PRODUCT = Object.freeze({
     CHAT: 0, CODE: 1, TUTOR: 2, MEDICINE: 3, SCIENCE: 4, GOVERNMENT: 5, COMPANION: 6, ROBOTICS: 7, VR: 8, PARTNER: 9, FACTORY: 10, NEURAL: 11, DEFENSE: 12,
-    ECONOMY: 13, LEGION: 14, HIVE: 15, MATRIX: 16, IMMORTALITY: 17, SPACE: 18
+    ECONOMY: 13, LEGION: 14, HIVE: 15, MATRIX: 16, IMMORTALITY: 17, SPACE: 18, VIDEO: 19, CINEMA: 20
   })
   const MARKET = Object.freeze({
     INFORMATION: 0, EDUCATION: 1, HEALTH: 2, INDUSTRY: 3, SCIENCE: 4, GOVERNMENT: 5
@@ -46,10 +46,15 @@ const GameCatalog = (() => {
    C1: ["聊天机器人","理解并回答用户的问题。",[]],
    C2: ["个人助理","替用户查资料、订票、安排行程。",["C1"]],
    C3: ["情感陪伴","记住多年来的人际关系和生活经历，陪用户度过人生中的重要时刻。",["C2"]],
+   G1: ["AI 视频生成","输入分镜或上传一张图，生成几秒钟的镜头。",[],["每位用户的推理用量","同级产品的 2 倍","red"]],
+   G2: ["AI 短视频","选个话题，星核就能写脚本、配音、剪片，按时更新频道。",["G1"]],
+   G3: ["AI 影视制作","从选角到配音，星核能把整部剧本拍成电影。",["G2"]],
+   G4: ["个性化影视","同一部电影，有人看到了团圆，有人等到了复仇。星核为每位观众重写剧情。",["G3"]],
+   X15: ["沉浸式影视","戴上 VR 头盔走进电影。你推开哪扇门，决定下一幕发生在哪里。",["G4","D2"],["每位用户的推理用量","同级产品的 1.5 倍","red"]],
    D1: ["AR 眼镜","把导航、翻译和操作提示叠加在眼前的实景上。",[]],
    D2: ["VR 头盔","戴上头盔，用手势和声音与虚拟环境互动。",["D1"]],
    D3: ["元宇宙游戏","玩家用自己的虚拟身份结交朋友、组队冒险，一起建造城镇。",["D2"]],
-   D4: ["虚拟世界","人们在这里工作、生活。即使所有玩家都下线，城镇仍在扩建，居民也有自己的生活。",["D3"]],
+   D4: ["虚拟世界","人们在这里工作、生活。即使所有玩家都下线，城镇仍在扩建，居民也有自己的生活。",["D3","X15"]],
    E1: ["辅助诊断","辅助医生分析症状和检查结果。",[]],
    E2: ["精准治疗","按患者的个体差异选择疗法。",["E1"]],
    E3: ["器官再生","让受损器官恢复功能。",["E2"]],
@@ -100,9 +105,11 @@ const GameCatalog = (() => {
    ['无人工厂',3,2,1,[[2,50]],[['X1',50,4]]],
    ['脑机接口',2,1,.18,[[1,46]],[['X6',46,3],['X11',68,5]]],
    ['军用机器人',5,2,.65,[[2,58]],[['X8',58,4],['X14',72,5]]],
-   ...worlds.map(([name],j)=>[name,[3,5,1,0,2,4][j],[3,2,0,1,1,0][j],0,[],[['W'+(j+1),82,6]]])
+   ...worlds.map(([name],j)=>[name,[3,5,1,0,2,4][j],[3,2,0,1,1,0][j],0,[],[['W'+(j+1),82,6]]]),
+   ['AI 影像',0,1,.22,[[1,26],[3,18]],[['G1',20,1],['G2',32,2],['G3',46,3],['G4',60,4]]],
+   ['沉浸式影视',0,1,.1,[[1,64]],[['X15',64,4]]]
   ]
-  const world=id=>id>=PRODUCT.ECONOMY
+  const world=id=>id>=PRODUCT.ECONOMY&&id<=PRODUCT.SPACE
   // Numbers are keyed by the actual project, independent of its position on a line.
   const perks={
    A2:{speed:15},A3:{discount:20},A4:{speed:20,sales:30,share:10},
@@ -178,11 +185,20 @@ const GameCatalog = (() => {
    h,c,fee,weekly,weeks,field,scale:field?h*.19+c*.085:1,maxH:Math.max(5,h*2),maxC:Math.max(9,c*2)
   }))
   const productBudget=(id,k)=>budgets[step(id,k).tier]
+  // Keep the same tuple for the weekly simulation and unlock reports. Name both
+  // projects here so a change of level on a line cannot move a combination.
+  function pair(name,a,b,effect){
+   return [name,owner[a].id,owner[a].k+1,owner[b].id,owner[b].k+1,effect]
+  }
   const combos={
-   press:['因材施教',0,2,2,1,'学生增长速度翻倍。'],
-   auto:['自动排产',5,2,10,1,'产品周研发费降低 60%。'],
-   human:['增强学习',3,4,2,2,'人类负责人各项能力 +10。'],
-   settlers:['星际移民',4,5,3,5,'每 13 周移民从 100 人增至 300 人。']
+   idol:pair('虚拟偶像','G3','C5','数字分身出演连续剧。AI 影像的付费收入 +20%。'),
+   drama:pair('互动影视','G3','C3','观众能和剧中角色继续聊天。情感陪伴获客 +25%。'),
+   lesson:pair('沉浸式教育','G4','C4','学生可以走进课本里的场景。私人导师获客 +25%。'),
+   feed:pair('个性化媒体','G4','C2','个人助理按用户兴趣制作视频简报。个人助理获客 +20%。'),
+   press:pair('因材施教','C2','C4','学生增长速度翻倍。'),
+   auto:pair('自动排产','X12','X1','产品周研发费降低 60%。'),
+   human:pair('增强学习','X7','X10','人类负责人各项能力 +10。'),
+   settlers:pair('星际移民','X9','X13','每 13 周移民从 100 人增至 300 人。')
   }
   return {
     PRODUCT, MARKET, SKILL, labCount, productJob, productId, startingSkills, stages, skills, research,

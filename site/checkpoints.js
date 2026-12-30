@@ -27,6 +27,10 @@ function createCheckpoint(D,id,atWeek){
  state.stage=D.stage(state)
  if(id===10)state.control=68
  state.lines.forEach((t,i)=>{t.lv=spec.levels?(spec.levels[i]??0):D.limit(i)})
+ if(id===8){
+  state.lines[D.PRODUCT.VIDEO].lv=4
+  state.lines[D.PRODUCT.CINEMA].lv=1
+ }
  D.discover(state,true)
  if(state.lines[2].lv>=1)state.lines[2].pupils=spec.shares[1]*10
  if(state.lines[D.PRODUCT.HIVE].lv)state.lines[6].faithful=520
@@ -95,6 +99,17 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===28){
+  const demo=createCheckpoint(D,2)
+  demo.lines[D.PRODUCT.VIDEO].lv=2
+  demo.lines[D.PRODUCT.VR].lv=3
+  D.assign(demo,D.productJob(D.PRODUCT.VIDEO),demo.team[2])
+  demo.skills[1]=74
+  demo.cards=150
+  demo.speech='新片已经剪好了。想让观众走进电影吗？'
+  D.discover(demo,true)
+  return demo
+ }
  if(trial===27){
   const demo=createCheckpoint(D,8)
   demo.lines[D.PRODUCT.LEGION].lv=1
@@ -214,7 +229,7 @@ function initialCompany(D,trial){
   const demo=createCheckpoint(D,1)
   Object.assign(demo,{cash:1400,nextTalk:52,nextEvent:48,nextBill:47,request:43})
   const k=4
-  demo.candidates[k]=['傅竹',[78,95,87,72,82],'前云帆编程工具负责人','她带队做的代码编辑器，至今还有六十万名程序员在用。',348977,1]
+  demo.candidates[k]=['傅竹',[78,95,87,72,82],'前云帆编程工具负责人','她带队做的代码编辑器，至今还有六十万名程序员在用。',348961,1]
   demo.partners[k]=[2,22,1.1,['工程高手','商业奇才','野心勃勃']]
   return demo
  }

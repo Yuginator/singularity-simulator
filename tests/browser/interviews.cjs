@@ -11,9 +11,9 @@ const {chromium}=require('playwright')
   p.on('pageerror',e=>errors.push(e.message))
   const click=s=>p.locator('[data-do="'+s+'"]:visible').first().click()
   const text=()=>p.locator('dialog').innerText()
-  const saved=()=>p.evaluate(()=>localStorage.getItem('adventIV.genesis.2'))
+  const saved=()=>p.evaluate(()=>localStorage.getItem('adventIV.network.6'))
   const trial=async()=>{
-   await p.evaluate(()=>{for(const suffix of ['','.backup'])localStorage.removeItem('adventIV.genesis.2.trial15'+suffix)})
+   await p.evaluate(()=>{for(const suffix of ['','.backup'])localStorage.removeItem('adventIV.network.6.trial15'+suffix)})
    await p.goto(url+'?trial=hire')
    assert.match(await text(),/傅竹/)
   }
@@ -62,7 +62,7 @@ const {chromium}=require('playwright')
   await click('back')
   await click('interview 4 -1')
   await click('signDeal 4 -1')
-  assert.match(await text(),/编程助手/)
+  assert.match(await text(),/软件开发/)
   await click('openSigned 6 -1')
   await click('start')
   await click('week')
@@ -92,6 +92,11 @@ const {chromium}=require('playwright')
   await chooseRole(6)
   await click('signDeal 4 -1')
   await click('close')
+  // The assistant can now finish its second release before the hiring deadline.
+  for(const action of ["premiere 0 0","finishReview"]){
+   const button=p.locator('dialog[open] [data-do="'+action+'"]')
+   await p.addLocatorHandler(button,()=>button.click())
+  }
   for(let j=0;j<13;j++){
    await click('week')
    if(j===8){
