@@ -95,6 +95,10 @@ function lawEffects(i,repeal=false){
 function unlockStats(id,j,full=false){
  const node=D.step(id,j)
  const rows=node.effects.map(([key,value,tone='green'])=>[key,value,tone])
+ if(D.isWorld(id)){
+  const cards=D.capacity.operation(g,id)
+  rows.unshift(bad(lv(g,id)?'运营需求':'建成后预计占用',cards+' 卡'),bad('满负荷运营费',dollars(-cards*D.capacity.worldRate,true)+' / 周'))
+ }
  if(!j&&!D.nonCommercial(id))rows.unshift(good(markets[products[id][1]][0]+'市场','开放销售'))
  if(full||rows.length<=3)return rows
  return [...rows.slice(0,2),info('其他效果',B('route '+id+' '+j,'查看全部 ›','link'))]

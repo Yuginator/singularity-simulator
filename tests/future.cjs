@@ -62,6 +62,7 @@ function audience(g,i,share=45){
 }
 {
  const g=game()
+ g.cards=600 // Full service for the conversion test.
  g.lines[6].lv=2;g.lines[D.PRODUCT.HIVE].lv=1
  audience(g,0,70)
  assert.equal(D.faithful(g),0)
@@ -99,7 +100,7 @@ function audience(g,i,share=45){
  assert.ok(D.garrisoned(copy,3))
  step(copy,2);assert.equal(D.brigades(copy),0)
  step(copy);assert.equal(D.brigades(copy),1)
- assert.equal(copy.cards,114)
+ assert.equal(copy.cards,110)
  assert.equal(D.occupy(copy,3),false)
  copy.lines[2].lv=1
  assert.ok(D.occupy(copy,1))

@@ -188,7 +188,7 @@ function requirements(g,i){
 function weekly(g,i){
  const l=requirements(g,i)
  if(i<labCount)return l.weekly
- const factor=linked(g,'auto')?.4:1-bonus(g,'A3','discount')/100
+ const factor=linked(g,'auto')?.65:1-bonus(g,'A3','discount')/100
  return Math.round(l.weekly*factor*100)/100
 }
 // Renewal preserves any higher commitment; the new minimum is a request,
@@ -366,10 +366,6 @@ function communities(g,social){
   const old=school.pupils||0
   school.pupils=old+Math.max(0,social.coverage[PRODUCT.TUTOR]*10000-old)/(school.lv>=2?13:26)*(linked(g,'press')?2:1)*(1+social.benefits[PRODUCT.TUTOR]*3)
  }
- if(g.week%4===0){
-  g.cards+=bonus(g,'X9','cards')
-  if(unlocked(g,'A4'))g.cards+=Math.floor(g.markets[MARKET.INDUSTRY].share/bonus(g,'A4','share'))
- }
  if(mars.lv>=5){
   mars.weeks=(mars.weeks||0)+1
   if(mars.weeks%13===0){
@@ -426,9 +422,13 @@ function fieldBonus(g,i){
 }
 function speed(g,i,ratio){
  const t=project(g,i)
- const multiplier=i<labCount?world.labRate(g,i)*(1+(g.openResearch||0))*(owns(g,MARKET.SCIENCE)?1.25:1)*(1+bonus(g,'A4','speed')/100)*(law(g,1)?1.3:1):(owns(g,MARKET.EDUCATION)?1.2:1)*(1+bonus(g,'A2','speed')/100)*(1+bonus(g,'X1','speed')/100)
+ // Percentage bonuses add within a team. Outages and capacity affect actual throughput.
+ const lab=i<labCount
+ const boosts=lab?(owns(g,MARKET.SCIENCE)?25:0)+bonus(g,'A4','speed')+(law(g,1)?30:0)+(g.openResearch||0)*100+teaching(g,0):
+  (owns(g,MARKET.EDUCATION)?20:0)+bonus(g,'A2','speed')+bonus(g,'X1','speed')
+ const multiplier=(lab?world.labRate(g,i):1)*(1+role(g,i)[0]+(boosts+fieldBonus(g,i)+mod(g,lab?'lab':'dev'))/100)
  const l=requirements(g,i)
- const rate=(Math.max(l.h,t.h)*.19+(Math.max(l.c,t.c)+(l.credit||0))*.085)/l.scale*(1+role(g,i)[0])*multiplier*(1+fieldBonus(g,i)/100)*(1+(mod(g,i<labCount?'lab':'dev')+(i<labCount?teaching(g,0):0))/100)
+ const rate=(Math.max(l.h,t.h)*.19+(Math.max(l.c,t.c)+(l.credit||0))*.085)/l.scale*multiplier
  // Extra staff, leadership, and automation only accelerate engineering.
  const pace=l.field?l.weeks/(l.field+(l.weeks-l.field)/rate):rate
  return pace*(g.blackout?outageRate(g):1)*(ratio??(t.run?capacity.snapshot(g).pace:1))
@@ -546,13 +546,13 @@ function economic(g){
  const {growth,outputs,economy}=forecastMarkets(g)
  const load=capacity.snapshot(g,outputs)
  const social=labour.impact(g,outputs,load.service,economy)
- const premiumFor=key=>1+bonus(g,key,'sales')/100
- const salesPremium=[premiumFor('C5'),1,premiumFor('E2'),premiumFor('B2')*premiumFor('A4'),1,1]
- let raw=0
+ const premiumFor=key=>bonus(g,key,'sales')/100
+ const salesPremium=[premiumFor('C5'),0,premiumFor('E2'),premiumFor('B2')+premiumFor('A4'),0,0]
+ let raw=sum(load.worldFees)
  outputs.forEach((o,i)=>{
   const {use}=g.markets[i]
   const base=use*o.board[0].billable/10000
-  const premium=salesPremium[i]
+  const premium=1+salesPremium[i]+mod(g,'pay')/100
   o.discount=pricing.erosion(o.power)
   // Restricted service reduces both billable usage and next week's customer choice.
   o.service=load.service
@@ -560,7 +560,7 @@ function economic(g){
    const own=o.board[0],remaining=1-own.choice*(1-load.service)
    for(const row of o.board)row.choice*=row.firm?1/remaining:load.service/remaining
   }
-  o.sales=round(load.service*pricing.revenue(o.board[0],i,base,o.discount)*premium*(i===3&&law(g,0)?.75:1)*(1+mod(g,'pay')/100))
+  o.sales=round(load.service*pricing.revenue(o.board[0],i,base,o.discount)*premium*(i===3&&law(g,0)?.75:1))
   // Larger deployments use longer contexts and more simultaneous sessions.
   o.inference=pricing.inference(o.board[0],i,base*load.service,score,g.skills[3])*(unlocked(g,'H2')?.75:1)
   raw+=o.inference
@@ -1099,8 +1099,7 @@ function settleWorld(g,f){
  if(lv(g,PRODUCT.LEGION)>0){
   const t=g.lines[PRODUCT.LEGION]
   t.weeks=(t.weeks||0)+1
-  if(t.weeks%3===0)g.cards+=4
- }else if(unlocked(g,'X14')&&g.week%bonus(g,'X14','period')===0)g.cards+=bonus(g,'X14','cards')
+ }
 }
 function closeQuarter(g){
  const q=reports.close(g,reputation.profitLeader)

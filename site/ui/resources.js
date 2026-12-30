@@ -29,8 +29,8 @@ function resourceBreakdown(c,staff,hover=false){
  const mix=loadMix(c,staff)
  const perJob=jobs.map((_,i)=>[i,staff?a.used[i].human:c.fixed[i]])
  if(!staff&&(c.users||access().industry)){
-  const items=c.inference.map((v,id)=>[D.productJob(id),v])
-  line(0,'用户推理',c.users,items,mix[0])
+  const items=c.inference.map((v,id)=>[D.productJob(id),v]).sort((a,b)=>b[1]-a[1])
+  line(0,c.inference.some((v,id)=>v&&D.isWorld(id))?'推理与运营':'用户推理',c.users,items,mix[0])
  }
  const labs=perJob.slice(0,D.labCount)
  if(!staff&&c.self)labs.push([-1,c.self,'自我改进'])

@@ -346,7 +346,6 @@ function futureStatus(id){
  const level=lv(g,id)
  let body=''
  if(id===D.PRODUCT.CHAT&&level>=2)body='其他行业获客 +'+D.referrals(g)+'%'+(lv(g,D.PRODUCT.PARTNER)&&owns(g,D.MARKET.INFORMATION)?' · 竞品获客 −30%':'')
- if(id===D.PRODUCT.CODE&&level===D.limit(id))body='每 4 周获得 '+Math.floor(g.markets[D.MARKET.INDUSTRY].share/10)+' 卡'
  if(id===D.PRODUCT.TUTOR&&level>=1){
   const aim=D.intent(g)
   body=term('认同学生','认同 AI 的学生')+' '+headcount(D.audience.people(1,D.pupils(g)))

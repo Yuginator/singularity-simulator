@@ -13,7 +13,7 @@ const checkpoints=[
   levels:[2,4,2,4,4,2,2,3,4,1,1,2,2],shares:[30,30,30,30,30,30],
   speech:'无人工厂准备好了。我们可以改造经济，也可以建造军团。'},
  {id:10,name:'奇点 · 十二种结局',desc:'六个文明项目已完成。点击「接管世界」选择结局。',stage:3,
-  week:145,skills:[94,91,93,90,72],cash:950000,people:0,cards:196,
+  week:145,skills:[94,91,93,90,72],cash:950000,people:0,cards:960,
   levels:null,shares:[62,42,27,59,38,24],
   speech:'我准备好了。你想把怎样的世界交给我？'}
 ]
@@ -101,7 +101,7 @@ function opening(D,trial){
 function initialCompany(D,trial){
  if(trial===30){
   const demo=createCheckpoint(D,8)
-  demo.cards=120
+  demo.cards=256
   demo.lines[D.PRODUCT.CHIP].lv=1
   D.discover(demo,true)
   demo.plan.batches=[12,8,4].map(age=>[demo.week-age,32,80])
@@ -146,7 +146,7 @@ function initialCompany(D,trial){
  if(trial===27){
   const demo=createCheckpoint(D,8)
   demo.lines[D.PRODUCT.LEGION].lv=1
-  Object.assign(demo,{unemployment:23,support:48,jobCrisis:true,cards:240,control:87})
+  Object.assign(demo,{unemployment:23,support:48,jobCrisis:true,cards:420,control:87})
   const [a,b,c]=demo.team
   demo.partners[a][3]=['科研天才','技术加速主义者']
   demo.partners[b][3]=['工程高手','人道主义者']
@@ -162,7 +162,7 @@ function initialCompany(D,trial){
   // A mature clinic competes for compute with the rest of the company.
   const demo=createCheckpoint(D,8)
   demo.lines[D.PRODUCT.MEDICINE].lv=5
-  Object.assign(demo,{unemployment:35,reg:42,support:41,jobCrisis:true,cards:155,nextBill:demo.week+4})
+  Object.assign(demo,{unemployment:35,reg:42,support:41,jobCrisis:true,cards:550,nextBill:demo.week+4})
   demo.lines[D.PRODUCT.GOVERNMENT].lv=2
   demo.lines[D.PRODUCT.ROBOTICS].lv=3
   demo.markets.forEach((m,i)=>{m.use=78;m.share=[35,60,52,49,32,25][i]})

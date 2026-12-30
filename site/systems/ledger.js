@@ -27,7 +27,7 @@ function Ledger({
     return {i,...used,pressure:item?.pressure,cards:used.cards+leadCards(t,i),fraction,
      sales:salesShare? salesShare*f.outputs[market].sales:0,
      salary:used.human*.46+(g.partners[t.lead]?.[2]||0),
-     usage:item&&traffic?item.interest*workload(item)/traffic*f.outputs[market].inference:0,
+     usage:item&&traffic?item.interest*workload(item)/traffic*f.outputs[market].inference:f.load.worldFees[productId(i)]||0,
      research:researchBill(g,i,f.load.pace)}
    })
    const income=lines.map(()=>0)

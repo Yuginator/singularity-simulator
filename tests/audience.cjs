@@ -11,7 +11,7 @@ function step(g){
 {
  let g=D.fresh(13)
  g.cash=1e6
- for(const line of g.lines)line.lv=1
+ for(const [id,line] of g.lines.entries())if(!D.nonCommercial(id))line.lv=1
  for(let week=0;week<32;week++){
   const previous=g.markets.map((m,i)=>A.count(m,i))
   step(g)
