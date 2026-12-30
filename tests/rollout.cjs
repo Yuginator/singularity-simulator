@@ -44,7 +44,7 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
  }
  g.stage=1
  const preview=D.forecast(g,[3],100,10,2)
- assert.deepEqual(preview.lines.map(t=>t.run),[true,false,false,false,false,false,false,false])
+ assert.deepEqual(preview.lines.map(t=>t.run),D.products.map((_,id)=>!id))
  assert.deepEqual(reload(g),g)
 }
 // Research and decision gains reveal only qualified directions. No duplicate news on reload.
@@ -53,22 +53,23 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
  g.skills[0]=27;g.skills[2]=22
  g.queue=[{kind:'event',id:4}]
  assert.ok(D.choose(g,0))
- assert.deepEqual(D.catalog(g),[0,1,2])
+ assert.deepEqual(D.catalog(g),[0,1])
  assert.ok(D.recentProduct(g,1))
  assert.equal(g.lines[1].discovery.source,'lab')
  assert.equal(D.gate(g,6),'')
  assert.deepEqual(reload(g),g)
  step(g,4)
  assert.ok(!D.recentProduct(g,1))
- assert.equal(g.log.filter(([,kind])=>kind==='新品').length,2)
+ assert.equal(g.log.filter(([,kind])=>kind==='新品').length,1)
 }
 // A lab result gives a head start, not an automatic win. Completing a product wins the race.
 {
  const g=setup(1)
+ g.lines[0].lv=2
  g.labs[0].pity=50
  assert.ok(D.start(g,0,4,8))
  step(g,D.eta(g,0))
- assert.equal(g.lines[2].discovery.source,'lab')
+ assert.equal(g.lines[2].discovery.source,'network')
  assert.ok(!D.discovered(g,1))
  assert.equal(g.lines[2].debut,undefined)
  assert.ok(D.start(g,7,3,5))
@@ -130,7 +131,7 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
  for(let seed=1;seed<=12;seed++){
   const g=setup(seed)
   step(g,120)
-  assert.equal(D.catalog(g).length,8)
+  assert.ok(D.catalog(g).length>=6&&D.catalog(g).every(i=>!D.isWorld(i)))
   orders.add(D.catalog(g).join(','))
   for(const f of g.foes){
    assert.equal(D.round(D.sum(f.skills)/4),f.power)

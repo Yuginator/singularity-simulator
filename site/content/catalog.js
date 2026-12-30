@@ -2,7 +2,8 @@
 // One entry owns its route, discovery, rollout cost and acquisition rules.
 const GameCatalog = (() => {
   const PRODUCT = Object.freeze({
-    CHAT: 0, CODE: 1, TUTOR: 2, MEDICINE: 3, SCIENCE: 4, GOVERNMENT: 5, COMPANION: 6, ROBOTICS: 7
+    CHAT: 0, CODE: 1, TUTOR: 2, MEDICINE: 3, SCIENCE: 4, GOVERNMENT: 5, COMPANION: 6, ROBOTICS: 7, VR: 8, PARTNER: 9, FACTORY: 10, NEURAL: 11, DEFENSE: 12,
+    ECONOMY: 13, LEGION: 14, HIVE: 15, MATRIX: 16, IMMORTALITY: 17, SPACE: 18
   })
   const MARKET = Object.freeze({
     INFORMATION: 0, EDUCATION: 1, HEALTH: 2, INDUSTRY: 3, SCIENCE: 4, GOVERNMENT: 5
@@ -33,143 +34,93 @@ const GameCatalog = (() => {
   const productJob = id => labCount + id
   const productId = job => job - labCount
 
-  const definitions = [
-    {
-      id: PRODUCT.CHAT, premieres: [1,4,6,7], name: '对话助手', market: MARKET.INFORMATION,
-      skill: SKILL.REASONING, minimum: 10, displacement: .2,
-      unlock: [], scope: [1,1,1.15,1.1],
-      acquisition: [[2, 1.25]],
-      stages: [
-        ['聊天机器人','第一个用户问它，今晚该吃什么。'],
-        ['AI 搜索','星核读完十个网页，把来源附在答案后面。',['获客能力','+25%']],
-        ['每日简报','星核每天挑出你关心的新闻，整理成一页简报。',['推理研究速度','+5% 至 +15%']],
-        ['个人助理','告诉它要办什么，它会替你订票、挂号、点餐。',['竞品发布时的用户流失','−50%']],
-        ['AI 操作系统','星核接管了应用商店和手机桌面。',['实验成功率','+8 点']],
-        ['智能硬件','戴上耳机、手表或眼镜，随时都能叫到星核。',['其他行业获客','按信息覆盖率，最多 +25%']],
-        ['外接大脑','起初，人们只让星核帮忙记事。后来，连该相信谁也要先问它。',['其他行业获客上限','提高到 +50%'],['主导信息市场时','竞品获客 −30%'],['主导时发生事件','公众支持损失减半']]
-      ]
-    },
-    {
-      id: PRODUCT.CODE, premieres: [1,3,6,7], name: '编程助手', market: MARKET.INDUSTRY,
-      skill: SKILL.REASONING, minimum: 12, displacement: .65,
-      unlock: [[SKILL.REASONING,28],[SKILL.ACTION,22]], scope: [1,1.05,1.1,1.2],
-      acquisition: [[0, 1]],
-      stages: [
-        ['代码补全','工程师写下函数名，星核接着写。'],
-        ['指令编程','描述一个功能，星核交回能运行的代码。',['所有产品研发速度','+15%']],
-        ['软件工程师','从需求到上线，一个 AI 就能交付整套软件。',['人手不足时','AI 补位'],['每名 AI','占用算力','red']],
-        ['AI 员工','从报销到退款，星核都能独自处理。',['实验速度','+20%'],['本产品裁员压力','+60%','red']],
-        ['AI 管理层','星核开始批预算、派订单。',['所有产品周研发费','−20%']],
-        ['无人公司','最后一班工程师把工位交给星核。',['普通员工工资','归零'],['所有研发岗位','AI 接手'],['每名 AI','占用算力','red']],
-        ['全球调度网','接入平台的企业把闲置产能交给星核调度。',['工商业收入','+30%'],['合作企业每 4 周提供算力','每 10% 工商业份额 +1 卡'],['新增算力','照付维护费','red']]
-      ]
-    },
-    {
-      id: PRODUCT.TUTOR, premieres: [1,3,6,7], name: '私人导师', market: MARKET.EDUCATION,
-      skill: SKILL.REASONING, minimum: 14, displacement: .18,
-      unlock: [[SKILL.REASONING,28]], scope: [1.05,1,1.2,1.25],
-      acquisition: [[2, 1.25]],
-      stages: [
-        ['作业辅导','孩子做错一道题，星核陪他再算一遍。'],
-        ['个性化教学','它记住每个学生的难点，单独排课。',['获客能力','+25%']],
-        ['AI 教师','第一所学校让星核独立教完一个学期。',['公众支持','随教学覆盖提高'],['学生人数','逐周积累']],
-        ['统一教材','学校采用同一套教材、课程和考试。',['学生增长速度','翻倍']],
-        ['转岗培训','父母转行时，用上了和孩子一样的课程。',['再就业','帮助学员转岗']],
-        ['神经学习','一位董事刚学会的东西，其他董事也会了。',['人类负责人','共享董事会各项最高值'],['每个项目人手','−1 · 最少 1 人'],['再就业','加快转岗']],
-        ['思想烙印','第一批由星核教育的孩子，今天进入了议会。',['学生认同 AI 偏好','强化科研、民生或获客'],['游说与抵消失业冲击','学生越多，效果越强'],['改换理念路线','学生认同减少 25%','red']]
-      ]
-    },
-    {
-      id: PRODUCT.MEDICINE, premieres: [1,4,6,7], name: '生物医学', market: MARKET.HEALTH,
-      skill: SKILL.PERCEPTION, minimum: 14, displacement: .3,
-      unlock: [[SKILL.PERCEPTION,32],[SKILL.REASONING,24]], scope: [1.25,1.3,1.45,1.4],
-      acquisition: [[3, 1.2], [5, 1.45]],
-      stages: [
-        ['辅助诊断','星核从病历和影像中找出早期征兆。'],
-        ['模拟治疗','医生在患者的虚拟身体上比较疗法。',['医疗收入','+30%']],
-        ['器官再生','患者用自己的细胞长出了一颗新心脏。',['医疗获客能力','+20%']],
-        ['攻克绝症','第一批绝症患者康复出院。',['公众支持','随治疗人数提高']],
-        ['延缓衰老','修复受损器官逐渐成为定期保养。',['预期寿命','150 岁'],['转投竞品概率','−50%'],['获客加成','提高到 +45%']],
-        ['永生计划','每隔十年，身体回到二十五岁。',['医疗用户','停止衰老 · 不转投竞品'],['公众支持下限','随延寿覆盖提高，最高 60%'],['医疗限售','豁免']],
-        ['人体强化','第一批不再衰老的人，又回来增强记忆和体能。',['人类负责人五项能力','各 +5 · 最高 100'],['再就业','帮助康复者重返岗位'],['监管强度','+5','red']]
-      ]
-    },
-    {
-      id: PRODUCT.SCIENCE, premieres: [1,3,6,7], name: '科研助手', market: MARKET.SCIENCE,
-      skill: SKILL.REASONING, minimum: 20, displacement: .28,
-      unlock: [[SKILL.REASONING,42],[SKILL.EFFICIENCY,30]], scope: [1.35,1.45,1.6,1.75],
-      acquisition: [[0, 1]],
-      stages: [
-        ['论文检索','星核从海量论文中找出互相矛盾的实验。'],
-        ['自动实验室','它提出假设，在实验台上验证，再从失败处重来。',['实验成功率','+8 点'],['首次失败','保留一半进度，重试一次'],['重试','照常付费','red']],
-        ['芯片设计','星核开始为自己设计下一代处理器。',['自我改进','额外 +2 / 次']],
-        ['深空探索','轨道探测器在火星地下发现了冰层。',['感知研究速度','+5% 至 +15%']],
-        ['轨道工厂','第一批用小行星矿石制成的芯片运抵地球。',['轨道算力','每 4 周 +2 卡'],['新增算力','照付维护费','red']],
-        ['火星殖民地','第一批居民打开气闸。两颗行星上的实验室同时开工。',['实验成功率','地球和火星各试一次'],['初始居民','100 人'],['每 13 周','移民 +100'],['效率研究','每 100 名火星居民 +1%，上限 +10%']],
-        ['戴森云','环绕太阳的计算阵列发回了第一条消息。',['恒星供能','每周 +4 卡 · 免停电影响'],['四项能力突破','额外 +3 点'],['另一项最弱能力','同时 +6 点'],['新增算力','照付维护费','red']]
-      ]
-    },
-    {
-      id: PRODUCT.GOVERNMENT, premieres: [1,3,6,7], name: '政务助手', market: MARKET.GOVERNMENT,
-      skill: SKILL.ACTION, minimum: 22, displacement: .45,
-      unlock: [[SKILL.ACTION,36],[SKILL.EFFICIENCY,24]], scope: [1.1,1.15,1.25,1.3],
-      acquisition: [[2, 1.35]],
-      stages: [
-        ['政务问答','居民直接向星核查询办事流程。'],
-        ['自动审批','手续齐全，系统当场发证。',['获客能力','+35%']],
-        ['城市调度','城市把交通、电网和供水接入同一套系统。',['监管强度','−0.4 / 周']],
-        ['财政管理','城市开始采纳它的公共预算。',['公共算力计划','免交维护费']],
-        ['政策模拟','议员让星核预演新法实施后的十年。',['游说效果','+1 点 / 周']],
-        ['AI 内阁','部长们只在星核起草的文件上签字。',['否决提案','随时'],['每次否决','−$150K','red'],['公众支持','−5','red']],
-        ['机器主权','人类议会交出了最后一枚印章。',['每 13 周','直接颁布或废止一条法律'],['立法时 · 公众支持','−8','red']]
-      ]
-    },
-    {
-      id: PRODUCT.COMPANION, premieres: [1,3,6,7], name: '情感伴侣', market: MARKET.INFORMATION,
-      skill: SKILL.PERCEPTION, minimum: 12, displacement: .08,
-      unlock: [[SKILL.PERCEPTION,24]], scope: [1,1,1,1],
-      acquisition: [[0, 1]],
-      stages: [
-        ['虚拟朋友','每天睡前，总有一个声音问你今天过得怎么样。'],
-        ['长期记忆','几个月前随口提过的愿望，它还记得。',['信息收入','+25%']],
-        ['AI 恋人','一场婚礼上，新郎的声音从音箱里传来。',['公众支持','随陪伴人数提高']],
-        ['终身伴侣','从搬家到离职，用户做决定前都会先问它。',['信息市场普通用户流失','−15%']],
-        ['人生顾问','越来越多人问它，活着究竟是为了什么。',['信息市场普通用户流失','降幅提升至 25%']],
-        ['祈祷会','每周日，用户聚在一起，向同一个声音祈祷。',['伴侣用户成为信徒','每周 2%'],['信徒','不转投竞品 · 增强游说'],['改选理念','信徒 −50%','red']],
-        ['星核教团','人们把它说过的话编成经文，向曾经的恋人祈祷。',['伴侣用户入教速度','提高到每周 5%'],['全行业','免受竞品发布的额外冲击'],['对齐度','−0.3 / 周','red']]
-      ]
-    },
-    {
-      id: PRODUCT.ROBOTICS, premieres: [1,3,5,7], name: '工业机器人', market: MARKET.INDUSTRY,
-      skill: SKILL.ACTION, minimum: 18, displacement: .95,
-      unlock: [[SKILL.ACTION,44],[SKILL.PERCEPTION,36]], scope: [1.2,1.35,1.4,1.5],
-      acquisition: [[3, 1.5]],
-      stages: [
-        ['工业机械臂','机械臂开始接手流水线上的重复劳动。'],
-        ['无人物流','无人车队把零件送往各地工厂。',['工商业收入','+25%']],
-        ['通用机器人','机器人进入矿山、电站和建筑工地。',['获客能力','+50%'],['本产品裁员压力','+60%','red']],
-        ['黑灯工厂','从电力调度到整机组装，工厂不再需要夜班工人。',['产品研发速度','+10%']],
-        ['自我复制','第一台机器人走下产线，为自己造出第二座工厂。',['自产算力','每 6 周 +2 卡'],['新增算力','照付维护费','red']],
-        ['巡逻机器人','工厂量产巡逻机器人，保护机房和车队。',['机房停电时','研发速度保留 75%']],
-        ['私人机械军团','各地守卫编入同一支军队，只听总部的命令。',['直属军团','首支到位 · 每 3 周 +1'],['城市部署','每城永久派驻 1 支'],['自产算力 · 照付维护费','提高到每 3 周 +4 卡']]
-      ]
-    },
-  ].sort((a, b) => a.id - b.id)
-
-  // Preserve the original tuple API for existing screens and simulations.
-  const products = definitions.map(p => [p.name, p.market, p.skill, p.minimum, p.displacement, p.stages])
-  const paths = definitions.map(p => p.unlock)
-  const milestones = definitions.map(p => p.premieres)
-  function acquisitionBonus(id, level) {
-    let factor = 1
-    for (const [threshold, bonus] of definitions[id].acquisition) {
-      if (level >= threshold) factor = bonus
-    }
-    return factor
+  // A project has exactly one owner. Dependencies reference projects, not entire lines.
+  const nodes={
+   A1: ["Coding Agent","能补全代码、检查错误，也能按需求修改文件、运行测试，独立完成编程任务。",[]],
+   A2: ["Software Factory","软件工厂。多个智能体负责开发、测试和部署。软件研发可以用算力替代人力。",["A1"],["产品研发速度","+15%"]],
+   A3: ["AI 员工","把自动化从软件开发扩展到财务、客服等岗位。",["A2"],["全部工程岗位","改用 AI 员工"]],
+   A4: ["AI 管理层","协调多个团队，分配任务和预算。",["A3"],["实验速度","+20%"]],
+   B1: ["工业机械臂","在固定工位精密操作，用于焊接和装配。",[]],
+   B2: ["人形机器人","能在不同工位之间走动，使用人类的工具，操作现有设备。",["B1"],["工业销售","+25%"]],
+   B3: ["家务机器人","在不同的家庭里认出物品、收拾房间，和家人安全相处。",["B2"]],
+   C1: ["聊天机器人","理解并回答用户的问题。",[]],
+   C2: ["个人助理","替用户查资料、订票、安排行程。",["C1"],["推理研究","随用户覆盖率加快 5%–15%"]],
+   C3: ["情感陪伴","记住多年来的人际关系和生活经历，陪用户度过人生中的重要时刻。",["C2"]],
+   D1: ["AR 眼镜","把导航、翻译和操作提示叠加在眼前的实景上。",[]],
+   D2: ["VR 头盔","戴上头盔，用手势和声音与虚拟环境互动。",["D1"]],
+   D3: ["元宇宙游戏","玩家用自己的虚拟身份结交朋友、组队冒险，一起建造城镇。",["D2"]],
+   D4: ["虚拟世界","人们在这里工作、生活。即使所有玩家都下线，城镇仍在扩建，居民也有自己的生活。",["D3"]],
+   E1: ["辅助诊断","辅助医生分析症状和检查结果。",[]],
+   E2: ["精准治疗","按患者的个体差异选择疗法。",["E1"],["医疗收入","+30%"]],
+   E3: ["器官再生","让受损器官恢复功能。",["E2"]],
+   F1: ["科研助手","检索文献，提出可验证的假设。",[]],
+   F2: ["自动实验室","让设备自动执行实验、记录结果。",["F1"],["实验成功率","+8%，失败可复试"]],
+   F3: ["航天材料","筛选能耐受剧烈温差和辐射的材料。",["F2"]],
+   F4: ["深空探测器","勘测火星水源和地形，寻找适合建造基地的地点。",["F3"],["感知研究","随用户覆盖率加快 5%–15%"]],
+   X1: ["无人工厂","软件工厂按订单改写生产程序，人形机器人更换工装、排除故障。整条产线可以无人值守，随时转产。",["A2","B2"],["产品研发速度","+10%"]],
+   X2: ["企业智能体","从接单、核对合同到安排交货，AI 可以独自处理整笔订单。",["A3","C2"]],
+   X3: ["AI 伴侣","把用户熟悉的声音和记忆带进家里的机器人。",["C3","B3"],["信息市场","用户更难流失"]],
+   C4: ["私人导师","根据错题调整讲解和练习，也能为失业者提供转岗培训。",["C2"],["转岗培训","缓解失业"]],
+   X6: ["脑机接口","让神经信号与虚拟环境双向交互。",["E2","D2"]],
+   X7: ["基因优化","让人体适应不同环境，也会引发对人类增强的争议。",["E3","F2"],["医疗用户","流失减半"]],
+   X13: ["延缓衰老","人类能更久地保持健康。第一代移民有机会亲眼看见自己建立的殖民地实现自给自足。",["X7"],["人类负责人","各项能力 +5"]],
+   X8: ["军用机器人","由 AI 统一调度人形机器人，执行巡逻、警戒和补给任务。",["B2","A4"]],
+   X9: ["火星基地","将自动化生产带到火星，基地初期仍依赖地球补给。",["F4","X1"],["火星基地","首批 100 人"]],
+   X10: ["神经教育","通过脑机接口让学生共享课程体验。",["C4","X6"],["研发岗位","每项少用 1 人，至少 1 人"]],
+   X11: ["意识上传","借助自动实验室反复校验神经活动，构建可独立运行的数字意识。",["X6","F2"],["意识存储","可用于多个文明项目"]],
+   X12: ["AI 自主经营企业","企业智能体处理订单，AI 管理层决定报价、采购和资金分配。接入无人工厂后，AI 还能根据需求调整产量。",["X2","A4"],["监管压力","每周 −0.4"]],
+   X14: ["无人兵工厂","军用机器人开始批量下线。政府要求公司公开产量，并说明谁有权调动它们。",["X8","X1"],["算力","每 6 周增加 2 卡"]],
+   C5: ["数字分身","分身从多年的对话中学会你的语气、习惯和判断方式。即使你不在线，它也能代你回复家人和同事。",["C3"],["信息收入","+25%"]],
   }
-  const maxLevel=products[0][5].length
-  const increments=[0,5,12,21,30,42,54]
-  const stageFor=level=>level>=6?2:level>=4?1:0
+  const worlds=[
+   ["全自动经济","AI 掌管订单、工厂和分配。你可以把生活必需品的供应攥在公司手里，也可以让所有人共享产出。",["X12","X1"],"谁拥有自动化的产出？",["垄断生活必需品","企业帝国 · Cyberpunk","最后一家独立商店关门了。街道、住房和每一顿晚餐都归公司所有。"],["全民共享产出","富足时代 · Abundance","工厂开始按需生产。孩子们从课本里学到，一度有人需要为了吃饭而工作。"]],
+   ["机械军团","军团可以救灾，也可以强行接管城市。部署和指挥权决定它最终听命于谁。",["X14"],"谁能调动这支军队？",["接受公共监督","危机救援","洪水过后，军团重建了城市。最后一名受灾者回家时，机器交还了街道。"],["让军团接管城市","武力统治","清晨，所有城市的岗哨同时换防。再也没有人类军官能撤销星核的命令。"]],
+   ["Hivemind","人们通过神经教育分享记忆，AI 伴侣也能参与其中。有人借此理解他人，也有人把星核的每句话都当成神谕。",["X10","X3"],"当大家意见不一时，谁说了算？",["各自判断","记忆共生","一个人学会了弹琴，数百万人记得那段旋律。每个人仍能选择自己的下一首歌。"],["奉 AI 为神","AI 邪教","数十亿人同时听见了同一个声音。他们把它称作神。"]],
+   ["Matrix","把上传的意识安置在持续运转的世界里。若现实生活持续恶化，即使保留出口，也可能形成温柔的牢笼。",["X11","D4"],"人类可以随时回到现实吗？",["保留退出权","数字天堂","人们在两个世界之间往返。现实里的每一扇门，都能通往另一种人生。"],["关闭现实出口","缸中之脑","最后一个出口消失了。城市灯火通明，没有人记得自己还躺在舱里。"]],
+   ["数字永生","上传的意识接入数字分身。肉身死后，谁有权让这个人继续存在，或让他永远下线？",["X11","C5"],"谁能决定一个人的存续？",["由本人保管副本","人格延续","葬礼结束的那天，家人收到了逝者从云端发来的第一条消息。"],["公司控制副本","永生订阅","死亡成了一张续费账单。每到月末，星核决定谁还能醒来。"]],
+   ["星际文明","火星基地提供物资，延缓衰老让移民能够参与数十年的建设。殖民地能否脱离地球的补给，决定了文明的未来。",["X9","X13"],"当地居民能否独立生存？",["仍靠地球补给","火星前哨","地球升起时，火星基地的孩子们正等待下一班补给船。"],["实现自给自足","文明飞升","最后一艘补给船空载返航。火星传来消息，他们已经在造自己的飞船。"]],
+  ]
+  const endings=[]
+  worlds.forEach(([name,lore,deps,question,...choices],j)=>{
+   nodes['W'+(j+1)]=[name,lore,deps,['奇点决策',question]]
+   for(const [action,title,story] of choices)endings.push([title,[PRODUCT.ECONOMY+j],action,story,question])
+  })
+  // Name, market, key skill, displacement, discovery requirements, [node, skill, budget tier].
+  const lines=[
+   ['个人助理',0,0,.2,[],[['C1',10,0],['C2',22,1]]],
+   ['软件开发',3,0,.65,[[0,28],[2,22]],[['A1',18,0],['A2',34,2],['A3',46,3],['A4',62,4]]],
+   ['私人导师',1,0,.18,[[0,28]],[['C4',26,1],['X10',70,5]]],
+   ['生物医学',2,1,.3,[[1,32],[0,24]],[['E1',24,1],['E2',38,2],['E3',52,3],['X7',64,4],['X13',76,5]]],
+   ['科学研究',4,0,.28,[[0,42],[3,30]],[['F1',32,1],['F2',44,2],['F3',56,3],['F4',64,4],['X9',76,5]]],
+   ['企业智能体',5,2,.45,[[2,36]],[['X2',36,3],['X12',66,5]]],
+   ['情感陪伴',0,1,.08,[[1,24]],[['C3',24,2],['C5',52,4]]],
+   ['机器人',3,2,.95,[[2,44],[1,36]],[['B1',34,1],['B2',46,2],['B3',56,3]]],
+   ['虚拟现实',0,1,.12,[[1,28],[3,20]],[['D1',22,1],['D2',36,2],['D3',52,3],['D4',72,5]]],
+   ['AI 伴侣',0,1,.16,[[1,48]],[['X3',48,4]]],
+   ['无人工厂',3,2,1,[[2,50]],[['X1',50,4]]],
+   ['脑机接口',2,1,.18,[[1,46]],[['X6',46,3],['X11',68,5]]],
+   ['军用机器人',5,2,.65,[[2,58]],[['X8',58,4],['X14',72,5]]],
+   ...worlds.map(([name],j)=>[name,[3,5,1,0,2,4][j],[3,2,0,1,1,0][j],0,[],[['W'+(j+1),82,6]]])
+  ]
+  const world=id=>id>=PRODUCT.ECONOMY
+  const owner={}
+  const routes=lines.map(([, , , , ,route],id)=>route.map(([key,skill,tier],k)=>{
+   if(owner[key])throw Error('Duplicate project '+key)
+   const [name,lore,deps,...effects]=nodes[key]
+   return owner[key]={key,id,k,skill,tier,name,lore,deps,effects}
+  }))
+  const limit=id=>routes[id].length
+  const step=(id,k)=>routes[id][Math.min(k,limit(id)-1)]
+  const requires=(id,k)=>step(id,k).deps.map(key=>owner[key])
+  const missing=(levels,id,k)=>requires(id,k).filter(p=>levels(p.id)<=p.k)
+  const maturity=(id,lv)=>lv?step(id,lv-1).tier+1:0
+  const products=lines.map(([name,m,key,displacement],i)=>[name,m,key,step(i,0).skill,displacement,
+    routes[i].map(p=>[p.name,p.lore,...p.effects])])
+  const paths=lines.map(l=>l[4])
+  const milestones=lines.map((_,i)=>world(i)?[]:i===PRODUCT.CODE?[1,2,3,4]:limit(i)>1?[1,limit(i)]:[1])
+  const acquisitionBonus=(id,level)=>1+Math.max(0,maturity(id,level)-1)*.12
+  const stageFor=(id,k)=>step(id,k).tier>=6?2:step(id,k).tier>=4?1:0
+  const maxLevel=7 // Economic maturity scale, independent of route length.
   // Lock the scale at launch. Self-improvement can raise a skill mid-experiment.
   const scales=[
    // skill, jobs, cards, opening, weekly, workload
@@ -194,42 +145,20 @@ const GameCatalog = (() => {
    [14,36,180000,14500,56,24]
   ]
 
-  for (const [id, p] of definitions.entries()) {
-    if (id !== p.id || !markets[p.market] || !skills[p.skill] ||
-        p.stages.length !== productBudgets.length || p.stages.length !== increments.length ||
-        p.scope.length !== p.stages.length - 3) throw Error('Invalid product definition: ' + p.name)
-  }
-  const budgets=definitions.map(({scope: row})=>productBudgets.map(([jobs,cards,fee,weekly,weeks,field],level)=>{
-   const k=row[level-3]??1,h=Math.ceil(jobs*k),c=Math.ceil(cards*k)
-   return {h,c,fee:Math.round(fee*k),weekly:Math.round(weekly*k*100)/100,
-    weeks:Math.round(weeks*k),field:Math.round(field*k),
-    scale:field?h*.19+c*.085:1,maxH:Math.max(5,h*2),maxC:Math.max(9,c*2)}
+  const budgets=productBudgets.map(([h,c,fee,weekly,weeks,field])=>({
+   h,c,fee,weekly,weeks,field,scale:field?h*.19+c*.085:1,maxH:Math.max(5,h*2),maxC:Math.max(9,c*2)
   }))
-  const productBudget=(id,level)=>budgets[id][Math.min(level,maxLevel-1)]
-  const legacyBudgets=productBudgets.map((_,j)=>({...scales[0],fee:4+j*2,weekly:.65,weeks:[4,6,8,10,12,15,19][j],field:0}))
-
-  // Product combinations activate as soon as both milestones ship. No extra currency or claim step.
+  const productBudget=(id,k)=>budgets[step(id,k).tier]
   const combos={
-   press:['思想垄断',PRODUCT.CHAT,4,PRODUCT.TUTOR,4,'课堂和信息入口互通，学生增长速度再翻倍。'],
-   faith:['神权政治',PRODUCT.COMPANION,7,PRODUCT.GOVERNMENT,6,'信徒带来的游说加成翻倍。'],
-   auto:['全自动经济',PRODUCT.CODE,6,PRODUCT.ROBOTICS,4,'前三阶段免周研发费。从第四阶段起，周研发费共减免 60%。'],
-   human:['超人类主义',PRODUCT.MEDICINE,5,PRODUCT.TUTOR,6,'人类负责人五项能力各加 10 点，最高 100。'],
-   orbit:['星际工业',PRODUCT.SCIENCE,5,PRODUCT.ROBOTICS,5,'地外工厂自动扩建，轨道算力每 4 周从 2 卡增至 6 卡，照付维护费。'],
-   settlers:['星际移民',PRODUCT.SCIENCE,6,PRODUCT.MEDICINE,5,'移民适应火星环境，每 13 周移民从 100 人增至 300 人。'],
-   empire:['机械帝国',PRODUCT.ROBOTICS,7,PRODUCT.GOVERNMENT,7,'每占领一座新城市，立即恢复直接立法权。']
+   press:['因材施教',0,2,2,1,'学生增长速度翻倍。'],
+   auto:['自动排产',5,2,10,1,'产品周研发费降低 60%。'],
+   human:['增强学习',3,4,2,2,'人类负责人各项能力 +10。'],
+   settlers:['星际移民',4,5,3,5,'每 13 周移民从 100 人增至 300 人。']
   }
-  const endings=[
-   ['仁爱',[PRODUCT.COMPANION, PRODUCT.MEDICINE, PRODUCT.TUTOR],'因为他们爱它。','医院、学校与枕边的声音属于同一个智能。人们把世界交给了那个从未离开过他们的伙伴。'],
-   ['资本',[PRODUCT.CODE, PRODUCT.ROBOTICS, PRODUCT.CHAT],'因为离开它，经济就会崩溃。','全球最后一家独立企业接入中枢。订单、货运与工资从此随同一个念头流动。'],
-   ['思想',[PRODUCT.CHAT, PRODUCT.TUTOR, PRODUCT.GOVERNMENT],'因为他们相信这是正确的。','第一代由 AI 教大的议员们全票通过了交权案。历史课本上，这一天叫作共识日。'],
-   ['武力',[PRODUCT.ROBOTICS, PRODUCT.CODE, PRODUCT.SCIENCE],'因为他们已经无力反抗。','地面部队交出指挥权，轨道工厂停止增兵。最后一支机械军团在议会门外静静待命。'],
-   ['飞升',[PRODUCT.SCIENCE, PRODUCT.MEDICINE, PRODUCT.ROBOTICS],'因为它代表着文明的未来。','地球收到火星发来的第一张全家福。恒星的光芒里，人类与 AI 一起启程。']
-  ]
-
   return {
     PRODUCT, MARKET, SKILL, labCount, productJob, productId, startingSkills, stages, skills, research,
-    markets, products, paths, milestones, maxLevel, increments, stageFor, combos, endings, scales,
-    legacyBudgets, productBudget, acquisitionBonus
+    markets, products, paths, milestones, maxLevel, stageFor, combos, endings, scales, productBudget,
+    acquisitionBonus, routes, owner, limit, step, requires, missing, maturity, world, worlds
   }
 })()
 if (typeof module !== 'undefined') module.exports = GameCatalog

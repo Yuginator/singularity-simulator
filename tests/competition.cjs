@@ -70,7 +70,7 @@ function check(g){
  const silent=g.foes[0]
  silent.skills.fill(100);silent.power=100
  assert.deepEqual(sector(g),stronger)
- g.skills.fill(51,0,4);g.lines[0].lv=5
+ g.skills.fill(51,0,4);g.lines[0].lv=2;g.lines[6].lv=2
  assert.ok(D.researchScore(g)<challenger.power)
  assert.ok(sector(g).board[0].choice>sector(g).board[2].choice)
 }
@@ -128,10 +128,10 @@ function check(g){
 console.log('Competitive choice, adoption, switching, conservation, portfolios and restore passed')
 // Hold the best product constant to isolate retention from improved acquisition.
 {
- const losses=[3,4,5].map(level=>{
+ const losses=[0,1,2].map(level=>{
   const g=company()
-  g.lines[0].lv=D.maxLevel
-  g.lines[6].lv=level
+  g.lines[0].lv=2;g.skills[0]=90;g.cards=1000
+  g.lines[6].lv=Number(level>0);g.lines[D.PRODUCT.PARTNER].lv=Number(level===2)
   Object.assign(g.markets[0],{use:80,share:40,others:[0,30,30,0,0,0,0]})
   const row=sector(g).board[0]
   assert.equal(row.best.id,0)

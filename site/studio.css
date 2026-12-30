@@ -953,3 +953,22 @@ dialog[data-layer="culture"]{width:min(980px,96%)}
  .stanceRow>span:last-child{font-size:12px}
  .ideaChoices .idea i{font-size:11px;right:4px}
 }
+
+/* Product network */
+.productPath{grid-template-columns:repeat(var(--steps),minmax(0,1fr))}
+.lineTabs,.connections,.netRow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:#96aacd;font-size:13px}
+.lineTabs{border-bottom:1px solid #394468;margin-top:12px}
+.lineTabs button{padding:8px 12px;background:none;color:#b5c4df;border:none;border-bottom:3px solid transparent}
+.lineTabs .chosen{color:#ffe099;border-color:#ffb768}
+.lineTabs i{font-style:normal;color:#65e7bd}
+.lineTabs b{color:#ffad7d}
+.connections{margin:7px 0}
+.connections button,.netNode{background:#243354;border:1px solid #415880;color:#c4dcff;padding:5px 8px;border-radius:6px;font-size:13px}
+.netRow{padding:10px 0;border-bottom:1px solid #323d5a}
+.netNode{display:inline-flex;gap:5px;align-items:center}
+.netNode.built,.connections .met{color:#80efd7;border-color:#397b7b;background:#163646}
+.netNode.active,.netNode:hover,.connections button:hover{color:#ffdc92;border-color:#ffdc92}
+.routeGoal b .pixel{vertical-align:middle}
+@media(max-width:600px){.lineTabs button{padding:7px 3px;font-size:12px}.lineTabs{gap:2px}.netNode{padding:5px}}
+
+dialog:has(.networkMap){width:min(820px,94vw)}

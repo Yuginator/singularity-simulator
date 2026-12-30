@@ -7,7 +7,7 @@ function reconcile(g){
  const before=structuredClone(g)
  const {lines,f,overhead,idleWage,sharedPower}=D.operations(g)
  assert.deepEqual(g,before,'opening the overview never mutates a save')
- assert.equal(lines.length,13)
+ assert.equal(lines.length,D.products.length+D.labCount)
  assert.equal(total(lines,'income'),cents(f.income))
  assert.equal(total(lines,'wage')+cents(idleWage),cents(f.wage))
  assert.equal(total(lines,'power')+cents(sharedPower),cents(f.power))
@@ -28,7 +28,7 @@ function reconcile(g){
  g.lines[0].lv=1
  g.markets[0].share=64;g.markets[0].use=60
  assert.equal(reconcile(g)[5].income,D.economic(g).income)
- g.lines[6].lv=3
+ g.lines[6].lv=2
  for(let i=0;i<2;i++)assert.ok(D.raise(g,D.offers(g)[0].firm))
  const both=reconcile(g)
  assert.ok(both[5].income>0&&both[11].income>0)
@@ -46,7 +46,7 @@ function reconcile(g){
 }
 {
  const g=D.fresh(2)
- g.week=22;g.principle=2;g.nextEvent=g.nextBill=200
+ g.skills[0]=22;g.week=22;g.principle=2;g.nextEvent=g.nextBill=200
  assert.equal(D.restore(g).books,undefined)
  assert.ok(!D.start(g,0,5,10));assert.equal(g.books,undefined)
  assert.ok(D.start(g,5,2,4));assert.equal(g.books.since,22)
@@ -72,7 +72,7 @@ for(let n=0;n<120;n++){
  for(let i=0;i<n%4;i++)assert.ok(D.raise(g,D.offers(g)[0].firm))
  g.principle=n%3
  if(n%3===1)g.laws=[0,1,2,3]
- g.lines.forEach((line,i)=>line.lv=(i+n)%6)
+ g.lines.forEach((line,i)=>line.lv=(i+n)%(D.limit(i)+1))
  if(D.robots(g))g.people=0
  g.markets.forEach((m,i)=>{m.share=(n*5+i*3)%101;m.use=(n*7+i*13)%101})
  for(const k of [0,1,2])D.permit(g,k)

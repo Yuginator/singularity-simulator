@@ -9,6 +9,7 @@ const D=require('../site/genesis.js')
  assert.ok(!('data' in g))
  assert.ok(D.start(g,0,3,5))
  g.labs[0].p=.4
+ g.skills[0]=22
  Object.assign(g.lines[0],{lv:1,wait:true})
  const legacy={...structuredClone(g),data:0}
  const loaded=D.restore(legacy)

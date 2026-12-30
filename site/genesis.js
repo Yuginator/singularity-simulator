@@ -15,17 +15,19 @@ function calendar(g,week=g.week){
 }
 const {
   PRODUCT, MARKET, SKILL, labCount, productJob, productId, startingSkills, stages, skills, research,
-  markets, products, paths, milestones, maxLevel, increments, stageFor, combos, endings, scales,
-  legacyBudgets, productBudget, acquisitionBonus
+  markets, products, paths, milestones, maxLevel, stageFor, combos, endings, scales,
+  limit, step, routes, owner, requires, missing, maturity, world:isWorld, worlds, productBudget, acquisitionBonus
 } = (typeof module !== 'undefined' ? require('./content/catalog.js') : GameCatalog)
 function linked(g,key){
  const [,a,x,b,y]=combos[key]
  return g.lines[a].lv>=x&&g.lines[b].lv>=y
 }
-const endingProgress=(g,id)=>sum(endings[id][1].map(i=>lv(g,i)))
-const eligible=g=>endings.flatMap((_,i)=>endingProgress(g,i)===3*maxLevel?[i]:[])
+const missingProjects=(g,id,k=g.lines[id].lv)=>missing(j=>g.lines[j].lv,id,k)
+const endingProgress=(g,id)=>lv(g,endings[id][1][0])
+const eligible=g=>endings.flatMap((_,i)=>endingProgress(g,i)?[i]:[])
 const ready=(scores,id)=>paths[id].every(([key,n])=>scores[key]>=n)
-const discovered=(g,id)=>!!g.lines[id]&&(!!g.lines[id].discovery||!!g.lines[id].lv||ready(g.skills,id))
+const discovered=(g,id)=>!!g.lines[id]&&(!!g.lines[id].discovery||!!g.lines[id].lv||
+ !missingProjects(g,id,0).length&&ready(g.skills,id))
 const catalog=g=>g.lines.flatMap((t,id)=>discovered(g,id)?[id]:[])
  .sort((a,b)=>(g.lines[a].discovery?.week??g.week)-(g.lines[b].discovery?.week??g.week))
 function recentProduct(g,id){
@@ -34,18 +36,18 @@ function recentProduct(g,id){
 }
 function discover(g,quiet=false){
  g.lines.forEach((t,id)=>{
-  if(t.discovery||!ready(g.skills,id))return
-  t.discovery={week:quiet?0:g.week,source:'lab'}
-  if(!quiet)log(g,'新品','研究院发现「'+products[id][0]+'」，可以立项了。')
+  if(t.discovery||missingProjects(g,id,0).length||!ready(g.skills,id))return
+  t.discovery={week:quiet?0:g.week,source:requires(id,0).length?'network':'lab'}
+  if(!quiet)log(g,'新品','产品工坊新增「'+products[id][0]+'」，可以立项了。')
  })
 }
 // A public example saves up to one research breakthrough. Later stages still use the core skill.
 function productNeeds(g,id,level=g.lines[id].lv){
  const [,,key,min]=products[id]
- const required=min+increments[level]
- if(g.lines[id].discovery?.source!=='market')return [[key,required]]
+ const required=step(id,level).skill
+ if(level||g.lines[id].discovery?.source!=='market'||!paths[id].length)return [[key,required]]
  const needs=paths[id].map(([k,n])=>[k,Math.max(k===key?required:0,n-12,Math.ceil(n*.7))])
- return level?needs.slice(0,1):needs
+ return needs
 }
 // Launch happens after settlement, so the following week is the first of 13.
 function leadWeeks(g,id){
@@ -54,7 +56,7 @@ function leadWeeks(g,id){
 }
 function debut(g,id,rival){
  const t=g.lines[id]
- if(!id||t.debut)return
+ if(!id||isWorld(id)||t.debut)return
  t.debut={week:g.week,rival}
  const name='「'+products[id][0]+'」'
  if(rival===-1){
@@ -140,13 +142,13 @@ const project=(g,i)=>all(g)[i]
 const title=i=>i<labCount?skills[i]+'研究':products[productId(i)][0]
 const reserved=t=>t.run
 // A live product still needs its AI lead for sales, even between releases.
-const leadActive=(t,i)=>t.run||i>=labCount&&t.lv>0
+const leadActive=(t,i)=>t.run||i>=labCount&&t.lv>0&&!isWorld(productId(i))
 const leadCards=(t,i)=>t.lead===-2&&leadActive(t,i)?2:0
-const robots=g=>lv(g,PRODUCT.CODE)>=6
+const robots=g=>lv(g,PRODUCT.CODE)>=3
 const aiCost=g=>g.skills[3]>=60?1:2
 const halted=g=>g.skills[SKILL.ALIGNMENT]<mod(g,'moratorium')
 const selfCards=g=>g.rights[POWER.SELF]&&!halted(g)?4:0
-const seats=(g,t)=>Math.max(1,t.h-(lv(g,PRODUCT.TUTOR)>=6?1:0))
+const seats=(g,t)=>Math.max(1,t.h-(lv(g,PRODUCT.TUTOR)>=2?1:0))
 // trial previews just one launch. Other waiting jobs never compete for stock.
 function allocation(g,trial=-1){
  let people=g.people,cards=g.cards-selfCards(g),bots=0
@@ -165,12 +167,10 @@ function allocation(g,trial=-1){
  })
  return {people:robots(g)?0:people,cards,bots,used}
 }
-const canBot=g=>g.stage>=1||lv(g,PRODUCT.CODE)>=3
+const canBot=g=>g.stage>=1||lv(g,PRODUCT.CODE)>=2
 function requirements(g,i){
  if(i>=labCount){
   const t=g.lines[productId(i)]
-  // Pre-expansion paid work keeps its contract, including across an outage.
-  if((t.run||t.interrupted)&&!t.scaled)return legacyBudgets[t.lv]
   return productBudget(productId(i),t.lv)
  }
  if(i===SKILL.ALIGNMENT)return scales[0]
@@ -181,13 +181,13 @@ function requirements(g,i){
 function weekly(g,i){
  const l=requirements(g,i)
  if(i<labCount)return l.weekly
- const factor=linked(g,'auto')?(l.field>=6 ? .4 : 0):lv(g,PRODUCT.CODE)>=5 ? .8 : 1
+ const factor=linked(g,'auto')?.4:lv(g,PRODUCT.CODE)>=3 ? .8 : 1
  return Math.round(l.weekly*factor*100)/100
 }
 // Renewal preserves any higher commitment; the new minimum is a request,
 // not a reservation. Blocked projects hold no resources.
 function prepareRenewal(t,id){
- if(!t.wait||t.interrupted||t.lv>=maxLevel)return
+ if(!t.wait||t.interrupted||t.lv>=limit(id))return
  const l=productBudget(id,t.lv)
  t.h=Math.max(t.h,l.h);t.c=Math.max(t.c,l.c)
 }
@@ -200,10 +200,13 @@ function gate(g,i){
  if(i<4&&halted(g))return '停研 · 对齐度需 ≥80%'
  if(i<labCount)return g.skills[i]>=100&&(i!==4||g.control>=100)?'已达到上限':''
  if(!discovered(g,productId(i)))return '尚未开放'
- if(t.lv===maxLevel)return '路线已完成'
+ const id=productId(i)
+ if(t.lv>=limit(id))return '路线已完成'
+ const parents=missingProjects(g,id)
+ if(parents.length)return '先研发'+parents.map(p=>p.name).join('、')
  const missing=productNeeds(g,productId(i)).filter(([key,n])=>g.skills[key]<n)
  if(missing.length)return '需要'+missing.map(([key,n])=>skills[key]+' '+n).join('、')+' 点'
- if(g.stage<stageFor(t.lv))return '需要 '+stages[stageFor(t.lv)]
+ if(g.stage<stageFor(id,t.lv))return '需要 '+stages[stageFor(id,t.lv)]
  return ''
 }
 const cost=(g,i)=>i===SKILL.ALIGNMENT?6:requirements(g,i).fee
@@ -219,7 +222,7 @@ function launchCheck(g,i,a=allocation(g,i)){
  const cards=Math.max(0,-a.cards-unused)
  // A costly automatic renewal must leave four weeks of its own operating
  // costs in the bank. Nothing is precharged and manual starts remain possible.
- const runway=!paid&&i>=labCount&&t.wait&&t.lv>=3?round(4*weekly(g,i)):0
+ const runway=!paid&&i>=labCount&&t.wait&&l.field>=6?round(4*weekly(g,i)):0
  const cash=paid?0:Math.max(0,round(cost(g,i)+runway-g.cash))
  const reserve=t.managed&&!paid?(a.cards<buffer(g)?'已预留算力':!affordable(g,cost(g,i))?'已预留现金':''):''
  const reason=rule||minimum||(people?'缺少人手':cards?'缺少 '+cards+' 张算力卡':cash?'资金不足':reserve)
@@ -253,7 +256,6 @@ function launch(g,i){
   log(g,'复工',title(i)+'从原进度继续。')
  }else{
   if(i<4)t.tier=scales.indexOf(requirements(g,i))
-  if(i>=labCount)t.scaled=true
   books(g).lines[i].opening+=cost(g,i)
   spend(g,cost(g,i));t.stop=false
   if(t.managed)dispatchNote(g,'续研'+title(i)+' · −'+cost(g,i)+' 万')
@@ -321,59 +323,46 @@ function move(g,i,k){
 // Missing values in a pre-expansion company imply no prior orders or conversions.
 const cities=['霓虹港','万卷城','长生湾','熔炉城','天穹站','首都区']
 const garrisoned=(g,i)=>!!g.markets[i].garrison
-const brigades=g=>lv(g,PRODUCT.ROBOTICS)===maxLevel?Math.max(0,1+Math.floor((g.lines[PRODUCT.ROBOTICS].weeks||0)/3)-g.markets.filter(m=>m.garrison||m.relief).length):0
-const patients=(g,social)=>lv(g,PRODUCT.MEDICINE)>=4?Math.floor((social||economic(g).social).coverage[PRODUCT.MEDICINE]*10000):0
+const brigades=g=>lv(g,PRODUCT.LEGION)>0?Math.max(0,1+Math.floor((g.lines[PRODUCT.LEGION].weeks||0)/3)-g.markets.filter(m=>m.garrison||m.relief).length):0
+const patients=(g,social)=>lv(g,PRODUCT.MEDICINE)>=2?Math.floor((social||economic(g).social).coverage[PRODUCT.MEDICINE]*10000):0
 // All customer counts use the simulation's existing 10,000-person market sample.
-const faithful=g=>lv(g,PRODUCT.COMPANION)>=6?Math.min(g.lines[PRODUCT.COMPANION].faithful||0,Math.floor(g.markets[MARKET.INFORMATION].share*g.markets[MARKET.INFORMATION].use)):0
-const influence=g=>Math.min(3,Math.floor(faithful(g)/250)*.5)*(linked(g,'faith')?2:1)
+const faithful=g=>lv(g,PRODUCT.HIVE)>0?Math.min(g.lines[PRODUCT.COMPANION].faithful||0,Math.floor(g.markets[MARKET.INFORMATION].share*g.markets[MARKET.INFORMATION].use)):0
+const influence=g=>Math.min(3,Math.floor(faithful(g)/250)*.5)
 function convert(g,social){
  const t=g.lines[PRODUCT.COMPANION],current=faithful(g)
  const eligible=Math.floor(social.coverage[PRODUCT.COMPANION]*10000)
- const rate=(t.lv===maxLevel?.05:.02)*(1+social.benefits[PRODUCT.COMPANION]*20)
+ const rate=(t.lv===2?.05:.02)*(1+social.benefits[PRODUCT.COMPANION]*20)
  t.faithful=current+Math.ceil(Math.max(0,eligible-current)*rate)
  if(t.faithful&&current===0)log(g,'教团','第一批伴侣用户宣誓效忠。')
 }
 // Social reach uses the same market sample as patients and followers.
 const reach=(g,m)=>g.markets[m].use*g.markets[m].share/10000
-const referrals=g=>lv(g,PRODUCT.CHAT)>=6?round(reach(g,0)*(lv(g,PRODUCT.CHAT)===maxLevel?50:25)):0
-const monopoly=g=>lv(g,PRODUCT.CHAT)===maxLevel&&owns(g,MARKET.INFORMATION)
-const pupils=g=>lv(g,PRODUCT.TUTOR)>=3?Math.floor(g.lines[PRODUCT.TUTOR].pupils||0):0
+const referrals=g=>lv(g,PRODUCT.CHAT)>=2?round(reach(g,0)*(lv(g,PRODUCT.PARTNER)>0?50:25)):0
+const monopoly=g=>lv(g,PRODUCT.PARTNER)>0&&owns(g,MARKET.INFORMATION)
+const pupils=g=>lv(g,PRODUCT.TUTOR)>=1?Math.floor(g.lines[PRODUCT.TUTOR].pupils||0):0
 // As students graduate, the AI's strongest value shapes the workforce.
-const graduates=g=>lv(g,PRODUCT.TUTOR)===maxLevel?pupils(g)/10000:0
+const graduates=g=>lv(g,PRODUCT.TUTOR)>=2?pupils(g)/10000:0
 const teaching=(g,aim)=>intent(g)===aim?round(graduates(g)*30):0
-const colonists=g=>lv(g,PRODUCT.SCIENCE)>=6?g.lines[PRODUCT.SCIENCE].settlers||100:0
+const colonists=g=>lv(g,PRODUCT.SCIENCE)>=5?g.lines[PRODUCT.SCIENCE].settlers||100:0
 const arrivals=g=>linked(g,'settlers')?300:100
 const supplyWeeks=g=>13-(g.lines[PRODUCT.SCIENCE].weeks||0)%13
 function communities(g,social){
  const school=g.lines[PRODUCT.TUTOR],mars=g.lines[PRODUCT.SCIENCE]
- if(school.lv>=3){
+ if(school.lv>=1){
   const old=school.pupils||0
-  school.pupils=old+Math.max(0,social.coverage[PRODUCT.TUTOR]*10000-old)/(school.lv>=4?13:26)*(linked(g,'press')?2:1)*(1+social.benefits[PRODUCT.TUTOR]*3)
+  school.pupils=old+Math.max(0,social.coverage[PRODUCT.TUTOR]*10000-old)/(school.lv>=2?13:26)*(linked(g,'press')?2:1)*(1+social.benefits[PRODUCT.TUTOR]*3)
  }
  if(g.week%4===0){
-  if(mars.lv>=5)g.cards+=linked(g,'orbit')?6:2
-  if(lv(g,PRODUCT.CODE)===maxLevel)g.cards+=Math.floor(g.markets[MARKET.INDUSTRY].share/10)
+  if(mars.lv>=5)g.cards+=2
+  if(lv(g,PRODUCT.CODE)>=4)g.cards+=Math.floor(g.markets[MARKET.INDUSTRY].share/10)
  }
- if(mars.lv===maxLevel)g.cards+=4
- if(mars.lv>=6){
+ if(mars.lv>=5){
   mars.weeks=(mars.weeks||0)+1
   if(mars.weeks%13===0){
    mars.settlers=colonists(g)+arrivals(g)
    log(g,'火星','殖民地已达 '+mars.settlers+' 人。')
   }
  }
-}
-const decreeWait=g=>Math.max(0,(g.lines[PRODUCT.GOVERNMENT].nextDecree||0)-g.week)
-function decree(g,i){
- if(g.end||g.queue.length||lv(g,PRODUCT.GOVERNMENT)!==maxLevel||decreeWait(g)||!Number.isInteger(i)||!bills[i]||!world.billOpen(g,i))return false
- const repeal=law(g,i)
- if(g.bill?.id===i)parliament.close(g,true)
- else g.laws=repeal?g.laws.filter(k=>k!==i):[...g.laws,i]
- g.lines[PRODUCT.GOVERNMENT].nextDecree=g.week+13
- g.support-=8
- log(g,'议会','机器主权 · 直接'+(repeal?'废止':'颁布')+'《'+bills[i][0]+'》')
- update(g)
- return true
 }
 function deployment(g){
  if(tree.has(g,14))return {relief:true,share:0,support:8,reg:-3}
@@ -382,7 +371,7 @@ function deployment(g){
 }
 function occupy(g,i){
  if(g.end||g.queue.length||!brigades(g)||!Number.isInteger(i)||!markets[i]||garrisoned(g,i)||g.markets[i].relief||
-  !tree.has(g,14)&&!g.lines.some((t,id)=>t.lv&&products[id][1]===i))return false
+  !tree.has(g,14)&&!g.lines.some((t,id)=>t.lv&&!isWorld(id)&&products[id][1]===i))return false
  const m=g.markets[i]
  const mission=deployment(g)
  g.support+=mission.support;g.reg+=mission.reg
@@ -392,7 +381,6 @@ function occupy(g,i){
  }else{
   m.garrison=true
   transfer(m,mission.share,i)
-  if(linked(g,'empire'))g.lines[PRODUCT.GOVERNMENT].nextDecree=g.week
   log(g,'军团',cities[i]+'已被占领。'+markets[i][0]+'市场不再受监管限售和《市场公平法》限制。')
  }
  checkMilestones(g);update(g);checkEnd(g)
@@ -401,21 +389,21 @@ function occupy(g,i){
 const weakestOther=(g,i)=>[0,1,2,3].filter(j=>j!==i).sort((a,b)=>g.skills[a]-g.skills[b])[0]
 function sharedSkills(g,k){
  const base=g.candidates[k][1]
- const trained=lv(g,PRODUCT.TUTOR)>=6?base.map((n,i)=>Math.max(n,...g.team.map(j=>g.candidates[j][1][i]))):base
- const boost=(lv(g,PRODUCT.MEDICINE)===maxLevel?5:0)+(linked(g,'human')?10:0)
+ const trained=lv(g,PRODUCT.TUTOR)>=2?base.map((n,i)=>Math.max(n,...g.team.map(j=>g.candidates[j][1][i]))):base
+ const boost=(lv(g,PRODUCT.MEDICINE)>=5?5:0)+(linked(g,'human')?10:0)
  return boost?trained.map(n=>cap(n+boost)):trained
 }
 function odds(g,i){
  if(i===SKILL.ALIGNMENT)return 100
- const chance=Math.min(96,66+role(g,i)[2]+g.labs[i].pity+mod(g,'odds')+(lv(g,PRODUCT.SCIENCE)>=2?8:0)+(lv(g,PRODUCT.CHAT)>=5?8:0)+Math.max(0,Math.floor(g.labs[i].c/requirements(g,i).scale)-5)*2)
+ const chance=Math.min(96,66+role(g,i)[2]+g.labs[i].pity+mod(g,'odds')+(lv(g,PRODUCT.SCIENCE)>=2?8:0)+(lv(g,PRODUCT.CHAT)>=2?8:0)+Math.max(0,Math.floor(g.labs[i].c/requirements(g,i).scale)-5)*2)
  // Both labs must fail for the project to fail.
- return lv(g,PRODUCT.SCIENCE)>=6?round(100-(100-chance)**2/100):chance
+ return lv(g,PRODUCT.SCIENCE)>=5?round(100-(100-chance)**2/100):chance
 }
 const duration=(g,i)=>i<labCount?i===SKILL.ALIGNMENT?8:15+Math.floor(requirements(g,i).skill/25):requirements(g,i).weeks
-const outageRate=g=>lv(g,PRODUCT.SCIENCE)===maxLevel?1:lv(g,PRODUCT.ROBOTICS)>=6?.75:.5
+const outageRate=g=>lv(g,PRODUCT.SCIENCE)>=5?1:lv(g,PRODUCT.FACTORY)>0?.75:.5
 // Research teams learn from products in use, without a separate inventory.
 function fieldBonus(g,i){
- if(i===0&&lv(g,PRODUCT.CHAT)>=3)return round(5+10*reach(g,0))
+ if(i===0&&lv(g,PRODUCT.CHAT)>=2)return round(5+10*reach(g,0))
  if(i===1&&lv(g,PRODUCT.SCIENCE)>=4)return round(5+10*reach(g,4))
  if(i===3)return Math.min(10,Math.floor(colonists(g)/100))
  if(i===SKILL.ALIGNMENT&&owns(g,MARKET.INFORMATION))return 20
@@ -423,7 +411,7 @@ function fieldBonus(g,i){
 }
 function speed(g,i,ratio){
  const t=project(g,i)
- const bonus=i<labCount?world.labRate(g,i)*(1+(g.openResearch||0))*(owns(g,MARKET.SCIENCE)?1.25:1)*(lv(g,PRODUCT.CODE)>=4?1.2:1)*(law(g,1)?1.3:1):(owns(g,MARKET.EDUCATION)?1.2:1)*(lv(g,PRODUCT.CODE)>=2?1.15:1)*(lv(g,PRODUCT.ROBOTICS)>=4?1.1:1)
+ const bonus=i<labCount?world.labRate(g,i)*(1+(g.openResearch||0))*(owns(g,MARKET.SCIENCE)?1.25:1)*(lv(g,PRODUCT.CODE)>=4?1.2:1)*(law(g,1)?1.3:1):(owns(g,MARKET.EDUCATION)?1.2:1)*(lv(g,PRODUCT.CODE)>=2?1.15:1)*(lv(g,PRODUCT.FACTORY)>0?1.1:1)
  const l=requirements(g,i)
  const rate=(Math.max(l.h,t.h)*.19+Math.max(l.c,t.c)*.085)/l.scale*(1+role(g,i)[0])*bonus*(1+fieldBonus(g,i)/100)*(1+(mod(g,i<labCount?'lab':'dev')+(i<labCount?teaching(g,0):0))/100)
  // Extra staff, leadership, and automation only accelerate engineering.
@@ -482,8 +470,8 @@ function advance(g,i,ratio){
   if(i<4&&g.company.follow?.id==='paper')g.company.follow.published=true
   t.pity=0;t.retry=false;t.lv++
   const old=g.skills[i],oldStage=stage(g),oldRank=modelRank(g)
-  g.skills[i]=cap(old+(i===SKILL.ALIGNMENT?(16+traitBonus(g,t.lead,'align')):12+mod(g,'gain')+(lv(g,PRODUCT.SCIENCE)===maxLevel?3:0)))
-  if(i<4&&lv(g,PRODUCT.SCIENCE)===maxLevel){
+  g.skills[i]=cap(old+(i===SKILL.ALIGNMENT?(16+traitBonus(g,t.lead,'align')):12+mod(g,'gain')+(lv(g,PRODUCT.SCIENCE)>=5?3:0)))
+  if(i<4&&lv(g,PRODUCT.SCIENCE)>=5){
    const j=weakestOther(g,i),before=g.skills[j]
    g.skills[j]=cap(before+6)
    if(before<100)log(g,'突破','火星实验室 · '+skills[j]+' '+before+' → '+g.skills[j])
@@ -498,18 +486,19 @@ function advance(g,i,ratio){
  }
  const id=productId(i),[name,,,,,route]=products[id]
  t.lv++
- if(t.lv===maxLevel)react(g,'finish',[t.lead])
+ if(t.lv===limit(id))react(g,'finish',[t.lead])
  if(t.lv===1)debut(g,id,-1)
- if(t.lv===1)g.speech='有人开始用我们的'+name+'了！'
+ if(isWorld(id))g.speech=name+'已就绪。'+worlds[id-PRODUCT.ECONOMY][3]
+ else if(t.lv===1)g.speech='有人开始用我们的'+name+'了！'
  launches.queue(g,id)
  reputation.release(g,id,t)
  bulletin(g,i,{level:t.lv})
- log(g,t.lv===1?'上线':'升级',name+' · '+route[t.lv-1][0])
+ log(g,isWorld(id)?'文明':t.lv===1?'上线':'升级',name===route[t.lv-1][0]?name:name+' · '+route[t.lv-1][0])
  for(const [key,[combo,a,x,b,y]] of Object.entries(combos)){
   if(((id===a&&t.lv===x)||(id===b&&t.lv===y))&&linked(g,key))log(g,'组合',combo+' · '+products[a][0]+' × '+products[b][0])
  }
- if(id===PRODUCT.MEDICINE&&t.lv===maxLevel)g.reg+=5
- if(id===PRODUCT.CODE&&t.lv===6){
+ if(id===PRODUCT.MEDICINE&&t.lv===limit(id))g.reg+=5
+ if(id===PRODUCT.CODE&&t.lv===3){
   g.people=0
   if(g.orders?.some(o=>o.kind===0)){
    g.orders=g.orders.filter(o=>o.kind!==0)
@@ -517,8 +506,7 @@ function advance(g,i,ratio){
   }
   g.queue.push({kind:'robot'})
  }
- delete t.scaled
- if(t.lv<maxLevel&&!t.stop){t.wait=true;prepareRenewal(t,id)}
+ if(t.lv<limit(id)&&!t.stop){t.wait=true;prepareRenewal(t,id)}
  else delete t.managed
  t.humans=null
  t.stop=false
@@ -539,9 +527,9 @@ function economic(g){
  const {growth,outputs,economy}=forecastMarkets(g)
  const load=capacity.snapshot(g,outputs)
  g.lines.forEach((t,id)=>{
-  if(!t.lv)return
+  if(!t.lv||isWorld(id))return
   const m=products[id][1],o=outputs[m]
-  o.sales=Math.max(o.sales,1+t.lv*.085)
+  o.sales=Math.max(o.sales,1+maturity(id,t.lv)*.085)
  })
  const social=labour.impact(g,outputs,load.service,economy)
  let raw=0
@@ -549,7 +537,7 @@ function economic(g){
   const {use}=g.markets[i]
   const base=use*o.board[0].billable/10000
   const contract=i===MARKET.GOVERNMENT?world.govSales(g):1
-  const premium=[lv(g,PRODUCT.COMPANION)>=2?1.25:1,1,lv(g,PRODUCT.MEDICINE)>=2?1.3:1,(lv(g,PRODUCT.ROBOTICS)>=2?1.25:1)*(lv(g,PRODUCT.CODE)===maxLevel?1.3:1),1,1][i]
+  const premium=[lv(g,PRODUCT.COMPANION)>=2?1.25:1,1,lv(g,PRODUCT.MEDICINE)>=2?1.3:1,(lv(g,PRODUCT.ROBOTICS)>=2?1.25:1)*(lv(g,PRODUCT.CODE)>=4?1.3:1),1,1][i]
   o.discount=pricing.erosion(o.power)
   // Restricted service reduces both billable usage and next week's customer choice.
   o.service=load.service
@@ -570,7 +558,7 @@ function economic(g){
  const power=round((g.cards*.135+raw)*(1-saving)*(g.powerDeal?.through>=g.week?1-g.powerDeal.discount/100:1)+load.fee)
  const wage=round(g.people*.46+sum(g.team.map(k=>g.partners[k][2])))
  const dev=allocation(g).cards<0?0:round(sum(all(g).map((_,i)=>researchBill(g,i,load.pace))))
- const compliance=parliament.fees(g,round(income-royalties),score,lv(g,PRODUCT.GOVERNMENT)>=4)
+ const compliance=parliament.fees(g,round(income-royalties),score,lv(g,PRODUCT.GOVERNMENT)>=2)
  const lobby=g.company.tier>=2&&g.bill?.lobby?1:0
  const other=round(.4+compliance+lobby)
  const expense=round(power+wage+dev+other+licenses)
@@ -596,7 +584,7 @@ function compete(g,f){
  pricing.settle(g,f.outputs,f.flows,parliament.lobby(g))
  cooperation.settle(g,f.flows)
  f.outputs.forEach((o,i)=>settleMarket(g,i,o))
- if(lv(g,PRODUCT.COMPANION)>=6)convert(g,f.social)
+ if(lv(g,PRODUCT.HIVE)>0)convert(g,f.social)
  rivalModels(g)
 }
 const humans=g=>g.control>=60&&g.skills[SKILL.ALIGNMENT]>=60
@@ -636,7 +624,7 @@ function importance(g,i,report){
   return (tree.has(g,9)&&weak?60:0)+(goal===0?110:45)+(weak?22:0)+needed*24+((goal===1&&i===3)?40:0)+(preference(g)[0]===i?8:0)
  }
  const id=productId(i),m=products[id][1],market=g.markets[m]
- const fresh=!g.lines.some((t,j)=>(t.lv||t.run)&&products[j][1]===m)
+ const fresh=!g.lines.some((t,j)=>!isWorld(j)&&(t.lv||t.run)&&products[j][1]===m)
  const fit=[
   [PRODUCT.SCIENCE, PRODUCT.CODE, PRODUCT.CHAT],
   [PRODUCT.MEDICINE, PRODUCT.TUTOR, PRODUCT.COMPANION],
@@ -762,7 +750,7 @@ function dispatch(g){
  const open=i=>{
   const t=project(g,i)
   if(t.run||t.wait||t.manual||gate(g,i))return false
-  return i<labCount?allowed(g,POWER.RESEARCH)&&(i!==4||g.skills[SKILL.ALIGNMENT]<(tree.has(g,7)?90:80)||g.control<70):allowed(g,POWER.PRODUCT)&&!t.lv
+  return i<labCount?allowed(g,POWER.RESEARCH)&&(i!==4||g.skills[SKILL.ALIGNMENT]<(tree.has(g,7)?90:80)||g.control<70):allowed(g,POWER.PRODUCT)&&!t.lv&&!isWorld(productId(i))
  }
  if(allowed(g,POWER.FINANCE))procure(g,order,open)
  for(const i of order)if(open(i))launchPlan(g,i)
@@ -831,7 +819,7 @@ function exercise(g,text){
 }
 function director(g){
  if(spare(g)<2)return false
- const list=g.lines.flatMap((t,i)=>!t.manual&&!t.noLead&&commitments.owner(g,productJob(i))==null&&t.lead!==-2&&(t.lv||reserved(t))?[i]:[])
+ const list=g.lines.flatMap((t,i)=>!t.manual&&!t.noLead&&commitments.owner(g,productJob(i))==null&&t.lead!==-2&&(t.lv&&!isWorld(i)||reserved(t))?[i]:[])
  const order=[
   [PRODUCT.SCIENCE, PRODUCT.CODE, PRODUCT.CHAT],
   [PRODUCT.MEDICINE, PRODUCT.TUTOR, PRODUCT.COMPANION],
@@ -897,13 +885,13 @@ function society(g,f){
  g.openResearch=f.social.science*.3
  g.recovery=g.unemployment<7?(g.recovery||0)+1:0
  parliament.scrutiny(g,f.social)
- g.reg+=mod(g,'reg')-(owns(g,MARKET.GOVERNMENT)?.35:0)-(lv(g,PRODUCT.GOVERNMENT)>=3?.4:0)
+ g.reg+=mod(g,'reg')-(owns(g,MARKET.GOVERNMENT)?.35:0)-(lv(g,PRODUCT.GOVERNMENT)>=2?.4:0)
  g.control+=mod(g,'control')
  g.skills[SKILL.ALIGNMENT]+=mod(g,'align')
- if(lv(g,PRODUCT.COMPANION)===maxLevel)g.skills[SKILL.ALIGNMENT]-=.3
+ if(lv(g,PRODUCT.HIVE)>0)g.skills[SKILL.ALIGNMENT]-=.3
  parliament.begin(g)
 }
-const lobbyPower=g=>(1.8+(lv(g,PRODUCT.GOVERNMENT)>=5?1:0))*(owns(g,MARKET.GOVERNMENT)?1.5:1)+influence(g)+round(graduates(g)*3)+mod(g,'lobby')
+const lobbyPower=g=>(1.8+(lv(g,PRODUCT.GOVERNMENT)>=2?1:0))*(owns(g,MARKET.GOVERNMENT)?1.5:1)+influence(g)+round(graduates(g)*3)+mod(g,'lobby')
 function politics(g){
  const b=g.bill
  if(!b)return
@@ -918,7 +906,7 @@ function checkMilestones(g){
   if(g.firstMarkets[i]||m.share<=50)return
   g.firstMarkets[i]=true
   g.lines.forEach((t,id)=>{
-   if(!t.lv||products[id][1]!==i)return
+   if(!t.lv||isWorld(id)||products[id][1]!==i)return
    react(g,'market',[t.lead])
    reputation.marketLead(g,id,t.lead,i)
   })
@@ -961,14 +949,14 @@ function settleWorld(g,f){
  society(g,f)
  const gov=g.lines[PRODUCT.GOVERNMENT]
  if(gov.pilotLeft&&!--gov.pilotLeft){
-  log(g,'政务','政务助手试点结束，恢复收费。')
+  log(g,'政务','企业智能体试点结束，恢复收费。')
  }
  communities(g,f.social)
- if(lv(g,PRODUCT.ROBOTICS)===maxLevel){
-  const t=g.lines[PRODUCT.ROBOTICS]
+ if(lv(g,PRODUCT.LEGION)>0){
+  const t=g.lines[PRODUCT.LEGION]
   t.weeks=(t.weeks||0)+1
   if(t.weeks%3===0)g.cards+=4
- }else if(lv(g,PRODUCT.ROBOTICS)>=5&&g.week%6===0)g.cards+=2
+ }else if(lv(g,PRODUCT.DEFENSE)>=2&&g.week%6===0)g.cards+=2
 }
 function closeQuarter(g){
  const q=reports.close(g,reputation.profitLeader)
@@ -1126,7 +1114,6 @@ function purchase(g,i,count=1){
   case 0:if(robots(g))return false;capacity.schedule(g,i,count);break
   case 2:capacity.schedule(g,i,count);break
   case 3:return false // Equity requires a selected offer.
-  case 5:if(!g.bill||lv(g,PRODUCT.GOVERNMENT)<6)return false;g.support-=5;parliament.close(g,false);break
   default:return false
  }
  spend(g,n);update(g);return true
@@ -1154,25 +1141,25 @@ const {
 const {
   recordMove, rivals, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
 } = (typeof module !== 'undefined' ? require('./systems/rivals.js') : RivalCompanies)({
-  PRODUCT, products, paths, increments, maxLevel, ready, debut, log, rng, sum, round,
+  PRODUCT, products, paths, step, missing, limit, ready, debut, log, rng, sum, round,
   cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i),researchRate:(g,r)=>parliament.researchRate(g,r)*(1+(g.openResearch||0))
 })
 const parliament=(typeof module!=='undefined'?require('./systems/parliament.js'):Parliament)({
  cap,round,rng,log,bills,law,world,products,MARKET,rivals,taxPositions,POWER,oversight,researchScore,recordMove
 })
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
- audience,PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,
+ audience,PRODUCT,products,isWorld,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,
  relations:(...args)=>cooperation.relations(...args)
 })
 const cooperation=(typeof module!=='undefined'?require('./systems/cooperation.js'):Cooperation)({
- products,rivals,tree,pricing,round,sum,log,recordMove,economic
+ products,isWorld,rivals,tree,pricing,round,sum,log,recordMove,economic
 })
 const labour=(typeof module!=='undefined'?require('./systems/society.js'):SocialEconomy)({
  PRODUCT,MARKET,products,cap,law,mod,graduates,teaching
 })
 const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarkets, settleMarket} =
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({
-    audience, PRODUCT, MARKET, rivals, markets, products, maxLevel, round, sum, cap, log,
+    audience, PRODUCT, MARKET, rivals, markets, products, maxLevel, maturity, isWorld, round, sum, cap, log,
     labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, lv, teaching, referrals,
     traitBonus, mod, echoes, law, leadWeeks, halted, faithful, promotion:(...args)=>launches.promotion(...args)
  })
@@ -1183,11 +1170,11 @@ const reports=(typeof module!=='undefined'?require('./quarterly.js'):Quarterly)(
  round,cents,cap,researchScore,modelRank,dominates,productJob
 })
 const reputation = (typeof module !== 'undefined' ? require('./systems/reputation.js') : Reputation)({
- cap, products, skills, stages, markets, maxLevel, stage, modelRank, productJob,
+ cap, products, skills, stages, markets, limit, stage, modelRank, productJob,
  onChange: reports.recordReputation
 })
 const initiative=(typeof module!=='undefined'?require('./systems/initiative.js'):PartnerInitiative)({
- founders,post,products,productId,labCount,title,log,react
+ founders,post,products,isWorld,productId,labCount,title,log,react
 })
 const {
   books, operations, settleOperations
@@ -1235,10 +1222,10 @@ function tick(g){
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
   PRODUCT, MARKET, SKILL, POWER, audience, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
-  maxLevel, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
+  limit, step, routes, owner, requires, missingProjects, maturity, isWorld, worlds, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,
-  brigades, deployment, garrisoned, occupy, faithful, influence, patients, decreeWait, decree,
+  brigades, deployment, garrisoned, occupy, faithful, influence, patients,
   weakestOther, sharedSkills, founding, funds, founders, investor, ownership,
   valuation, offers, raise, repurchase, buyback, shareholderVote, firmName,
   acquisitionNames, weights, commercial, discovered, catalog, discover, paths,

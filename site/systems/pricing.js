@@ -1,6 +1,6 @@
 // Prices are relative to each industry's going rate. Existing products and
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
-function Pricing({audience,PRODUCT,products,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,relations}){
+function Pricing({audience,PRODUCT,products,isWorld,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,relations}){
  // Keep the shipped price IDs. Retire 1 (the old 25% subsidy) on load.
  const tiers={
   0:['免费开放',0,40,1.65],2:['低价普及',.6,18,1.22],
@@ -9,7 +9,8 @@ function Pricing({audience,PRODUCT,products,markets,rivals,cap,round,sum,log,law
  const modes=Object.keys(tiers).map(Number)
  const sensitivity={
   [PRODUCT.CHAT]:1.35,[PRODUCT.CODE]:.85,[PRODUCT.TUTOR]:1.15,[PRODUCT.MEDICINE]:.25,
-  [PRODUCT.SCIENCE]:.5,[PRODUCT.GOVERNMENT]:.4,[PRODUCT.COMPANION]:.55,[PRODUCT.ROBOTICS]:.8
+  [PRODUCT.SCIENCE]:.5,[PRODUCT.GOVERNMENT]:.4,[PRODUCT.COMPANION]:.55,[PRODUCT.ROBOTICS]:.8,
+  [PRODUCT.VR]:1.1,[PRODUCT.PARTNER]:.65,[PRODUCT.FACTORY]:.7,[PRODUCT.NEURAL]:.35,[PRODUCT.DEFENSE]:.25
  }
  // One renewal decision at the new price, before the first bill. Even customers
  // who value quality highly may decline to go from free to paid.
@@ -36,7 +37,7 @@ function Pricing({audience,PRODUCT,products,markets,rivals,cap,round,sum,log,law
  const wait=(g,t)=>Math.max(0,lock(t)-g.week)
  function change(g,id,p){
   const t=g.lines[id]
-  if(!Number.isInteger(id)||!t?.lv||g.end||g.queue.length||t.pilotLeft||
+  if(!Number.isInteger(id)||!t?.lv||isWorld(id)||g.end||g.queue.length||t.pilotLeft||
      !modes.includes(p)||p===tier(t)||wait(g,t)||g.premieres?.some(d=>d.id===id&&d.level===1))return false
   set(t,p,g.week,4)
   log(g,'定价',products[id][0]+'改为'+tiers[p][0]+'。')
@@ -51,7 +52,7 @@ function Pricing({audience,PRODUCT,products,markets,rivals,cap,round,sum,log,law
   return unit*(row.paidInterest/row.interest)
  }
  // Public deployments serve more requests per user, especially advanced services.
- const intensity=p=>({0:1.7,2:1.25,3:1,4:.8}[p.price]+Math.max(0,p.lv-2)*(p.price===0?.26:p.price===2?.04:0))
+ const intensity=p=>({0:1.7,2:1.25,3:1,4:.8}[p.price]+Math.max(0,(p.depth??p.lv)-2)*(p.price===0?.26:p.price===2?.04:0))
  function inference(row,m,base,score,efficiency){
   if(!row.interest||!base)return 0
   const sector=audience.sectors[m]
@@ -60,7 +61,7 @@ function Pricing({audience,PRODUCT,products,markets,rivals,cap,round,sum,log,law
   const unit=sector.size*base*sector.cost*(1+score*.022)*(1-.006*efficiency)/10000
   return unit*sum(row.items.map(p=>p.interest*workload(p)))/row.interest
  }
- const workload=p=>intensity(p)*(1+.27*(p.lv-1)**2)
+ const workload=p=>intensity(p)*(1+.27*((p.depth??p.lv)-1)**2)
  const erosion=power=>Math.round(cap((power-40)*.78,0,42))
  // Opening funds, fixed payroll, research, outside weekly backing, financing limit.
  // Money uses the same $10k unit as the player. Backing ends after two years.
@@ -77,7 +78,7 @@ function Pricing({audience,PRODUCT,products,markets,rivals,cap,round,sum,log,law
   if(!row.items.length)return 0
   const base=g.markets[m].use*row.billable/10000
   const best=Math.max(0,...o.board.filter(x=>x!==row).map(x=>x.best?.strength||0))
-  return revenue(row,m,base,erosion(best))*(1+Math.max(...row.items.map(p=>p.lv))*.085)*(m===3&&law(g,0)?.75:1)
+  return revenue(row,m,base,erosion(best))*(1+Math.max(...row.items.map(p=>p.depth??p.lv))*.085)*(m===3&&law(g,0)?.75:1)
  }
  function statement(g,i,outputs,flow,lobby=0){
   const r=g.foes[i],b=r.business,[,fixed,budget,grant]=profiles[i]
@@ -94,7 +95,7 @@ function Pricing({audience,PRODUCT,products,markets,rivals,cap,round,sum,log,law
   const backing=g.week<=104?grant:0
   sales=round(sales);usage=round(usage)
   const transfer=flow?(flow.kind==='buy'?flow.amount:-flow.amount):0
-  const compliance=parliament.fees(g,sales,r.power,r.portfolio.some(p=>p.id===PRODUCT.GOVERNMENT&&p.lv>=4))
+  const compliance=parliament.fees(g,sales,r.power,r.portfolio.some(p=>p.id===PRODUCT.GOVERNMENT&&p.lv>=2))
   const cost=round(payroll+research+usage+compliance+lobby-Math.min(0,transfer))
   const net=round(sales+backing+Math.max(0,transfer)-cost)
   const report={sales,usage,payroll,research,backing,compliance,lobby,cost,net}
@@ -165,11 +166,11 @@ function Pricing({audience,PRODUCT,products,markets,rivals,cap,round,sum,log,law
   if(old===p)return
   recordMove(g,i,'price',t.id,old,p)
   set(t,p,g.week+1,p===0?8:4)
-  if(g.lines.some((l,j)=>(l.lv||l.run)&&products[j][1]===m)){
+  if(g.lines.some((l,j)=>!isWorld(j)&&(l.lv||l.run)&&products[j][1]===m)){
    const name=rivals[i][0],text=name+'的'+products[t.id][0]+'改为'+tiers[p][0]+'。'
    log(g,'定价',text)
    if(p<old&&(!g.priceNews||g.priceNews.week!==g.week+1||g.priceNews.price>p)){
-    const id=g.lines[t.id].lv?t.id:g.lines.findIndex((l,j)=>l.lv&&products[j][1]===m)
+    const id=g.lines[t.id].lv?t.id:g.lines.findIndex((l,j)=>l.lv&&!isWorld(j)&&products[j][1]===m)
     if(id>=0)g.priceNews={week:g.week+1,id,product:t.id,firm:i,price:p}
    }
   }

@@ -22,7 +22,7 @@ for(const [u,power] of [[2,100],[5,100],[10,95],[15,87],[20,75],[30,50],[40,30],
 {
  // Even if we never ship a product, competitors can displace workers.
  const g=base(),m=g.markets[3]
- g.foes[0].portfolio=[{id:7,lv:7,progress:0}]
+ g.foes[0].portfolio=[{id:7,lv:3,progress:0}]
  m.use=70;m.others=[100,0,0,0,0,0,0]
  const before=D.economic(g).social
  assert.ok(before.others>0&&before.own===0)
@@ -36,17 +36,17 @@ for(const [u,power] of [[2,100],[5,100],[10,95],[15,87],[20,75],[30,50],[40,30],
 }
 {
  const g=base()
- g.lines[1].lv=g.lines[7].lv=7
+ g.lines[1].lv=4;g.lines[7].lv=3
  assert.equal(D.economic(g).social.own,0)
  g.markets[3].share=g.markets[3].use=100
  const f=D.economic(g)
- assert.ok(f.social.own>29*.65&&f.social.own<29*.95)
+ assert.ok(f.social.own>29*.65*.35&&f.social.own<29*.95*.57)
  g.laws=[0]
  assert.ok(Math.abs(D.economic(g).social.change-f.social.change*.5)<1e-9)
  g.laws=[]
  g.unemployment=25
  const old=D.economic(g).social
- g.lines[2].lv=5
+ g.lines[2].lv=2
  g.markets[1].share=g.markets[1].use=55
  const trained=D.economic(g).social
  assert.ok(trained.retraining>0&&trained.approval>old.approval)
@@ -57,7 +57,7 @@ for(const [u,power] of [[2,100],[5,100],[10,95],[15,87],[20,75],[30,50],[40,30],
 {
  // The same recession, with a paid consumer product on each side.
  const steady=base()
- steady.lines[0].lv=4
+ steady.lines[0].lv=2
  steady.markets[0].use=55
  steady.markets[0].share=50
  steady.markets[0].others=[50,0,0,0,0,0,0]
@@ -103,7 +103,7 @@ for(const [u,power] of [[2,100],[5,100],[10,95],[15,87],[20,75],[30,50],[40,30],
  for(let j=1;j<approvals.length;j++)assert.ok(approvals[j]>approvals[j-1])
  const g=base()
  g.support=10
- g.lines[D.PRODUCT.MEDICINE].lv=7
+ g.lines[D.PRODUCT.MEDICINE].lv=5
  D.tick(g)
  assert.ok(g.support<60)
 }

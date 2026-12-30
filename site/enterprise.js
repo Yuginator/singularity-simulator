@@ -169,7 +169,7 @@ function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,pos
   partner:[1,'渠道商的最后通牒','经销商要求降价，否则会把首页推荐位换给竞品。',
    ['让出一部分利润',{cash:-14,share:3}],['终止合作',{cash:8,share:-2},'收回渠道保证金。'],active],
   buyout:[1,'关门前的报价','一家做机械臂的创业公司只剩两周工资。团队愿意带着原型机加入。',
-   ['收购团队',{cash:-32,act:4,sense:2,people:2}],['请他们公开设计',{science:2,support:2}],g=>g.skills[2]<90&&g.people>0&&g.lines[1].lv<6],
+   ['收购团队',{cash:-32,act:4,sense:2,people:2}],['请他们公开设计',{science:2,support:2}],g=>g.skills[2]<90&&g.people>0&&g.lines[1].lv<3],
   lab:[1,'闲置的超算','大学将夜间时段交给你们，希望下次评审能拿到可复现的研究成果。',
    ['签研究协议',{reason:3,follow:'paper'},'下次评审前，至少完成一次能力研究。'],['购买商业时段',{cash:-9,efficiency:2}],g=>g.skills.slice(0,4).some(n=>n<95)],
   trust:[2,'反垄断听证','议员把你们的客户名单铺满了整张桌子。小厂商要求客户能一键迁走。',
@@ -187,7 +187,7 @@ function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,pos
   welfare:[2,'无人客服','失业救济热线只剩下自动语音。接线员工会要求恢复人工席位。',
    ['出资恢复人工服务',{cash:-26,jobs:-.8,support:5}],['捐赠语音助手',{sense:1,support:-3},'工会认为你在回避问题。'],g=>g.unemployment>=6],
   access:[2,'最后一家独立报社','编辑部请你公开推荐记录。他们想知道，调查你们的报道为什么没人看见。',
-   ['接受独立调查',{reg:-5,share:-2}],['拒绝披露',{support:-6,reg:4,share:1}],g=>g.lines[0].lv>=4],
+   ['接受独立调查',{reg:-5,share:-2}],['拒绝披露',{support:-6,reg:4,share:1}],g=>g.lines[0].lv>=2],
   reserve:[2,'应急通信网','台风切断了沿海光缆。政府希望借用你们的卫星链路。',
    ['免费开放',{cash:-18,support:8,reg:-3}],['按商业合同收费',{cash:28,support:-4}]]
  }

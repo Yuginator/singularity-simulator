@@ -130,7 +130,7 @@ function district(canvas,i){
 
 function marketReport(i,report){
  const m=g.markets[i],out=report.f.outputs[i]
- const ids=D.catalog(g).filter(id=>products[id][1]===i)
+ const ids=D.catalog(g).filter(id=>!D.isWorld(id)&&products[id][1]===i)
  const lines=ids.map(id=>report.lines[D.productJob(id)])
  const running=ids.some(id=>g.lines[id].run),waiting=ids.some(id=>g.lines[id].wait)
  const live=!!out.growth
@@ -165,7 +165,7 @@ function standings(out,m){
   const delta=m.flow?.changes[r.firm]
   const info=r.items.map(p=>{
    const pilot=p.pilotLeft?label('一美元试点 · '+p.pilotLeft+' 周','gold'):''
-   return '<div class="offerDetail"><div class="between"><b>'+products[p.id][0]+' · '+p.lv+'/'+D.maxLevel+'　'+D.pricing.tiers[p.price][0]+'</b>'+pilot+'</div>'+
+   return '<div class="offerDetail"><div class="between"><b>'+products[p.id][0]+' · '+p.lv+'/'+D.limit(p.id)+'　'+D.pricing.tiers[p.price][0]+'</b>'+pilot+'</div>'+
     '<div class="breakdown">'+p.parts.map((v,i)=>'<span>'+term(D.acquisitionNames[i])+'<b>'+v+'</b></span>').join('')+'</div>'+
     '<small>竞争力 '+p.score+'　·　新客偏好 '+round(100*p.interest/r.interest*r.choice)+'%</small></div>'
   }).join('')
@@ -284,10 +284,10 @@ function sector(i){
   shareStrip(out)+(live?customerFlow(m,i):'')+'</div>'+(hasTrend(i)?trendDetails():'')+standings(out,m)+responseTo(out)
  const actions=ids.map(id=>{
   const t=g.lines[id],j=D.productJob(id),why=gate(g,j)
-  const state=t.wait?stateText(j):t.run?'研发中 · '+stateText(j):t.lv?'已上线 · '+t.lv+'/'+D.maxLevel:why||'可立项'
+  const state=t.wait?stateText(j):t.run?'研发中 · '+stateText(j):t.lv?'已上线 · '+t.lv+'/'+D.limit(id):why||'可立项'
   return '<div class="sectorAction">'+appArt(id,27)+'<div class="grow"><b>'+title(j)+'</b><small>'+state+'</small>'+productOrigin(id)+'</div>'+
    priceLink(id)+pilotLink(id)+
-   B('project '+j,t.run||t.wait?'查看':t.lv===D.maxLevel?'路线':why?'条件':'研发',!why&&!t.run&&!t.wait&&!t.lv?'primary compact':'btn compact')+'</div>'
+   B('project '+j,t.run||t.wait?'查看':t.lv===D.limit(id)?'路线':why?'条件':'研发',!why&&!t.run&&!t.wait&&!t.lv?'primary compact':'btn compact')+'</div>'
  }).join('')
  const finances=live||cost?'<div class="industryMoney">'+
   pair(term('周收入'),money(income))+

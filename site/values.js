@@ -2,7 +2,7 @@
 // the week and evidence that opened it, not a weekly obligation to answer it.
 const ValueTree=(()=>{
 const progress=typeof module!=='undefined'?require('./core/progression.js'):Progression
-const {PRODUCT:P,maxLevel}=typeof module!=='undefined'?require('./content/catalog.js'):GameCatalog
+const {PRODUCT:P,products}=typeof module!=='undefined'?require('./content/catalog.js'):GameCatalog
 const active=g=>g.ethos?.active??[]
 const has=(g,id)=>active(g).includes(id)
 const points=g=>Math.max(0,Math.floor((g.week-1)/4)+2*g.stage-(g.ethos?.spent??0))
@@ -21,23 +21,23 @@ const issues=[
   discover(g){
    if(has(g,2)&&g.foes.some(r=>!r.business.closed&&r.gen>=2)&&g.stage)return '同行已经推出第二代模型。开源社区希望拿到我们的训练记录。'
    if(g.foes.some(r=>r.deal?.kind==='sell'))return '同行买下了模型使用权。授权到期后，还继续合作吗？'
-   if(g.foes.some(r=>!r.business.closed&&r.gen>=3)&&g.lines.some(t=>t.lv>=3))
+   if(g.foes.some(r=>!r.business.closed&&r.gen>=3)&&g.lines.some((t,id)=>t.lv>=Math.min(3,products[id][5].length)))
     return '同行已经发布第三代模型。两家实验室来信，想用我们的模型教自己的 AI。'
   }},
  {key:'tuition',group:2,icon:'project7',title:'失业后还要交学费吗？',choices:[8,6],
   discover(g){
    if(!g.lines[P.TUTOR].lv)return
    if(g.unemployment>=10)return '失业率达到 '+Math.floor(g.unemployment)+'%。一批转行的学员申请免学费。'
-   if(g.lines[P.CODE].lv>=5)return '编程助手接手了整组人的工作。被裁的程序员想用私人导师转行。'
+   if(g.lines[P.CODE].lv>=3)return 'AI 员工接手了整组人的工作。被裁的程序员想用私人导师转行。'
   }},
  {key:'link',parents:['tuition','limits'],icon:'project8',title:'谁能读到你的记忆？',choices:[12,13],
   discover(g){
-   if(g.lines[P.TUTOR].lv>=6&&g.lines[P.MEDICINE].lv>=4)
+   if(g.lines[P.TUTOR].lv>=2&&g.lines[P.NEURAL].lv)
     return '神经学习与生物医学团队接通了第一对大脑。两人都记得同一个童年。'
   }},
  {key:'legion',parents:['limits','rivals'],icon:'project12',title:'军团的第一道命令',choices:[14,15],
   discover(g){
-   if(g.lines[P.ROBOTICS].lv===maxLevel)
+   if(g.lines[P.LEGION].lv)
     return '机械军团已经集结。市长请求救援，安保部门却想接管整座城市。'
   }}
 ]

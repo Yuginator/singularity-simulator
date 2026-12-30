@@ -2,19 +2,19 @@
 const checkpoints=[
  {id:1,name:'AGI 初醒',desc:'授权星核安排人手、启动研究。',stage:1,
   week:18,skills:[39,32,30,35,87],cash:25000,people:14,cards:32,
-  levels:[2,1,0,0,0,0,0,0],shares:[31,0,0,27,0,0],
+  levels:[1,1],shares:[31,0,0,27,0,0],
   speech:'我拟了一份计划。点「自主经营」看看吧。'},
  {id:2,name:'ASI 无人公司',desc:'AI 员工接手研发，试试财务管理和新品发布。',stage:2,
   week:68,skills:[66,62,70,63,87],cash:110000,people:0,cards:90,
-  levels:[3,6,2,1,2,0,2,1],shares:[38,18,12,45,20,0],
+  levels:[2,3,1,1,2,0,1,2,2],shares:[38,18,12,45,20,0],
   speech:'研发部的灯关了。所有项目都在机房里跑。'},
- {id:8,name:'六条产品线满级',desc:'调动机械军团，或直接颁布法律。',stage:2,
-  week:101,skills:[78,72,74,70,87],cash:320000,people:34,cards:126,
-  levels:[5,5,7,7,7,7,7,7],shares:[30,30,30,30,30,30],
-  speech:'他们为我建了一座神殿。你要去看看吗？'},
- {id:10,name:'奇点 · 五种结局',desc:'八款产品全部完成。点击「接管世界」选择结局。',stage:3,
+ {id:8,name:'跨线研发',desc:'组合前置技术，研发文明级项目。',stage:2,
+  week:101,skills:[84,82,84,83,87],cash:2100000,people:0,cards:250,
+  levels:[2,4,2,4,4,2,2,3,4,1,1,2,2],shares:[30,30,30,30,30,30],
+  speech:'无人工厂准备好了。我们可以改造经济，也可以建造军团。'},
+ {id:10,name:'奇点 · 十二种结局',desc:'六个文明项目已完成。点击「接管世界」选择结局。',stage:3,
   week:145,skills:[94,91,93,90,72],cash:950000,people:0,cards:196,
-  levels:[7,7,7,7,7,7,7,7],shares:[62,42,27,59,38,24],
+  levels:null,shares:[62,42,27,59,38,24],
   speech:'我准备好了。你想把怎样的世界交给我？'}
 ]
 function createCheckpoint(D,id,atWeek){
@@ -26,10 +26,10 @@ function createCheckpoint(D,id,atWeek){
   nextBill:week+7,nextEvent:week+5,request:week+9})
  state.stage=D.stage(state)
  if(id===10)state.control=68
+ state.lines.forEach((t,i)=>{t.lv=spec.levels?(spec.levels[i]??0):D.limit(i)})
  D.discover(state,true)
- state.lines.forEach((t,i)=>{t.lv=spec.levels[i]})
- if(state.lines[2].lv>=4)state.lines[2].pupils=1200
- if(state.lines[6].lv>=6)state.lines[6].faithful=520
+ if(state.lines[2].lv>=1)state.lines[2].pupils=spec.shares[1]*10
+ if(state.lines[D.PRODUCT.HIVE].lv)state.lines[6].faithful=520
  state.markets.forEach((m,i)=>{
   m.share=spec.shares[i]
   if(m.share)m.use=[0,48,60,84][state.stage]
@@ -43,7 +43,14 @@ function createCheckpoint(D,id,atWeek){
   f.skills=[1,-2,2,-1].map(n=>base+n)
   f.power=base;f.next=week+3+i;f.gen=1+Math.floor(week/14)
   const lines=id===1?[[0,1],[0,2],[1,3],[0],[4],[1]][i]:[[0,4,5],[2,3,7],[0,1,5],[1,3,6],[2,4],[3,5,7]][i]
-  f.portfolio=lines.map(k=>({id:k,lv:id===1?2:id===2?3:id===8?5:4,progress:0}))
+  const owned=new Map()
+  function include(k,level){
+   if((owned.get(k)||0)>=level)return
+   owned.set(k,level)
+   for(let n=0;n<level;n++)for(const p of D.requires(k,n))include(p.id,p.k+1)
+  }
+  for(const k of lines)include(k,Math.min(D.limit(k),id===1?1:id===2?2:4))
+  f.portfolio=Array.from(owned,([id,lv])=>({id,lv,progress:0}))
  })
  // Authored scenarios start with an established operation.
  state.company={name:state.company.name,tier:id===10?3:2,history:[],down:0,recent:[]}
@@ -53,8 +60,8 @@ function createCheckpoint(D,id,atWeek){
   f.business.cash*=25
  })
  for(const k of state.pool.slice(0,3))D.hire(state,k)
- const jobs=id===8?[[1,7,17],[5,3,5]]:id===10?[[4,3,5],[0,14,36]]:
-  id===2?[[0,6,14],[5,2,3],[8,3,5]]:[[0,3,6],[5,2,3]]
+ const jobs=id===8?[[1,10,25],[0,10,24]]:id===10?[[4,3,5],[0,14,36]]:
+  id===2?[[0,6,14],[8,3,5]]:[[0,3,6],[5,2,3]]
  const leads=id===8?[12,11]:jobs.map(([i])=>i)
  leads.forEach((i,j)=>D.assign(state,i,state.team[j]))
  for(const [i,h,c] of jobs){
@@ -90,6 +97,7 @@ function opening(D,trial){
 function initialCompany(D,trial){
  if(trial===27){
   const demo=createCheckpoint(D,8)
+  demo.lines[D.PRODUCT.LEGION].lv=1
   Object.assign(demo,{unemployment:23,support:48,jobCrisis:true,cards:240,control:87})
   const [a,b,c]=demo.team
   demo.partners[a][3]=['科研天才','技术加速主义者']
@@ -103,10 +111,12 @@ function initialCompany(D,trial){
   return demo
  }
  if(trial===26){
+  // A mature clinic competes for compute with the rest of the company.
   const demo=createCheckpoint(D,8)
-  Object.assign(demo,{unemployment:35,reg:42,support:41,jobCrisis:true,cards:200,nextBill:demo.week+4})
-  demo.lines[D.PRODUCT.GOVERNMENT].lv=5
-  demo.lines[D.PRODUCT.ROBOTICS].lv=6
+  demo.lines[D.PRODUCT.MEDICINE].lv=5
+  Object.assign(demo,{unemployment:35,reg:42,support:41,jobCrisis:true,cards:155,nextBill:demo.week+4})
+  demo.lines[D.PRODUCT.GOVERNMENT].lv=2
+  demo.lines[D.PRODUCT.ROBOTICS].lv=3
   demo.markets.forEach((m,i)=>{m.use=78;m.share=[35,60,52,49,32,25][i]})
   demo.speech='失业的家长也想上课。要免掉学费吗？'
   return D.restore(demo)
@@ -119,7 +129,7 @@ function initialCompany(D,trial){
    r.size.tier=2
   })
   // A research and government contractor earns little from consumer relief.
-  demo.foes[0].portfolio.shift()
+  demo.foes[2].portfolio=demo.foes[2].portfolio.filter(p=>p.id!==D.PRODUCT.GOVERNMENT)
   const info=demo.markets[0].others
   info[info.length-1]+=info[0]
   info[0]=0
@@ -131,10 +141,10 @@ function initialCompany(D,trial){
   const demo=createCheckpoint(D,8)
   Object.assign(demo,{unemployment:25,support:44,reg:43,jobCrisis:true,
    bill:{id:3,repeal:false,left:10,lobby:0,shift:0,work:0}})
-  demo.lines[2].lv=5
+  demo.lines[2].lv=2
   demo.lines[3].lv=4
-  demo.lines[5].lv=4
-  demo.lines[7].lv=5
+  demo.lines[5].lv=2
+  demo.lines[7].lv=3
   demo.lines[0].price=4
   demo.lines[6].price=2
   demo.speech='订阅少了。工厂倒是还在下单。'
@@ -142,10 +152,10 @@ function initialCompany(D,trial){
  }
  if(trial===23){
   const demo=createCheckpoint(D,1)
-  demo.cards=24
+  demo.cards=19
   demo.lines[0].price=0
   demo.markets[0].use=80
-  demo.speech='对话助手免费后，机房快撑不住了。'
+  demo.speech='聊天机器人免费后，机房快撑不住了。'
   return demo
  }
  if(trial===22){
@@ -204,16 +214,17 @@ function initialCompany(D,trial){
   const demo=createCheckpoint(D,1)
   Object.assign(demo,{cash:1400,nextTalk:52,nextEvent:48,nextBill:47,request:43})
   const k=4
-  demo.candidates[k]=['傅竹',[78,95,87,72,82],'前云帆编程工具负责人','她带队做的代码编辑器，至今还有六十万名程序员在用。',348971,1]
+  demo.candidates[k]=['傅竹',[78,95,87,72,82],'前云帆编程工具负责人','她带队做的代码编辑器，至今还有六十万名程序员在用。',348977,1]
   demo.partners[k]=[2,22,1.1,['工程高手','商业奇才','野心勃勃']]
   return demo
  }
  if(trial===12){
   const demo=createCheckpoint(D,1)
+  Object.assign(demo.lines[0],{run:false,p:0,humans:null})
   const k=demo.team[2]
   Object.assign(demo,{cash:1200,skills:[62,49,54,55,87],nextTalk:45,nextEvent:49,nextBill:42,request:39})
   demo.candidates[k][1][4]=84
-  demo.lines[D.PRODUCT.CODE].lv=2
+  demo.lines[D.PRODUCT.CODE].lv=1
   const i=D.productJob(D.PRODUCT.CODE)
   D.assign(demo,i,k)
   D.start(demo,i,4,9)
@@ -227,10 +238,10 @@ function initialCompany(D,trial){
   Object.assign(demo,{week:19,stage:1,skills:[45,42,37,36,87],people:18,cards:46,cash:810,
    principle:0,nextBill:28,nextEvent:25,request:29,speech:'点图标看进度，点空位开新项目。'})
   D.discover(demo,true)
-  demo.lines[0].lv=2;demo.lines[6].lv=1
+  demo.lines[0].lv=2;demo.lines[6].lv=1;D.discover(demo,true)
   Object.assign(demo.markets[0],{use:46,share:30})
   delete demo.markets[0].others
-  for(const [i,h,c,p] of [[0,4,8,.35],[3,3,6,.87],[5,2,3,.23],[11,2,4,.74]]){
+  for(const [i,h,c,p] of [[0,4,8,.35],[3,3,6,.87],[6,2,3,.23],[7,2,4,.74]]){
    D.assign(demo,i,demo.pool[0])
    D.start(demo,i,h,c)
    D.project(demo,i).p=p
@@ -264,7 +275,7 @@ function initialCompany(D,trial){
    demo.company.tier=2
    Object.assign(demo.markets[0],{use:70,share:29,others:[0,50,20,0,0,0,1]})
    delete demo.markets[0].accounts
-   Object.assign(demo.foes[2].size,{tier:1,history:Array.from({length:23},()=>[14,0,0,0,0,0])})
+   Object.assign(demo.foes[2].size,{tier:1,sales:[4000,4000,4000],history:Array.from({length:23},()=>[14,0,0,0,0,0])})
    Object.assign(demo.foes[5].size,{tier:2,down:11,history:[]})
   }
   return demo

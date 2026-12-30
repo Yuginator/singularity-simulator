@@ -147,7 +147,7 @@ function step(g,n=1){
 }
 {
  const g=game()
- g.lines[1].discovery={source:"legacy",week:0} // Existing project before the discovery rules.
+ g.skills[0]=35;g.lines[1].discovery={source:"legacy",week:0} // Existing project before the discovery rules.
  assert.ok(D.assign(g,6,6))
  assert.ok(D.start(g,6,2,3))
  assert.ok(!D.start(g,6,4,4))
@@ -173,7 +173,7 @@ function step(g,n=1){
 }
 {
  const g=game()
- g.skills=[60,60,60,60,80];g.stage=2;g.lines[1].lv=5
+ g.skills=[60,60,60,60,80];g.stage=2;g.lines[1].lv=2
  // An existing small crew finishing its paid pre-expansion contract.
  Object.assign(g.lines[1],{run:true,stop:true,p:.99,humans:2})
  assert.ok(D.start(g,0,4,6))
@@ -240,10 +240,10 @@ function step(g,n=1){
  g.skills[4]=75;g.control=59;D.checkEnd(g);assert.ok(!g.end)
  assert.ok(!D.canHandover(g))
  g.markets.forEach(m=>m.share=0)
- for(const id of [6,3,2])g.lines[id].lv=7
+ g.lines[D.PRODUCT.HIVE].lv=1
  assert.ok(D.canHandover(g))
  g.queue.push({kind:'stage',id:3});assert.equal(D.handover(g),false)
- g.queue=[];assert.ok(D.handover(g));assert.equal(g.end,'won')
+ g.queue=[];assert.ok(D.handover(g,4));assert.equal(g.end,'won')
  assert.equal(g.control,0);assert.ok(!D.handover(g))
  assert.equal(D.restore(structuredClone(g)).end,'won')
  const bad=D.fresh();delete bad.capital;bad.cash=0;bad.loan=3;D.restore(bad)
@@ -256,7 +256,7 @@ function step(g,n=1){
  assert.ok(D.assign(g,5,6))
  assert.ok(D.start(g,5,2,4))
  t.p=.99;step(g)
- assert.equal(D.block(g,5),'需要推理 15 点')
+ assert.equal(D.block(g,5),'需要推理 22 点')
  assert.ok(t.wait&&!D.reserved(t))
  assert.deepEqual([t.lead,t.h,t.c,t.humans],[6,2,4,null])
  assert.deepEqual([D.allocation(g).people,D.allocation(g).cards],[2,4])
@@ -264,7 +264,7 @@ function step(g,n=1){
  const old=structuredClone(g)
  old.lines[0].humans=2
  assert.deepEqual(D.restore(old),g)
- g.skills[0]=15
+ g.skills[0]=22
  assert.ok(D.start(g,4,2,4))
  assert.equal(D.block(g,5),'缺少人手')
  step(g,2)
@@ -279,7 +279,7 @@ function step(g,n=1){
 // Only one of two pending renewals fits. Insufficient cash never reserves a team.
 {
  const g=game()
- g.lines[1].discovery={source:"legacy",week:0}
+ g.skills[0]=35;g.lines[1].discovery={source:"legacy",week:0}
  for(const i of [5,6]){assert.ok(D.start(g,i,2,3));D.project(g,i).p=.99}
  g.cash=12
  step(g)

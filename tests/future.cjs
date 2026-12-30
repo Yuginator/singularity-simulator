@@ -20,24 +20,6 @@ function audience(g,i,share=45){
  delete g.markets[i].others
  D.restore(g)
 }
-// An old medical project keeps its permanent index, paid costs and work in progress.
-for(let id=2;id<8;id++){
- const g=game(),t=g.lines[id]
- assert.equal(D.products[id][5].length,7)
- t.lv=6
- const {h,c,fee}=D.requirements(g,id+5)
- assert.ok(!D.start(g,id+5,3,6))
- assert.ok(D.start(g,id+5,h,c))
- t.p=.999
- const next=reload(g)
- assert.equal(next.lines[id].p,.999)
- step(next)
- assert.equal(next.lines[id].lv,7)
- assert.ok(!next.lines[id].run&&!next.lines[id].wait)
- assert.equal(D.start(next,id+5,3,6),false)
- assert.equal(reload(next).lines[id].lv,7)
- assert.equal(next.books.lines[id+5].opening,fee)
-}
 {
  const g=game()
  const [k,j]=g.pool
@@ -45,7 +27,7 @@ for(let id=2;id<8;id++){
  g.candidates[k][1]=[10,92,21,15,50]
  g.candidates[j][1]=[92,22,85,95,30]
  const before=D.role(g,0)
- g.lines[2].lv=7
+ g.lines[2].lv=2
  assert.deepEqual(D.sharedSkills(g,k),[92,92,85,95,50])
  assert.ok(D.role(g,0)[0]>before[0]&&D.role(g,0)[2]>before[2])
  assert.equal(g.candidates[k][1][0],10)
@@ -55,10 +37,10 @@ for(let id=2;id<8;id++){
 {
  const g=game()
  audience(g,2)
- g.lines[3].lv=5
+ g.lines[3].lv=4
  assert.equal(D.patients(g),2700)
  const copy=reload(g)
- copy.lines[3].lv=7
+ copy.lines[3].lv=5
  copy.support=10
  step(g);step(copy)
  assert.ok(g.markets[2].flow.outgoing>0)
@@ -67,7 +49,7 @@ for(let id=2;id<8;id++){
 }
 {
  const g=game()
- g.lines[4].lv=7
+ g.lines[4].lv=5
  g.skills=[72,70,68,65,85]
  assert.ok(D.start(g,0,6,14))
  g.labs[0].p=.999
@@ -80,22 +62,7 @@ for(let id=2;id<8;id++){
 }
 {
  const g=game()
- assert.equal(D.decree(g,1),false)
- g.lines[5].lv=7
- g.bill={id:1,left:2,lobby:0,shift:0,repeal:false}
- assert.ok(D.decree(g,1));assert.ok(!g.bill&&D.law(g,1))
- assert.equal(g.support,57)
- assert.equal(g.past.length,1)
- const copy=reload(g)
- assert.equal(D.decree(copy,1),false)
- assert.equal(D.decreeWait(copy),13)
- step(copy,13)
- assert.ok(D.decree(copy,1))
- assert.equal(D.law(copy,1),false)
-}
-{
- const g=game()
- g.lines[6].lv=7
+ g.lines[6].lv=2;g.lines[D.PRODUCT.HIVE].lv=1
  audience(g,0,70)
  assert.equal(D.faithful(g),0)
  const initial=D.lobbyPower(g)
@@ -112,13 +79,13 @@ for(let id=2;id<8;id++){
  assert.ok(D.adopt(g,5))
  assert.equal(D.faithful(reload(g)),Math.floor(before/2))
  const empty=game()
- empty.lines[6].lv=7;empty.markets[0].use=0;empty.skills.fill(0,0,4);for(const r of empty.foes)r.skills.fill(0)
+ empty.lines[6].lv=2;empty.lines[D.PRODUCT.HIVE].lv=1;empty.markets[0].use=0;empty.skills.fill(0,0,4);for(const r of empty.foes)r.skills.fill(0)
  step(empty)
  assert.equal(D.faithful(empty),0)
 }
 {
  const g=game()
- g.lines[7].lv=7;g.reg=80;g.laws=[2]
+ g.lines[7].lv=3;g.lines[D.PRODUCT.LEGION].lv=1;g.reg=80;g.laws=[2]
  audience(g,3,54)
  const growth=D.economic(g).growth[7]
  assert.equal(D.brigades(g),1)
@@ -138,7 +105,6 @@ for(let id=2;id<8;id++){
  assert.ok(D.occupy(copy,1))
  for(const m of copy.markets)assert.equal(D.round(D.sum(m.others)+m.share),100)
  copy.queue.push({kind:'event',id:1})
- copy.lines[5].lv=7
- assert.equal(D.decree(copy,2),false)
+ assert.equal(D.occupy(copy,2),false)
 }
-console.log('Six product finales, market retention, orders, cooldowns and old saves passed')
+console.log('Civilization effects, market retention, deployment and reloads passed')

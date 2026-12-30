@@ -26,7 +26,7 @@ function ProductLaunches({audience,products, productJob, milestones, pricing, ca
       return {k, name, face, fame: stats[4], signature: !!portfolio(g,k)?.works[id]}
     }
     if (k === -2 && g.stage) {
-      const hits = g.lines.filter(t => t.lv >= 5).length
+      const hits = g.lines.filter((t,id) => t.lv === products[id][5].length).length
       const reach = Math.round(cap([0,12,40,68][g.stage] + g.support*.32 + hits*2))
       return {k, name:g.name, stage:g.stage, fame:reach}
     }
@@ -161,7 +161,7 @@ function ProductLaunches({audience,products, productJob, milestones, pricing, ca
   function settle(g,outputs) {
     for (const [id,line] of g.lines.entries()) {
       if (line.prLossWeeks && !--line.prLossWeeks) delete line.prLossWeeks
-      if (!line.lv) continue
+      if (!line.lv || !milestones[id].length) continue
       const m=products[id][1], {board}=outputs[m], flow=g.markets[m].flow
       // Same attribution as the ledger. Products sharing a market split its acquisitions.
       const own=board[0], item=own.items.find(p=>p.id===id)

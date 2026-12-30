@@ -12,7 +12,7 @@ function play(g,n){
 }
 {
  const g=reload(demo()),draft=g.premieres[0],k=draft.host.k
- assert.equal(draft.level,3)
+ assert.equal(draft.level,2)
  assert.equal(draft.host.fame,84)
  assert.ok(g.lines[1].run)
  const cash=g.cash,fee=draft.fees[2],cost=g.books.lines[6].releaseFees,markets=structuredClone(g.markets)
@@ -38,7 +38,7 @@ function play(g,n){
  play(g,1);play(restored,1)
  const r=g.launchNews[0]
  assert.deepEqual(r,restored.launchNews[0])
- assert.equal(r.delta,6)
+ assert.equal(r.delta,12)
  assert.equal(r.samples.length,4)
  assert.ok(r.signature)
  assert.equal(L.portfolio(g,k).works[1],1)
@@ -58,7 +58,7 @@ function play(g,n){
  const g=demo(),k=g.lines[1].lead
  g.skills=[5,5,5,5,88]
  g.foes[0].skills=[99,99,99,99]
- g.foes[0].portfolio.find(t=>t.id===1).lv=7
+ g.foes[0].portfolio.find(t=>t.id===1).lv=4
  assert.ok(L.preview(g,g.premieres[0]).gap<0)
  for(const mode of [0,1,2]){
   const s=structuredClone(g)
@@ -112,10 +112,10 @@ function play(g,n){
 }
 {
  const g=demo()
- g.lines[0].lv=3
+ g.lines[0].lv=0
  L.queue(g,0)
  assert.equal(g.premieres.length,1)
- g.lines[0].lv=4
+ g.lines[0].lv=2
  L.queue(g,0)
  assert.equal(g.premieres.length,2)
  g.lines[1].manual=true
@@ -124,12 +124,12 @@ function play(g,n){
  assert.equal(g.premieres.length,1)
  assert.ok(g.lines[0].premiere.auto)
  assert.ok(L.present(g,1,1))
- g.lines[1].lv=6
+ g.lines[1].lv=3
  L.queue(g,1)
  assert.ok(!g.premieres)
  play(g,4)
- assert.equal(g.premieres[0].level,6)
- assert.equal(g.launchNews[0].level,3)
+ assert.equal(g.premieres[0].level,3)
+ assert.equal(g.launchNews[0].level,2)
 }
 {
  const s=demo()

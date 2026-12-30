@@ -103,10 +103,10 @@ const at=key=>{
 const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
 {
  const g=at('review')
- g.lines[5].lv=D.maxLevel
+ g.lines[5].lv=D.limit(5)
  g.week--
  assert.equal(D.world.billOpen(g,4),false)
- assert.equal(D.decree(g,4),false)
+ assert.equal(D.parliament.issues(g)[4].ready,false)
  g.week++
  assert.ok(D.parliament.issues(g)[4].ready)
  g.nextBill=g.week

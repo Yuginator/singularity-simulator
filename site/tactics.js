@@ -90,10 +90,10 @@ function lawEffects(i,repeal=false){
   const after={...g,laws:repeal?g.laws.filter(id=>id!==i):[...g.laws,i]}
   return [compare('消费能力',round(D.labour.outlook(g).power),round(D.labour.outlook(after).power),'%'),stats[repeal?0:1]]
  }
- return i===1&&lv(g,5)>=4?[stats[repeal?1:0],info('财政管理','免维护费')]:stats
+ return i===1&&lv(g,5)>=2?[stats[repeal?1:0],info('财政管理','免维护费')]:stats
 }
 function unlockStats(id,j){
- if(!j)return [good(markets[products[id][1]][0]+'市场','开放销售')]
+ if(!j&&!D.isWorld(id))return [good(markets[products[id][1]][0]+'市场','开放销售'),...products[id][5][0].slice(2)]
  return products[id][5][j].slice(2).map(([key,value,tone='green'])=>{
   if(key==='每名 AI')value='占用 '+D.aiCost(g)+' 卡'
   return [key,value,tone]

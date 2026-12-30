@@ -32,7 +32,7 @@ function ideaCard(id){
 function debate(id){
  const v=D.tree,n=v.nodes[id],issue=n.issue,ids=issue?.choices||[n.group*2,n.group*2+1]
  const found=issue&&v.evidence(g,issue)
- const action=issue?.key==='legion'?B('powers 7','调遣军团 ›','link wide gap'):
+ const action=issue?.key==='legion'?B('powers '+D.PRODUCT.LEGION,'调遣军团 ›','link wide gap'):
   issue?.key==='tuition'?B('pricing 2','查看定价 ›','link wide gap'):
   issue?.key==='link'&&v.has(g,13)&&!g.rights[D.POWER.SELF]?B('right '+D.POWER.SELF,'查看自我改进授权 ›','link wide gap'):''
  popup(issue?.title||v.roots[n.group],(found?'<p class="promise">'+found.reason+'</p>':'')+
@@ -114,7 +114,7 @@ function issueVoices(id){
 function ideaPanel(id){
  const v=D.tree,n=v.nodes[id],on=v.has(g,id),{reason,revision,removed}=v.plan(g,id)
  const consequence=!on&&revision?hint('取代「'+v.nodes[removed[0]].name+'」，已用点数不退。')+
-  effects([bad('资金',dollars(-8,true)),bad('对齐度','−5'),lv(g,2)===D.maxLevel&&D.pupils(g)>0&&bad('认同学生','−25%'),D.faithful(g)&&bad('教团信徒','−'+headcount(D.audience.people(0,Math.ceil(D.faithful(g)/2))))])+
+  effects([bad('资金',dollars(-8,true)),bad('对齐度','−5'),lv(g,2)===D.limit(2)&&D.pupils(g)>0&&bad('认同学生','−25%'),D.faithful(g)&&bad('教团信徒','−'+headcount(D.audience.people(0,Math.ceil(D.faithful(g)/2))))])+
   noteLine('改选后 13 周内不能再次改选。'):''
  const bottom=on?'':B('adopt '+id,reason||((revision?'改选':'采纳')+'「'+n.name+'」 · '+n.cost+' 点'),'primary wide',!!reason)
  const week=g.ethos?.chosen?.[id]

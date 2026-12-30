@@ -85,7 +85,7 @@ function moodChanges(copy){
 }
 function projectImpact(copy,i){
  const changes=[],t=project(g,i)
- if(i<D.labCount||t.lv<D.maxLevel){
+ if(i<D.labCount||t.lv<D.limit(D.productId(i))){
   const rate=s=>Math.round(100*D.speed(s,i))
   changes.push(compare('研发速度',rate(g),rate(copy),'%'))
   if(i<4)changes.push(compare('成功率',D.odds(g,i),D.odds(copy,i),'%'))
@@ -121,7 +121,7 @@ function retireStats(t,i){
 function profile(k,i=-1){
  const signed=g.team.includes(k),job=post(g,k),applying=i>=0&&job!==i
  let s=personal(k)+partnerWins(k)+goalBadge(k)+credits(k)+(applying?'':promiseRow(k,true))
- if(signed&&(lv(g,D.PRODUCT.TUTOR)>=6||lv(g,D.PRODUCT.MEDICINE)===D.maxLevel))s+=noteLine('含产品加成')+ratings(D.sharedSkills(g,k))
+ if(signed&&(lv(g,D.PRODUCT.TUTOR)>=2||lv(g,D.PRODUCT.MEDICINE)>=5))s+=noteLine('含产品加成')+ratings(D.sharedSkills(g,k))
  if(applying){
   const changes=assignmentPreview(k,i,true)
   if(changes.length)s+='<h3 class="gap">'+title(i)+' · 任命前后</h3>'+effects(changes)

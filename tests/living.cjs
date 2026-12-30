@@ -32,8 +32,9 @@ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' vs '+b)
  for(const g of [base,free,saved])assert.ok(D.tick(g))
  assert.equal(free.unemployment,saved.unemployment)
  assert.ok(D.pupils(free)>D.pupils(base)&&free.unemployment<base.unemployment&&free.support>base.support)
+ const advanced=social(free).retraining
  free.lines[TUTOR].lv=1
- assert.ok(social(free).retraining<a.social.retraining)
+ assert.ok(social(free).retraining<advanced)
 }
 {
  const g=sample(TUTOR,MEDICINE),f=D.economic(g)
@@ -54,14 +55,15 @@ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' vs '+b)
  // No new income from in-kind benefits, even at saturation.
  const g=sample(TUTOR,MEDICINE,ROBOTICS,CODE,GOVERNMENT,CHAT,COMPANION)
  g.unemployment=65;g.cards=3000
+ g.ethos={version:3,active:[8],spent:3}
  g.foes.forEach(r=>r.portfolio=[])
- g.lines.forEach(t=>t.lv=7)
+ g.lines.forEach((t,i)=>{t.lv=D.limit(i);t.price=0})
  g.markets.forEach(m=>{m.share=m.use=100;m.others.fill(0)})
  const s=social(g)
  assert.ok(s.phase&&s.power<15&&s.living===100)
  close(D.sum(s.relief),s.living-s.power)
  assert.equal(s.backlash,0)
- close(s.coverage[COMPANION]+s.coverage[CHAT],1)
+ close(D.sum(s.coverage.filter((_,i)=>D.products[i][1]===0)),1)
  g.unemployment=20
  assert.ok(social(g).retraining>s.retraining)
 }
@@ -80,7 +82,7 @@ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' vs '+b)
  g.unemployment=30
  const m=g.markets[D.MARKET.EDUCATION]
  m.use=80;m.others.fill(0);m.others[0]=100
- g.foes[0].portfolio=[{id:TUTOR,lv:6,price:0}]
+ g.foes[0].portfolio=[{id:TUTOR,lv:2,price:0}]
  const s=social(g)
  assert.equal(s.coverage[TUTOR],0)
  assert.ok(s.living>s.power&&s.retraining>0)
@@ -94,7 +96,7 @@ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' vs '+b)
   assert.ok(social(g).own>a.own&&social(g).living>a.living)
  }
  const a=sample(),b=sample(GOVERNMENT),c=sample(COMPANION),d=sample(SCIENCE)
- for(const g of [a,b,c,d])assert.ok(D.tick(g))
+ for(const g of [a,b,c,d]){g.lines[D.PRODUCT.HIVE].lv=1;assert.ok(D.tick(g))}
  assert.ok(b.reg<a.reg)
  assert.ok(D.faithful(c)>D.faithful(a))
  assert.ok(d.openResearch>0&&D.speed(d,0,1)>D.speed(a,0,1))

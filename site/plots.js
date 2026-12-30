@@ -1,12 +1,13 @@
 // The same miniature identifies a project on the floor, in pickers and in reports.
 const projectColors=['#ff97bf','#83ccff','#ffa656','#ffdc5e','#5bf1c3',
- '#69eeea','#92acff','#fbc166','#78f6a7','#cda1ff','#ffdf9c','#ff7897','#ff986a']
+ '#69eeea','#92acff','#fbc166','#78f6a7','#cda1ff','#ffdf9c','#ff7897','#ff986a',
+ '#c3a3ff','#ff93b8','#73dfd5','#86dbff','#ff917e','#ffce60','#ff765b','#da96ff','#6ef2b6','#adbcff','#ffb883']
 const projectIcon=(i,size=30)=>art('project'+i,size)
 function drawProject(el,i){
  const {r,oval,line,star,sprite,c}=painter(el)
  const dark='#13172f',white='#fff9e2',a=projectColors[i]
  const shade=['#b74e86','#4272db','#bc593e','#e08a2b','#189d97','#269eb7','#525fbe',
-  '#ad562e','#0bad9f','#8852ca','#cf7c52','#db3867','#b84940'][i]
+  '#ad562e','#0bad9f','#8852ca','#cf7c52','#db3867','#b84940'][i]||'#5364a3'
  const palette={w:white,d:dark,a,s:shade}
  c.clearRect(0,0,18,18)
  switch(i){
@@ -68,6 +69,33 @@ function drawProject(el,i){
   case 12:
    r(8,3,2,3,white);r(7,2,4,2,a);r(1,7,16,5,shade);r(3,5,12,9,a)
    r(4,7,10,5,dark);r(6,8,2,3,white);r(11,8,2,3,white);r(5,14,8,2,shade);break
+  case 13: // VR visor
+   r(1,6,16,6,shade);r(3,4,12,9,a);r(4,6,10,5,dark);r(5,7,3,2,white);r(10,7,3,2,white);r(8,11,2,3,dark);break
+  case 14: // Companion
+   oval(9,9,7,7,a);r(3,6,12,6,dark);r(5,7,2,3,white);r(11,7,2,3,white);r(8,11,2,1,a);r(8,1,2,4,a);break
+  case 15: // Production line
+   r(2,9,14,7,shade);r(3,2,3,9,a)
+   for(const x of [2,7,12]){line(x,9,x+3,6,a,2);r(x+1,11,2,3,white)}break
+  case 16: // Neural link
+   for(const x of [4,14])for(const y of [4,14]){line(9,9,x,y,a,2);oval(x,y,2,2,white)}
+   oval(9,9,4,4,shade);oval(9,9,2,2,a);break
+  case 17: // Shield
+   for(let j=0;j<11;j++){const w=Math.min(6,11-j);r(9-w,4+j,2*w+1,1,a)}
+   r(5,7,9,3,dark);r(8,7,3,2,white);break
+  case 18:
+   for(const x of [2,7,12]){r(x,14-x/2,4,x/2+1,a);r(x,13-x/2,4,1,white)}
+   line(2,9,13,2,white,2);r(10,2,5,2,white);break
+  case 19:
+   for(const x of [2,10,6]){const y=x===6?8:3;r(x,y,6,7,x===6?white:a);r(x,y+2,6,3,dark);r(x+1,y+3,4,1,a)}break
+  case 20:
+   for(let j=0;j<6;j++){const t=j*Math.PI/3;line(9,9,9+6*Math.sin(t),9+6*Math.cos(t),a,2);oval(9+6*Math.sin(t),9+6*Math.cos(t),2,2,a)}
+   oval(9,9,3,3,white);break
+  case 21:
+   for(let x=3;x<17;x+=4){const y=x%3*2+2;r(x,y,2,10,shade);r(x,y+5,2,4,a);r(x,y+9,2,2,white)}break
+  case 22:
+   for(const x of [5,13]){oval(x,9,4,5,a);oval(x,9,2,3,dark)}r(8,8,3,2,white);break
+  case 23:
+   oval(9,9,6,6,a);line(1,13,16,5,white,2);r(5,5,4,2,shade);star(14,2,2,white);break
  }
  // A single-pixel keyline keeps pale shapes legible against windows and people.
  const copy=document.createElement('canvas')
@@ -88,7 +116,7 @@ const floorOrder=new WeakMap()
 function floorPlots(g,lab){
  const ids=wingProjects(g,lab)
  const active=ids.filter(i=>{const t=project(g,i);return t.run||t.wait})
- const room=ids.some(i=>!active.includes(i)&&(!lab?project(g,i).lv<D.maxLevel:!gate(g,i)))
+ const room=ids.some(i=>!active.includes(i)&&(!lab?project(g,i).lv<D.limit(D.productId(i)):!gate(g,i)))
  if(!floorOrder.has(g))floorOrder.set(g,[[],[]])
  const wing=lab?0:1,order=floorOrder.get(g)
  const count=active.length+Number(room)

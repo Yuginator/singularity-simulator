@@ -2,7 +2,7 @@
 const priceName=t=>D.pricing.tiers[D.pricing.tier(t)][0]
 function priceLink(id){
  const t=g.lines[id]
- return t.lv?B('pricing '+id,'定价 · '+(t.pilotLeft?'试点':priceName(t)),'btn compact'):''
+ return t.lv&&!D.isWorld(id)?B('pricing '+id,'定价 · '+(t.pilotLeft?'试点':priceName(t)),'btn compact'):''
 }
 function priceFlag(){
  const n=g.priceNews
@@ -19,13 +19,13 @@ function serviceNote(id,lv,k){
  if(k>=3)return k===4&&[0,2,3,6].includes(id)?'失业潮中，高价会让更多人放弃订阅。':businessNote(k)
  const reason=[
   '更多人用得起信息服务。','企业省下人力成本，更多岗位会消失。',
-  lv>=5?'帮失业者转岗。岗位越少，培训越难奏效。':'减轻家庭的教育负担。',
-  lv>=6?'更多家庭用得起延寿治疗。':'减轻家庭的医疗负担。',
+  lv>=1?'帮失业者转岗。岗位越少，培训越难奏效。':'减轻家庭的教育负担。',
+  lv>=5?'更多家庭用得起延寿治疗。':'减轻家庭的医疗负担。',
   '研究成果公开，下一周所有公司的模型研发都能提速。',
   '公共服务更普及，能减轻公司监管压力。',
-  lv>=6?'陪伴更多人，信徒增长更快。':'更多人能负担长期陪伴。',
+  D.faithful(g)?'陪伴更多人，信徒增长更快。':'更多人能负担长期陪伴。',
   '日用品更便宜，工厂会裁掉更多工人。'
- ][id]
+ ][id]||'让更多用户用得起这款产品。'
  return (k===0?'免订阅费，仍要付算力费。':'按六折收费。')+reason
 }
 function rivalPricing(competitors,news){
@@ -42,7 +42,7 @@ function rivalPricing(competitors,news){
 }
 function pricePanel(id){
  const t=g.lines[id],m=products[id][1],price=D.pricing
- if(!t.lv)return
+ if(!t.lv||D.isWorld(id))return
  const selected=price.tier(t),wait=price.wait(g,t),pilot=t.pilotLeft
  const report=D.operations(g),line=report.lines[D.productJob(id)],out=report.f.outputs[m]
  const news=g.priceNews?.id===id&&g.week-g.priceNews.week<4?g.priceNews:null
@@ -101,7 +101,7 @@ function previewPrice(id,k){
  const jobs=D.sum(g.team.map(k=>D.working(g,k)?D.traitBonus(g,k,'jobs'):0))
  const unemployment=s=>cap(g.unemployment+s.change-jobs,2,85)
  const impact=!access().social?'':pair(term('生活水平'),sample(welfare.living,old.f.social.living,'%'))+
-  (id===D.PRODUCT.TUTOR&&t.lv>=5||id===D.PRODUCT.ROBOTICS||id===D.PRODUCT.CODE?
+  (id===D.PRODUCT.TUTOR&&t.lv>=1||id===D.PRODUCT.ROBOTICS||id===D.PRODUCT.CODE?
    pair('预计失业率',sample(unemployment(welfare),unemployment(old.f.social),'%',true)):'')
  const before=k===current?'':money(old.f.net,true)+' → '
  const profit=pair('产品周净利',shortProfit(line.net))+pair('<b>公司周净利</b>','<span>'+before+shortProfit(report.f.net)+'</span>','companyProfit')

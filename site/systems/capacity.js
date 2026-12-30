@@ -38,7 +38,7 @@ function Capacity({all,allocation,aiCost,leadCards,selfCards,labCount,robots,log
    if(!row.interest)continue
    const audience=g.markets[m].use*row.billable/10000
    for(const p of row.items){
-    const load=audience*(p.interest/row.interest)*intensity(p)*(24+12*p.lv)*efficiency(g.skills[3])
+    const load=audience*(p.interest/row.interest)*intensity(p)*(24+12*(p.depth??p.lv))*efficiency(g.skills[3])
     inference[p.id]=Math.round(load*10)/10
    }
   }

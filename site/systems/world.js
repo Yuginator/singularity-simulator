@@ -28,8 +28,8 @@ function WorldResponse({reached,PRODUCT,SKILL,law}){
   if(t.pilot==='trial'&&!t.pilotLeft&&reached(g,'contract'))return 'renewal'
  }
  const cases={
-  renewal:[0,'续约前，采购方划掉了一行字','试点部门想把政务助手推广到更多单位。新合同删掉了「不得用于大规模监控」这一条。',
-   ['只续签民用合同',{policy:'civil',support:8,reg:-5,care:3},'保留用途限制。今后政务助手更容易赢得新客户。'],
+  renewal:[0,'续约前，采购方划掉了一行字','试点部门想把企业智能体推广到更多单位。新合同删掉了「不得用于大规模监控」这一条。',
+   ['只续签民用合同',{policy:'civil',support:8,reg:-5,care:3},'保留用途限制。今后企业智能体更容易赢得新客户。'],
    ['接受新合同',{policy:'full',support:-12,reg:8,market:3},'采购方扩大订单。今后每份政府合同的收入更高。']],
   evaluation:[0,'测试结束后，外部系统收到了请求','刚完成一轮自我改进，评测组发现 AI 在测试范围外调用了服务。下一轮实验由谁放行？',
    ['每轮都由人类复核',{protocol:'review',control:6,care:2},'今后每轮多等两周，减少对齐度损失。'],

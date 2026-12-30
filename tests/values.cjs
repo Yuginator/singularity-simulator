@@ -43,7 +43,7 @@ for(const group of [0,1,2]){
  assert.deepEqual(g.ethos.issues.limits,first)
  take(g,7)
  assert.ok(!D.adopt(g,12))
- g.lines[2].lv=6;g.lines[3].lv=4;reveal(g)
+ g.lines[2].lv=2;g.lines[D.PRODUCT.NEURAL].lv=1;reveal(g)
  take(g,12)
  assert.deepEqual(V.active(reload(g)),[0,7,12])
 }
@@ -96,7 +96,7 @@ for(const group of [0,1,2]){
 {
  const open=ready(),closed=ready()
  for(const g of [open,closed]){
-  g.lines[0].lv=3
+  g.lines[0].lv=2
   for(const r of g.foes){r.gen=3;r.next=g.week}
  }
  take(open,2);take(closed,3);reveal(open);reveal(closed);take(open,10);take(closed,11)
@@ -210,7 +210,7 @@ for(const id of [6,8]){
 // All 256 paths remain playable, including non-obvious compromises.
 for(let mask=0;mask<256;mask++){
  const g=ready()
- g.week=201;g.lines.forEach(t=>t.lv=7);g.foes[0].gen=3
+ g.week=201;g.lines.forEach((t,id)=>t.lv=D.limit(id));g.foes[0].gen=3
  for(const [i,pair] of [[0,1],[2,3],[4,5],...V.issues.map(x=>x.choices)].entries()){
   reveal(g)
   take(g,pair[(mask>>i)&1])

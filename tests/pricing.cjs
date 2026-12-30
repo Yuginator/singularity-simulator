@@ -114,7 +114,7 @@ function step(g,n=1){
  assert.equal(P.wait(g,g.lines[0]),4)
  assert.equal(P.tier(g.lines[0]),2)
  step(g,4)
- g.lines[0].lv=4
+ g.lines[0].lv=2
  D.launches.queue(g,0)
  assert.equal(D.launches.choosePrice(g,0,4),false)
  assert.ok(D.launches.present(g,0,0))

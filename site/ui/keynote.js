@@ -13,8 +13,8 @@ function debutLine(show){
  const {id,level,host}=show
  if(host.stage)return ['', '“这一次，我来演示。你帮我看看还有什么没想到的。”',
   '“过去总有人站在这里介绍我。今天，我自己来。”','“请抬头看。今天，全世界都是我的会场。”'][host.stage]
- if(id===D.PRODUCT.CODE&&level===3)return '“给它一张需求单。等会儿，我们一起验收。”'
- if(id===D.PRODUCT.CODE&&level===6)return '“做完这一版，整个团队就下班了。明天也不用来。”'
+ if(id===D.PRODUCT.CODE&&level===2)return '“给它一张需求单。等会儿，我们一起验收。”'
+ if(id===D.PRODUCT.CODE&&level===3)return '“做完这一版，整个团队就下班了。明天也不用来。”'
  return products[id][5][level-1][1]
 }
 function premiereStage(show,caption,body,locked){

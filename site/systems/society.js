@@ -37,7 +37,7 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
  const essentials={
   [PRODUCT.CHAT]:.12,[PRODUCT.TUTOR]:.38,[PRODUCT.MEDICINE]:.48,
   [PRODUCT.ROBOTICS]:.48,[PRODUCT.CODE]:.16,[PRODUCT.COMPANION]:.08,
-  [PRODUCT.GOVERNMENT]:.14,[PRODUCT.SCIENCE]:0
+  [PRODUCT.GOVERNMENT]:.14,[PRODUCT.SCIENCE]:0,[PRODUCT.PARTNER]:.08,[PRODUCT.NEURAL]:.2,[PRODUCT.FACTORY]:.4
  }
  function impact(g,outputs,service,economy){
   let own=0,others=0,retraining=0,care=0,access=0
@@ -53,29 +53,29 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
      const users=reach*p.interest/row.interest
      const open=p.pilotLeft?0:p.price===0?1:p.price===2?.4:0
      const available=users*Math.min(1,p.volume)
-     const publicUse=available*open*(.25+.75*scale[p.lv])
-     const aid=publicUse*essentials[p.id]*(row.firm?1:1+mod(g,'provision')/100)
+     const publicUse=available*open*(.25+.75*scale[p.depth??p.lv])
+     const aid=publicUse*(essentials[p.id]??0)*(row.firm?1:1+mod(g,'provision')/100)
      provision+=aid
      if(p.id===PRODUCT.SCIENCE)science+=publicUse
-     const automation=p.id===PRODUCT.CODE||p.id===PRODUCT.ROBOTICS
-     const jobs=users*products[p.id][4]*scale[p.lv]*29*(automation?1+open*.45:1)
+     const automation=p.id===PRODUCT.CODE||p.id===PRODUCT.ROBOTICS||p.id===PRODUCT.FACTORY
+     const jobs=users*products[p.id][4]*scale[p.depth??p.lv]*29*(automation?1+open*.45:1)
      displaced+=jobs
      byFirm[row.firm]+=jobs
      if(row.firm)others+=jobs
      else own+=jobs
      // As vacancies disappear, even excellent training stops guaranteeing a job.
-     if(p.id===PRODUCT.TUTOR&&p.lv>=5)
-      retraining+=available*(p.lv>=6?.32:.12)*(1+open*3)*cap((55-g.unemployment)/35,.1,1)
-     if(p.id===PRODUCT.MEDICINE&&p.lv>=7)retraining+=available*.1
+     if(p.id===PRODUCT.TUTOR&&p.lv>=1)
+      retraining+=available*(p.lv>=2?.32:.12)*(1+open*3)*cap((55-g.unemployment)/35,.1,1)
+     if(p.id===PRODUCT.MEDICINE&&p.lv>=5)retraining+=available*.1
      if(row.firm)continue
      coverage[p.id]=available
      benefits[p.id]=aid
-     if(p.id===PRODUCT.MEDICINE&&p.lv>=4){
+     if(p.id===PRODUCT.MEDICINE&&p.lv>=2){
       care+=available*1.7
-      if(p.lv>=6)medicalFloor=Math.min(60,240*available)*(p.price===4?.3:1)*(1-economy.loss*(1-open))
+      if(p.lv>=5)medicalFloor=Math.min(60,240*available)*(p.price===4?.3:1)*(1-economy.loss*(1-open))
      }
-     if(p.id===PRODUCT.TUTOR&&p.lv>=3)care+=available*(p.lv>=5?1.8:1)
-     if(p.id===PRODUCT.COMPANION&&p.lv>=3)care+=available*1.1
+     if(p.id===PRODUCT.TUTOR&&p.lv>=1)care+=available*(p.lv>=2?1.8:1)
+     if(p.id===PRODUCT.COMPANION&&p.lv>=1)care+=available*1.1
      // People see posted prices even if they use another product. Split the
      // firm's reach equally for this signal only, so pricing one service out
      // of reach can't erase the backlash by making its customer count tiny.

@@ -1,11 +1,13 @@
-// Original 200 × 94 pixel scenes shown on each of the eight final milestones.
+// Original 200 × 94 pixel scenes shown on each of the completed projects.
 function futureCanvas(id){
  return '<canvas class="futureArt" data-future="'+id+'" width="200" height="94" aria-label="'+products[id][5].at(-1)[0]+'"></canvas>'
 }
 function futureArt(canvas){
- const id=+canvas.dataset.future
+ const project=+canvas.dataset.future
+ // Reuse skyline motifs only for matching themes.
+ const id=[0,1,2,3,4,5,-1,-1,-1,-1,1,-1,7,5,7,6,-1,-1,4][project]
  const {c,r,line,oval,star,sprite}=painter(canvas)
- const [dusk,accent]=[['#144889','#62f5ed'],['#404594','#9abaff'],['#65377c','#4efdeb'],['#126f7e','#94ffbb'],['#682e94','#ffa9fd'],['#423460','#ffdf82'],['#9d3b74','#ffb9d4'],['#ae463d','#ffb044']][id]
+ const [dusk,accent]=[['#144889','#62f5ed'],['#404594','#9abaff'],['#65377c','#4efdeb'],['#126f7e','#94ffbb'],['#682e94','#ffa9fd'],['#423460','#ffdf82'],['#9d3b74','#ffb9d4'],['#ae463d','#ffb044']][id]||['#343171',projectColors[D.productJob(project)]]
  const ink='#0a1028',light='#fff4ce',trim='#454870',metal='#8384a2'
  let seed=id+999
  const rnd=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed*n/4294967296)}
@@ -29,7 +31,16 @@ function futureArt(canvas){
   oval(x,y,6,7,trim);r(x-4,y-3,8,6,ink);r(x-2,y,5,1,accent)
   oval(x,y+13,10,6,trim);r(x-6,y+10,13,8,ink)
  }
- if(id===0){
+ if(id===-1){
+  city()
+  const emblem=document.createElement('canvas')
+  emblem.width=emblem.height=18
+  drawProject(emblem,D.productJob(project))
+  for(let j=0;j<3;j++)ring(100,67+j*4,48-j*3,10,accent)
+  for(let j=0;j<24;j++)star(40+rnd(120),15+rnd(56),1,accent)
+  c.imageSmoothingEnabled=false
+  c.drawImage(emblem,64,1,72,72)
+ }else if(id===0){
   // Every conversation adds a page to the illuminated archive.
   city()
   for(const side of [-1,1]){

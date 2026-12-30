@@ -339,7 +339,7 @@ function drawTower(canvas,g,tier=g.company.tier){
   r(x+6,y-9-bob,3,3,skin)
  }
  // Late products change the city beyond the office.
- const army=lv(g,7)===D.maxLevel,believers=D.faithful(g)
+ const army=lv(g,D.PRODUCT.LEGION),believers=D.faithful(g)
  function flypast(n){
   const x=(n*.6)%650-65,y=66+8*Math.sin(n*.024)
   for(const [dx,dy] of [[0,0],[-22,-12],[-24,12]]){

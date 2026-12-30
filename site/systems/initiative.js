@@ -1,6 +1,6 @@
 // Positive actions live on the person who earned them. A signed agreement
 // survives a handover, but time spent building relationships does not transfer.
-function PartnerInitiative({founders,post,products,productId,labCount,title,log,react}){
+function PartnerInitiative({founders,post,products,isWorld,productId,labCount,title,log,react}){
  function remember(g,k,headline,detail){
   const m=g.morale[k],name=g.candidates[k][0]
   const note={week:g.week,headline,detail}
@@ -22,7 +22,7 @@ function PartnerInitiative({founders,post,products,productId,labCount,title,log,
    const m=g.morale[k],i=post(g,k)
    if(i<labCount)continue
    const id=productId(i),t=g.lines[id]
-   if(!t.lv||m.value<50)continue
+   if(isWorld(id)||!t.lv||m.value<50)continue
    m.clientWeeks=(m.clientWeeks||0)+1
    if(m.clientWeeks<4||m.referAfter>g.week)continue
    const [name,stats]=g.candidates[k]

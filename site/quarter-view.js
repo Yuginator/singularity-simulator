@@ -13,7 +13,7 @@ function quarterPanel(q,reveal=false){
  const star=podium[0]
  const highlight=star?.events.reduce((a,b)=>a.delta>=b.delta?a:b)
  const compare=prev?.week===q.week-13&&q.full&&prev.full!==false
- const completed=q.lines.find(t=>t.end===D.maxLevel&&t.level<t.end)
+ const completed=q.lines.find(t=>t.end===D.limit(t.id)&&t.level<t.end)
  let headline=net(q)<0?'本季亏损':'本季净利润',value=dollars(net(q),true)
  if(!q.full)headline='阶段回顾'
  else if(q.rank===1&&q.start.rank>1){headline='模型登顶全球榜首';value=q.name+' · '+q.score+' 分'}

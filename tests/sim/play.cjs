@@ -1,11 +1,18 @@
 const assert=require('node:assert/strict')
 const D=require('../../site/genesis.js')
-function play(seed,policy=()=>{},observe=()=>{}){
+function play(seed,policy=()=>{},observe=()=>{},world=0){
  const g=D.fresh(seed)
  // This expansion strategy leases up to ten cards while waiting for construction.
  D.capacity.configure(g,1,true,5)
  assert.ok(D.assign(g,0,g.pool.find(k=>g.candidates[k][5]===0)))
- const order=[5,6,7,8,9,10]
+ // Keep a starter product for cash, then follow actual prerequisites.
+ const projects=new Set([D.PRODUCT.CHAT])
+ function want(node){
+  node.deps.forEach(key=>want(D.owner[key]))
+  projects.add(node.id)
+ }
+ want(D.owner['W'+(world+1)])
+ const order=Array.from(projects,D.productJob)
  function buy(i){if(!g.orders?.some(o=>o.kind===i)&&g.cash>D.prices(g)[i]+22)D.purchase(g,i)}
  function act(){
   while(g.queue.length){
@@ -17,6 +24,7 @@ function play(seed,policy=()=>{},observe=()=>{}){
   if(D.allocation(g).cards<0)buy(2)
   if(D.economic(g).net>10&&g.cash>200){
    if(g.cards<40)buy(2)
+   if(g.stage&&g.cash>5000&&g.cards<180&&!g.orders?.some(o=>o.kind===2))D.purchase(g,2,10)
    if(g.people<15&&!g.stage)buy(0)
   }
   if(g.skills[4]<75)D.start(g,4,2,4)

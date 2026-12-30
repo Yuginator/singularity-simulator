@@ -1,5 +1,5 @@
 function RivalCompanies({
-  PRODUCT, products, paths, increments, maxLevel, ready, debut, log, rng, sum, round,
+  PRODUCT, products, paths, step, missing, limit, ready, debut, log, rng, sum, round,
   cap, halted, researchScore, mod, intent, motives, openBooks, researchRate
 }) {
   const rivals=[
@@ -61,11 +61,13 @@ function RivalCompanies({
    g.foes.forEach((r,i)=>{
     const {closed,pace}=r.business
     if(closed)return
+    const owns=id=>r.portfolio.find(t=>t.id===id)?.lv||0
+    const blocked=(id,k)=>missing(owns,id,k).length>0
     for(const line of r.portfolio){
      const {id,lv}=line,[,,key,min]=products[id]
-     if(lv<maxLevel&&r.skills[key]>=min+increments[lv]){
+     if(lv<limit(id)&&!blocked(id,lv)&&r.skills[key]>=step(id,lv).skill){
       line.progress+=pace*.4*(1+r.skills[3]/180)
-      if(line.progress>=12+lv*6){
+      if(line.progress>=10+step(id,lv).tier*6){
        line.lv++;line.progress=0
        recordMove(g,i,'upgrade',id,line.lv)
        log(g,'竞争',rivals[i][0]+'升级了'+products[id][0]+'，达到第 '+line.lv+' 阶段。')
@@ -74,7 +76,11 @@ function RivalCompanies({
     }
     if(!pace)return
     if(!r.build){
-     const id=strategies[i][2].find(id=>!r.portfolio.some(line=>line.id===id)&&ready(r.skills,id))
+     const focus=strategies[i][2]
+     const goals=[...focus,PRODUCT.CHAT,...[
+      [PRODUCT.NEURAL],[PRODUCT.VR],[PRODUCT.FACTORY],[PRODUCT.VR,PRODUCT.PARTNER],[PRODUCT.VR,PRODUCT.NEURAL],[PRODUCT.CODE,PRODUCT.DEFENSE]
+     ][i],...focus.flatMap(id=>missing(owns,id,0).map(p=>p.id))]
+     const id=goals.find(id=>!owns(id)&&!blocked(id,0)&&ready(r.skills,id))
      if(id===undefined)return
      const effort=paths[id].length===2?15:8
      r.build={id,left:effort+Math.floor(rng(r)*9)}

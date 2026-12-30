@@ -61,6 +61,6 @@ for(const running of [false,true]){
  for(const i of [0,1,2])assert.ok(D.assign(g,i,-2))
  assert.ok(D.restore(g).labs.slice(0,3).every(t=>t.lead===-2))
 }
-assert.deepEqual(D.products[0][5].slice(3).map(step=>step[0]),['个人助理','AI 操作系统','智能硬件','外接大脑'])
-assert.equal(D.products[4][5][2][0],'芯片设计')
+assert.deepEqual(D.products[0][5].map(step=>step[0]),['聊天机器人','个人助理'])
+assert.equal(D.products[4][5][2][0],'航天材料')
 console.log('Exclusive posts, transfers, migration and departures passed')

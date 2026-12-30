@@ -17,7 +17,7 @@ function industryPanel(lines){
  const teams=ids.map(id=>{
   const t=g.lines[id],net=lines[D.productJob(id)].net
   const blocked=t.wait||t.run&&shortage
-  const status=blocked?'受阻':t.run?remaining(D.productJob(id), '余 '):t.lv===D.maxLevel?'完成':t.lv?'待续研':'未开发'
+  const status=blocked?'受阻':t.run?remaining(D.productJob(id), '余 '):t.lv===D.limit(id)?'完成':t.lv?'待续研':'未开发'
   return B('project '+(D.productJob(id)),appArt(id,18)+'<span>'+products[id][0]+'</span>'+
    label(status,blocked?'gold':t.run?'blue':'muted')+'<b>'+(t.lv||net?shortProfit(net):'—')+'</b>','hqLine')
  }).join('')
@@ -53,7 +53,7 @@ function headquarters(){
  const p=access()
  const target=[30,60,90,100][g.stage]
  const ready=g.skills.slice(0,4).filter(n=>n>=target).length
- const objective=g.end==='won'?'大胜 · '+(D.endings[g.ending]?.[0]||'奇点'):D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':!devMode?'胜利目标 ›':'结局进度　'+Math.max(...D.endings.map((_,i)=>D.endingProgress(g,i)))+'/'+(3*D.maxLevel)
+ const objective=g.end==='won'?'大胜 · '+(D.endings[g.ending]?.[0]||'奇点'):D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':'胜利目标 ›'
  const alert=D.halted(g)?['project 4','行业停研 · 对齐研究']:f.load.short?['shop 2','算力缺口 '+f.load.short+' 卡']:g.cash<40&&f.net<0?['shop 0','资金告急']:null
  function wing(lab){
   const action=lab?'labDesk':'productDesk'
@@ -152,10 +152,10 @@ function mountTower(){
 function chooseProject(lab){
  const ids=wingProjects(g,lab)
  const choices=ids.map(i=>{
-  const t=project(g,i),complete=!lab&&t.lv===D.maxLevel
+  const t=project(g,i),complete=!lab&&t.lv===D.limit(D.productId(i))
   const status=t.wait||t.run?stateText(i,'还需 '):
    complete?'已完成':gate(g,i)||('开工 '+money(D.cost(g,i)))
-  const next=lab?skills[i]+' '+g.skills[i]+(i===4?'%':' 点'):products[D.productId(i)][5][Math.min(t.lv,D.maxLevel-1)][0]
+  const next=lab?skills[i]+' '+g.skills[i]+(i===4?'%':' 点'):products[D.productId(i)][5][Math.min(t.lv,D.limit(D.productId(i))-1)][0]
   return B('project '+i,projectIcon(i,40)+'<span class="deskName"><b>'+title(i)+'</b><small>'+next+'</small></span>'+
    '<span class="deskStatus">'+status+((t.run||t.interrupted)?bar(t.p*100,t.wait?'gold':'green'):'')+'</span>',
    'deskPick'+(t.wait?' blocked':t.run?' working':''))
@@ -199,7 +199,8 @@ function productStation(i,selected){
 function visibleStep(id,k){return devMode||k<=lv(g,id)}
 function productPath(id){
  const t=g.lines[id]
- return '<div class="productPath" role="group" aria-label="七个研发阶段">'+products[id][5].map(([name],k)=>{
+ if(D.limit(id)===1)return ''
+ return '<div class="productPath" role="group" aria-label="研发阶段" style="--steps:'+D.limit(id)+'">'+products[id][5].map(([name],k)=>{
   if(!visibleStep(id,k))return B('','<i></i>','sealed',true,'尚未发现')
   const done=k<t.lv,current=k===t.lv
   const state=done?'已完成':current?t.run?'研发中':t.wait?'等待续研':'下一阶段':'未解锁'
@@ -208,48 +209,30 @@ function productPath(id){
  }).join('')+'</div>'
 }
 function comboButton(id){
- const keys=Object.keys(D.combos).filter(k=>id==null||[D.combos[k][1],D.combos[k][3]].includes(id))
- const active=keys.filter(k=>D.linked(g,k))
- if(!devMode&&!active.length)return ''
- const title=id==null?'产品组合':'相关组合'
- return B('combos'+(id==null?'':' '+id),'<span>✦</span> '+title+'　'+active.length+(devMode?'/'+keys.length:'')+' ›','comboLink'+(active.length?' lit':''))
-}
-function comboPanel(id){
- const list=Object.entries(D.combos).filter(([key,a])=>(devMode||D.linked(g,key))&&(id==null||a[1]===id||a[3]===id))
- const item=(i,need)=>{
-  const ready=lv(g,i)>=need
-  return B('destination '+i,projectIcon(D.productJob(i),28)+'<span>'+products[i][0]+'<small>'+products[i][5][need-1][0]+'</small></span>'+
-    '<b>'+(ready?'✓':lv(g,i)+'/'+need)+'</b>',ready?'achieved':'')
- }
- const rows=list.map(([key,[name,a,x,b,y,benefit]])=>{
-  const active=D.linked(g,key)
-  return '<section class="routeGoal '+(active?'complete':'')+'">'+pair('<b>✦ '+name+'</b>',label(active?'已生效':'待解锁',active?'green':'muted'))+
-   '<div class="routeProducts pairProducts">'+item(a,x)+'<i>+</i>'+item(b,y)+'</div>'+noteLine(benefit)+'</section>'
- }).join('')
- popup(id==null?'产品组合':products[id][0]+' · 产品组合',
-  '<div class="outcomes">'+rows+'</div>'+(id==null?'':B('combos','全部组合 ›','link wide gap'))+(devMode?B('goal','五种结局 ›','link wide gap'):''))
+ if(id!=null)return ''
+ return B('combos','✦ 研发图谱 ›','ghost')
 }
 function productDestination(id){
  if(D.discovered(g,id)){
   selectedWork[2]=D.productJob(id)
   return respond('page',2)
  }
- if(!devMode)return
  const need=D.paths[id].map(([k,n])=>B('project '+k,skills[k]+'　'+g.skills[k]+' / '+n+' ›','btn wide gap')).join('')
- popup(products[id][0]+' · 未发现',hint('达到以下要求，或等对手先发布。')+need+B('goal','结局 ›','link wide gap'))
+ popup(products[id][0]+' · 研发条件',projectLinks(id,0)+need)
+
 }
 // Keep the live product on the left, the next release on the right.
 function productOffice(i,line,single){
  const id=D.productId(i),t=g.lines[id],[name,m]=products[id]
- const finished=t.lv===D.maxLevel
- const preview=finished||devMode&&t.lv===D.maxLevel-1&&!t.run&&!t.wait
+ const finished=t.lv===D.limit(id)
+ const preview=finished||devMode&&t.lv===D.limit(id)-1&&!t.run&&!t.wait
  const room=B('project '+i,preview?futureCanvas(id):roomView(i),'zoomRoom',false,'查看'+name+(finished?'路线':'工位和资源'))
- const market=access().industry&&access().market(m)?B('sector '+m,markets[m][0]+'市场 · '+headcount(D.audience.count(g.markets[m],m))+' 用户 ›','link'):''
+ const market=D.isWorld(id)?chip('文明级项目','gold'):access().industry&&access().market(m)?B('sector '+m,markets[m][0]+'市场 · '+headcount(D.audience.count(g.markets[m],m))+' 用户 ›','link'):''
  const identity='<h2>'+appArt(id,32)+name+'</h2>'+comboButton(id)
  const header=pair(identity,single?headBtn(i):market,'productHeadline')
  const ledger=B('ledger '+i,line.net||t.lv?'<span>周净利</span>'+shortProfit(line.net)+' ›':'项目账单 ›','lineProfit')
 
- const actions=t.lv?priceLink(id)+pilotLink(id):''
+ const actions=t.lv&&!D.isWorld(id)?priceLink(id)+pilotLink(id):''
  const refer=t.referral
  const referral=refer?.through>=g.week?label(refer.name+'推荐 · 获客 +'+refer.boost+'% · 余 '+(refer.through-g.week+1)+' 周','green'):''
  return '<div class="workScene">'+header+room+
@@ -264,6 +247,8 @@ function productBarrier(i,check){
  const fix=(act,name)=>B(act,name+' ›','primary')
  const notice=(icon,text,action)=>'<div class="workHold">'+icon+'<div>'+text+'</div>'+action+'</div>'
  if(check.rule){
+  const parent=D.missingProjects(g,id)[0]
+  if(parent)return notice(appArt(parent.id,36),check.rule,fix('destination '+parent.id,'查看前置'))
   const gaps=D.productNeeds(g,id).filter(([k,n])=>g.skills[k]<n)
   if(!gaps.length)return notice(art('flask',30),check.rule,fix('page 1','去研究院'))
   return gaps.map(([k,n])=>{
@@ -303,13 +288,13 @@ function productBench(i,line,single){
  const state=label(tag,done||t.run?'green':check?.reason?'gold':'muted')
  const heading=pair('<h3>'+stage+'</h3>'+state,duration?'<strong>'+duration+'</strong>':'','stageHead')
  const progress=t.run||t.interrupted?bar(t.p*100,t.wait?'gold':'green',i):''
- const primary=done?commandButton(id)||B('route '+id,'查看研发路线 ›','btn grow'):
+ const primary=done&&D.isWorld(id)?commandButton(id)+B('goal',g.stage===3?'决定世界走向 ›':'查看奇点进度 ›','primary grow'):done?commandButton(id)||B('route '+id,'查看研发路线 ›','btn grow'):
   check?productBarrier(i,check):B('project '+i,(t.run?'管理项目':t.lv?'继续研发':'开发产品')+' ›','primary grow')
  const control=renewalButton(i,'link')
  const auto=t.wait&&!t.interrupted?'条件满足后自动续研':t.stop?'本阶段后暂停':'自动续研已开启'
  return '<section class="bench productBench">'+productOffice(i,line,single)+
   '<div class="workInfo">'+productPath(id)+heading+progress+noteLine(story)+
-  effects(unlockStats(id,j))+futureStatus(id)+(done?'':workResources(i,line,check))+
+  projectLinks(id,j)+effects(unlockStats(id,j))+futureStatus(id)+(done?'':workResources(i,line,check))+
   '<div class="workActions">'+primary+'</div>'+
   (control?pair(term('自动续研',auto),control,'routeActions'):'')+'</div></section>'
 }
@@ -320,7 +305,7 @@ function workbench(lab){
  selectedWork[page]=i
  const t=project(g,i),report=D.operations(g).lines[i]
  if(!lab){
-  const picker=ids.length>1?'<div class="stationPicker apps'+(ids.length<=4?' few':'')+'" style="--lines:'+ids.length+'">'+ids.map(k=>productStation(k,i)).join('')+'</div>':''
+  const picker=productPicker(ids,i)
   return picker+productBench(i,report,ids.length===1)
  }
  const choices=ids.map(k=>{
@@ -347,39 +332,37 @@ function workbench(lab){
 }
 
 function commandButton(id){
- if(lv(g,id)!==D.maxLevel||![D.PRODUCT.GOVERNMENT,D.PRODUCT.ROBOTICS].includes(id))return ''
- const caption=id===D.PRODUCT.GOVERNMENT?'直接立法':'调遣军团 · '+D.brigades(g)+' 支待命'
- return B('powers '+id,caption+' ›','primary grow powerAction')
+ if(!lv(g,id)||id!==D.PRODUCT.LEGION)return ''
+ return B('powers '+id,'调遣军团 · '+D.brigades(g)+' 支待命 ›','primary grow powerAction')
 }
 function socialImpact(social){
  const med=lv(g,D.PRODUCT.MEDICINE)
- return (med>=4?row(med===4?'绝症治疗':term('延寿覆盖'),headcount(D.audience.people(2,D.patients(g,social)))):'')+
-  (lv(g,D.PRODUCT.COMPANION)>=6?row(term('教团信徒'),headcount(D.audience.people(0,D.faithful(g)))):'')+
-  (lv(g,D.PRODUCT.ROBOTICS)===D.maxLevel?row(term('直属军团'),D.brigades(g)+' 支待命'):'')
+ return (med>=2?row(med<5?'精准治疗':term('延寿覆盖'),headcount(D.audience.people(2,D.patients(g,social)))):'')+
+  (lv(g,D.PRODUCT.HIVE)?row(term('教团信徒'),headcount(D.audience.people(0,D.faithful(g)))):'')+
+  (lv(g,D.PRODUCT.LEGION)?row(term('直属军团'),D.brigades(g)+' 支待命'):'')
 }
 function futureStatus(id){
  const level=lv(g,id)
  let body=''
- if(id===D.PRODUCT.CHAT&&level>=6)body='其他行业获客 +'+D.referrals(g)+'%'+(level===D.maxLevel&&owns(g,D.MARKET.INFORMATION)?' · 竞品获客 −30%':'')
- if(id===D.PRODUCT.CODE&&level===D.maxLevel)body='每 4 周获得 '+Math.floor(g.markets[D.MARKET.INDUSTRY].share/10)+' 卡'
- if(id===D.PRODUCT.TUTOR&&level>=3){
+ if(id===D.PRODUCT.CHAT&&level>=2)body='其他行业获客 +'+D.referrals(g)+'%'+(lv(g,D.PRODUCT.PARTNER)&&owns(g,D.MARKET.INFORMATION)?' · 竞品获客 −30%':'')
+ if(id===D.PRODUCT.CODE&&level===D.limit(id))body='每 4 周获得 '+Math.floor(g.markets[D.MARKET.INDUSTRY].share/10)+' 卡'
+ if(id===D.PRODUCT.TUTOR&&level>=1){
   const aim=D.intent(g)
   body=term('认同学生','认同 AI 的学生')+' '+headcount(D.audience.people(1,D.pupils(g)))
-  if(level===D.maxLevel)body+=' · '+belief(aim)+' · '+['实验速度 +','失业冲击 −','全线获客 +'][aim]+D.teaching(g,aim)+'%'
+  if(level===D.limit(id))body+=' · '+belief(aim)+' · '+['实验速度 +','失业冲击 −','全线获客 +'][aim]+D.teaching(g,aim)+'%'
  }
- if(id===D.PRODUCT.MEDICINE&&level>=4)body=['绝症治疗','延寿至 150 岁','停止衰老','人体强化'][level-4]+' · '+headcount(D.audience.people(2,D.patients(g)))
- if(id===D.PRODUCT.SCIENCE&&level>=6)body='火星 '+headcount(D.colonists(g))+' 人 · '+D.supplyWeeks(g)+' 周后移民 +'+headcount(D.arrivals(g))+' 人'
- if(id===D.PRODUCT.GOVERNMENT&&level===D.maxLevel)body=D.decreeWait(g)?'还需 '+D.decreeWait(g)+' 周才能直接立法':'你现在可以改写一条法律'
- if(id===D.PRODUCT.COMPANION&&level>=6)body=term('教团信徒')+' '+headcount(D.audience.people(0,D.faithful(g)))+'　游说 +'+D.influence(g)+' 点 / 周'
- if(id===D.PRODUCT.ROBOTICS&&level===D.maxLevel)body='已部署 '+g.markets.filter(m=>m.garrison||m.relief).length+' 城 · '+(3-(g.lines[D.PRODUCT.ROBOTICS].weeks||0)%3)+' 周后增编'
+ if(id===D.PRODUCT.MEDICINE&&level>=2)body=products[id][5][level-1][0]+' · '+headcount(D.audience.people(2,D.patients(g)))
+ if(id===D.PRODUCT.SCIENCE&&level>=5)body='火星 '+headcount(D.colonists(g))+' 人 · '+D.supplyWeeks(g)+' 周后移民 +'+headcount(D.arrivals(g))+' 人'
+ if(id===D.PRODUCT.HIVE&&level)body=term('教团信徒')+' '+headcount(D.audience.people(0,D.faithful(g)))+'　游说 +'+D.influence(g)+' 点 / 周'
+ if(id===D.PRODUCT.LEGION&&level===D.limit(id))body='已部署 '+g.markets.filter(m=>m.garrison||m.relief).length+' 城 · '+(3-(g.lines[D.PRODUCT.LEGION].weeks||0)%3)+' 周后增编'
  return body?'<div class="powerReadout">'+body+'</div>':''
 }
 function powerPanel(id){
- if(lv(g,id)!==D.maxLevel)return
- if(id===D.PRODUCT.ROBOTICS){
+ if(lv(g,id)!==D.limit(id))return
+ if(id===D.PRODUCT.LEGION){
   const {relief,share:gain,support,reg}=D.deployment(g)
   const orders=markets.map(([name],i)=>{
-   const m=g.markets[i],open=relief||g.lines.some((t,j)=>t.lv&&products[j][1]===i)
+   const m=g.markets[i],open=relief||g.lines.some((t,j)=>t.lv&&!D.isWorld(j)&&products[j][1]===i)
    const why=m.garrison?'已驻军':m.relief?'救援中':!open?'尚未进入该市场':!D.brigades(g)?'没有待命军团':''
    return order('occupy '+i,D.cities[i]+' · '+name,relief?'heart':'flag','',
     why?[]:relief?[good('重建水电设施','填补 5% 生活缺口')]:[compare('市场份额',m.share,round(cap(m.share+gain)),'%')],0,why)
@@ -387,13 +370,6 @@ function powerPanel(id){
   popup(relief?'钢铁救援队':D.tree.has(g,15)?'机械总督':'私人机械军团',pair(term('直属军团'),D.brigades(g)+' 支待命')+
    noteLine('每城永久派驻 1 支'+(relief?'':' · 豁免限售和市场公平法'))+
    effects([(relief?good:bad)(relief?'每次救援':'每次占领','支持 '+signed(support)+' · 监管 '+signed(reg))])+orders)
- }else if(id===D.PRODUCT.GOVERNMENT){
-  const wait=D.decreeWait(g)
-  popup('机器主权',noteLine(term('直接立法')+' · 每 13 周一次')+effects([bad('公众支持','−8')])+
-   bills.map(([name],i)=>{
-    if(!D.world.billOpen(g,i))return ''
-    const repeal=D.law(g,i)
-    return order('decree '+i,(repeal?'废止':'颁布')+'《'+name+'》','tower','',lawEffects(i,repeal),0,wait?'还需 '+wait+' 周':'')
-   }).join(''))
+
  }
 }

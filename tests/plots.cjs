@@ -22,16 +22,16 @@ g.skills.fill(90)
 D.discover(g,true)
 for(const job of D.all(g))job.run=true
 const before=structuredClone(g)
-assert.deepEqual([...lab(),...workshop()].sort((a,b)=>a-b),Array.from({length:13},(_,i)=>i))
+assert.deepEqual([...lab(),...workshop()].sort((a,b)=>a-b),[0,1,2,3,4,...D.catalog(g).map(D.productJob)])
 assert.deepEqual(g,before,'rendering pads leaves the save intact')
-for(const job of g.lines)Object.assign(job,{run:false,lv:7})
+g.lines.forEach((job,id)=>Object.assign(job,{run:false,lv:D.limit(id)}))
 assert.deepEqual(workshop(),[],'no vacant pad when all lines are complete')
 // Open the later-listed topic first. A manager with no active project must not take a desk.
 for(const lab of [true,false]){
  const state=D.fresh(2)
  Object.assign(state,{skills:[45,45,45,45,80],stage:1,cash:4000,cards:60,people:20})
  D.discover(state,true)
- const [idle,second,first]=lab?[0,1,3]:[5,6,7]
+ const [idle,second,first]=lab?[0,1,3]:[5,6,8]
  for(const i of [idle,second,first])assert.ok(D.assign(state,i,state.pool[0]))
  const layout=()=>wingLayout(state,lab,D.allocation(state))
  assert.ok(D.start(state,first,3,6))

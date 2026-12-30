@@ -10,7 +10,7 @@ const Unlocks=(()=>{
   const company='公司成为'+D.enterprise.ranks[tier].name
   const stage='四项能力均 ≥'+g.stage*30+'，AI 已达到'+(g.stage===3?'奇点':' '+D.stages[g.stage])
   const live=g.lines.findIndex(t=>t.lv)
-  const launch=live>=0?'「'+products[live][0]+'」上线了':'签下首份模型授权合同'
+  const launch=live>=0?'「'+products[live][5][0][0]+'」上线了':'签下首份模型授权合同'
   const result=g.bulletins?.find(b=>b.i<4&&!b.failed&&b.week===g.week-1)
   const discovery=result?skills[result.i]+'研究取得突破，能力从 '+result.before+' 提升到 '+result.after:
    p.breakthrough?'模型能力首次提升':p.industry?launch:'对齐度 '+g.skills[4]+'%，人类控制权 '+g.control+'%'
@@ -44,7 +44,7 @@ const Unlocks=(()=>{
    '比较同行的定价和市场份额，洽谈模型授权。','行业竞争','page 3 0')
   if(p.agi)add('agi','project0','自主经营',stage,
    '选择把哪些经营决策交给 AI。','自主经营','plan')
-  if(D.canBot(g))add('bots','people','AI 员工',p.agi?stage:'编程助手已能独立完成工程任务',
+  if(D.canBot(g))add('bots','people','AI 员工',p.agi?stage:'Software Factory 已上线',
    '工程师不足时，AI 可以自动补位。每个 AI 岗位占用算力。','工程师','shop 1')
   if(p.asi)add('finance','cash','财务管理',stage,
    '授权后，AI 可以在预算内自行招聘工程师或购买算力。','自主经营','plan')
@@ -81,12 +81,12 @@ const Unlocks=(()=>{
    if(id===D.PRODUCT.CHAT)continue
    const line=g.lines[id],first=line.debut?.rival
    const reason=line.discovery?.source==='market'&&first>=0?D.rivals[first][0]+'率先推出了同类产品':
-    D.paths[id].map(([k,n])=>skills[k]+' ≥'+n).join('，')
+    [...D.requires(id,0).map(p=>p.name+'完成'),...D.paths[id].map(([k,n])=>skills[k]+' ≥'+n)].join('，')
    const job=D.productJob(id)
    const gaps=D.productNeeds(g,id,0).filter(([k,n])=>g.skills[k]<n)
    const entry='「'+products[id][5][0][0]+'」'
    const market=markets[products[id][1]][0]+'市场'
-   const impact=gaps.length?'想用'+entry+'进入'+market+'，还差'+
+   const impact=D.isWorld(id)?'可以立项研发'+entry+'。达到奇点后，由你决定它的用途。':gaps.length?'想用'+entry+'进入'+market+'，还差'+
     gaps.map(([k,n])=>skills[k]+' '+D.round(n-g.skills[k])+' 点').join('、')+'。':
     '可以开发'+entry+'，进入'+market+'。'
    add('line'+id,'project'+job,products[id][0],reason,impact,'产品工坊','project '+job)
@@ -94,15 +94,11 @@ const Unlocks=(()=>{
   for(const [key,[name,a,x,b,y,effect]] of Object.entries(D.combos)){
    if(D.linked(g,key))add(key,'parcel',name,products[a][0]+'达到第 '+x+' 阶段，'+products[b][0]+'达到第 '+y+' 阶段',effect,'产品组合','combos')
   }
-  const gov=D.PRODUCT.GOVERNMENT,robot=D.PRODUCT.ROBOTICS
-  if(g.lines[gov].lv>=6&&p.politics)add('veto','hall','否决提案','政务助手已完成「AI 内阁」',
-   '可以在表决前否决议会提案。','社会与议会','page 6')
-  if(g.lines[gov].lv===D.maxLevel)add('decree','hall','直接立法','政务助手已完成「机器主权」',
-   '可以绕过议会，直接颁布或废止法律。','直接立法','powers '+gov)
-  if(g.lines[robot].lv===D.maxLevel)add('brigades','project12','调遣军团','工业机器人已完成最后一个研发阶段',
-   '在工业机器人页面分派军团，每座城市留守一支。','调遣军团','powers '+robot)
-  if(D.world.canPilot(g,D.PRODUCT.GOVERNMENT))add('pilot','hall','一美元试点','政务助手已上线，政府开放试点',
-   '可以向政府免费开放政务助手，争取更多用户。','政府合同','pilot '+D.PRODUCT.GOVERNMENT)
+  const robot=D.PRODUCT.LEGION
+  if(g.lines[robot].lv)add('brigades','project'+D.productJob(robot),'调遣军团','机械军团已集结',
+   '每座城市可派驻一支军团。','调遣军团','powers '+robot)
+  if(D.world.canPilot(g,D.PRODUCT.GOVERNMENT))add('pilot','hall','一美元试点','企业智能体已上线，政府开放试点',
+   '可以向政府免费开放企业智能体，争取更多用户。','政府合同','pilot '+D.PRODUCT.GOVERNMENT)
   // Keep the feature tied to the current promotion above unrelated discoveries.
   const q=g.queue[0]
   const priority=q?.kind==='stage'?stage:q?.kind==='promotion'?company:null

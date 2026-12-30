@@ -85,19 +85,19 @@ function rememberFolds(){
 function teamRow(l,a){
  const {i,human,bots,cards,cost,net}=l,t=project(g,i),lab=i<D.labCount,id=D.productId(i)
  const icon=projectIcon(i,26)
- const level=lab?g.skills[i]+(i===4?'%':''):t.lv?t.lv+'/'+D.maxLevel:''
+ const level=lab?g.skills[i]+(i===4?'%':''):t.lv?t.lv+'/'+D.limit(id):''
  const name=B(lab?'project '+i:'route '+id,icon+'<b>'+title(i)+'</b><small>'+level+'</small>','lineName')
  const owner=B('lead '+i,avatar(t,21)+'<span>'+lead(t)+'</span>','owner'+(t.lead===-1?' vacant':''),false,title(i)+' · '+lead(t)+'，调整负责人')
  const effort=[human&&human+' 人',bots&&bots+' AI',cards&&cards+' 卡'].filter(Boolean).join(' · ')
  const current=!!(t.run||t.wait||!lab&&t.lv||cost||g.books?.lines[i].opening)
  const status=t.wait?label(stateText(i),'gold'):t.run?
   label(a.cards<0?'缺算力':(t.stop?'结束后停 · ':'')+remaining(i, '余 '),a.cards<0||t.stop?'gold':'muted'):
-  !lab&&t.lv===D.maxLevel?'已完成':gate(g,i)||(!lab&&t.lv?'待续研':lab?'成功率 '+D.odds(g,i)+'%':D.recentProduct(g,id)?'新产品':'待开发')
+  !lab&&t.lv===D.limit(id)?'已完成':gate(g,i)||(!lab&&t.lv?'待续研':lab?'成功率 '+D.odds(g,i)+'%':D.recentProduct(g,id)?'新产品':'待开发')
  const metric=lab&&!cost?'账单':lab?dollars(cost):shortProfit(net)
  const amount=current?B('ledger '+i,metric+' ›','lineCash',false,title(i)+' · 查看项目账单'):
   '<small class="openingCost">开工费 '+money(D.cost(g,i))+'</small>'
  const setup=t.wait?'查看':reserved(t)?'调度':gate(g,i)?'条件':lab?'立项':t.lv?'续研':'开发'
- const action=!lab&&t.lv===D.maxLevel?'':B('project '+i,setup+' ›','opAction')
+ const action=!lab&&t.lv===D.limit(id)?'':B('project '+i,setup+' ›','opAction')
  const pilot=lab?'':pilotLink(id,'pilotAction')
  return '<div class="opRow" data-project="'+i+'">'+pair(name,amount)+
   '<div class="opMeta">'+owner+label(status,'workState')+(effort?label(effort,'effort'):'')+

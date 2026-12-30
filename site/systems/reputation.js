@@ -1,5 +1,5 @@
 // Publish actual changes synchronously. A capped stat never awards a phantom gain.
-function Reputation({cap, products, skills, stages, markets, maxLevel, stage, modelRank, productJob, onChange}) {
+function Reputation({cap, products, skills, stages, markets, limit, stage, modelRank, productJob, onChange}) {
   function credit(g, k, project, change, reason) {
     if (k < 0 || !g.team.includes(k)) return
     const [, stats, , , face] = g.candidates[k]
@@ -28,7 +28,7 @@ function Reputation({cap, products, skills, stages, markets, maxLevel, stage, mo
 
   function release(g, id, t) {
     const first = t.lv === 1 && t.debut?.rival === -1
-    const points = first ? 3 : t.lv === maxLevel ? 2 : t.lv === 1 ? 1 : 0
+    const points = first ? 3 : t.lv === limit(id) ? 2 : t.lv === 1 ? 1 : 0
     if (!points) return
     const [name, , , , , route] = products[id]
     const reason = first ? '全球首发' : t.lv === 1 ? '上线' : ' · ' + route[t.lv - 1][0]

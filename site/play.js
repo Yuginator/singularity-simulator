@@ -2,7 +2,7 @@
 const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
-const saveKey=id=>'adventIV.genesis.2'+(id>0?'.trial'+id:'')
+const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
 const D=IV,$=id=>document.getElementById(id),dialog=$('modal'),key=saveKey(trial)
 const {rivals,skills,markets,products,stages,rights,bills,values,motives,round,cap,lv,all,project,allocation,reserved,role,title,gate,owns,post,robots}=D
 // A local display preference, shared across saves. Never unlocks a project.
@@ -12,7 +12,7 @@ try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
 const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧'})[trial]??'创业起点'
-if(trial===8)selectedWork[2]=12
+if(trial===8)selectedWork[2]=D.productJob(D.PRODUCT.ECONOMY)
 const industryStart=location.hash==='#ranking'?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
 let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart||trial===19||trial===20?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22].includes(trial)?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
@@ -118,7 +118,7 @@ function restoreView(view){
  focus.focus({preventScroll:true})
  dialog.scrollTop=view.scroll
 }
-const browseActions=new Set('deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk debate idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
+const browseActions=new Set('deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk debate idea powers combos destination workGroup selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
 function readOnly(root){
  if(!inspecting)return
  for(const b of root.querySelectorAll('button[data-do]')){
@@ -135,7 +135,7 @@ function resultInfo(item){
   const unit=i===4?'%':''
   return ['blue','研究完成',before+unit+' → '+after+unit]
  }
- return [level===D.maxLevel?'gold':'green',level===1?'产品上线':level===D.maxLevel?'全线完成':'研发完成',products[D.productId(i)][5][level-1][0]]
+ return [level===D.limit(D.productId(i))?'gold':'green',D.isWorld(D.productId(i))?'文明项目完成':level===1?'产品上线':level===D.limit(D.productId(i))?'全线完成':'研发完成',products[D.productId(i)][5][level-1][0]]
 }
 function resultButton(item,full=false){
  const {week,i}=item,[tone,status,detail]=resultInfo(item)
@@ -285,7 +285,7 @@ function render(){
  $('nav').innerHTML=sections.map((n,i)=>!p.nav[i]?'':B('page '+i,art(dockIcons[i],26)+'<span class="long">'+n+'</span><span class="brief">'+shortNames[i]+'</span>'+((i===5&&D.tree.available(g)||i===6&&g.bill||i===4&&g.team.some(k=>g.morale[k].value<50)||i===1&&g.labs.some(t=>t.wait)||i===2&&g.lines.some((t,id)=>t.wait||D.recentProduct(g,id)))?'<span class="badge">●</span>':''),page===i?'current':'')).join('')
  $('status').innerHTML=(p.publicOpinion?'<div class="flex">'+I('pulse')+' 社会反馈</div>'+societyRows():'')+(storageOK?'':'<div class="tiny red">本地存档不可用</div>')
  $('stock').innerHTML=resources(finances)
- const top=[B('goal',I('goal')+' 胜利目标','ghost'),(g.stage?B('plan','自主经营 ›','ghost'):'')+(!g.stage||!p.industry?B('page 3 2','全球模型榜 ›','ghost'):''),'<div class="flex">'+comboButton()+(devMode?B('catalog','完整图鉴','link')+B('goal','五种结局 ›','link'):'')+'<small>'+term('产品发现')+'</small></div>',page===3?industryTabs():'',D.oversight(g)?chip('监督董事 '+D.oversight(g)+' 人'):'',tool('name','edit','修改 AI 名称'),'',B('chronicle',I('globe')+' 世界编年史 ›','ghost')][page]
+ const top=[B('goal',I('goal')+' 胜利目标','ghost'),(g.stage?B('plan','自主经营 ›','ghost'):'')+(!g.stage||!p.industry?B('page 3 2','全球模型榜 ›','ghost'):''),'<div class="flex">'+comboButton()+(devMode?B('catalog','完整图鉴','link')+B('goal','十二种结局 ›','link'):'')+'<small>'+term('产品发现')+'</small></div>',page===3?industryTabs():'',D.oversight(g)?chip('监督董事 '+D.oversight(g)+' 人'):'',tool('name','edit','修改 AI 名称'),'',B('chronicle',I('globe')+' 世界编年史 ›','ghost')][page]
  const warning=D.halted(g)?B('project 4','人类优先 · 行业停研。对齐度 ≥80% 时复工 ›','danger wide gap'):allocation(g).cards<0?B('shop 2','缺少 '+(-allocation(g).cards)+' 张算力卡，研发暂停。立即扩建 ›','danger wide gap'):g.cash<40&&D.economic(g).net<0?B('shop 0','资金告急，查看融资 ›','danger wide gap'):''
  document.body.classList.toggle('atHQ',page===0)
  document.body.dataset.stage=g.stage
@@ -384,44 +384,29 @@ function popup(name,body,locked=false,minimizable=locked){
  $('heading').focus({preventScroll:true})
  dialog.scrollTop=0
 }
-function endingProgress(id){
- const [name,ids,why]=D.endings[id],ready=D.eligible(g).includes(id)
- const choices=ids.map(i=>{
-  const level=lv(g,i),open=D.discovered(g,i)
-  return B('destination '+i,projectIcon(D.productJob(i),23)+'<span>'+products[i][0]+'</span><b>'+(level===D.maxLevel?'✓':open?level+'/'+D.maxLevel:'?')+'</b>',
-   level===D.maxLevel?'achieved':'',false,open?'查看'+products[i][0]:'查看发现条件')
- }).join('')
- return '<section class="routeGoal '+(ready?'complete':'')+'">'+pair('<b>'+name+'</b><small>'+why+'</small>',
-  ready&&D.canHandover(g)?B('ending '+id,'选择结局 ›','primary compact'):label(ready?'已备齐':ids.filter(i=>lv(g,i)===D.maxLevel).length+' / 3',ready?'green':'muted'))+
-  '<div class="routeProducts">'+choices+'</div></section>'
-}
 function goals(){
- const score=Math.min(...g.skills.slice(0,4))
- if(!devMode){
-  if(g.stage<2){
-   const target=g.stage?60:30
-   return '<h3>迈向 '+term(stages[g.stage+1])+'</h3><div class="goalSkills">'+g.skills.slice(0,4).map((n,i)=>'<div>'+projectIcon(i,24)+'<b>'+skills[i]+'</b><small>'+n+' / '+target+'</small>'+bar(Math.min(100,n/target*100),'blue')+'</div>').join('')+'</div>'+B('page 1','研究院 ›','wide gap')
-  }
-  const ready=D.eligible(g)
-  const progress=g.skills.slice(0,4).map((n,i)=>'<div>'+projectIcon(i,24)+'<b>'+skills[i]+'</b><small>'+n+' / 90</small>'+bar(Math.min(100,n/90*100),n>=90?'green':'blue')+'</div>').join('')
-  return pair('<h3>达到'+term('奇点')+'</h3>',term('人类控制权')+' '+g.control+'%')+
-   '<div class="goalSkills">'+progress+'</div>'+
-   (ready.length?'<div class="outcomes">'+ready.map(endingProgress).join('')+'</div>':
-    pair('<h3>让世界离不开你的 AI</h3>',chip('已完成 '+g.lines.filter(t=>t.lv===D.maxLevel).length+' 条产品线'))+
-    noteLine('完成多条产品线，寻找能改变世界的组合。'))+
-   noteLine('保住控制权，在总部授权'+g.name+'接管世界。')+
-   B('page '+(score<90?1:2),score<90?'研究院 ›':'产品工坊 ›','wide gap')
- }
- return pair('<b>'+term('奇点')+'　'+score+' / 90</b>','<span>'+term('人类控制权')+' '+g.control+'%</span>')+
-  noteLine('四项能力均 ≥90，完成任一组的三条产品线，在控制权归零前交权。')+
-  '<div class="outcomes">'+D.endings.map((_,i)=>endingProgress(i)).join('')+'</div>'
+ const next=[30,60,90,90][g.stage]
+ const progress=g.skills.slice(0,4).map((n,i)=>'<div>'+projectIcon(i,24)+'<b>'+skills[i]+'</b><small>'+n+' / '+next+'</small>'+bar(Math.min(100,n/next*100),n>=next?'green':'blue')+'</div>').join('')
+ const cards=D.worlds.map(([name,lore,deps,q,...choices],j)=>{
+  const id=D.PRODUCT.ECONOMY+j
+  if(!devMode&&!D.discovered(g,id))return ''
+  const done=lv(g,id)
+  return '<section class="routeGoal '+(done?'complete':'')+'">'+pair('<b>'+appArt(id,24)+' '+name+'</b>',
+   !done?B('destination '+id,'查看项目 ›','link'):label('已完成','green'))+
+   (done?'<h3>'+q+'</h3>'+choices.map(([action,title],i)=>B('ending '+(2*j+i),action+(devMode?' · '+title:'')+' ›','btn wide gap',!D.canHandover(g))).join(''):projectLinks(id,0))+'</section>'
+ }).join('')
+ return pair('<b>'+term(stages[Math.min(3,g.stage+1)])+'</b>',term('人类控制权')+' '+g.control+'%')+
+  '<div class="goalSkills">'+progress+'</div>'+
+  (g.stage<2&&!devMode?B('page 1','研究院 ›','wide gap'):
+   noteLine(g.stage<3?'完成文明级项目，达到奇点后决定它的用途。':'选择一个已完成的文明级项目，交出最终决定权。')+
+   '<div class="outcomes">'+cards+'</div>'+B('combos','研发图谱 ›','wide gap'))
 }
 function endingChoice(id){
  if(!D.canHandover(g)||!D.eligible(g).includes(id))return
- const [name,ids,why]=D.endings[id]
- popup(name+'结局 · 确认交权','<div class="vista">'+ids.map(futureCanvas).join('')+'</div>'+
-  hint(why)+noteLine('交权后本局结束。'+g.name+' 将接管世界，你会失去最后的否决权。')+
-  B('handover '+id,'确认交权 · 达成'+name+'结局','primary wide gap'))
+ const [name,ids,action,,question]=D.endings[id]
+ popup(products[ids[0]][0]+' · 确认交权','<div class="vista">'+ids.map(futureCanvas).join('')+'</div>'+
+  hint(question)+noteLine('交权后本局结束。'+g.name+' 将接管世界，你会失去最后的否决权。')+
+  B('handover '+id,action+' · 确认交权','primary wide gap'))
 }
 function victory(){
  const worlds=[
@@ -435,7 +420,7 @@ function victory(){
   .map(k=>noteLine(worlds[k])).join('')
  const ending=D.endings[g.ending]
  popup('大胜 · '+(ending?ending[0]+'结局':'奇点降临'),'<canvas id="worldAI"></canvas>'+
-  (ending?'<div class="vista">'+ending[1].map(futureCanvas).join('')+'</div>'+hint(ending[3]):'')+
+  (ending?'<div class="vista">'+ending[1].map(futureCanvas).join('')+'</div>'+hint(ending[3].replaceAll('星核',g.name)):'')+
   '<p class="promise">你交出了最后的否决权。'+g.name+' 开始替世界做决定。</p>'+text+
   row('经营时间',g.week-1+' 周')+B('reset',trial===10?'重置试玩 · 再选其他结局':'重新开始','wide gap')+B('page 0','总部 ›','primary wide'))
  modalFrame=observatory($('worldAI'),3,false,0)
@@ -502,7 +487,7 @@ function pending(){
  if(g.end){
   if(g.end==='won')return victory()
   const [n,s]={broke:['灯火熄灭','资金缺口未能补足，公司停止运营。'],lost:['最后一位董事',g.name+' 在接管世界前就夺走了公司。你已无法再指挥它。']}[g.end]
-  return popup(n,'<p class="gap">'+s+'</p>'+row('经营时间',g.week-1+' 周')+row('已完成产品线',g.lines.filter(t=>t.lv===D.maxLevel).length+' 条')+row('人类控制权',g.control+'%')+B('reset','重新开始','wide gap')+B('page 0','总部 ›','primary wide'))
+  return popup(n,'<p class="gap">'+s+'</p>'+row('经营时间',g.week-1+' 周')+row('已完成产品线',g.lines.filter((t,id)=>t.lv===D.limit(id)).length+' 条')+row('人类控制权',g.control+'%')+B('reset','重新开始','wide gap')+B('page 0','总部 ›','primary wide'))
  }
  const q=g.queue[0]
  if(!q&&g.launchNews?.length)return premiereReview(g.launchNews[0],true)
@@ -631,7 +616,7 @@ function done(msg=''){
 function next(automatic=false){
  if(!marketAction(D.tick)){stop();return pending()}
  if(g.reports?.[0]?.week===g.week-1)g.unreadQuarter=g.week-1
- const final=(g.bulletins||[]).find(b=>b.week===g.week-1&&b.level===D.maxLevel)
+ const final=(g.bulletins||[]).find(b=>b.week===g.week-1&&b.i>=D.labCount&&b.level===D.limit(D.productId(b.i)))
  const net=D.economic(g).net
  const danger=net<0&&g.cash<=Math.max(40,-3*net)
  const autoPause=automatic&&(final||danger&&!warned)
@@ -764,6 +749,7 @@ function respond(act,i,k,j){
    inspecting=null;trail=saved.trail
    render();return restoreView(saved.view)
   }
+  case 'workGroup':return switchGroup(i)
   case 'selectWork':
    selectedWork[page]=i
    render()
@@ -773,11 +759,11 @@ function respond(act,i,k,j){
    }
    return
   case 'powers':return powerPanel(i)
-  case 'combos':return comboPanel(i)
+  case 'combos':return comboPanel(i,k)
   case 'destination':return productDestination(i)
   case 'ending':return endingChoice(i)
   case 'occupy':if(!marketAction(D.occupy,i))return;return done(D.cities[i]+(g.markets[i].relief?'已进驻救援队':'已驻军'))
-  case 'decree':if(!D.decree(g,i))return;return done(bills[i][0]+(D.law(g,i)?'已颁布':'已废止'))
+
   case 'quarter':{
    const report=g.reports?.find(q=>q.week===i)
    if(report)return quarterPanel(report)
@@ -856,7 +842,7 @@ function respond(act,i,k,j){
   case 'manual':return manual()
   case 'menu':return menu()
   case 'reset':return reset()
-  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4||trial===19||trial===20?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22].includes(trial)?2:0;window.scrollTo(0,0)
+  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=D.productJob(D.PRODUCT.ECONOMY);folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4||trial===19||trial===20?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22].includes(trial)?2:0;window.scrollTo(0,0)
    if(trial===18){dialog.close();render();return pricePanel(0)}
    if(trial===17){dialog.close();render();return openChronicle()}
    if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}
