@@ -6,9 +6,9 @@ function payRange(k){
 function motivation(k,d){
  const known=D.careers.record(g,k)
  const lines=careerLines[known?.key||D.careers.identity(g,k).key]
- if(known)return lines[2]
+ if(known)return lines
  if(d.style==='forming')return d.job<0?'我想先和团队磨合一阵。':'我想先带一个项目，看看能做成什么样。'
- return lines[d.job<0?1:0]
+ return d.job<0?'先聊聊待遇吧。':'开工以后，我希望能一直带到交付。'
 }
 function fitCopy(d){
  const {shared,clashes,score}=d.fit
@@ -18,6 +18,7 @@ function fitCopy(d){
 }
 function promiseText(p){
  const left=Math.max(0,p.due-g.week+1)
+ if(p.kind==='delivery')return title(p.job)+' · 带完本轮 · 速度 +10%'
  if(!p.kind)return title(p.job)+' · 带队 '+p.progress+' / 4 周 · 余 '+left+' 周'
  if(!p.started)return title(p.job)+' · '+(left?'须在 '+left+' 周内开工':'已到期')
  return title(p.job)+' · '+(left?'还需留任 '+left+' 周':'已留任一季')+(p.delivered?' · 已交付':' · 待交付')

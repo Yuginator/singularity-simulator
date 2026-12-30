@@ -19,7 +19,7 @@ const {chromium}=require('playwright')
   assert.equal(await view.locator('.socialOffer:visible').count(),4)
   assert.match(await view.innerText(),/需求 \+/)
   await view.locator('[data-fold="socialProducts"] summary').click()
-  assert.equal(await view.locator('.socialOffer:visible').count(),8)
+  assert.equal(await view.locator('.socialOffer:visible').count(),await view.locator(".socialOffer").count())
   for(const width of [1366,900,768,390,320]){
    await p.setViewportSize({width,height:800})
    assert.ok(await view.evaluate(el=>[el,...el.querySelectorAll('.civicStats,.socialOffer,.civicColumns,.societyHero')].every(x=>x.scrollWidth<=x.clientWidth+1)),'width '+width)

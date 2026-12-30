@@ -60,9 +60,12 @@ function step(g,n=1){
  step(g,5);assert.equal(g.morale[1].value,75)
  D.permit(g,1)
  step(g,6)
- assert.equal(g.morale[1].value,35)
- assert.equal(D.post(g,1),-1)
- assert.deepEqual(g.morale[1].history.map(([,n])=>n),[-36,4,-8])
+ assert.equal(g.morale[1].value,79)
+ assert.equal(D.post(g,1),6)
+ assert.deepEqual(g.morale[1].history.map(([,n])=>n),[4,8,-8])
+ assert.ok(D.assign(g,6,-2))
+ assert.ok(g.morale[1].value<79)
+
 }
 {
  const g=game()

@@ -46,3 +46,30 @@ function changeUnits(j,n,relative){
  estimate()
  if(focused)$('unitRack').querySelector('[data-do="'+focused+'"]')?.focus({preventScroll:true})
 }
+// For a fixed headcount, only the highest affordable card count can win.
+// Include AI staff and the lead in the same calculation as the launch preview.
+function unitPreset(index){
+ if(!draft||!$('unitRack'))return
+ const {i}=draft,limit=D.requirements(g,i)
+ const best={h:limit.h,c:limit.c}
+ if(index){
+  const copy=structuredClone(g),t=project(copy,i)
+  t.humans=null
+  let fastest=Infinity
+  for(let h=limit.h;h<=limit.maxH;h++){
+   t.h=h;t.c=limit.maxC
+   const check=D.launchCheck(copy,i)
+   t.c-=check.cards
+   if(check.people||t.c<limit.c)continue
+   const time=D.workWeeks(copy,i,1)
+   if(time<fastest){fastest=time;best.h=h;best.c=t.c}
+  }
+  if(index===1){
+   best.h=Math.round((best.h+limit.h)/2)
+   best.c=Math.round((best.c+limit.c)/2)
+  }
+ }
+ Object.assign(draft,best)
+ estimate()
+ $('unitRack').querySelector('[data-do="preset '+index+'"]').focus({preventScroll:true})
+}

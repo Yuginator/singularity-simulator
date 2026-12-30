@@ -1,22 +1,23 @@
 // The workbench groups desks, not levels. A dependency may land halfway along another desk.
 const workGroups=['基础产品','衍生与组合','文明项目','自研芯片']
 const workGroup=id=>D.isChip(id)?3:D.isWorld(id)?2:D.requires(id,0).length?1:0
-function switchGroup(j){
- const ids=D.catalog(g).filter(id=>workGroup(id)===j)
- const id=ids.find(k=>g.lines[k].run||g.lines[k].wait)??ids[0]
- if(id!=null){selectedWork[2]=D.productJob(id);render()}
-}
 function productPicker(ids,current){
  if(ids.length<2)return ''
- const groups=workGroups.map((_,j)=>ids.filter(i=>workGroup(D.productId(i))===j))
- const index=workGroup(D.productId(current)),list=groups[index]
- const tabs=groups.filter(list=>list.length).length<2?'':'<div class="lineTabs">'+groups.map((arr,j)=>{
-  if(!arr.length)return ''
-  const active=arr.filter(i=>project(g,i).run).length
-  const stuck=arr.some(i=>project(g,i).wait)
-  return B('workGroup '+j,workGroups[j]+' <small>'+arr.length+'</small>'+(active?' <i>● '+active+'</i>':'')+(stuck?' <b>!</b>':''),index===j?'chosen':'')
- }).join('')+'</div>'
- return tabs+'<div class="stationPicker apps'+(list.length<=4?' few':'')+'" style="--lines:'+list.length+'">'+list.map(k=>productStation(k,current)).join('')+'</div>'
+ const sections=workGroups.map((name,j)=>{
+  const group=ids.filter(i=>workGroup(D.productId(i))===j)
+  return group.length?'<section><h3>'+name+' <small>'+group.length+'</small></h3>'+
+   group.map(i=>productStation(i,current)).join('')+'</section>':''
+ })
+ return '<nav class="productRail" aria-label="产品线">'+sections.join('')+'</nav>'
+}
+function positionRail(previous){
+ const rail=document.querySelector('.productRail')
+ if(!rail)return
+ const tile=rail.querySelector('[aria-pressed=true]')
+ rail.scrollTop=previous
+ const top=tile.offsetTop
+ if(top<rail.scrollTop+32)rail.scrollTop=Math.max(0,top-32)
+ else if(top+tile.offsetHeight>rail.scrollTop+rail.clientHeight)rail.scrollTop=top+tile.offsetHeight-rail.clientHeight
 }
 const shipped=p=>lv(g,p.id)>p.k
 const related=p=>Object.values(D.owner).filter(q=>q.deps.includes(p.key))

@@ -29,7 +29,7 @@ const Unlocks=(()=>{
    for(const issue of D.tree.issues){
     const found=D.tree.evidence(g,issue)
     if(found)add('issue'+issue.key,issue.icon,issue.title,found.reason,
-     ({limits:'决定谁有权暂停研究。',rivals:'决定同行能否继续使用你的模型。',tuition:'这项决定会改变私人导师的定价。',link:'合伙人会自己决定是否接入。',legion:'这项决定会改变军团能执行的任务。'})[issue.key],'文化与理念','page 5')
+     ({managers:'决定星核能不能换掉人类负责人。',capacity:'决定算力吃紧时谁先用。',launch:'决定开发节奏和自动发布方式。',jobs:'决定自动化的收入和就业影响。',limits:'决定谁有权暂停研究。',rivals:'决定同行能否继续使用你的模型。',tuition:'这项决定会改变私人导师的定价。',link:'合伙人会自己决定是否接入。',legion:'这项决定会改变军团能执行的任务。'})[issue.key],'文化与理念','page 5')
    }
    if(p.near||p.control)add('mind','project0','AI 偏好',intelligence,
     '查看 AI 最看重什么，以及它会优先做哪些工作。','文化与理念','page 5',true)

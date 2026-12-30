@@ -44,13 +44,13 @@ const {chromium}=require('playwright')
   for(let i=0;i<11;i++){
    await click('week')
    if(await panel.locator('.rewardReport').isVisible())await click('answer 0')
-   if(await panel.isVisible())await click('close')
+   if(await panel.isVisible()&&await panel.getAttribute('data-layer')!=='unlocks')await click('close')
   }
   assert.match(await bill.innerText(),/全民基本收入法.*获通过/)
   assert.equal(await p.evaluate(()=>D.law(g,5)),true)
   await p.reload()
   assert.match(await view.innerText(),/严格监管/)
-  assert.equal(await p.evaluate(()=>localStorage.getItem('adventIV.genesis.2')),null)
+  assert.equal(await p.evaluate(()=>localStorage.getItem('adventIV.network.6')),null)
   assert.deepEqual(errors,[])
   console.log('Parliament, company costs, stances, vote controls, independent trial and layout passed',url)
  }finally{await browser.close()}

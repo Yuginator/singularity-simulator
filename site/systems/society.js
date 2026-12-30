@@ -58,7 +58,7 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
      provision+=aid
      if(p.id===PRODUCT.SCIENCE)science+=publicUse
      const automation=p.id===PRODUCT.CODE||p.id===PRODUCT.ROBOTICS||p.id===PRODUCT.FACTORY
-     const jobs=users*products[p.id][4]*scale[p.depth??p.lv]*29*(automation?1+open*.45:1)
+     const jobs=users*products[p.id][4]*scale[p.depth??p.lv]*29*(automation?1+open*.45:1)*(!row.firm&&automation?1+mod(g,'displace')/100:1)
      displaced+=jobs
      byFirm[row.firm]+=jobs
      if(row.firm)others+=jobs

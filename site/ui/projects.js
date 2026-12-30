@@ -115,7 +115,7 @@ function projectForm(i,previous){
  const restart=check&&restartLoad(i,check)
  draft={i,h:cap(previous?.h??t.h,limit.h,limit.maxH),c:cap(previous?.c??t.c,limit.c,limit.maxC)}
  popup(title(i),(locked?'':'<div class="workPlan"><div>')+pair(headBtn(i),chip(locked?t.run||t.interrupted?(t.run?'研发中':'暂停')+' · '+Math.floor(t.p*100)+'%':'等待续研':lab?'研究院':'第 '+(t.lv+1)+' 阶段',locked?'gold':''))+
- ((lab||!limit.field)&&(locked||t.lead!==-1||!lab&&t.lv)?roomView(i,true):'')+
+ leadWish(i)+(locked?roomView(i,true):'')+
  '<div class="gap">'+(lab?noteLine(D.research[i][1])+effects(researchEffects(i))+researchLead(i):nodes(id)+productOrigin(id)+'<h3 class="gap">'+name+'</h3>'+noteLine(story)+projectLinks(id,t.lv)+effects(unlockStats(id,t.lv)))+'</div>'+
  (locked?
  (t.run||t.interrupted?'<div class="gap">'+bar(t.p*100,t.wait?'gold':'green')+'</div>':'')+
@@ -141,14 +141,16 @@ function estimate(){
  const {i,h,c}=draft,copy=structuredClone(g),t=project(copy,i),lab=i<D.labCount
  Object.assign(t,{h,c,humans:null})
  const a=allocation(copy,i),used=a.used[i],check=D.launchCheck(copy,i,a),why=check.reason
- $('unitRack').innerHTML=unitRow(0)+unitRow(1)
+ $('unitRack').innerHTML='<div class="presets"><small>快速分配</small>'+['最低','均衡','最大'].map((v,j)=>B('preset '+j,v,'btn compact')).join('')+'</div>'+unitRow(0)+unitRow(1)
  draw($('unitRack'));readOnly($('unitRack'))
  const net=!why&&D.start(copy,i,h,c)?D.economic(copy).net:null
  const human=check.extra?crewCount(used):(used.human+check.people)+' 人'
  const weeks=D.workWeeks(copy,i)
+ const load=D.capacity.snapshot(copy),before=D.capacity.snapshot(g)
+ const extraLead=t.lead===-2&&!D.leadActive(project(g,i),i)?2:0
  $('estimate').innerHTML=workClock(copy,i,draft.weeks)+(lab?'':productMinimum(i))+
- effects([info('研发占用',human+' · '+check.required+' 卡'),
-  check.extra&&info(robots(g)?'其中 AI 员工':'其中 AI 补位',used.bots+' 名 · '+check.extra+' 卡'),t.lead===-2&&!D.leadActive(t,i)&&info('AI 负责人','另占 2 卡'),
+ effects([info('开工需调入',human+' · '+(check.required+extraLead)+' 卡'),net!=null&&load.service<before.service&&bad('服务率',utilization(before.service)+' → '+utilization(load.service)),
+  check.extra&&info(robots(g)?'其中 AI 员工':'其中 AI 补位',used.bots+' 名 · '+check.extra+' 卡'),extraLead>0&&info('含 AI 负责人','2 卡'),
   lab&&info('成功率',D.odds(copy,i)+'%'),bad('开工费',money(-D.cost(g,i))),bad('满速研发费',money(-D.weekly(g,i))+' / 周'),Number.isFinite(weeks)&&bad('预计总投入',money(-D.cost(g,i)-D.weekly(g,i)*D.workWeeks(copy,i,1))),
   net!==null&&(net<0?bad:good)('开工后公司周净利',money(net,true))])+
  (lab?'':noteLine(t.lv<D.limit(D.productId(i))-1?term('自动续研')+' · 开启':'最后一阶段'))

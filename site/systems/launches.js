@@ -99,7 +99,7 @@ function ProductLaunches({audience,products, productJob, milestones, maturity, n
       const budget = g.cash-g.plan.cash
       const global = g.stage >= 2 && draft.host.stage!==1 && gap >= 0 && draft.host.fame >= 65 && target(g)!==1
       const mode = global && budget >= draft.fees[2] ? 2 :
-        gap >= -5 && budget >= draft.fees[1] ? 1 : 0
+        (tree.has(g,20)||gap >= (tree.has(g,21)?0:-5)) && budget >= draft.fees[1] ? 1 : 0
       if (!present(g,draft.id,mode,true)) break
     }
   }

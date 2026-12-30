@@ -22,7 +22,7 @@ const {chromium}=require('playwright')
   await trial()
   assert.ok(await p.locator('dialog').evaluate(el=>el.scrollHeight<=el.clientHeight))
   const chooseRole=async role=>{
-   assert.match(await text(),/发布会/)
+   assert.match(await text(),/带到交付/)
    assert.doesNotMatch(await text(),/行业传奇|愿景|如果突然|谈得投机/)
    assert.equal(await p.locator('.talkOption').count(),3)
    await click('talkrole 4 '+role)
@@ -122,7 +122,7 @@ const {chromium}=require('playwright')
    if(action==='careerNote 4')break
    await click('close')
   }
-  assert.match(await text(),/行业传奇/)
+  assert.match(await text(),/成名作/)
   await p.locator('dialog [data-do="profile 4"]').click()
   assert.match(await text(),/已失约/)
   await p.goto(url+'?trial=salary')

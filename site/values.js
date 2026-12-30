@@ -38,6 +38,22 @@ const issues=[
   discover(g){
    if(g.lines[P.LEGION].lv)
     return '机械军团已经集结。市长请求救援，安保部门却想接管整座城市。'
+  }},
+ {key:'managers',parents:['limits'],icon:'people',title:'谁能换掉负责人？',choices:[16,17],
+  discover(g){
+   if(g.rights[1]||g.lines[P.CODE].lv>=3)return '星核能排班，也能自己带队。换掉项目负责人，还需要你签字吗？'
+  }},
+ {key:'capacity',parents:['rivals'],icon:'chip',title:'算力先给谁？',choices:[18,19],
+  discover(g){
+   if(g.compute||g.lines[P.CHIP].lv)return '训练新模型和服务老客户，共用一批算力卡。高峰时谁先让步？'
+  }},
+ {key:'launch',group:2,icon:'project5',title:'赶首发还是做口碑？',choices:[20,21],
+  discover(g){
+   if(g.lines.some(t=>t.premiere||t.lastPremiere||t.lv>=2))return '团队想赶在同行前面上线。多留几周测试，老用户可能更愿意留下。'
+  }},
+ {key:'jobs',parents:['managers','launch'],icon:'people',title:'省下的工资归谁？',choices:[22,23],
+  discover(g){
+   if(g.lines[P.CODE].lv>=3||g.lines[P.FACTORY].lv)return '自动化省下了工资。客户问，能不能让原来的员工也留在岗位上？'
   }}
 ]
 // Name, first-person position, motive, standing effects, compact label.
@@ -57,7 +73,15 @@ const rows=[
  ['记忆共生','把研究员的直觉和工程师的手艺连起来。记忆只在人与人之间流动。',1,{},'人类共享专长'],
  ['万脑并联','每次入睡，你们就会在梦里和我一起做实验。',0,{},'让大脑参与计算'],
  ['钢铁救援队','把武器拆掉。第一批机器去废墟下找人。',1,{},'派军团重建城市'],
- ['机械总督','把城市的钥匙交给军团。天亮之前，所有工厂都将听命于总部。',2,{},'武装接管城市']
+ ['机械总督','把城市的钥匙交给军团。天亮之前，所有工厂都将听命于总部。',2,{},'武装接管城市'],
+ ['人事须签字','我可以填补空缺。换掉现任负责人，得由你决定。',1,{control:.2},'只补空缺'],
+ ['能者上岗','只要我做得更好，就让我接手。答应过的岗位照留。',2,{control:-.2},'每周评估接管'],
+ ['客户优先','机房满了，就让实验室等一等。',1,{guard:12},'优先保障服务'],
+ ['研究优先','下一个模型或许能解决短缺。我想先完成训练。',0,{lab:10,guard:-10},'优先保障实验'],
+ ['抢先上线','趁对手还没发布，把新版送到用户手里。',2,{dev:15,guard:-12},'更快上线'],
+ ['口碑优先','我愿意多花时间修好老用户最常抱怨的问题。',1,{dev:-10,guard:18},'留住用户'],
+ ['保留人工岗位','把重复的工作交给我，让熟练工人负责验收。',1,{pay:-10,displace:-40},'降低裁员压力'],
+ ['全面自动化','客户要的是更低的成本。他们愿意为无人生产付更高的价钱。',2,{pay:10,displace:30},'提高产品收入']
 ]
 const nodes=rows.map(([name,story,aim,mods,brief],id)=>{
  const issue=issues.find(x=>x.choices.includes(id))
@@ -118,7 +142,11 @@ const leanings=[
  [['开源支持者','科研天才'],['商业奇才','野心勃勃']],
  [['人道主义者','开源支持者'],['商业奇才','精打细算']],
  [['AI 安全主义者','人道主义者'],['技术加速主义者','科研天才']],
- [['人道主义者','公共事务专家','AI 安全主义者'],['野心勃勃','技术加速主义者']]
+ [['人道主义者','公共事务专家','AI 安全主义者'],['野心勃勃','技术加速主义者']],
+ [['忠诚','人道主义者'],['野心勃勃','技术加速主义者']],
+ [['商业奇才','人道主义者'],['科研天才','技术加速主义者']],
+ [['野心勃勃','技术加速主义者'],['完美主义者','AI 安全主义者']],
+ [['人道主义者','忠诚'],['精打细算','技术加速主义者']]
 ]
 function opinion(g,k,id){
  const n=nodes[id],pair=n.issue?.choices||[n.group*2,n.group*2+1]

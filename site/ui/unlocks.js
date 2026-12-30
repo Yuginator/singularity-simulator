@@ -1,16 +1,42 @@
-// Keep the weekly list until the player dismisses it. Visiting a destination
-// only records which rows were opened. Reloading returns to the list.
+// Only remember tutorials that were actually opened. A new company's
+// discoveries, dilemmas and product combinations always belong to that run.
+const readKey='singularity.tutorials.1'
+const familiar=new Set()
+try{for(const id of JSON.parse(localStorage.getItem(readKey)||'[]'))familiar.add(id)}catch{}
+const tutorial=id=>!id.startsWith('issue')&&!id.startsWith('line')&&!Object.hasOwn(D.combos,id)
+function openedGuides(ids){
+ for(const id of ids){
+  if(tutorial(id))familiar.add(id)
+ }
+ try{localStorage.setItem(readKey,JSON.stringify([...familiar]))}catch{}
+ g.guidance.pending=g.guidance.pending.filter(id=>!ids.includes(id))
+}
+// Visiting a department by its own button teaches the same controls as
+// opening its tutorial. Never mark a hidden or future control as known.
+function noteDestination(action){
+ if(inspecting||!g.guidance||g.queue.length)return
+ if(action==='page 3')action='page 3 0'
+ if(action==='selectWork 4')action='project 4'
+ if(action==='cultureDesk')action='page 5'
+ const ids=guideEntries.filter(item=>item.action===action&&!familiar.has(item.id)&&
+  tutorial(item.id)&&
+  (action!=='page 5'||item.id==='culture'||Object.hasOwn(ideaGuides,item.id))).map(item=>item.id)
+ if(!ids.length)return
+ openedGuides(ids)
+ if(!g.guidance.pending.length){guideVisit=null;$('guideReturn').hidden=true}
+}
 let guideEntries=[],guideVisit=null
 const ideaGuides={culture:2,source:1,safety:0}
 function syncGuides(load){
  guideEntries=Unlocks.entries(D,g,load)
  const known=g.guidance?.known.length
  Unlocks.track(g,guideEntries)
- const {pending}=g.guidance
+ const pending=g.guidance.pending=g.guidance.pending.filter(id=>!familiar.has(id)&&!g.guidance.viewed?.includes(id))
+ delete g.guidance.viewed
  if(guideVisit&&(guideVisit.game!==g||g.end||!pending.length||g.guidance.known.length!==known))guideVisit=null
  const button=$('guideReturn')
  button.hidden=!guideVisit||guideVisit.modal||!!inspecting
- if(!button.hidden)button.innerHTML=I('back')+' 返回解锁清单 <span>'+guideProgress(guideItems())+'</span>'
+ if(!button.hidden)button.innerHTML=I('back')+' 其他解锁 <span>'+guideItems().length+'</span>'
 }
 function awaitingGuide(){
  return !guideVisit&&!inspecting&&!g.end&&g.guidance?.pending.length>0
@@ -30,12 +56,6 @@ function guideItems(){
   return [{...item,title:'文化与理念',icon:'culture',impact,branch,ids:ideas.map(x=>x.id)}]
  })
 }
-function seenGuide(item){
- return (item.ids||[item.id]).every(id=>g.guidance.viewed?.includes(id))
-}
-function guideProgress(items){
- return '已看 '+items.filter(seenGuide).length+' / '+items.length
-}
 function guideCards(){
  const groups=new Map()
  for(const item of guideItems()){
@@ -45,11 +65,10 @@ function guideCards(){
  return '<div class="unlockList">'+[...groups].map(([reason,items])=>
   '<section class="unlockGroup"><h3>'+I('goal')+reason+'</h3>'+
   items.map(item=>{
-   const seen=seenGuide(item)
-   const tag=seen?'✓ 已查看':item.intel?'新情报':item.id.startsWith('line')?'新方向':''
+   const tag=item.intel?'新情报':item.id.startsWith('line')?'新方向':''
    return B('visitGuide '+item.id,art(item.icon,36)+
     '<span><span class="unlockTitle"><b>'+item.title+'</b>'+
-    (tag?'<small class="'+(item.intel&&!seen?'intel':'')+'">'+tag+'</small>':'')+
+    (tag?'<small class="'+(item.intel?'intel':'')+'">'+tag+'</small>':'')+
     '<span class="guideLink">'+(item.place===item.title?'':item.place)+I('chevron')+'</span></span>'+
     '<span class="unlockImpact">'+item.impact+'</span></span>','unlockItem')
   }).join('')+'</section>').join('')+'</div>'
@@ -61,18 +80,17 @@ function showGuides(){
  stop()
  const items=guideItems(),item=items[0]
  const title=item.id.startsWith('issue')?'新议题':item.branch?'理念树有了新选择':item.intel?'获得新情报':item.id.startsWith('line')?'发现产品方向':'解锁新功能'
- popup(items.length===1?title:items.some(seenGuide)?'解锁清单 · '+guideProgress(items):'本周解锁 · '+items.length+' 项',
+ popup(items.length===1?title:'本周解锁 · '+items.length+' 项',
   guideCards()+guideFooter('close'))
  dialog.dataset.layer='unlocks'
 }
 function returnGuides(){
  if(!guideVisit||inspecting||g.queue.length||g.end)return
- const {id,scroll}=guideVisit
+ const {scroll}=guideVisit
  guideVisit=null
  $('guideReturn').hidden=true
  trail=[]
  showGuides()
- dialog.querySelector('[data-do="visitGuide '+id+'"]')?.focus({preventScroll:true})
  dialog.scrollTop=scroll
 }
 function acknowledgeGuides(){
@@ -88,10 +106,11 @@ function visitGuide(id){
  }
  const [act,...args]=item.action.split(' ')
  const row=guideItems().find(x=>x.id===id)
+ if(!row)openedGuides([id])
  if(row&&awaitingGuide()){
   const ids=row.ids||[id]
-  g.guidance.viewed=[...new Set([...(g.guidance.viewed||[]),...ids])]
-  guideVisit={game:g,id,scroll:dialog.dataset.layer==='unlockMilestone'?0:dialog.scrollTop,modal:!['page','project','trends'].includes(act)}
+  openedGuides(ids)
+  guideVisit={game:g,scroll:dialog.dataset.layer==='unlockMilestone'?0:dialog.scrollTop,modal:!['page','project','trends'].includes(act)}
  }
  dialog.dataset.layer=''
  dialog.close()

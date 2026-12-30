@@ -52,6 +52,6 @@ function Reputation({cap, products, nonCommercial, skills, stages, markets, limi
     credit(g,k,productJob(id),change,products[id][0]+' · '+grade)
   }
 
-  return {experiment, release, failure, marketLead, profitLeader, review}
+  return {credit, experiment, release, failure, marketLead, profitLeader, review}
 }
 if (typeof module !== 'undefined') module.exports = Reputation

@@ -99,6 +99,14 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===31){
+  const demo=createCheckpoint(D,1)
+  D.permit(demo,D.POWER.STAFF)
+  const job=D.productJob(D.PRODUCT.CHAT)
+  D.careers.disclose(demo,D.project(demo,job).lead,'last','星核获准接管团队',job)
+  demo.speech='我能带一个项目。你想让我接哪一组？'
+  return demo
+ }
  if(trial===30){
   const demo=createCheckpoint(D,8)
   demo.cards=256

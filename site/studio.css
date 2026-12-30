@@ -119,7 +119,6 @@ dialog[data-layer=start] h2{font-size:14px;letter-spacing:.2em;color:var(--pale)
 #view:is([data-page="1"],[data-page="2"],[data-page="5"]){max-width:1040px}
 .stationPicker{display:grid;gap:9px;margin:14px 0 20px}
 .topics{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-.apps{grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
 .station{background:#232844;border:1px solid #494e74;display:flex;flex-direction:column;gap:5px;padding:12px 4px;min-width:0;align-items:center;position:relative;border-radius:8px}
 .station[aria-pressed=true]{color:#fff0b7;border-color:#ffce8c;background:linear-gradient(#554365,#373050);box-shadow:inset 0 -3px #ffa572}
 .station svg{color:#9dc6ff;width:26px;height:26px}
@@ -175,7 +174,6 @@ dialog[data-layer=start] h2{font-size:14px;letter-spacing:.2em;color:var(--pale)
  .station small{font-size:11px}
  .station b{font-size:13px}
  .station svg{width:22px;height:22px}
- .apps{grid-template-columns:repeat(auto-fit,minmax(85px,1fr))}
 }
 @media(max-width:720px){
  #view[data-page="4"]{display:flex;flex-direction:column;align-items:stretch;gap:10px}
@@ -187,9 +185,6 @@ dialog[data-layer=start] h2{font-size:14px;letter-spacing:.2em;color:var(--pale)
  .crew button{font-size:13px}
  .speakToAI{font-size:12px;bottom:0;padding:5px 9px;max-width:100%}
  .mindscape #sky{object-fit:cover}
- .apps{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}
- .apps .station b{font-size:12px}
- .apps .station small{white-space:normal}
 }
 @media(max-width:375px){
  #hud .brand,#hud .brand b{font-size:13px}
@@ -233,23 +228,12 @@ html{scroll-padding-block:calc(var(--hud-height) + 8px) calc(var(--dock) + 12px)
 @media(max-width:720px){
  .workInfo{display:flex;flex-direction:column}
  .bench:not(.productBench) .workInfo>.workActions{order:-1;margin:0 0 10px}
- .apps{grid-template-columns:repeat(4,minmax(0,1fr))}
- .apps .station{padding:7px 0;gap:4px;justify-content:center}
- .apps .station b{line-height:1.2;overflow-wrap:anywhere}
- .apps .station.finished small{display:none}
- .apps .station.finished:after{content:"◆";position:absolute;right:4px;top:3px;font-size:9px;color:var(--peach)}
- .apps .station .pixel{height:23px!important;width:23px!important}
  .stationPicker .station b{font-size:clamp(10px,3.15vw,13px)}
- .apps .station:only-child{grid-column:1/-1}
 }
 @media(max-width:880px) and (max-height:680px){
  .skyline:has(.risk) .hello{display:none}
  .dispatchNews{display:none}
  .trialTag{bottom:calc(var(--dock) + 6px)}
-}
-@media(max-width:720px){
- .apps .station b{font-size:clamp(11px,3vw,13px)}
- .apps .station[data-do="selectWork 6"] b{font-size:clamp(10px,2.6vw,12px)}
 }
 
 /* Department signs and projectors sit on the floor, independently of the dock. */
@@ -375,7 +359,8 @@ html{scroll-padding-block:calc(var(--hud-height) + 8px) calc(var(--dock) + 12px)
 .ideaHeader h2{font-size:18px}
 .ideaMap{margin-top:-30px;text-align:center}
 .ideaMap>.pixel{display:block;margin:auto}
-.ideaMap>svg{display:block;width:100%;height:24px;fill:none;stroke:#7288ad;stroke-width:2}
+.ideaBranches{position:relative;display:grid;row-gap:24px;padding-top:24px}
+.ideaBranches>svg{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;fill:none;stroke:#7288ad;stroke-width:2}
 .ideaMap path{vector-effect:non-scaling-stroke}
 .ideaLevel{position:relative;height:62px}
 .ideaPath{position:absolute;height:100%;width:min(31.5%,260px);left:var(--x);transform:translateX(-50%)}
@@ -485,11 +470,7 @@ body:has(dialog[open][data-layer=start]) .boardDock{visibility:hidden}
  .budget .workClock b{font-size:13px}
  .workPlan #unitRack{margin-top:20px;padding-top:16px;border-top:1px solid var(--seam);gap:15px}
 }
-/* Product shelf and the seven milestones of the selected line. */
-.apps .productTile{overflow:hidden;padding:0 0 8px;gap:4px;line-height:1.4}
-.productTile .tileArt{width:100%;position:relative;display:block;background:#12162e;overflow:hidden;margin-bottom:3px}
-.tileArt .futureArt{height:53px;border-radius:0;object-fit:cover;opacity:.69}
-.tileArt .pixel{position:absolute;left:4px;bottom:3px;filter:drop-shadow(0 2px 2px #080820)}
+/* Progress and operations of the selected product. */
 .productTile:is([aria-pressed=true],:hover) .futureArt{opacity:1}
 .productTile.working small{color:var(--mint)}
 .productTile.finished small{color:#ead8b0}
@@ -568,7 +549,6 @@ body:has(dialog[open][data-layer=start]) .boardDock{visibility:hidden}
  .productBench .workInfo .effects{margin:6px 0}
  .productBench .workActions,.productBench .routeActions{margin-top:6px}
  .productBench .workResources{padding-block:5px}
- .productBench .zoomRoom{margin:4px 0}
  .productBench .workroom{max-height:clamp(112px,18dvh,180px);object-fit:cover;object-position:50% 60%}
  .productBench .workHold{padding:7px 9px}
  .productBench .stageHead h3{font-size:19px}
@@ -588,48 +568,29 @@ body:has(dialog[open][data-layer=start]) .boardDock{visibility:hidden}
 }
 @media(min-width:971px){
  #view[data-page="2"]{max-width:1120px}
- .stationPicker.apps{grid-template-columns:repeat(var(--lines),minmax(0,1fr));gap:8px;max-width:100%}
- .apps .productTile b{font-size:clamp(12px,1.17vw,14px);white-space:nowrap}
- .apps .tileArt .futureArt{height:clamp(48px,4.5vw,68px)}
- .apps.few .productTile{display:grid;grid-template-columns:min(42%,160px) 1fr;justify-items:center;padding:0 6px 0 0;gap:3px 6px}
- .apps.few .tileArt{grid-row:1/4;margin:0}
- .apps.few .tileArt .futureArt{height:78px}
- .apps.few .productTile b{align-self:end}
- .apps.few .tileProgress{align-self:start;margin:0}
 }
 @media(min-width:971px) and (max-height:840px){
  #view[data-page="2"]{margin-top:12px;padding-block:12px}
  #view[data-page="2"] .sampleBar{margin-bottom:2px}
  #view[data-page="2"] .pageTitle{margin-bottom:6px}
- .stationPicker.apps{margin:8px 0 14px}
- .apps .tileArt .futureArt{height:46px}
- .productBench .zoomRoom{margin:6px 0}
- .productBench .zoomRoom canvas{max-height:clamp(144px,calc(100dvh - 500px),245px);object-fit:contain;background:#10152b}
  .productBench .workInfo .effects{gap:3px}
  .productBench .powerReadout{padding-top:3px}
  .productBench:has(.powerReadout) .effects{margin:5px 0}
  .productBench:has(.powerReadout) .stageHead{margin-top:6px}
 }
 @media(min-width:971px) and (max-height:765px){
- .stationPicker.apps{margin-bottom:8px}
- .apps:not(.few) .tileArt .futureArt{height:36px}
  .productBench .workInfo .flavour{margin:3px 0}
- .apps .stationSlot .stationLead{min-height:28px;padding-block:1px;margin-bottom:5px}
  .productBench .stageHead{margin-top:6px}
  .productBench .workInfo .effects{margin:5px 0;gap:2px}
  .productBench .workActions{margin-top:7px}
  .productBench .powerReadout{padding-top:4px}
 }
 @media(max-width:970px){
- .stationPicker.apps{grid-template-columns:repeat(4,minmax(0,1fr))}
  .productBench{gap:14px}
  .productPath button{font-size:12px}
 }
 @media(max-width:720px){
  .productBench{display:block}
- .apps .station.productTile{padding:0 0 7px}
- .apps .tileArt .futureArt{height:36px}
- .apps .tileArt .pixel{display:none}
  .productPath button{font-size:11px}
  .productPath button span{display:none}
  .productPath .upcoming i{font-size:12px}
@@ -685,15 +646,9 @@ dialog:has(.outcomes){width:min(640px,94%)}
 .goalSkills small{display:block;margin:6px auto}
 .productPath .sealed,.nodebar .sealed{opacity:1;color:#717c9e;cursor:default}
 .productPath button.sealed:hover{background:none;color:#717c9e}
-.apps .tileArt.undisclosed{display:grid;place-items:center;height:clamp(48px,4.5vw,68px);background:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--accent) 28%,#131731),#101329 90%)}
-.apps .tileArt.undisclosed .pixel{position:static;display:block;filter:drop-shadow(0 3px 0 #10132c)}
-.apps.few .tileArt.undisclosed{height:78px}
-@media(max-height:840px){.apps:not(.few) .tileArt.undisclosed{height:46px}}
-@media(min-width:971px) and (max-height:765px){.apps:not(.few) .tileArt.undisclosed{height:36px}}
 @media(max-width:720px){
  .industryTabs button{font-size:14px;padding:6px;gap:4px}
  .goalSkills{grid-template-columns:1fr 1fr}
- .apps .tileArt.undisclosed,.apps.few .tileArt.undisclosed{height:42px}
 }
 
 /* Keep both rows of the market overview above the fixed desktop dock. */
@@ -760,15 +715,6 @@ dialog[data-layer="culture"]{width:min(980px,96%)}
 @media(min-width:971px){
  .topics .station{flex-direction:row;justify-content:center;gap:9px;padding:12px 3px}
  .topics .station b{font-size:16px}
- .apps .stationSlot .productTile{gap:2px;padding-bottom:6px}
- .apps .stationLead{font-size:13px}
- .apps.few .stationSlot{display:grid;grid-template-columns:min(42%,160px) minmax(0,1fr);grid-template-rows:1fr auto}
- .apps.few .station{grid-area:1/1/3/3}
- .apps.few .stationSlot .productTile{grid-template-columns:subgrid;padding:0 0 3px;gap:2px 0;grid-template-rows:auto auto auto 36px}
- .apps.few .stationSlot .tileArt{grid-row:1/5;height:100%;border-radius:8px 0 0 8px}
- .apps.few .tileArt .futureArt{height:100%;position:absolute;inset:0}
- .apps.few .stationLead{grid-area:2/2;z-index:1}
- .apps.few .tileProgress{margin:0 0 5px}
 }
 @media(min-width:971px) and (max-height:870px){
  #view[data-page="1"]{margin-top:12px;padding-block:12px}
@@ -776,7 +722,6 @@ dialog[data-layer="culture"]{width:min(980px,96%)}
  .stationPicker.topics{margin:8px 0 12px}
  .bench:not(.productBench) .zoomRoom{margin:6px 0}
  .bench:not(.productBench) .zoomRoom canvas{max-height:clamp(150px,calc(100dvh - 530px),243px);object-fit:contain}
- .productBench .zoomRoom canvas{max-height:clamp(135px,calc(100dvh - 532px),241px)}
 }
 @media(max-width:970px){
  .stationLead{gap:3px;font-size:12px}
@@ -954,15 +899,9 @@ dialog[data-layer="culture"]{width:min(980px,96%)}
 
 /* Product network */
 .productPath{grid-template-columns:repeat(var(--steps),minmax(0,1fr))}
-.lineTabs,.connections{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:#96aacd;font-size:13px}
-.lineTabs{border-bottom:1px solid #394468;margin-top:12px}
-.lineTabs button{padding:8px 12px;background:none;color:#b5c4df;border:none;border-bottom:3px solid transparent}
-.lineTabs .chosen{color:#ffe099;border-color:#ffb768}
-.lineTabs i{font-style:normal;color:#65e7bd}
-.lineTabs b{color:#ffad7d}
+.connections{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:#96aacd;font-size:13px}
 .connections{margin:7px 0}
 .connections button{background:#243354;border:1px solid #415880;color:#c4dcff;padding:5px 8px;border-radius:6px;font-size:13px}
 .connections .met{color:#80efd7;border-color:#397b7b;background:#163646}
 .connections button:hover{color:#ffdc92;border-color:#ffdc92}
 .routeGoal b .pixel{vertical-align:middle}
-@media(max-width:600px){.lineTabs button{padding:7px 3px;font-size:12px}.lineTabs{gap:2px}}

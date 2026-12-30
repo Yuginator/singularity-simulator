@@ -42,7 +42,7 @@ function trendOverview(sectors){
   (data[0].rows.length===1?'<small class="plotStart">下周生成曲线</small>':'')+
   '<div class="districts">'+sectors.map(({i,m,out},index)=>{
    const leader=out.board.reduce((a,b)=>b.share>a.share?b:a)
-   return B('sector '+i,'<span class="plotHeader"><canvas data-district="'+i+'" width="176" height="72" aria-hidden="true"></canvas><b>'+markets[i][0]+'</b><strong>'+shareText(m,i)+'</strong></span>'+
+   return B('sector '+i,'<span class="plotHeader"><canvas data-district="'+i+'" width="176" height="72" aria-hidden="true"></canvas><b>'+markets[i][0]+'</b><strong>'+shareText(m,i)+' '+shareDelta(m.share,m.delta)+'</strong></span>'+
     trendPlot(data[index])+'<span class="plotLeader">领先 <b style="color:'+trendColor(leader.firm)+'">'+D.firmName(leader.firm)+'</b> '+leader.share+'%</span>',
     'district trendCard',false,markets[i][0]+'市场 · 你的份额 '+m.share+'% · 查看每周变化')
   }).join('')+'</div></div>'

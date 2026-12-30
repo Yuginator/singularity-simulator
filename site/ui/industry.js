@@ -89,6 +89,13 @@ function knowsFirm(i,a){
  const r=g.foes[i]
  return devMode||!!(r.deal||r.fulfilledUntil||r.breachUntil||a.shared.length||access().industry&&a.mood==='友好')
 }
+function firmComparison(i){
+ const power=g.foes[i].power,ours=D.researchScore(g),delta=round(power-ours)
+ const diff=delta?'比你'+(delta>0?'高 ':'低 ')+Math.abs(delta):'与你持平'
+ const scale=n=>Math.min(100,Math.max(0,n))
+ return '<span class="firmComparison" data-tip="模型能力 · 竖线是你的模型（'+ours+'）">'+
+  '<span>模型 '+power+'</span><i><b style="width:'+scale(power)+'%"></b><em style="left:'+scale(ours)+'%"></em></i><small>'+diff+'</small></span>'
+}
 function rivalCard(i,a){
  const r=g.foes[i],b=r.business,f=b.last
  const p=access(),contact=knowsFirm(i,a)
@@ -100,13 +107,13 @@ function rivalCard(i,a){
  const metrics=[
   p.reserves&&stat(devMode?'现金':'现金估算',dollars(rivalEstimate(Math.max(0,b.cash)))),
   p.revenue&&f?stat(devMode?'周收入':'周收入估算',dollars(rivalEstimate(f.sales))):stat('在售产品',r.portfolio.length+' 款'),
-  p.agi&&f?stat('周净现金流',shortProfit(rivalEstimate(f.net))):stat('模型能力',r.power),
+  p.agi&&f&&stat('周净现金流',shortProfit(rivalEstimate(f.net))),
   p.social&&stat('监管压力',round(r.reg))
  ]
  const facts=b.closed?'':'<span class="firmFacts"'+(p.agi&&f?' data-tip="上周净现金流包含资助，不含融资。'+(devMode?'':'对手财务为估算值。')+'"':'')+'>'+metrics.filter(Boolean).join('')+'</span>'
  const fallback=b.closed?'第 '+b.closed+' 周停运':rivals[i][1]+' '+r.gen+'.0'+(r.portfolio.length?' · '+r.portfolio.map(t=>products[t.id][0]).join('、'):'')
  const call=!b.closed&&!g.end&&(r.deal||!a.refusal)?dealButton(i,true,a.mood==='友好'):''
- return '<div class="firmTile">'+B('rivalBook '+i,artPanel+facts+'<span class="firmMoves">'+(firmMoves(i,2)||'<small>'+fallback+'</small>')+'</span>','rivalCard'+(b.closed?' inactive':''))+call+'</div>'
+ return '<div class="firmTile">'+B('rivalBook '+i,artPanel+(b.closed?'':firmComparison(i))+facts+'<span class="firmMoves">'+(firmMoves(i,2)||'<small>'+fallback+'</small>')+'</span>','rivalCard'+(b.closed?' inactive':''))+call+'</div>'
 }
 function firmHistory(i){
  const a=D.pricing.stance(g,i,D.economic(g).outputs),moves=firmMoves(i,6)

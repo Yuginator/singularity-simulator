@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
@@ -11,13 +11,18 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛'})[trial]??'创业起点'
-if(trial===29)selectedWork[2]=D.productJob(D.PRODUCT.CHIP)
-if(trial===28)selectedWork[2]=D.productJob(D.PRODUCT.VIDEO)
-if(trial===8)selectedWork[2]=D.productJob(D.PRODUCT.ECONOMY)
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队'})[trial]??'创业起点'
+const trialProduct={8:D.PRODUCT.ECONOMY,28:D.PRODUCT.VIDEO,29:D.PRODUCT.CHIP,31:D.PRODUCT.CHAT}[trial]
+const trialPage=[4,19,20,30].includes(trial)?3:trial===27?5:[24,25,26].includes(trial)?6:
+ trialProduct!=null||[3,22].includes(trial)?2:0
+function selectTrialProduct(){
+ selectedWork.length=0
+ if(trialProduct!=null)selectedWork[2]=D.productJob(trialProduct)
+}
+selectTrialProduct()
 const industryStart=location.hash==='#ranking'?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
-let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart||trial===19||trial===20||trial===30?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22,28,29].includes(trial)?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
+let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart?3:trialPage,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
 const loaded=slot.load()
 let recovery=loaded.problem
@@ -120,7 +125,7 @@ function restoreView(view){
  focus.focus({preventScroll:true})
  dialog.scrollTop=view.scroll
 }
-const browseActions=new Set('deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk debate idea powers combos destination workGroup selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
+const browseActions=new Set('deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk debate idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
 function readOnly(root){
  if(!inspecting)return
  for(const b of root.querySelectorAll('button[data-do]')){
@@ -266,14 +271,14 @@ function paintClock(){
 function resources({load:c,net}){
  const stock=[
   ['cash','资金',dollars(g.cash),label(dollars(net,true)+'/周',net>=0?'green rate':'gold rate')],
-  ['people','工程师',c.engineers,' / '+g.people],
-  ['chip','算力',c.demand,' / '+c.total]
+  ['people','工程师',robots(g)?'按需':c.available,robots(g)?' · 算力供给':' / '+g.people],
+  ['chip','算力',Math.max(0,allocation(g).cards),' / '+g.cards]
  ]
  return stock.map(([icon,name,value,unit],i)=>{
   const low=i===2&&c.short>0||i===0&&g.cash<40&&net<0
   return '<button data-do="shop '+i+'" aria-haspopup="dialog" data-help="'+name+'" class="'+(low?'overload':'')+'">'+
-   art(icon,26)+'<span class="stockLabel">'+name+'</span><span class="amount"><b class="'+(low?'red':'')+'">'+value+
-   '</b><small>'+unit+'</small></span>'+(i?loadBar(c,i===1):'')+'<span aria-hidden="true" class="add">'+(i===2&&low?'!':'+')+'</span></button>'
+   art(icon,26)+'<span class="stockLabel">'+(['资金',robots(g)?'AI 工程师':'可用工程师','可调算力'][i])+'</span><span class="amount"><b class="'+(low?'red':'')+'">'+value+
+   '</b><small>'+unit+'</small></span>'+(i&&typeof value==='number'?freeMeter(value,i===1?g.people:g.cards):'')+'<span aria-hidden="true" class="add">'+(i===2&&low?'!':'+')+'</span></button>'
  }).join('')
 }
 function availablePage(i,tab,p=access()){
@@ -296,8 +301,10 @@ function render(){
  const warning=D.halted(g)?B('project 4','人类优先 · 行业停研。对齐度 ≥80% 时复工 ›','danger wide gap'):allocation(g).cards<0?B('shop 2','缺少 '+(-allocation(g).cards)+' 张算力卡，研发暂停。立即扩建 ›','danger wide gap'):g.cash<40&&D.economic(g).net<0?B('shop 0','资金告急，查看融资 ›','danger wide gap'):''
  document.body.classList.toggle('atHQ',page===0)
  document.body.dataset.stage=g.stage
+ const railScroll=document.querySelector('.productRail')?.scrollTop||0
  $('view').dataset.page=page
  $('view').innerHTML=page===0?headquarters():(trial>0?'<div class="sampleBar">'+trialTitle()+' 试玩 · 独立存档'+trialExit()+'</div>':'')+warning+pair('<h1>'+(page===3&&!p.industry?'全球模型榜':sections[page])+'</h1>',top,'pageTitle')+[headquarters,labs,workshop,industryPage,team,constitution,senate,records][page]()
+ if(page===2)positionRail(railScroll)
  draw(document.body)
  painting=$('tower')?mountTower():$('sky')?observatory($('sky'),g.stage,g.skills[4]<60,happy,MindArt.signal(g)):null
  officeFrame=animateRooms($('view'))
@@ -758,7 +765,6 @@ function respond(act,i,k,j){
    inspecting=null;trail=saved.trail
    render();return restoreView(saved.view)
   }
-  case 'workGroup':return switchGroup(i)
   case 'selectWork':
    selectedWork[page]=i
    render()
@@ -851,7 +857,10 @@ function respond(act,i,k,j){
   case 'manual':return manual()
   case 'menu':return menu()
   case 'reset':return reset()
-  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===29)selectedWork[2]=D.productJob(D.PRODUCT.CHIP);if(trial===28)selectedWork[2]=D.productJob(D.PRODUCT.VIDEO);if(trial===8)selectedWork[2]=D.productJob(D.PRODUCT.ECONOMY);folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4||trial===19||trial===20||trial===30?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22,28,29].includes(trial)?2:0;window.scrollTo(0,0)
+  case 'new':
+   stop(true);warned=false;g=opening(D,trial)
+   selectTrialProduct();folds.clear();$('view').replaceChildren()
+   industryView=industryStart;page=trialPage;window.scrollTo(0,0)
    if(trial===18){dialog.close();render();return pricePanel(0)}
    if(trial===17){dialog.close();render();return openChronicle()}
    if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}
@@ -908,6 +917,7 @@ function respond(act,i,k,j){
   case 'goal':return g.end==='won'?victory():popup(g.stage<2&&!devMode?'研发目标':'让 AI 接管世界',goals())
   case 'handover':if(!D.handover(g,i))return;return done()
   case 'project':if(i!==4||D.tree.progress(g).alignment)return projectForm(i);return
+  case 'preset':return unitPreset(i)
   case 'unit':case 'adjust':return changeUnits(i,k,act==='adjust')
   case 'start':if(!D.start(g,draft.i,draft.h,draft.c))return;return done(title(draft.i)+'已开始')
   case 'stop':if(!D.toggleRenewal(g,i))return;break
@@ -928,6 +938,9 @@ function respond(act,i,k,j){
    return post(g,i)===p.job?projectForm(p.job,dialog.dataset.layer==='signed'&&draft?.i===p.job?draft:undefined):profile(i,p.job)
   }
   case 'interview':return interview(i,k)
+  case 'pledge':
+   if(!D.careers.pledge(g,i))return toast('岗位已变化')
+   return done(g.candidates[i][0]+'将带完本轮研发')
   case 'careerNote':return careerNote(i)
   case 'talkrole':case 'talkpay':{
    const entry=Number(dialog.dataset.entry)
@@ -1023,6 +1036,7 @@ document.addEventListener('click',e=>{
  const [act,...args]=b.dataset.do.split(' ')
  if(dialog.open&&subviews.has(act))parentView=captureView()
  if(act==='visitGuide')return visitGuide(args[0])
+ noteDestination(b.dataset.do)
  try{respond(act,...args.map(Number))}finally{parentView=null}
 })
 document.addEventListener('input',e=>{

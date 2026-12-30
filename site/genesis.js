@@ -286,14 +286,40 @@ function start(g,i,h,c){
  if(!Object.hasOwn(before,'humans'))delete t.humans
  return false
 }
+// Interpolate between the four benchmarks. A specialist model can manage
+// more teams before it becomes a good seller, but cannot skip a stage.
+function leadership(g){
+ const [reason,sense,execution]=g.skills
+ function curve(skill,a,b,c,d){
+  const v=cap(skill,30,g.stage>=3?90:g.stage===2?89:59)
+  return Math.round(v<45?a+(b-a)*(v-30)/15:v<60?b+(c-b)*(v-45)/15:c+(d-c)*(v-60)/30)
+ }
+ const limit=g.stage===3?Infinity:g.stage===2?3:g.stage===1?(execution>=45?2:1):0
+ return {limit,speed:curve(reason,10,20,35,50),success:curve(reason,3,6,10,14),business:curve(sense,55,65,75,85)}
+}
+const aiCount=g=>all(g).filter(t=>t.lead===-2).length
+function aiBlock(g,i){
+ if(!g.stage||!g.rights[POWER.STAFF])return '尚未授权人事任免'
+ if(aiCount(g)>=leadership(g).limit)return '带队已满 · '+aiCount(g)+' 个项目'
+ return leadActive(project(g,i),i)&&allocation(g).cards<2?'需要 2 卡':''
+}
 function role(g,i){return leadRole(g,i,project(g,i).lead)}
 function leadRole(g,i,k){
  if(k===-1)return [0,0,0]
- if(k===-2)return [.36+g.stage*.08,.42,14]
+ if(k===-2){
+  const a=leadership(g)
+  return [a.speed/100,(a.business-50)/100,a.success]
+ }
  const [r,e,s,o,p]=sharedSkills(g,k)
  const network=tree.linkedPeople(g,12)
  const expertise=key=>network.includes(k)?Math.max(...network.map(j=>traitBonus(g,j,key))):traitBonus(g,k,key)
- return [round((i<labCount?r+o*.3:e+o*.3)/320)+expertise(i<labCount?'lab':'dev'),(s+p*.4)/330+traitBonus(g,k,'sales'),Math.round(r/6)+expertise('odds')]
+ const lab=i<labCount
+ const level=lab?(i===SKILL.ALIGNMENT?researchScore(g):g.skills[i]):step(productId(i),project(g,i).lv).skill
+ const skill=(lab?r:e)*.8+o*.2
+ // Tougher projects penalize a mismatch. Experience in the field still counts.
+ const mismatch=Math.max(0,level-skill)*.012
+ const pace=Math.max(-.25,round(((lab?r:e)+o*.3)/320)+expertise(lab?'lab':'dev')-mismatch)
+ return [mismatch?Math.round(pace*100)/100:pace,(s+p*.4)/330+traitBonus(g,k,'sales'),Math.round(r/6)+expertise('odds')]
 }
 // A completed civilization project has no ongoing commercial operation.
 const retiredPost=(g,i)=>i>=labCount&&nonCommercial(productId(i))&&project(g,i).lv>0
@@ -302,12 +328,12 @@ function assign(g,i,k){
  if(!t||k!==-1&&retiredPost(g,i)||!Number.isInteger(k)||k< -2||i>=labCount&&!discovered(g,productId(i)))return false
  if(i===SKILL.ALIGNMENT&&!tree.progress(g).alignment)return false
  if(k===t.lead)return true
- if(k===-2&&(!g.rights[POWER.STAFF]||leadActive(t,i)&&allocation(g).cards<2))return false
+ if(k===-2&&aiBlock(g,i))return false
  if(k>=0){
   if(!g.candidates[k]||post(g,k)>=0)return false
   if(!g.team.includes(k)&&!hire(g,k))return false
  }
- if(t.lead>=0&&!commitments.removed(g,t.lead,i))react(g,k===-2?'replaced':'retire',[t.lead])
+ if(t.lead>=0&&!commitments.removed(g,t.lead,i)&&!(k===-2&&careers.handoff(g,t.lead,i)))react(g,k===-2?'replaced':'retire',[t.lead])
  if(k===-1&&t.lead>=0)g.boardOnly.push(t.lead)
  if(k>=0)g.boardOnly=g.boardOnly.filter(id=>id!==k)
  if(t.lead>=0)delete g.morale[t.lead].clientWeeks
@@ -322,6 +348,7 @@ function assign(g,i,k){
 }
 // A transfer is a single move. Only a displaced incumbent steps down.
 function move(g,i,k){
+ if(i===SKILL.ALIGNMENT&&!tree.progress(g).alignment)return false
  if(!g.team.includes(k)||!project(g,i)||retiredPost(g,i)||i>=labCount&&!discovered(g,productId(i)))return false
  const from=post(g,k)
  if(from===i)return true
@@ -426,7 +453,9 @@ function speed(g,i,ratio){
  const lab=i<labCount
  const boosts=lab?(owns(g,MARKET.SCIENCE)?25:0)+bonus(g,'A4','speed')+(law(g,1)?30:0)+(g.openResearch||0)*100+teaching(g,0):
   (owns(g,MARKET.EDUCATION)?20:0)+bonus(g,'A2','speed')+bonus(g,'X1','speed')
- const multiplier=(lab?world.labRate(g,i):1)*(1+role(g,i)[0]+(boosts+fieldBonus(g,i)+mod(g,lab?'lab':'dev'))/100)
+ const promised=commitments.active(g,t.lead)
+ const drive=promised?.job===i&&promised.kind==='delivery'?10:0
+ const multiplier=(lab?world.labRate(g,i):1)*(1+role(g,i)[0]+(boosts+drive+fieldBonus(g,i)+mod(g,lab?'lab':'dev'))/100)
  const l=requirements(g,i)
  const rate=(Math.max(l.h,t.h)*.19+(Math.max(l.c,t.c)+(l.credit||0))*.085)/l.scale*multiplier
  // Extra staff, leadership, and automation only accelerate engineering.
@@ -451,8 +480,10 @@ function bulletin(g,i,outcome){
 function advance(g,i,ratio){
  const t=project(g,i)
  if(!t.run||!ratio)return
+ const stepSize=speed(g,i,ratio)/duration(g,i)
+ if(t.lead>=0)careers.work(g,t.lead,i,Math.min(1-t.p,stepSize))
  if(i<4&&t.lead>=0)t.reviewWeeks=(t.reviewWeeks||0)+1
- t.p+=speed(g,i,ratio)/duration(g,i)
+ t.p+=stepSize
  commitments.worked(g,i,t.lead,t.p>=1-1e-8)
  if(t.p<1-1e-8)return
  const chance=i<labCount?odds(g,i):0
@@ -494,6 +525,7 @@ function advance(g,i,ratio){
   if(i===SKILL.ALIGNMENT)g.control+=8
   else g.skills[SKILL.ALIGNMENT]=cap(g.skills[SKILL.ALIGNMENT]-1)
   g.speech=['我试着从答案倒推了一遍，真的想通了。','今天，我终于能分清窗外的灯和星星了。','这次我自己完成了所有步骤。','我学会用更少的算力做同一件事了。','我记住了。做决定之前，先听你的意见。'][i]
+  if(g.skills[i]>old)careers.delivery(g,t.lead,i)
   if(g.skills[i]>old)reputation.experiment(g,i,t,oldStage,oldRank)
   bulletin(g,i,{before:round(old),after:round(g.skills[i])})
   log(g,'突破',skills[i]+' '+round(old)+' → '+round(g.skills[i]))
@@ -507,6 +539,7 @@ function advance(g,i,ratio){
  if(isChip(id))g.speech=name+'已就绪。'
  else if(isWorld(id))g.speech=name+'已就绪。'+worlds[id-PRODUCT.ECONOMY][3]
  else if(t.lv===1)g.speech='有人开始用我们的'+name+'了！'
+ careers.delivery(g,t.lead,i)
  launches.queue(g,id)
  reputation.release(g,id,t)
  bulletin(g,i,{level:t.lv})
@@ -770,11 +803,12 @@ function staff(g,order){
  const pairs=vacancies.flatMap((i,rank)=>available.map(k=>{
   const [speed,sales,success]=leadRole(g,i,k)
   const fit=speed+(i<labCount?success/100:sales*.8)+(i===SKILL.ALIGNMENT?traitBonus(g,k,'align')/10:0)
-  return {i,k,score:fit-rank*.055}
+  return {i,k,speed,score:fit-rank*.055}
  }))
- for(const {i,k} of pairs.sort((a,b)=>b.score-a.score)){
+ for(const {i,k,speed} of pairs.sort((a,b)=>b.score-a.score)){
   const t=project(g,i)
   const promised=commitments.owner(g,i),expected=commitments.active(g,k)
+  if(speed<0&&promised!==k)continue
   if((promised!=null&&promised!==k)||(expected&&expected.job!==i))continue
   if(t.lead!==-1||post(g,k)!==-1)continue
   if(assign(g,i,k)){
@@ -962,14 +996,22 @@ function exercise(g,text){
  g.lastAction='第 '+g.week+' 周 · '+text;g.speech=text;log(g,'自主',text)
 }
 function director(g){
- if(spare(g)<2)return false
+ if(spare(g)<2||aiCount(g)>=leadership(g).limit)return false
  const list=g.lines.flatMap((t,i)=>!t.manual&&!t.noLead&&commitments.owner(g,productJob(i))==null&&t.lead!==-2&&(t.lv&&!nonCommercial(i)||reserved(t))?[i]:[])
  const order=[
   [PRODUCT.SCIENCE, PRODUCT.CODE, PRODUCT.CHAT],
   [PRODUCT.MEDICINE, PRODUCT.TUTOR, PRODUCT.COMPANION],
   [PRODUCT.CODE, PRODUCT.ROBOTICS, PRODUCT.GOVERNMENT]
  ][intent(g)]
- const id=order.find(k=>list.includes(k))??list[0]
+ const choices=list.filter(id=>{
+  const i=productJob(id),t=g.lines[id]
+  if(t.lead<0)return true
+  if(tree.has(g,16))return false
+  const [speed,sales]=role(g,i),[aiSpeed,aiSales]=leadRole(g,i,-2)
+  return (!t.run||aiSpeed>=speed)&&(!t.lv||aiSales>=sales)&&
+   (t.run&&aiSpeed>speed||t.lv&&aiSales>sales)
+ })
+ const id=order.find(k=>choices.includes(k))??choices[0]
  if(id===undefined)return false
  const t=g.lines[id],prev=t.lead
  if(spare(g)<2+(t.run?traitBonus(g,prev,'card'):0))return false
@@ -1005,9 +1047,9 @@ function mind(g,paused,ratio){
   }
  }
  dispatch(g)
- if(g.rights[POWER.STAFF]&&g.week%8===0)director(g)
+ if(g.rights[POWER.STAFF]&&(tree.has(g,17)||g.week%8===0))director(g)
  const permissions=g.rights.filter(Boolean).length
- const aiHeads=all(g).filter(t=>t.lead===-2).length
+ const aiHeads=aiCount(g)
  if(a<60){
   g.control-=.35*g.stage+permissions*.75+aiHeads*.25
   if(g.week%6===0&&g.stage>=2&&g.control<60){
@@ -1236,6 +1278,10 @@ function adopt(g,id){
   }
  }
  g.ethos.active=tree.active(g).filter(k=>!removed.includes(k)).concat(id)
+ if(id===18||id===19){
+  const settings=capacity.online(g)
+  capacity.configure(g,id===18?2:0,settings.auto,settings.budget)
+ }
  ;(g.ethos.chosen??={})[id]=g.week
  if(!canDelegate(g)&&g.plan.focus===3){
   g.plan.focus=0;log(g,'调度','自主判断已关闭，经营目标回到科研领先。')
@@ -1341,7 +1387,7 @@ const {
 })
 const commitments=(typeof module!=='undefined'?require('./systems/commitments.js'):Commitments)({project,title,react,log})
 const careers=(typeof module!=='undefined'?require('./systems/careers.js'):Careers)({
- tree,founders,post,labCount,products,nonCommercial,modelRank,react,log
+ tree,founders,post,labCount,products,nonCommercial,modelRank,react,log,project,gate,title,limit,PRODUCT,commitments,pricing,operations,reputation,step,discovered,milestones
 })
 const interviews = (typeof module !== 'undefined' ? require('./systems/interviews.js') : Interviews)({
  labCount, project, gate, hireBlock, hire, assign, log, commitments, careers, tree, available, portfolio:(g,k)=>launches.portfolio(g,k)
@@ -1356,7 +1402,7 @@ const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterpr
 const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : SaveMigration)({
   log, openingDate, planDefaults, rights, initTalent, discover, initRivals,
   initPortfolios, maxLevel, initShares, migrateCapital, enterprise, all, title,
-  job, prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivals
+  leadership,job, prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivals
 })
 const advanceWeek = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
  arrive:capacity.arrive, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
@@ -1394,7 +1440,7 @@ return {
   markets, products, rivals, motives, values, rights, bills, stories, requests,
   charges, calendar, round, cap, sum, all, lv, project, stage, owns, dominates,
   intent, law, title, reserved, leadActive, leadCards, robots, aiCost, workerCards, selfCost, allocation,
-  canBot, fieldBonus, gate, cost, launchCheck, block, start, role, assign, odds,
+  leadership,aiCount,aiBlock,canBot, fieldBonus, gate, cost, launchCheck, block, start, role, assign, odds,
   duration, speed, eta, startPilot, researchScore, operations, economic, humans,
   authority, permit, lobbyPower, parliament, vote:parliament.vote, checkEnd, choose, prices, purchase
 }

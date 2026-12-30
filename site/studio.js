@@ -182,7 +182,7 @@ function productStation(i,selected){
  const id=D.productId(i),t=g.lines[id],[name,,,,,steps]=products[id],done=t.lv===steps.length
  const blocked=t.wait?shortfall(D.launchCheck(g,i)):!done&&!t.run?gate(g,i):''
  const chipStatus=D.isChip(id)&&done?['委托代工','推理费 −25%','实验周费 −20%',g.fabPaused?'已停产':'+'+D.capacity.production(g).output+' 卡 / 周'][id-D.PRODUCT.CHIP]:''
- const status=chipStatus|| (done?'◆ '+steps.at(-1)[0]:blocked?blocked.replace('需要','需').replace('缺少','缺'):
+ const status=chipStatus|| (done?(name===steps.at(-1)[0]?'已完成':'◆ '+steps.at(-1)[0]):blocked?blocked.replace('需要','需').replace('缺少','缺'):
   t.wait?'等待复工':t.run?(t.stop?'将暂停':'研发中')+' · '+remaining(i):
   t.lv?'待续研':D.recentProduct(g,id)?'新方向':'待开发')
  const progress=steps.map((_,k)=>{
@@ -190,11 +190,9 @@ function productStation(i,selected){
   const fill=k<t.lv?100:current?Math.floor(t.p*100):0
   return '<i class="'+(current?'current':'')+'" '+(current?'data-job="'+i+'" ':'')+'style="--fill:'+fill+'%"></i>'
  }).join('')
- return stationSlot(i,'<button class="station productTile '+(blocked?'waiting':done?'finished':t.run?'working':'')+
+ return '<button class="productTile '+(blocked?'waiting':done?'finished':t.run?'working':'')+
   '" data-do="selectWork '+i+'" aria-pressed="'+(selected===i)+'" aria-label="'+name+'，完成 '+t.lv+' 个阶段，'+status+'">'+
-  (devMode||done?'<span class="tileArt" aria-hidden="true">'+futureCanvas(id)+projectIcon(i,24)+'</span>':
-   '<span class="tileArt undisclosed" style="--accent:'+projectColors[i]+'" aria-hidden="true">'+projectIcon(i,34)+'</span>')+
-  '<b>'+name+'</b><small>'+status+'</small><span class="tileProgress">'+progress+'</span></button>')
+  projectIcon(i,26)+'<b>'+name+'</b><small>'+status+'</small><span class="tileProgress">'+progress+'</span></button>'
 }
 // Level counts completed stages. The next stage is visible for planning.
 function visibleStep(id,k){return devMode||k<=lv(g,id)}
@@ -223,14 +221,14 @@ function productDestination(id){
 
 }
 // Keep the live product on the left, the next release on the right.
-function productOffice(i,line,single){
+function productOffice(i,line){
  const id=D.productId(i),t=g.lines[id],[name,m]=products[id]
  const finished=t.lv===D.limit(id)
  const preview=finished||devMode&&t.lv===D.limit(id)-1&&!t.run&&!t.wait
- const room=B('project '+i,preview?futureCanvas(id):roomView(i),'zoomRoom',false,'查看'+name+(finished?'路线':'工位和资源'))
+ const room='<div class="productArt">'+(preview?futureCanvas(id):roomView(i))+'</div>'
  const market=D.isChip(id)?chip('内部研发','blue'):D.isWorld(id)?chip('文明级项目','gold'):access().industry&&access().market(m)?B('sector '+m,markets[m][0]+'市场 · 公司用户 '+headcount(D.audience.count(g.markets[m],m))+' ›','link'):''
  const identity='<h2>'+appArt(id,32)+name+'</h2>'+comboButton(id)
- const header=pair(identity,single?headBtn(i):market,'productHeadline')
+ const header=pair(identity,headBtn(i),'productHeadline')
  const ledger=B('ledger '+i,D.isChip(id)?'项目账单 ›':line.net||t.lv?'<span>周净利</span>'+shortProfit(line.net)+' ›':'项目账单 ›','lineProfit')
 
  const actions=t.lv&&!D.nonCommercial(id)?priceLink(id,line.pressure)+pilotLink(id):''
@@ -238,7 +236,7 @@ function productOffice(i,line,single){
  const referral=refer?.through>=g.week?label(refer.name+'推荐 · 获客 +'+refer.boost+'% · 余 '+(refer.through-g.week+1)+' 周','green'):''
  return '<div class="workScene">'+header+room+
   '<div class="lineBusiness">'+ledger+actions+'</div>'+
-  '<div class="lineNews">'+(single?market:'')+premiereStatus(id)+productOrigin(id)+projectDealLink(i)+referral+'</div></div>'
+  '<div class="lineNews">'+leadWish(i)+market+premiereStatus(id)+productOrigin(id)+projectDealLink(i)+referral+'</div></div>'
 }
 
 // Make the next useful action the primary button. Never spend money or
@@ -280,7 +278,7 @@ function workResources(i,line,check){
  const caption=t.run?'研发占用':t.interrupted?'复工需要':t.wait?'续研需要':'最低配置'
  return B('project '+i,'<small>'+caption+'</small>'+amount(ai?'child':'people',team)+amount('chip',cards+' 卡')+fee+I('chevron'),'workResources')
 }
-function productBench(i,line,single){
+function productBench(i,line){
  const id=D.productId(i),t=g.lines[id],steps=products[id][5],done=t.lv===steps.length
  const j=Math.min(t.lv,steps.length-1),[stage,story]=steps[j]
  const check=!done&&!t.run&&(t.wait||gate(g,i))?D.launchCheck(g,i):null
@@ -293,7 +291,7 @@ function productBench(i,line,single){
   check?productBarrier(i,check):B('project '+i,(t.run?'管理项目':t.lv?'继续研发':'开发产品')+' ›','primary grow')
  const control=renewalButton(i,'link')
  const auto=t.wait&&!t.interrupted?'条件满足后自动续研':t.stop?'本阶段后暂停':'自动续研已开启'
- return '<section class="bench productBench">'+productOffice(i,line,single)+
+ return '<section class="bench productBench">'+productOffice(i,line)+
   '<div class="workInfo">'+productPath(id)+heading+progress+noteLine(story)+
   projectLinks(id,j)+effects(unlockStats(id,j))+futureStatus(id)+(done?'':workResources(i,line,check))+
   '<div class="workActions">'+primary+'</div>'+
@@ -307,7 +305,7 @@ function workbench(lab){
  const t=project(g,i),report=D.operations(g).lines[i]
  if(!lab){
   const picker=productPicker(ids,i)
-  return picker+productBench(i,report,ids.length===1)
+  return picker?'<div class="productWorkspace">'+picker+productBench(i,report)+'</div>':productBench(i,report)
  }
  const choices=ids.map(k=>{
   const job=project(g,k)

@@ -10,7 +10,7 @@ const {chromium}=require('playwright')
   await require('./continue-unlocks.js')(p)
   p.setDefaultTimeout(7500)
   const click=s=>p.locator('[data-do="'+s+'"]:visible').first().click()
-  const original=()=>p.evaluate(()=>localStorage.getItem('adventIV.genesis.2'))
+  const original=()=>p.evaluate(()=>localStorage.getItem('adventIV.network.6'))
   const quote=p.locator('#priceQuote'),hero=p.locator('.living')
   const widths=async()=>{
    for(const width of [1366,390,320]){

@@ -1,4 +1,4 @@
-function SaveMigration({
+function SaveMigration({leadership,
   log, openingDate, planDefaults, rights, initTalent, discover, initRivals,
   initPortfolios, maxLevel, initShares, migrateCapital, enterprise, all, title,
   job, prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivals
@@ -101,6 +101,8 @@ function SaveMigration({
     delete jobs[drop].autoLead
     log(g,'任命',g.candidates[k][0]+' 继续负责'+title(keep)+'。'+title(drop)+'负责人空缺。')
    }
+   const ai=jobs.filter(t=>t.lead===-2).sort((a,b)=>Number(b.run)-Number(a.run))
+   for(const t of ai.slice(leadership(g).limit))t.lead=-1
    // Older saves held a team even between stages.
    for(const t of all(g))if(t.wait)t.humans=null
    g.lines.forEach(prepareRenewal)

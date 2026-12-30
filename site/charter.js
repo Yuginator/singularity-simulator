@@ -8,6 +8,7 @@ const ideaUnits={
 }
 function nodeEffects(n){
  return Object.entries(n.mods).flatMap(([key,amount])=>{
+  if(key==='displace')return []
   if(key==='delegate')return [good('经营目标 · 自主判断','提前至 AGI 解锁')]
   if(key==='moratorium')return [bad('对齐度 <'+amount+'%','暂停能力研究和自我改进'),good('竞争对手','同步暂停发布新模型'),info('对齐研究、产品开发','照常进行')]
   if(key==='community')return [bad('云渊科技、车库联盟','每代模型能力 +'+amount)]
@@ -17,7 +18,7 @@ function nodeEffects(n){
   return [((v>0)!==!!lower?good:bad)(name,(v>0?'+':'')+v+unit)]
  })
 }
-const ideaIcons=['shield','star','people','tower','test','launch','tower','shield','heart','star','people','flag','people','star','heart','flag']
+const ideaIcons=['shield','star','people','tower','test','launch','tower','shield','heart','star','people','flag','people','star','heart','flag','people','star','heart','test','launch','shield','people','tower']
 function visibleIdea(id){
  const n=D.tree.nodes[id]
  return !!n&&(devMode||D.tree.visible(g,n))
@@ -38,8 +39,24 @@ function debate(id){
  popup(issue?.title||v.roots[n.group],(found?'<p class="promise">'+found.reason+'</p>':'')+
   '<div class="ideaChoices">'+ids.map(ideaCard).join('')+'</div>'+(ids.some(i=>v.has(g,i))?action:''))
 }
+// Draw from the actual prerequisite, routing long edges through the gutters.
+function ideaBranches(rows){
+ if(!rows.length)return ''
+ const depth=new Map()
+ rows.forEach((row,i)=>row.forEach(node=>depth.set(node,i)))
+ function edge(parent,x,i){
+  const prev=parent?depth.get(parent)+1:0
+  const from=parent?.x??50,start=prev*100,end=i*100
+  const lane=from+x<=100?100/3:200/3
+  const bridge=prev===i?'':' H'+lane+' V'+(end+13)
+  return '<path d="M'+from+' '+start+' V'+(start+13)+bridge+' H'+x+' V'+(end+34)+'"/>'
+ }
+ const paths=rows.map((row,i)=>row.map(n=>(i?n.parents:[null]).map(p=>edge(p,n.x,i)).join('')).join('')).join('')
+ const levels=rows.map(row=>'<div class="ideaLevel">'+row.map(n=>n.html).join('')+'</div>').join('')
+ return '<div class="ideaBranches"><svg viewBox="0 0 100 '+rows.length*100+'" preserveAspectRatio="none" aria-hidden="true">'+paths+'</svg>'+levels+'</div>'
+}
 function valueTree(){
- const v=D.tree,rows=[[],[],[]]
+ const v=D.tree,rows=[[],[]]
  const pending=v.pending(g)
  function add(level,x,id,title,icon,attr,parents=[]){
   const n=v.nodes[id],selected=n.issue?n.issue.choices.find(i=>v.has(g,i)):v.root(g,n.group)
@@ -47,24 +64,29 @@ function valueTree(){
   const caption=set?v.nodes[selected].name:title
   const badge=set?'✓':known?'›':'…'
   const btn=B('debate '+id,art(icon,30)+'<b>'+caption+'</b><span>'+badge+'</span>','branchNode '+(set?'chosen':known?'pending':'hiddenIdea'))
-  rows[level].push({x,set,key:n.issue?.key,parents,html:'<div class="ideaPath" style="--x:'+x+'%" '+attr+'>'+btn+'</div>'})
+  rows[level].push({x,set,group:n.group,key:n.issue?.key,parents,html:'<div class="ideaPath" style="--x:'+x+'%" '+attr+'>'+btn+'</div>'})
  }
  const groups=[2,0,1].filter(i=>visibleIdea(i*2))
  groups.forEach((i,j)=>{
   const x=100*(j+.5)/groups.length
-  add(0,x,i*2,['研究安全','模型开放','研发预算'][i],['project4','project6','cash'][i],'data-group="'+i+'"',[50])
+  add(0,x,i*2,['研究安全','模型开放','研发预算'][i],['project4','project6','cash'][i],'data-group="'+i+'"')
   const issue=v.issues.find(t=>t.group===i)
-  if(visibleIdea(issue.choices[0]))add(1,x,issue.choices[0],issue.title,issue.icon,'data-issue="'+issue.key+'"',[x])
+  if(visibleIdea(issue.choices[0]))add(1,x,issue.choices[0],issue.title,issue.icon,'data-issue="'+issue.key+'"',[rows[0].at(-1)])
  })
- for(const issue of v.issues.filter(x=>x.parents&&visibleIdea(x.choices[0]))){
-  const parents=rows[1].filter(n=>issue.parents.includes(n.key)&&(n.set||devMode)).map(n=>n.x)
-  const x=issue.key==='link'?33:67
-  add(2,x,issue.choices[0],issue.title,issue.icon,'data-issue="'+issue.key+'"',parents)
+ // Keep the three departments aligned even as later decisions appear.
+ const levels=[['launch','managers','capacity'],['link','jobs','legion']]
+ for(const keys of levels){
+  const level=rows.length
+  rows.push([])
+  keys.forEach((key,j)=>{
+   const q=v.issues.find(x=>x.key===key)
+   if(!visibleIdea(q.choices[0]))return
+   const parents=q.parents?rows.slice(1,level).flat().filter(n=>q.parents.includes(n.key)&&(n.set||devMode)):
+    rows[0].filter(n=>n.group===q.group)
+   add(level,(j+.5)*100/3,q.choices[0],q.title,q.icon,'data-issue="'+key+'"',parents)
+  })
  }
- const branches=rows.filter(row=>row.length).map(row=>{
-  const wires=row.flatMap(({x,parents})=>parents.map(p=>'<path d="M'+p+' 0 V4 Q'+p+' 12 '+(p+x)/2+' 12 T'+x+' 20 V24"/>'))
-  return '<svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">'+wires.join('')+'</svg><div class="ideaLevel">'+row.map(n=>n.html).join('')+'</div>'
- }).join('')
+ const branches=ideaBranches(rows.filter(row=>row.length))
  const status=D.halted(g)?B('project 4','停研 · 前往对齐研究 ›','link red'):
   v.has(g,10)?B('page 3 2','衍生模型 '+D.echoes(g)+' / 6 ›','link'):''
  return '<section class="valueTree"><div class="ideaHeader"><h2>'+(pending?'待讨论 · '+pending:'公司方针')+'</h2></div>'+
@@ -80,6 +102,14 @@ function policyRules(id){
   12:[good('至少两人接入','共享实验速度、成功率和产品研发加成')],
   13:[good('有人接入且授权自我改进','每轮可同时提升两项能力'),bad('每次双重突破','控制权 −3')],
   14:[good('每城救援','支持 +8，监管 −3'),good('每城长期保障','弥补 5% 的生活缺口'),bad('军团','只能救援，每城留守 1 支')],
+  16:[good('星核自动任命','只接空岗，不撤换人类负责人')],
+  17:[info('授权人事后','每周比较带队表现，尊重承诺和手动项目')],
+  18:[info('算力调度','切到用户优先，可手动改回')],
+  19:[info('算力调度','切到研发优先，可手动改回')],
+  20:[info('星核自动发布','预算足够就办技术演示')],
+  21:[info('星核自动发布','评分落后时低调上线')],
+  22:[good('自家自动化产品造成的失业压力','−40%')],
+  23:[bad('自家自动化产品造成的失业压力','+30%')],
   15:[good('占领一城','行业份额最多 +25 点'),bad('代价','支持 −15，监管 +14，每城留守 1 支')]
  }
  const rows=rules[id]||[],fee=D.tree.tuition(g,id)

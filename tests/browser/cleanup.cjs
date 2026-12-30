@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright')
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM})
  try{
   const url=process.env.GAME_URL||'http://localhost:3000/'
-  const key='adventIV.genesis.2'
+  const key='adventIV.network.6'
   const p=await browser.newPage({viewport:{width:1366,height:768},ignoreHTTPSErrors:process.env.IGNORE_HTTPS==='1'})
   p.setDefaultTimeout(5000)
   const errors=[]

@@ -9,6 +9,9 @@ function loadMix(c,staff){
  const labs=Math.round(c.lab*c.pace)
  return [c.served,labs,c.running-labs,c.staff,c.free]
 }
+function freeMeter(free,total){
+ return '<span class="loadBar" aria-hidden="true"><i style="width:'+(total?100*free/total:0)+'%;background:var(--mint)"></i></span>'
+}
 function loadBar(c,staff=false){
  return '<div class="loadBar" aria-hidden="true">'+loadMix(c,staff).map((n,i)=>n?'<i style="flex:'+n+';background:'+loadColors[i]+'"></i>':'').join('')+'</div>'
 }
@@ -44,8 +47,13 @@ function resourceBreakdown(c,staff,hover=false){
  return '<div class="loadList">'+rows.join('')+'</div>'
 }
 function resourceHint(staff){
+ if(staff&&robots(g)){
+  const c=D.economic(g).load
+  return '<div class="capacityHint">'+pair('<strong>AI 工程师 ×'+c.bots+'</strong>','占用 '+c.workers+' 卡')+noteLine('研发按需安排 AI 工程师，算力消耗计入开工所需的卡数。')+'</div>'
+ }
  const f=D.economic(g),c=f.load
- return '<div class="capacityHint">'+pair('<strong>'+(staff?'工程师':'算力')+'</strong>','<b>'+(staff?c.engineers+' / '+g.people:c.demand+' / '+c.total)+'</b>')+
+ return '<div class="capacityHint">'+pair('<strong>'+(staff?'可用工程师':'研发可调算力')+'</strong>','<b>'+(staff?c.available+' / '+g.people:Math.max(0,allocation(g).cards)+' / '+g.cards)+'</b>')+
+  (staff?'':pair('保留现有服务后可用',Math.min(c.free,Math.max(0,allocation(g).cards))+' 卡'))+
   loadBar(c,staff)+resourceBreakdown(c,staff,true)+
   (staff?orderProgress(0,true)+(c.bots?pair('AI 工程师','<b>'+c.bots+' 名 · '+c.workers+' 卡</b>'):''):(c.rented?pair('自有 '+c.owned,'<span>云端 '+c.rented+'</span>'):'')+
    (c.short?pair(label('缺口 '+c.short,'red'),'服务 '+utilization(c.service)+' · 研发 '+utilization(c.pace)):'')+orderProgress(2,true))+

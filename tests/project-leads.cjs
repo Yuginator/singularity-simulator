@@ -58,8 +58,14 @@ for(const running of [false,true]){
 {
  const g=company()
  assert.ok(D.permit(g,1))
- for(const i of [0,1,2])assert.ok(D.assign(g,i,-2))
+ assert.ok(D.assign(g,0,-2)&&!D.assign(g,1,-2))
+ g.skills[2]=45
+ assert.ok(D.assign(g,1,-2)&&!D.assign(g,2,-2))
+ g.stage=2;g.skills.fill(60)
+ assert.ok(D.assign(g,2,-2)&&!D.assign(g,3,-2))
  assert.ok(D.restore(g).labs.slice(0,3).every(t=>t.lead===-2))
+ g.stage=3;g.skills.fill(90)
+ assert.ok(D.assign(g,3,-2))
 }
 assert.deepEqual(D.products[0][5].map(step=>step[0]),['聊天机器人','个人助理'])
 assert.equal(D.products[4][5][2][0],'航天材料')

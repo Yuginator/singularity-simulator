@@ -7,6 +7,10 @@ function badgesFor(k){return traitLabels(g.partners[k][3])}
 function traitLabels(tags){
  return '<div class="traits">'+tags.map(name=>'<span class="trait">'+term(name,D.traits[name].icon+' '+name)+'</span>').join('')+'</div>'
 }
+function wishLink(k){
+ const r=D.careers.record(g,k)
+ return r&&!r.done?B('careerNote '+k,I('star')+' '+D.careers.goals[r.key][0]+' · '+title(r.job)+' ›','link wishLink'):''
+}
 function teamVoice(k){
  const m=g.morale[k],last=m.history[0]
  if(m.value<50&&D.investor(g,k))return label('不满，授权表决时将投反对票','voice gold')
@@ -27,10 +31,10 @@ function team(){
  const board='<div class="listItem">'+art('face12',40)+'<div class="grow"><b>你 · 创始人</b>'+(access().control?'<br><small>'+term('人类控制权')+' '+g.control+'%</small>':'')+'</div>'+(access().control?chip(D.humans(g)?'最终决策':'控制不稳',D.humans(g)?'green':'gold'):'')+'</div>'+
  D.founders(g).map(k=>{
   return '<div class="listItem member"><div class="memberline">'+portrait(k,40)+'<div class="grow">'+
-   '<div class="identity"><b>'+g.candidates[k][0]+'</b>'+starTag(k)+moraleTag(k)+'</div><small>'+(post(g,k)<0?term('监督董事'):positionName(k))+' · 周薪 '+money(g.partners[k][2])+'</small></div>'+tool('profile '+k,'chevron','管理 · '+g.candidates[k][0])+'</div>'+badgesFor(k)+(promiseRow(k)||teamVoice(k))+partnerWins(k)+'</div>'
+   '<div class="identity"><b>'+g.candidates[k][0]+'</b>'+starTag(k)+moraleTag(k)+'</div><small>'+(post(g,k)<0?term('监督董事'):positionName(k))+' · 周薪 '+money(g.partners[k][2])+'</small></div>'+tool('profile '+k,'chevron','管理 · '+g.candidates[k][0])+'</div>'+badgesFor(k)+(promiseRow(k)||wishLink(k)||teamVoice(k))+partnerWins(k)+'</div>'
  }).join('')
  const outside=g.capital.stakes.map(({k,firm,share})=>{
-  return '<div class="listItem member"><div class="memberline">'+portrait(k,40)+'<div class="grow"><div class="identity"><b>'+g.candidates[k][0]+'</b>'+starTag(k)+moraleTag(k)+'</div><small>'+firmTitle(firm)+' '+pct(share)+' · '+positionName(k)+'</small></div>'+tool('profile '+k,'chevron','管理 · '+g.candidates[k][0])+'</div>'+badgesFor(k)+(promiseRow(k)||teamVoice(k))+'</div>'
+  return '<div class="listItem member"><div class="memberline">'+portrait(k,40)+'<div class="grow"><div class="identity"><b>'+g.candidates[k][0]+'</b>'+starTag(k)+moraleTag(k)+'</div><small>'+firmTitle(firm)+' '+pct(share)+' · '+positionName(k)+'</small></div>'+tool('profile '+k,'chevron','管理 · '+g.candidates[k][0])+'</div>'+badgesFor(k)+(promiseRow(k)||wishLink(k)||teamVoice(k))+'</div>'
  }).join('')
  return '<div class="councilRoom">'+roomView(-1,true)+'</div>'+panel('创始团队　'+(seats+1)+'/7'+(seats<6?'<small>　空缺 '+(6-seats)+'</small>':''),board,seats<6?B('pool','＋ 招募','btn compact',false,'招募合伙人 · 空缺 '+(6-seats)+' 席'):chip('满席'))+(outside?panel('投资董事',outside+backing(),B('shop 0','股权与回购 ›','link'),'gap'):'')+(count||wages?fold('directors',I('team')+'董事监督'+(count?'<small>'+count+' 人</small>':''),
  effects([count&&good('人类控制权','+'+round(count*.2)+' / 周'),count&&good('公众支持','+'+round(count*.2)+' / 周'),wages&&bad('合伙人薪酬',money(-wages)+' / 周')])):'')+officePanel()
@@ -42,20 +46,34 @@ function personal(k){
  (signed?row(term('满意度','满意度',k),moraleTag(k)):'')+
  (signed?row('当前岗位',j<0?term('监督董事'):positionName(k)):row('签约费',coin(c,true)))+row(signed?'周薪':'期望周薪',signed?money(s):payRange(k))+(D.investor(g,k)?noteLine(firmTitle(D.investor(g,k).firm)+' 指派，不占创始席位。回购后离任。'):'')
 }
+function leadWish(i){
+ const k=project(g,i).lead
+ if(k<0)return ''
+ const p=D.commitments.active(g,k)
+ if(p?.job===i)return B('profile '+k,I('star')+' '+promiseText(p)+' ›','link gold')
+ const r=D.careers.record(g,k)
+ return r?.job===i&&!r.done?B('careerNote '+k,I('star')+' '+g.candidates[k][0]+' · '+D.careers.goals[r.key][0]+' ›','link gold'):''
+}
+function aiSummary(){
+ const a=D.leadership(g)
+ return '带队 '+D.aiCount(g)+' / '+(Number.isFinite(a.limit)?a.limit:'不限')+'　研发 +'+a.speed+'%　实验 +'+a.success+' 点　商业 '+a.business
+}
 function pickLead(i){
  const t=project(g,i),current=t.lead
  const members=g.team.filter(k=>k!==current).sort((a,b)=>(post(g,a)>=0)-(post(g,b)>=0))
  const rows=members.map(k=>{
   const job=post(g,k)
+  const wish=D.careers.record(g,k)
+  const match=wish&&!wish.done&&wish.job===i
   const preview=assignmentPreview(k,i)
   const timed=preview.some(([name])=>name==='预计工期'||name==='剩余时间')
-  const changes=preview.filter(([name])=>['预计工期','剩余时间','成功率','商业能力','对齐度提升'].includes(name)||(!timed&&name==='研发速度'))
+  const changes=preview.filter(([name])=>['预计工期','剩余时间','成功率','商业能力','对齐度提升','岗位不匹配','违反带队承诺'].includes(name)||(!timed&&name==='研发速度'))
   return '<div class="recruit">'+B('profile '+k+' '+i,portrait(k,42)+
-   '<span class="grow"><b>'+g.candidates[k][0]+'</b><small>'+positionName(k)+'</small></span>'+
+   '<span class="grow"><b>'+g.candidates[k][0]+'</b><small>'+positionName(k)+(match?' · '+label('想带这个项目','gold'):'')+'</small></span>'+
    '<span>'+(job>=0?'调任':'任命')+' ›</span>','candidate')+(changes.length?effects(changes):'')+'</div>'
  }).join('')
- const ai=g.stage&&g.rights[D.POWER.STAFF]&&current!==-2?order('assign '+i+' -2',g.name+' · AI 负责人','star','',
-  [...assignmentPreview(-2,i,true),bad(D.leadActive(t,i)?'算力占用':'开工后占用','2 卡')],0,D.leadActive(t,i)&&allocation(g).cards<2?'算力不足':''):''
+ const ai=g.stage&&g.rights[D.POWER.STAFF]&&current!==-2?order('assign '+i+' -2',g.name+' · AI 负责人','star',aiSummary(),
+  [...assignmentPreview(-2,i,true),bad(D.leadActive(t,i)?'算力占用':'开工后占用','2 卡')],0,D.aiBlock(g,i)):''
  const recruit=D.founders(g).length<6?B('pool '+i,'＋ 招募合伙人',rows||ai||current!==-1?'link wide gap':'primary wide'):''
  const retire=current!==-1?order('assign '+i+' -1','卸任'+lead(t),'exit','',retireStats(t,i)):''
  popup(title(i)+'负责人',rows+ai+retire+recruit)
@@ -102,10 +120,13 @@ function assignmentPreview(k,i,full=false){
  const allowed=from<0?D.assign(copy,i,k):D.move(copy,i,k)
  if(!allowed)return []
  const changes=[...moodChanges(copy),...projectImpact(copy,i).filter(r=>r[2]!=='muted')]
+ const rate=D.role(copy,i)[0]
+ if(rate<0&&!D.retiredPost(g,i)&&(i<D.labCount||t.lv<D.limit(D.productId(i))))changes.unshift(bad('岗位不匹配','研发 '+signed(Math.round(rate*100))+'%'))
+ for(const id of [t.lead,k])if(id>=0&&D.commitments.active(g,id)?.started&&!D.commitments.active(copy,id))changes.push(bad('违反带队承诺',g.candidates[id][0]+' · 满意度 −'+D.commitments.active(g,id).penalty))
  if(full){
   const a=D.economic(g),b=D.economic(copy)
   if((k<0||g.team.includes(k))&&a.expense!==b.expense)changes.push((b.expense<a.expense?good:bad)('公司周支出',change(money(a.expense),money(b.expense))))
-  for(const id of [t.lead,k])if(id>=0&&D.commitments.active(g,id)?.started&&!D.commitments.active(copy,id))changes.push(bad('违反任职承诺',g.candidates[id][0]))
+
   if(t.lead>=0&&t.lead!==k)changes.push(info(lead(t),'转任监督董事'))
   if(from>=0&&from!==i)changes.push(bad(title(from),'负责人空缺'))
   all(copy).forEach((job,j)=>{
@@ -120,7 +141,7 @@ function retireStats(t,i){
 }
 function profile(k,i=-1){
  const signed=g.team.includes(k),job=post(g,k),applying=i>=0&&job!==i
- let s=personal(k)+partnerWins(k)+goalBadge(k)+credits(k)+(applying?'':promiseRow(k,true))
+ let s=personal(k)+partnerWins(k)+goalBadge(k,applying)+credits(k)+(applying?'':promiseRow(k,true))
  if(signed&&(lv(g,D.PRODUCT.TUTOR)>=2||lv(g,D.PRODUCT.MEDICINE)>=5))s+=noteLine('含产品加成')+ratings(D.sharedSkills(g,k))
  if(applying){
   const changes=assignmentPreview(k,i,true)

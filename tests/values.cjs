@@ -18,7 +18,7 @@ function take(g,...ids){
 }
 const demo=()=>require('../site/checkpoints.js').opening(D,27)
 const reveal=g=>V.discover(g,()=>{})
-assert.equal(V.nodes.length,16)
+assert.equal(V.nodes.length,24)
 {
  const g=D.fresh(5)
  assert.ok(!V.available(g)&&!D.adopt(g,4))
@@ -37,7 +37,7 @@ assert.equal(V.nodes.length,16)
  assert.equal(copy.amend,18)
  assert.ok(!D.adopt(copy,3))
 }
-assert.equal(V.issues.length,5)
+assert.equal(V.issues.length,9)
 for(const group of [0,1,2]){
  assert.equal(V.nodes.filter(n=>n.group===group&&!n.issue).length,2)
 }
@@ -51,7 +51,7 @@ for(const group of [0,1,2]){
  g.skills[0]=g.skills[1]=30
  take(g,0)
  g.week=40
- for(let id=6;id<16;id++)assert.ok(!D.adopt(g,id))
+ for(let id=6;id<24;id++)assert.ok(!D.adopt(g,id))
  g.stage=1;reveal(g)
  assert.ok(!D.adopt(g,7))
  g.labs[4].lv=1;reveal(g)
@@ -224,8 +224,8 @@ for(const id of [6,8]){
  assert.ok(D.forecast(g,[2],0,0,0).labs[4].run)
  assert.ok(!g.labs[4].run)
 }
-// All 256 paths remain playable, including non-obvious compromises.
-for(let mask=0;mask<256;mask++){
+// All 4096 paths remain playable, including non-obvious compromises.
+for(let mask=0;mask<4096;mask++){
  const g=ready()
  g.week=201;g.lines.forEach((t,id)=>t.lv=D.limit(id));g.foes[0].gen=3
  for(const [i,pair] of [[0,1],[2,3],[4,5],...V.issues.map(x=>x.choices)].entries()){
@@ -252,4 +252,4 @@ for(let mask=0;mask<256;mask++){
  assert.equal(copy.queue.length,1)
  assert.deepEqual(reload(copy),copy)
 }
-console.log('256 paths, staged dilemmas, stances, automatic research, prices, deployments and endings passed')
+console.log('4096 paths, staged dilemmas, stances, automatic research, prices, deployments and endings passed')

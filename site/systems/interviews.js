@@ -28,12 +28,13 @@ function Interviews({labCount,project,gate,hireBlock,hire,assign,log,portfolio,c
   if(prior)return {...deal,job:labCount+Number(prior[0])}
   if(g.candidates[k][1][4]<70&&!traits.includes('野心勃勃'))return {...deal,job:-1}
   const key=careers.record(g,k)?.key||preferred
-  const lab=['model','singularity','safe','open'].includes(key)
+  const lab=['model','weak','safe','open'].includes(key)
   const jobs=[...g.labs,...g.lines].map((_,i)=>i).filter(i=>!gate(g,i))
   const choices=jobs.filter(i=>(i<labCount)===lab)
   const pool=choices.length?choices:jobs
   const favorite=key==='safe'?4:g.candidates[k][5]===3&&lab?3:null
-  const job=pool.includes(favorite)?favorite:pool[face%pool.length]??-1
+  const goal=careers.record(g,k)?.job??careers.target(g,k,key)
+  const job=jobs.includes(goal)?goal:pool.includes(favorite)?favorite:pool[face%pool.length]??-1
   return {...deal,job}
  }
  function quote(d,role){
@@ -54,7 +55,7 @@ function Interviews({labCount,project,gate,hireBlock,hire,assign,log,portfolio,c
   if(saved&&['pay','agreed','counter','declined'].includes(saved.step))return true
   const offerNow=offer(g,k)
   if(!offerNow)return false
-  if(offerNow.style==='direct')careers.disclose(g,k,careers.identity(g,k).key,'面试')
+  if(offerNow.style==='direct')careers.disclose(g,k,careers.identity(g,k).key,'面试',offerNow.job)
   const d={...offerNow,step:'role',fit:fit(g,k)}
   if(d.job<0)setRole(d,-1)
   g.talks??={}

@@ -54,13 +54,12 @@ const {chromium}=require('playwright')
   await p.goto(url+'?trial=asi')
   await click('page 2')
   const tiles=p.locator('.productTile')
-  const groups=await p.evaluate(()=>[0,1].map(j=>D.catalog(g).filter(id=>workGroup(id)===j).map(D.productJob)))
-  assert.deepEqual(groups.map(a=>a.length),[7,4])
+  const groups=await p.evaluate(()=>[0,1,2,3].map(j=>D.catalog(g).filter(id=>workGroup(id)===j).map(D.productJob)))
+  assert.deepEqual(groups.map(a=>a.length),[7,4,0,1])
   for(const width of [1366,390,320]){
    await p.setViewportSize({width,height:768})
    for(const [j,group] of groups.entries()){
-    await click('workGroup '+j)
-    assert.equal(await tiles.count(),group.length)
+    assert.equal(await tiles.count(),groups.flat().length)
     for(const job of group){
      await click('selectWork '+job)
      assert.ok(await fit(),width+' / '+job)
@@ -69,7 +68,7 @@ const {chromium}=require('playwright')
    }
   }
   await p.goto(url+'?trial=future')
-  assert.ok(await p.locator('[data-do="workGroup 2"]').isVisible())
+  assert.ok(await p.locator('.productRail h3').filter({hasText:'文明项目'}).isVisible())
   await click('combos')
   await p.locator('[data-mode="1"]').click()
   await p.locator('[data-key="X9"]').click()
