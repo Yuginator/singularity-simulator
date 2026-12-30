@@ -1,7 +1,7 @@
 // A premiere belongs to a shipped version. Later assignments and upgrades cannot
 // transfer the credit. Mode 0 is also the fallback for unattended simulations.
 function ProductLaunches({audience,products, productJob, milestones, pricing, cap, round, economic, books,
-  spend, log, reputation, dispatchNote, canPublish, target}) {
+  spend, log, reputation, dispatchNote, canPublish, target, tree, PRODUCT}) {
   const modes = ['低调上线', '技术演示', '全球发布会']
   const grades = ['发布翻车', '不及预期', '反响平平', '表现良好', '大获成功', '现象级产品']
   const fame = n => n >= 90 ? '行业传奇' : n >= 70 ? '明星合伙人' :
@@ -91,6 +91,10 @@ function ProductLaunches({audience,products, productJob, milestones, pricing, ca
     if (!canPublish(g) || g.end || g.cash<0) return
     for (const draft of [...(g.premieres || [])]) {
       if (g.lines[draft.id].manual) continue
+      if(draft.level===1&&draft.price==null&&[PRODUCT.TUTOR,PRODUCT.MEDICINE].includes(draft.id)){
+        if(tree.has(g,8))draft.price=0
+        if(tree.has(g,6))draft.price=4
+      }
       const {gap} = preview(g,draft)
       const budget = g.cash-g.plan.cash
       const global = g.stage >= 2 && draft.host.stage!==1 && gap >= 0 && draft.host.fame >= 65 && target(g)!==1

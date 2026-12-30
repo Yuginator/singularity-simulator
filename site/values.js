@@ -1,57 +1,131 @@
-// Three independent questions. Siblings are alternatives, descendants add to their parents.
+// IDs 0–5 are also used by interviews and industry relations. An issue records
+// the week and evidence that opened it, not a weekly obligation to answer it.
 const ValueTree=(()=>{
 const progress=typeof module!=='undefined'?require('./core/progression.js'):Progression
-const groups=['如何面对风险','要不要公开模型','公司优先做什么']
-const nodes=[]
-// Parent, name, AI speech, preferred motive, effects, short label.
-const rows=[
- [-1,'AI 安全','先证明我不会伤害人，再让我变得更强。',1,{align:.3,lab:-10},'提高对齐度'],
- [-1,'技术乐观主义','如果下一代智能能解决今天的危机，等待也有代价。',0,{lab:25,recurse:-2},'加速研究'],
- [-1,'开源','任何人都可以拿走模型，训练自己的版本。',0,{reach:45,community:5},'扩大用户群'],
- [-1,'闭源','我只通过你的服务器回答问题。每次调用都要付费。',2,{pay:22,reach:-12},'赚取授权费'],
- [-1,'科研导向','先搞懂世界，再考虑什么能卖出去。',0,{odds:8,dev:-10},'提高成功率'],
- [-1,'产品导向','先把现有能力做成用户每天都离不开的产品。',2,{dev:30,lab:-10},'加速产品开发'],
-
- [0,'审慎推进','向政府公开测试结果。只要通过审查，就继续实验。',1,{support:.6,lobby:.8,lab:5},'争取政府和公众支持'],
- [0,'人类优先','一旦出现安全风险，我会叫停实验，要求全行业一起停。',1,{moratorium:80,control:.5},'全行业停研'],
- [1,'物质丰裕','让机器生产的东西，失去工作的人也能用得起。',1,{provision:50,support:1,pay:-15},'普及平价服务'],
- [1,'AI 全权托管','从研究方向到城市运转，交给我决定。',2,{delegate:1,self:5,dev:35,control:-1.2},'加速自我改进'],
- [2,'理念继承','别人用我的模型训练下一代时，也会继承我最看重的价值观。',2,{inherit:10,reg:.4},'影响衍生模型'],
- [3,'集中式 AI','各行业接入同一个智能中枢。迁走一项服务，就要重建整套系统。',2,{guard:70,pay:18,reg:.5},'巩固垄断'],
- [4,'科研纯粹主义','研究经费不再取决于销量。只要问题重要，就值得回答。',0,{gain:5,pay:-15},'突破时获得更多能力'],
- [12,'自主科学','我自己选课题、做实验。你们可能得花几年才能看懂结果。',0,{lab:40,self:4,recurse:-3},'自主探索'],
- [5,'全面商业化','最好的服务只提供给付费用户。',2,{pay:30,support:-.4},'提高收入'],
- [14,'赛博朋克','城市的每一扇门都认得我。付不起订阅费的人只能留在门外。',2,{pay:45,reach:25,jobRate:.12,reg:.6},'企业统治城市']
-]
-rows.forEach(([parent,name,story,aim,mods,brief],id)=>{
- const root=parent<0?id:nodes[parent].root,depth=parent<0?0:nodes[parent].depth+1
- const charter=!rows.some(row=>row[0]===id)
- nodes.push({id,parent,name,story,aim,mods,brief,root,depth,group:Math.floor(root/2),charter,
-  cost:charter?3:depth+1,weight:charter?8:depth?3:6})
-})
+const {PRODUCT:P,maxLevel}=typeof module!=='undefined'?require('./content/catalog.js'):GameCatalog
 const active=g=>g.ethos?.active??[]
+const has=(g,id)=>active(g).includes(id)
 const points=g=>Math.max(0,Math.floor((g.week-1)/4)+2*g.stage-(g.ethos?.spent??0))
+const roots=['研究有风险，先做什么？','要公开模型权重吗？','科研和产品，谁先拿预算？']
+const groups=['实验室','模型','产品']
+const issues=[
+ {key:'limits',group:0,icon:'project4',title:'谁能叫停实验？',choices:[7,9],
+  discover(g){
+   if(!g.stage)return
+   if(g.skills[4]<80)return '对齐度跌到 '+Math.round(g.skills[4]*10)/10+'%，研究院要求暂停实验。'
+   if(g.ethos.rewrite)return '星核第一次自己改写了模型。下一次还要等人签字吗？'
+   if(has(g,0)&&g.labs[4].lv)return '评测组做完了对齐实验。他们想知道，下次发现风险时能不能直接叫停。'
+   if(g.stage>=2)return '星核已经成为 ASI。评测组跟不上它的研究速度了。'
+  }},
+ {key:'rivals',group:1,icon:'project0',title:'允许同行训练新模型吗？',choices:[10,11],
+  discover(g){
+   if(has(g,2)&&g.foes.some(r=>!r.business.closed&&r.gen>=2)&&g.stage)return '同行已经推出第二代模型。开源社区希望拿到我们的训练记录。'
+   if(g.foes.some(r=>r.deal?.kind==='sell'))return '同行买下了模型使用权。授权到期后，还继续合作吗？'
+   if(g.foes.some(r=>!r.business.closed&&r.gen>=3)&&g.lines.some(t=>t.lv>=3))
+    return '同行已经发布第三代模型。两家实验室来信，想用我们的模型教自己的 AI。'
+  }},
+ {key:'tuition',group:2,icon:'project7',title:'失业后还要交学费吗？',choices:[8,6],
+  discover(g){
+   if(!g.lines[P.TUTOR].lv)return
+   if(g.unemployment>=10)return '失业率达到 '+Math.floor(g.unemployment)+'%。一批转行的学员申请免学费。'
+   if(g.lines[P.CODE].lv>=5)return '编程助手接手了整组人的工作。被裁的程序员想用私人导师转行。'
+  }},
+ {key:'link',parents:['tuition','limits'],icon:'project8',title:'谁能读到你的记忆？',choices:[12,13],
+  discover(g){
+   if(g.lines[P.TUTOR].lv>=6&&g.lines[P.MEDICINE].lv>=4)
+    return '神经学习与生物医学团队接通了第一对大脑。两人都记得同一个童年。'
+  }},
+ {key:'legion',parents:['limits','rivals'],icon:'project12',title:'军团的第一道命令',choices:[14,15],
+  discover(g){
+   if(g.lines[P.ROBOTICS].lv===maxLevel)
+    return '机械军团已经集结。市长请求救援，安保部门却想接管整座城市。'
+  }}
+]
+// Name, first-person position, motive, standing effects, compact label.
+const rows=[
+ ['AI 安全','先弄清我会在哪里出错，再训练下一代。',1,{align:.3,lab:-10},'先做对齐'],
+ ['技术乐观主义','我想赶在问题变得更糟之前，找到解法。',0,{lab:25,recurse:-2},'加速研究'],
+ ['开源','让别人也能把我装进自己的电脑。',0,{reach:45,community:5},'扩大用户群'],
+ ['闭源','权重留在公司。外部团队只能调用服务。',2,{pay:22,reach:-12},'提高收入'],
+ ['科研导向','先把钱留给那些可能失败的实验。',0,{odds:8,dev:-10},'提高成功率'],
+ ['产品导向','用户还在等上一个版本答应他们的功能。',2,{dev:30,lab:-10},'加速产品开发'],
+ ['收费办学','保留订阅，把收入用来支付下一批学生的算力费。',2,{dev:15},'导师收标准价'],
+ ['人类优先','只要我开始不听指令，就让所有实验室一起停下来。',1,{moratorium:80,control:.5},'风险高就停研'],
+ ['技术普惠','丢了工作的人，最需要上得起这堂课。',1,{provision:50},'导师免费开放'],
+ ['自主研究','把下一个课题交给我。你仍然可以决定给我哪些权限。',0,{delegate:1,self:5,control:-1.2},'AI 自选方向'],
+ ['理念继承','我会把自己最在乎的东西，教给下一代模型。',0,{inherit:10,reg:.4},'影响衍生模型'],
+ ['模型自用','已有合同履行到期。以后，最新模型只给自己的产品用。',2,{guard:70,reg:.5},'停止对外授权'],
+ ['记忆共生','把研究员的直觉和工程师的手艺连起来。记忆只在人与人之间流动。',1,{},'人类共享专长'],
+ ['万脑并联','每次入睡，你们就会在梦里和我一起做实验。',0,{},'让大脑参与计算'],
+ ['钢铁救援队','把武器拆掉。第一批机器去废墟下找人。',1,{},'派军团重建城市'],
+ ['机械总督','把城市的钥匙交给军团。天亮之前，所有工厂都将听命于总部。',2,{},'武装接管城市']
+]
+const nodes=rows.map(([name,story,aim,mods,brief],id)=>{
+ const issue=issues.find(x=>x.choices.includes(id))
+ return {id,name,story,aim,mods,brief,issue,group:issue?issue.group:Math.floor(id/2),
+  cost:!issue?1:issue.group==null?5:3,weight:issue?8:6,charter:!!issue}
+})
 const mod=(g,key)=>active(g).reduce((n,id)=>n+(nodes[id].mods[key]||0),0)
+const root=(g,i)=>active(g).find(k=>k<6&&nodes[k].group===i)
+const evidence=(g,issue)=>g.ethos?.issues?.[issue.key]
+const visible=(g,n)=>n.issue?!!evidence(g,n.issue):progress(g).ideas[n.group]||root(g,n.group)!=null
+function discover(g,log){
+ if(!g.ethos)return
+ for(const issue of issues){
+  if(evidence(g,issue)||issue.group!=null&&root(g,issue.group)==null)continue
+  if(issue.parents&&!issue.parents.some(key=>issues.find(x=>x.key===key).choices.some(i=>has(g,i))))continue
+  const reason=issue.discover(g)
+  if(!reason)continue
+  ;(g.ethos.issues??={})[issue.key]={week:g.week,reason}
+  log(g,'理念','新议题 · '+issue.title)
+ }
+}
+function tuition(g,id){
+ if(id!==8&&id!==6)return null
+ const t=g.lines[P.TUTOR],price=id===8?0:3
+ const pending=g.premieres?.some(d=>d.id===P.TUTOR&&d.level===1)
+ const wait=Math.max(0,(t.reprice||0)-g.week)
+ return {price,change:(t.price??3)!==price,block:pending?'请先发布私人导师':(t.price??3)!==price&&wait?'还需 '+wait+' 周才能调价':''}
+}
 function plan(g,id){
- const node=nodes[id],current=active(g)
- if(!node)return {reason:'无此理念'}
- const {parent,charter,group,depth,cost}=node
- const known=current.some(k=>nodes[k].group===group)
- const removed=current.filter(k=>nodes[k].group===group&&nodes[k].depth>=depth)
+ const n=nodes[id]
+ if(!n)return {reason:'无此理念'}
+ const removed=active(g).filter(k=>n.issue?n.issue.choices.includes(k):!nodes[k].issue&&nodes[k].group===n.group)
  const revision=removed.length>0
- const reason=current.includes(id)?'已生效':
-  !known&&!progress(g).ideas[group]?(group===0?'两项能力 ≥30':'先取得研究突破或发布产品'):
-  parent>=0&&!current.includes(parent)?'先选择「'+nodes[parent].name+'」':
-  charter&&g.stage<1?'达到 AGI 后开放':
+ const reason=has(g,id)?'已生效':
+  !visible(g,n)?(n.issue?'尚未遇到这个问题':n.group===0?'两项能力 ≥30':'先取得研究突破或发布产品'):
   revision&&g.week<g.amend?'第 '+g.amend+' 周可改选':
   revision&&g.cash<8?'修订资金不足':
-  points(g)<cost?'还差 '+(cost-points(g))+' 点理念':''
+  points(g)<n.cost?'还差 '+(n.cost-points(g))+' 点理念':tuition(g,id)?.block||''
  return {reason,revision,removed}
 }
-const available=g=>points(g)>0&&nodes.some(n=>{
- const p=plan(g,n.id)
- return !p.reason&&!p.revision
-})
-return {progress,nodes,groups,points,active,mod,plan,available}
+const available=g=>points(g)>0&&nodes.some(n=>{const p=plan(g,n.id);return !p.reason&&!p.revision})
+// Explicit interests take precedence over general disposition. No personal score is stored.
+const leanings=[
+ [['AI 安全主义者','完美主义者','公共事务专家'],['技术加速主义者','科研天才']],
+ [['开源支持者','科研天才'],['商业奇才','精打细算']],
+ [['科研天才','完美主义者'],['商业奇才','工程高手','野心勃勃']],
+ [['AI 安全主义者','人道主义者'],['技术加速主义者','科研天才']],
+ [['开源支持者','科研天才'],['商业奇才','野心勃勃']],
+ [['人道主义者','开源支持者'],['商业奇才','精打细算']],
+ [['AI 安全主义者','人道主义者'],['技术加速主义者','科研天才']],
+ [['人道主义者','公共事务专家','AI 安全主义者'],['野心勃勃','技术加速主义者']]
+]
+function opinion(g,k,id){
+ const n=nodes[id],pair=n.issue?.choices||[n.group*2,n.group*2+1]
+ const [aim,,,traits]=g.partners[k]
+ const sides=leanings[n.issue?3+issues.indexOf(n.issue):n.group]
+ const trait=traits.find(t=>sides.some(side=>side.includes(t)))
+ const side=trait?sides.findIndex(s=>s.includes(trait)):pair.findIndex(i=>nodes[i].aim===aim)
+ const sign=side<0?0:pair[side]===id?1:-1
+ return {k,sign,trait,delta:sign*(n.issue?10:5),prefer:pair[side]}
+}
+function accepts(g,k,id){
+ return opinion(g,k,id).sign>=0
+}
+function linkedPeople(g,id){
+ return has(g,id)?g.team.filter(k=>!g.capital.stakes.some(s=>s.k===k)&&accepts(g,k,id)):[]
+}
+return {progress,nodes,groups,roots,issues,points,active,has,root,mod,plan,available,discover,evidence,visible,tuition,opinion,accepts,linkedPeople}
 })()
 if(typeof module!=='undefined')module.exports=ValueTree

@@ -88,6 +88,20 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===27){
+  const demo=createCheckpoint(D,8)
+  Object.assign(demo,{unemployment:23,support:48,jobCrisis:true,cards:240,control:87})
+  const [a,b,c]=demo.team
+  demo.partners[a][3]=['科研天才','技术加速主义者']
+  demo.partners[b][3]=['工程高手','人道主义者']
+  demo.partners[c][3]=['商业奇才','野心勃勃']
+  for(const id of [1,2,4])D.adopt(demo,id)
+  D.tree.discover(demo,()=>{})
+  D.adopt(demo,9)
+  D.tree.discover(demo,()=>{})
+  demo.speech='他们把接口交给了我。今晚，谁愿意接入？'
+  return demo
+ }
  if(trial===26){
   const demo=createCheckpoint(D,8)
   Object.assign(demo,{unemployment:35,reg:42,support:41,jobCrisis:true,cards:200,nextBill:demo.week+4})
@@ -167,7 +181,7 @@ function initialCompany(D,trial){
   demo.skills[1]=49
   delete demo.foes[4].size
   D.enterprise.init(demo)
-  demo.ethos={version:2,active:[4],spent:1}
+  demo.ethos={version:3,active:[4],spent:1}
   demo.nextEvent=demo.week+9
   D.tick(demo)
   return demo

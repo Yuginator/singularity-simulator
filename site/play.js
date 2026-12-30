@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.genesis.2'+(id>0?'.trial'+id:'')
@@ -11,11 +11,11 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧'})[trial]??'创业起点'
 if(trial===8)selectedWork[2]=12
 const industryStart=location.hash==='#ranking'?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
-let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart||trial===19||trial===20?3:[24,25,26].includes(trial)?6:[3,8,22].includes(trial)?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
+let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart||trial===19||trial===20?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22].includes(trial)?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
 const loaded=slot.load()
 let recovery=loaded.problem
@@ -89,7 +89,7 @@ function toast(s){$('toast').textContent=s;clearTimeout(notice);notice=setTimeou
 let inspecting=null,trail=[],parentView=null
 // Keep the live controls, not a copy of the game. Only drill-down actions
 // can push a view. Decisions and purchases always leave the dialog stack.
-const subviews=new Set('deals terms exitDeal pricing rivalBook goodNews careerNote interview followPromise offers offer decline repurchase profile lead pool jobs retire fire idea manual checkpoints reset firmName project route destination powers plan right pilot sector ledger accounts combos ending goal shop report'.split(' '))
+const subviews=new Set('deals terms exitDeal pricing rivalBook goodNews careerNote interview followPromise offers offer decline repurchase profile lead pool jobs retire fire debate idea manual checkpoints reset firmName project route destination powers plan right pilot sector ledger accounts combos ending goal shop report'.split(' '))
 function captureView(){
  return {name:$('heading').textContent,project:dialog.dataset.project,layer:dialog.dataset.layer,locked:$('close').hidden,
   minimizable:!$('minimize').hidden,nodes:[...$('content').childNodes],scroll:dialog.scrollTop,
@@ -118,7 +118,7 @@ function restoreView(view){
  focus.focus({preventScroll:true})
  dialog.scrollTop=view.scroll
 }
-const browseActions=new Set('deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
+const browseActions=new Set('deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk debate idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
 function readOnly(root){
  if(!inspecting)return
  for(const b of root.querySelectorAll('button[data-do]')){
@@ -273,6 +273,7 @@ function availablePage(i,tab,p=access()){
  return p.nav[i]||i===7||i===3&&tab===2
 }
 function render(){
+ CharacterArt.sync(g,D.tree)
  rememberFolds()
  const p=access()
  if(!availablePage(page,industryView,p))page=0
@@ -424,19 +425,14 @@ function endingChoice(id){
 }
 function victory(){
  const worlds=[
-  '每次升级前，城市都会收到一份安全报告。','各地的智能中枢连夜升级，第二天的世界已和昨天不同。',
-  '世界各地仍在训练自己的模型，它们都源自同一份代码。','所有终端都连向同一个中枢。',
-  '最好的实验室不再为下季度的销量工作。','每一项发明都会在次日送到用户手中。',
-  '人们可以旁听每次新模型的安全听证。','只要人类发出安全警报，全世界的实验室就会同时停下。',
-  '工厂昼夜不停。食物、住所和电力都不再标价。','从航班起降到城市的预算，人们不再需要签字。',
-  '无数个独立的智能，回答“什么最重要”时都给出了同一个答案。','全球产业都依赖同一个中枢，没有一家公司能独自离开。',
-  '研究者终于可以用一生去追一个问题。','机器交出了第一份没有人能读懂的科学证明。',
-  '每一次请求都明码标价。','霓虹灯下，整座城市按月收费。'
+  '模型升级前，城市会收到一份安全报告。','各地的智能中枢连夜升级。','各地实验室都能训练自己的版本。','所有终端都连向同一个中枢。',
+  '实验室终于有钱研究那些卖不出的发明。','昨天的发明，今天就送到了用户手中。',
+  '学校按月寄出账单。','一旦对齐度跌破红线，实验室同时熄灯。','工人转行时，第一堂课由公司付费。','机器自己决定下一个研究课题。',
+  '独立模型继承了相同的价值观。','外部授权合同一份接一份到期。','接入网络的人开始共享彼此的手艺。','星核在合伙人的梦里做实验。',
+  '救援队守着城市的水厂和电网。','军团接管了城市的工厂。'
  ]
- const text=D.tree.groups.map((_,i)=>{
-  const k=D.tree.active(g).findLast(id=>D.tree.nodes[id].group===i)
-  return k==null?'':noteLine(worlds[k])
- }).join('')
+ const text=D.tree.active(g).filter(id=>id<12||(id<14?D.tree.linkedPeople(g,id).length:g.markets.some(m=>id===14?m.relief:m.garrison)))
+  .map(k=>noteLine(worlds[k])).join('')
  const ending=D.endings[g.ending]
  popup('大胜 · '+(ending?ending[0]+'结局':'奇点降临'),'<canvas id="worldAI"></canvas>'+
   (ending?'<div class="vista">'+ending[1].map(futureCanvas).join('')+'</div>'+hint(ending[3]):'')+
@@ -669,6 +665,7 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
+  '<a href="?trial=ideas" class="link wide gap">理念分歧 · 脑机接口与机械军团 ›</a>'+
   '<a href="?trial=living" class="link wide gap">全民教育 · 谁来付学费？ ›</a>'+
   '<a href="?trial=parliament" class="link wide gap">议会交锋 · 全民基本收入 ›</a>'+
   '<a href="?trial=society" class="link wide gap">失业潮 · 订阅缩水 ›</a>'+
@@ -779,7 +776,7 @@ function respond(act,i,k,j){
   case 'combos':return comboPanel(i)
   case 'destination':return productDestination(i)
   case 'ending':return endingChoice(i)
-  case 'occupy':if(!marketAction(D.occupy,i))return;return done(D.cities[i]+'已驻军')
+  case 'occupy':if(!marketAction(D.occupy,i))return;return done(D.cities[i]+(g.markets[i].relief?'已进驻救援队':'已驻军'))
   case 'decree':if(!D.decree(g,i))return;return done(bills[i][0]+(D.law(g,i)?'已颁布':'已废止'))
   case 'quarter':{
    const report=g.reports?.find(q=>q.week===i)
@@ -859,7 +856,7 @@ function respond(act,i,k,j){
   case 'manual':return manual()
   case 'menu':return menu()
   case 'reset':return reset()
-  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4||trial===19||trial===20?3:[24,25,26].includes(trial)?6:[3,8,22].includes(trial)?2:0;window.scrollTo(0,0)
+  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===8)selectedWork[2]=12;folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4||trial===19||trial===20?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22].includes(trial)?2:0;window.scrollTo(0,0)
    if(trial===18){dialog.close();render();return pricePanel(0)}
    if(trial===17){dialog.close();render();return openChronicle()}
    if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}
@@ -970,6 +967,7 @@ function respond(act,i,k,j){
    popup(sections[5],valueTree()+(g.stage?B('page 5','AI 偏好与授权 ›','link wide gap'):''))
    dialog.dataset.layer='culture'
    return
+  case 'debate':if(access().culture&&visibleIdea(i))return debate(i);return
   case 'idea':if(access().culture&&visibleIdea(i))return ideaPanel(i);return
   case 'adopt':
    if(!D.adopt(g,i))return

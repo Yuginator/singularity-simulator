@@ -1,6 +1,6 @@
 // Company reach is measured in percentage points of the whole sector.
 // Each promotion needs the same sector(s) to qualify throughout the period.
-function Enterprise({audience,rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,rivals,recordMove}){
+function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,rivals,recordMove}){
  // Annualise four weeks of ordinary receipts. Neither capital raises nor
  // one-off grants count. Scale is independent of cash on hand and AI stage.
  const ranks=[
@@ -123,6 +123,16 @@ function Enterprise({audience,rng,log,cap,spend,transfer,post,founders,react,lea
  const lead=g=>founders(g).filter(k=>post(g,k)>=0).sort((a,b)=>g.morale[a].value-g.morale[b].value)[0]
  const cases={
   ...world.cases,
+  twins:[0,'两份一模一样的答卷','两家同行的模型都继承了星核的偏好。在一道伦理题上，它们连标点都答得一模一样。议会要求查看训练记录。',
+   ['公开记录，接受质询',{reg:-8,support:5,care:2}],['拒绝披露，保留训练优势',{reg:9,reason:5,science:3}]],
+  nightSchool:[0,'夜校的第一届毕业生','免费用上私人导师后，失业的工人自办了一所夜校。他们想接手下一届学员的实习培训。',
+   ['把实习经费交给夜校',{cash:-90,jobs:-1.5,support:6,care:3}],['让毕业生修复闲置服务器',{cards:6,efficiency:3,science:2}]],
+  dream:[0,'谁做了这个梦？','昨晚，星核在两场实验里同时取得了突破。今早，一位合伙人在白板上写出了另一组的全部推导，却认不出自己的笔迹。',
+   ['允许合伙人逐次复核',{protocol:'review',control:9,care:4}],['让星核保留梦里的推导',{reason:6,control:-6,science:5}]],
+  water:[0,'水厂的钥匙','救援队修好了最后一条供水管。市长来取钥匙，居民却联名要求由机器人继续值班。',
+   ['交还管理权，救援队留守检修',{reg:-8,support:6,care:3}],['由星核调度全城供水',{efficiency:5,control:-4,market:4}]],
+  curfew:[0,'宵禁后的第一班车','军团接管了工厂，夜班工人却被拦在了路口。市长要求恢复通勤。',
+   ['撤掉路障，恢复夜班',{support:9,reg:-4,care:3}],['让军团接管夜班',{jobs:1.5,act:6,support:-6,market:4}]],
   garage:[0,'房东来涨租','楼下的咖啡店想租下整层楼。房东给了你们一天时间。',
    ['续租两年',{cash:-6,mood:6}],['搬去郊区',{cash:4,mood:-6},'房租便宜了，通勤多了一小时。'],g=>founders(g).length>0],
   nights:[0,'机房的夜班','隔壁实验室愿意对半分夜间电费，条件是两队共用测试结果。',
@@ -218,6 +228,18 @@ function Enterprise({audience,rng,log,cap,spend,transfer,post,founders,react,lea
   const id=world.decision(g)
   if(id)return {kind:'story',id}
   const history=c.recent
+  if(g.ethos){
+   const once=(id,ready)=>!history.includes(id)&&ready&&id
+   const event=once('dream',tree.has(g,13)&&g.ethos.parallel&&c.protocol!=='review')||
+    once('water',tree.has(g,14)&&g.markets.some(m=>m.relief))||
+    once('curfew',tree.has(g,15)&&g.markets.some(m=>m.garrison))||
+    once('twins',tree.has(g,10)&&echoes(g)>=2)||
+    once('nightSchool',tree.has(g,8)&&g.lines[PRODUCT.TUTOR].price===0&&g.week-g.ethos.chosen?.[8]>=8)
+   if(event){
+    history.push(event)
+    return {kind:'story',id:event}
+   }
+  }
   if(c.tier>=1&&!history.includes('poach')){
    const k=founders(g).filter(k=>post(g,k)>=0&&g.candidates[k][1][4]>=70&&
     g.week-(g.morale[k].joined||1)>=13&&g.morale[k].promise?.status!=='active')

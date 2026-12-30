@@ -143,15 +143,15 @@ function Partners({
   const mood=value=>moraleBands.find(([min])=>value>=min)
   const quitChance=(g,k)=>investor(g,k)?0:mood(g.morale[k].value)[2]*(traitBonus(g,k,'loyal') ? .5 : 1)
   const reaction=(g,k,event)=>(common[event]||0)+sum(g.partners[k][3].map(t=>traits[t].react?.[event]||0))
-  function react(g,event,keys=g.team,amount){
+  function react(g,event,keys=g.team,amount,reason=moments[event]){
    for(const k of keys){
     const m=g.morale[k]
     if(!m)continue
     const next=cap(m.value+(amount??reaction(g,k,event)))
     if(next===m.value)continue
-    m.history.unshift([g.week,next-m.value,moments[event]])
+    m.history.unshift([g.week,next-m.value,reason])
     m.history.length=Math.min(4,m.history.length)
-    if(next<50&&m.value>=50)log(g,'团队',g.candidates[k][0]+'感到不满 · '+moments[event])
+    if(next<50&&m.value>=50)log(g,'团队',g.candidates[k][0]+'感到不满 · '+reason)
     if(next>=50&&m.topic==='retain')delete m.topic
     m.value=next
    }

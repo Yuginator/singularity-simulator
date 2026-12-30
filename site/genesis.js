@@ -277,7 +277,9 @@ function leadRole(g,i,k){
  if(k===-1)return [0,0,0]
  if(k===-2)return [.36+g.stage*.08,.42,14]
  const [r,e,s,o,p]=sharedSkills(g,k)
- return [round((i<labCount?r+o*.3:e+o*.3)/320)+traitBonus(g,k,i<labCount?'lab':'dev'),(s+p*.4)/330+traitBonus(g,k,'sales'),Math.round(r/6)+traitBonus(g,k,'odds')]
+ const network=tree.linkedPeople(g,12)
+ const expertise=key=>network.includes(k)?Math.max(...network.map(j=>traitBonus(g,j,key))):traitBonus(g,k,key)
+ return [round((i<labCount?r+o*.3:e+o*.3)/320)+expertise(i<labCount?'lab':'dev'),(s+p*.4)/330+traitBonus(g,k,'sales'),Math.round(r/6)+expertise('odds')]
 }
 function assign(g,i,k){
  const t=project(g,i)
@@ -319,7 +321,7 @@ function move(g,i,k){
 // Missing values in a pre-expansion company imply no prior orders or conversions.
 const cities=['霓虹港','万卷城','长生湾','熔炉城','天穹站','首都区']
 const garrisoned=(g,i)=>!!g.markets[i].garrison
-const brigades=g=>lv(g,PRODUCT.ROBOTICS)===maxLevel?Math.max(0,1+Math.floor((g.lines[PRODUCT.ROBOTICS].weeks||0)/3)-g.markets.filter(m=>m.garrison).length):0
+const brigades=g=>lv(g,PRODUCT.ROBOTICS)===maxLevel?Math.max(0,1+Math.floor((g.lines[PRODUCT.ROBOTICS].weeks||0)/3)-g.markets.filter(m=>m.garrison||m.relief).length):0
 const patients=(g,social)=>lv(g,PRODUCT.MEDICINE)>=4?Math.floor((social||economic(g).social).coverage[PRODUCT.MEDICINE]*10000):0
 // All customer counts use the simulation's existing 10,000-person market sample.
 const faithful=g=>lv(g,PRODUCT.COMPANION)>=6?Math.min(g.lines[PRODUCT.COMPANION].faithful||0,Math.floor(g.markets[MARKET.INFORMATION].share*g.markets[MARKET.INFORMATION].use)):0
@@ -373,15 +375,26 @@ function decree(g,i){
  update(g)
  return true
 }
+function deployment(g){
+ if(tree.has(g,14))return {relief:true,share:0,support:8,reg:-3}
+ if(tree.has(g,15))return {share:25,support:-15,reg:14}
+ return {share:10,support:-10,reg:8}
+}
 function occupy(g,i){
- if(g.end||g.queue.length||!brigades(g)||!Number.isInteger(i)||!markets[i]||garrisoned(g,i)||
-  !g.lines.some((t,id)=>t.lv&&products[id][1]===i))return false
+ if(g.end||g.queue.length||!brigades(g)||!Number.isInteger(i)||!markets[i]||garrisoned(g,i)||g.markets[i].relief||
+  !tree.has(g,14)&&!g.lines.some((t,id)=>t.lv&&products[id][1]===i))return false
  const m=g.markets[i]
- m.garrison=true
- transfer(m,10,i)
- g.support-=10;g.reg+=8
- if(linked(g,'empire'))g.lines[PRODUCT.GOVERNMENT].nextDecree=g.week
- log(g,'军团',cities[i]+'已被占领。'+markets[i][0]+'市场不再受监管限售和《市场公平法》限制。')
+ const mission=deployment(g)
+ g.support+=mission.support;g.reg+=mission.reg
+ if(mission.relief){
+  m.relief=true
+  log(g,'军团',cities[i]+'重建供水和电网，救援队留在当地维护设施。')
+ }else{
+  m.garrison=true
+  transfer(m,mission.share,i)
+  if(linked(g,'empire'))g.lines[PRODUCT.GOVERNMENT].nextDecree=g.week
+  log(g,'军团',cities[i]+'已被占领。'+markets[i][0]+'市场不再受监管限售和《市场公平法》限制。')
+ }
  checkMilestones(g);update(g);checkEnd(g)
  return true
 }
@@ -616,11 +629,11 @@ function setPlan(g,enabled,cash,reserve,focus){
 }
 function importance(g,i,report){
  const goal=target(g),aim=intent(g)
- if(i===SKILL.ALIGNMENT)return g.skills[SKILL.ALIGNMENT]<70||g.control<70?500:g.skills[SKILL.ALIGNMENT]<80?65:0
+ if(i===SKILL.ALIGNMENT)return tree.has(g,7)&&g.skills[4]<90?550:g.skills[SKILL.ALIGNMENT]<70||g.control<70?500:g.skills[SKILL.ALIGNMENT]<80?65:0
  if(i<4){
   const needed=g.lines.filter((t,id)=>(t.wait||!t.lv&&discovered(g,id))&&productNeeds(g,id).some(([key,n])=>key===i&&g.skills[i]<n)).length
   const weak=Math.min(...g.skills.slice(0,4))===g.skills[i]
-  return (goal===0?110:45)+(weak?22:0)+needed*24+((goal===1&&i===3)?40:0)+(preference(g)[0]===i?8:0)
+  return (tree.has(g,9)&&weak?60:0)+(goal===0?110:45)+(weak?22:0)+needed*24+((goal===1&&i===3)?40:0)+(preference(g)[0]===i?8:0)
  }
  const id=productId(i),m=products[id][1],market=g.markets[m]
  const fresh=!g.lines.some((t,j)=>(t.lv||t.run)&&products[j][1]===m)
@@ -630,7 +643,8 @@ function importance(g,i,report){
   [PRODUCT.CODE, PRODUCT.ROBOTICS, PRODUCT.GOVERNMENT]
  ][aim].includes(id)
  const profit=report.lines[i].net
- return (goal===0?40:95)+(fit?12:0)+(goal===1?Math.min(45,profit)+markets[m][3]*market.use*.4:
+ const preferred=tree.has(g,8)?[PRODUCT.TUTOR,PRODUCT.MEDICINE]:tree.has(g,6)?[PRODUCT.CODE,PRODUCT.GOVERNMENT]:[]
+ return (preferred.includes(id)?90:0)+(goal===0?40:95)+(fit?12:0)+(goal===1?Math.min(45,profit)+markets[m][3]*market.use*.4:
   (fresh?24:0)+(market.share<50?market.share*.4:0))
 }
 // Try the real allocation before committing. Never take a worker or a card from another job.
@@ -748,7 +762,7 @@ function dispatch(g){
  const open=i=>{
   const t=project(g,i)
   if(t.run||t.wait||t.manual||gate(g,i))return false
-  return i<labCount?allowed(g,POWER.RESEARCH)&&(i!==4||g.skills[SKILL.ALIGNMENT]<80||g.control<70):allowed(g,POWER.PRODUCT)&&!t.lv
+  return i<labCount?allowed(g,POWER.RESEARCH)&&(i!==4||g.skills[SKILL.ALIGNMENT]<(tree.has(g,7)?90:80)||g.control<70):allowed(g,POWER.PRODUCT)&&!t.lv
  }
  if(allowed(g,POWER.FINANCE))procure(g,order,open)
  for(const i of order)if(open(i))launchPlan(g,i)
@@ -848,7 +862,14 @@ function mind(g,paused,ratio){
    g.skills[key]=cap(g.skills[key]+n)
    g.skills[SKILL.ALIGNMENT]+=recursionEffect(g)
    world.improvement(g)
-   exercise(g,'我重写了自己的'+skills[key]+'模块，能力升到 '+g.skills[key]+' 点。')
+   if(g.ethos&&!g.ethos.rewrite)g.ethos.rewrite=g.week
+   const second=weakestOther(g,key)
+   if(tree.linkedPeople(g,13).length&&g.skills[second]<100){
+    g.skills[second]=cap(g.skills[second]+n)
+    g.ethos.parallel=true
+    g.control-=3
+    exercise(g,'万脑并联 · 同时改进了'+skills[key]+'和'+skills[second]+'。控制权 −3。')
+   }else exercise(g,'我重写了自己的'+skills[key]+'模块，能力升到 '+g.skills[key]+' 点。')
   }
  }
  dispatch(g)
@@ -1057,8 +1078,15 @@ function adopt(g,id){
  if(g.end||g.queue.length||!Number.isInteger(id))return false
  const {reason,removed,revision}=tree.plan(g,id)
  if(reason)return false
- g.ethos??={version:2,active:[],spent:0}
+ const fee=tree.tuition(g,id)
+ if(fee?.change&&!pricing.change(g,PRODUCT.TUTOR,fee.price))return false
+ g.ethos??={version:3,active:[],spent:0}
  const node=tree.nodes[id]
+ // One reaction per decision, never a recurring penalty for dissent.
+ for(const k of founders(g)){
+  const {delta}=tree.opinion(g,k,id)
+  if(delta)react(g,'position',[k],delta,'采纳「'+node.name+'」')
+ }
  if(revision){
   spend(g,8);g.skills[SKILL.ALIGNMENT]=cap(g.skills[SKILL.ALIGNMENT]-5)
   if(graduates(g)){
@@ -1078,6 +1106,7 @@ function adopt(g,id){
  }
  g.ethos.active=tree.active(g).filter(k=>!removed.includes(k)).concat(id)
  g.ethos.spent+=node.cost
+ ;(g.ethos.chosen??={})[id]=g.week
  if(!canDelegate(g)&&g.plan.focus===3){
   g.plan.focus=0;log(g,'调度','自主判断已关闭，经营目标回到科研领先。')
  }
@@ -1175,10 +1204,10 @@ const interviews = (typeof module !== 'undefined' ? require('./systems/interview
 })
 const launches = (typeof module !== 'undefined' ? require('./systems/launches.js') : ProductLaunches)({
  audience, products, productJob, milestones, pricing, cap, round, economic, books, spend, log, reputation,
- dispatchNote, canPublish:g=>allowed(g,POWER.PRODUCT), target
+ dispatchNote, canPublish:g=>allowed(g,POWER.PRODUCT), target, tree, PRODUCT
 })
 const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterprise)({
- audience,rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,rivals,recordMove
+ tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,rivals,recordMove
 })
 const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : SaveMigration)({
   log, openingDate, planDefaults, rights, initTalent, discover, initRivals,
@@ -1197,7 +1226,10 @@ function tick(g){
  while(g.premieres?.length && launches.present(g,g.premieres[0].id,0)){}
  if(!advanceWeek(g))return false
  launches.automate(g)
- if(!g.end)careers.weekly(g)
+ if(!g.end){
+  careers.weekly(g)
+  tree.discover(g,log)
+ }
  return true
 }
 // Stable facade shared by the browser, saved scenarios and Node tests.
@@ -1206,7 +1238,7 @@ return {
   maxLevel, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,
-  brigades, garrisoned, occupy, faithful, influence, patients, decreeWait, decree,
+  brigades, deployment, garrisoned, occupy, faithful, influence, patients, decreeWait, decree,
   weakestOther, sharedSkills, founding, funds, founders, investor, ownership,
   valuation, offers, raise, repurchase, buyback, shareholderVote, firmName,
   acquisitionNames, weights, commercial, discovered, catalog, discover, paths,

@@ -371,23 +371,22 @@ function futureStatus(id){
  if(id===D.PRODUCT.SCIENCE&&level>=6)body='火星 '+headcount(D.colonists(g))+' 人 · '+D.supplyWeeks(g)+' 周后移民 +'+headcount(D.arrivals(g))+' 人'
  if(id===D.PRODUCT.GOVERNMENT&&level===D.maxLevel)body=D.decreeWait(g)?'还需 '+D.decreeWait(g)+' 周才能直接立法':'你现在可以改写一条法律'
  if(id===D.PRODUCT.COMPANION&&level>=6)body=term('教团信徒')+' '+headcount(D.audience.people(0,D.faithful(g)))+'　游说 +'+D.influence(g)+' 点 / 周'
- if(id===D.PRODUCT.ROBOTICS&&level===D.maxLevel)body='驻军 '+g.markets.filter(m=>m.garrison).length+' 城 · '+(3-(g.lines[D.PRODUCT.ROBOTICS].weeks||0)%3)+' 周后增编'
+ if(id===D.PRODUCT.ROBOTICS&&level===D.maxLevel)body='已部署 '+g.markets.filter(m=>m.garrison||m.relief).length+' 城 · '+(3-(g.lines[D.PRODUCT.ROBOTICS].weeks||0)%3)+' 周后增编'
  return body?'<div class="powerReadout">'+body+'</div>':''
 }
 function powerPanel(id){
  if(lv(g,id)!==D.maxLevel)return
  if(id===D.PRODUCT.ROBOTICS){
+  const {relief,share:gain,support,reg}=D.deployment(g)
   const orders=markets.map(([name],i)=>{
-   const deployed=D.garrisoned(g,i)
-   const open=g.lines.some((t,j)=>t.lv&&products[j][1]===i)
-   const why=deployed?'已驻军':!open?'尚未进入该市场':!D.brigades(g)?'没有待命军团':''
-   const share=g.markets[i].share
-   return order('occupy '+i,(deployed?'驻守':'占领')+D.cities[i]+' · '+name,'flag','',
-    why?[]:[compare('市场份额',share,round(cap(share+10)),'%')],0,why)
+   const m=g.markets[i],open=relief||g.lines.some((t,j)=>t.lv&&products[j][1]===i)
+   const why=m.garrison?'已驻军':m.relief?'救援中':!open?'尚未进入该市场':!D.brigades(g)?'没有待命军团':''
+   return order('occupy '+i,D.cities[i]+' · '+name,relief?'heart':'flag','',
+    why?[]:relief?[good('重建水电设施','填补 5% 生活缺口')]:[compare('市场份额',m.share,round(cap(m.share+gain)),'%')],0,why)
   }).join('')
-  popup('私人机械军团',pair(term('直属军团'),D.brigades(g)+' 支待命')+
-   noteLine(term('直属军团','驻军规则')+' · 永久驻扎')+
-   effects([bad('每次占领','驻军 1 支 · 支持 −10 · 监管 +8')])+orders)
+  popup(relief?'钢铁救援队':D.tree.has(g,15)?'机械总督':'私人机械军团',pair(term('直属军团'),D.brigades(g)+' 支待命')+
+   noteLine('每城永久派驻 1 支'+(relief?'':' · 豁免限售和市场公平法'))+
+   effects([(relief?good:bad)(relief?'每次救援':'每次占领','支持 '+signed(support)+' · 监管 '+signed(reg))])+orders)
  }else if(id===D.PRODUCT.GOVERNMENT){
   const wait=D.decreeWait(g)
   popup('机器主权',noteLine(term('直接立法')+' · 每 13 周一次')+effects([bad('公众支持','−8')])+

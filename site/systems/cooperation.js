@@ -59,6 +59,7 @@ function Cooperation({products,rivals,tree,pricing,round,sum,log,recordMove,econ
   function offer(kind,id){
    const sell=kind==='sell',source=sell?g.skills:r.skills,target=sell?r.skills:g.skills
    const key=products[id][2]
+   if(sell&&tree.has(g,11))return
    if(!sell&&g.foes.some(f=>f.deal?.kind==='buy'))return
    const before=strength(target,key),after=strength(source,key)
    if(after<=before)return
@@ -99,6 +100,7 @@ function Cooperation({products,rivals,tree,pricing,round,sum,log,recordMove,econ
  function renewal(g,i){
   const r=g.foes[i],d=r?.deal
   if(!d||d.until-g.week>4)return '尚未到续约期'
+  if(d.kind==='sell'&&tree.has(g,11))return '公司已停止对外授权'
   const a=opinion(g,i)
   if(a.refusal)return a.refusal
   const seller=d.kind==='buy'?r:g,buyer=d.kind==='buy'?g:r

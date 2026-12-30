@@ -17,20 +17,12 @@ function take(g,...ids){
   assert.equal(D.adopt(g,id),false)
  }
 }
-assert.equal(V.groups.length,3)
+const demo=()=>require('../site/checkpoints.js').opening(D,27)
+const reveal=g=>V.discover(g,()=>{})
+assert.equal(V.nodes.length,16)
+assert.equal(V.issues.length,5)
 for(const group of [0,1,2]){
- assert.equal(V.nodes.filter(n=>n.group===group&&n.parent<0).length,2)
-}
-for(const n of V.nodes){
- const g=ready(),path=[]
- for(let k=n;k;k=V.nodes[k.parent])path.unshift(k.id)
- if(n.parent>=0)assert.equal(D.adopt(g,n.id),false)
- take(g,...path)
- const copy=reload(g)
- assert.deepEqual(V.active(copy),path)
- assert.equal(V.points(copy),V.points(g))
- assert.ok(D.tick(copy))
- assert.ok([copy.cash,copy.control,copy.support,copy.reg,copy.unemployment,...copy.skills].every(Number.isFinite))
+ assert.equal(V.nodes.filter(n=>n.group===group&&!n.issue).length,2)
 }
 {
  const g=D.fresh(5)
@@ -42,29 +34,34 @@ for(const n of V.nodes){
  g.skills[0]=g.skills[1]=30
  take(g,0)
  g.week=40
- assert.ok(!D.adopt(g,6))
- g.stage=1
- take(g,6)
- const base=ready(),safe=structuredClone(base)
- take(safe,0,6)
- assert.ok(D.speed(safe,0)<D.speed(base,0))
- assert.ok(D.lobbyPower(safe)>D.lobbyPower(base))
- D.tick(base);D.tick(safe)
- assert.ok(safe.support>base.support)
+ for(let id=6;id<16;id++)assert.ok(!D.adopt(g,id))
+ g.stage=1;reveal(g)
+ assert.ok(!D.adopt(g,7))
+ g.labs[4].lv=1;reveal(g)
+ const first=structuredClone(g.ethos.issues.limits)
+ g.week++;g.skills[4]=72;reveal(g)
+ assert.deepEqual(g.ethos.issues.limits,first)
+ take(g,7)
+ assert.ok(!D.adopt(g,12))
+ g.lines[2].lv=6;g.lines[3].lv=4;reveal(g)
+ take(g,12)
+ assert.deepEqual(V.active(reload(g)),[0,7,12])
 }
 {
  const g=ready()
- take(g,0,6,2,10,4,12,13)
- assert.equal(V.available(g),false)
+ take(g,1,2,4)
+ reveal(g)
+ take(g,9)
+ assert.ok(D.setPlan(g,[],100,10,3))
  const cash=g.cash
  take(g,7)
- assert.deepEqual(V.active(g),[0,2,10,4,12,13,7])
+ assert.equal(g.plan.focus,0)
+ assert.deepEqual(V.active(g),[1,2,4,7])
  assert.equal(g.cash,cash-8)
  assert.ok(!D.adopt(g,3))
  g.week+=13
  take(g,3)
- assert.deepEqual(V.active(g),[0,4,12,13,7,3])
- assert.ok(!V.mod(g,'inherit'))
+ assert.deepEqual(V.active(g),[1,4,7,3])
 }
 {
  // A safety stop pauses only frontier work. Paid jobs resume for free.
@@ -74,7 +71,7 @@ for(const n of V.nodes){
  g.labs[0].p=.45
  const paid=g.books.lines[0].opening
  g.skills[4]=72
- take(g,0,7)
+ take(g,0);reveal(g);take(g,7)
  assert.ok(D.halted(g))
  assert.equal(D.allocation(g).cards,g.cards)
  assert.ok(g.labs[0].interrupted)
@@ -100,9 +97,9 @@ for(const n of V.nodes){
  const open=ready(),closed=ready()
  for(const g of [open,closed]){
   g.lines[0].lv=3
-  for(const r of g.foes)r.next=g.week
+  for(const r of g.foes){r.gen=3;r.next=g.week}
  }
- take(open,2,10);take(closed,3,11)
+ take(open,2);take(closed,3);reveal(open);reveal(closed);take(open,10);take(closed,11)
  assert.ok(D.economic(open).growth[0]>D.economic(closed).growth[0])
  assert.ok(V.mod(closed,'guard')>0)
  assert.ok(D.tick(open)&&D.tick(closed))
@@ -115,31 +112,117 @@ for(const n of V.nodes){
 }
 {
  const sci=ready(),sales=ready()
- take(sci,1,9,4,12,13)
- take(sales,1,8,5,14,15)
+ take(sci,1,4);take(sales,1,5)
+ reveal(sci);take(sci,9)
  assert.ok(D.speed(sci,0)>D.speed(sales,0))
  assert.ok(D.speed(sci,5)<D.speed(sales,5))
  assert.ok(D.improvement(sci)>D.improvement(sales))
- assert.ok(D.setPlan(sci,[],100,10,3))
- assert.equal(D.setPlan(sales,[],100,10,3),false)
- const change=reload(sci)
- take(change,8)
- assert.equal(change.plan.focus,0)
- for(const g of [sci,sales]){
-  g.rights[0]=true;g.rec=D.cycle(g)-1
-  assert.ok(D.tick(g))
- }
- assert.ok(sci.skills[4]<sales.skills[4]&&sci.control<sales.control)
- assert.ok(sales.unemployment>sci.unemployment)
+ assert.ok(!D.setPlan(sales,[],100,10,3))
 }
-// Any combination can finish the same main objective.
-for(const a of [[0,6],[0,7],[1,8],[1,9]])for(const b of [[2,10],[3,11]])for(const c of [[4,12,13],[5,14,15]]){
+{
+ const g=demo()
+ g.lines[2].reprice=g.week+3
+ const pending=structuredClone(g)
+ assert.ok(!D.adopt(g,8))
+ assert.deepEqual(g,pending)
+ g.week+=3
+ take(g,8)
+ assert.equal(g.lines[2].price,0)
+ assert.equal(D.pricing.wait(g,g.lines[2]),4)
+ g.week+=8
+ assert.equal(D.enterprise.draw(g).id,'nightSchool')
+ assert.notEqual(D.enterprise.draw(reload(g))?.id,'nightSchool')
+ take(g,6)
+ assert.equal(g.lines[2].price,3)
+}
+{
+ const g=demo()
+ g.foes[0].deal={kind:'sell',until:g.week+3}
+ take(g,11)
+ assert.ok(g.foes[0].deal)
+ assert.match(D.cooperation.renewal(g,0),/停止/)
+}
+{
+ const g=demo()
+ g.morale[0].value=g.morale[1].value=70
+ take(g,13)
+ assert.deepEqual(V.linkedPeople(g,13),[0,2])
+ assert.equal(g.morale[0].value,80)
+ assert.equal(g.morale[1].value,60)
+ const copy=reload(g)
+ assert.deepEqual(copy.morale[1].history,g.morale[1].history)
+ assert.ok(!D.adopt(copy,13))
+ assert.equal(copy.morale[1].value,60)
+ const solo=demo()
+ for(const run of [solo,copy]){
+  run.rights[0]=true;run.rec=D.cycle(run)-1
+  const before=run.skills.slice(0,4)
+  assert.ok(D.tick(run))
+  assert.equal(before.filter((v,i)=>v<run.skills[i]).length,run===copy?2:1)
+ }
+ assert.ok(copy.control<solo.control)
+ assert.equal(D.enterprise.draw(copy).id,'dream')
+}
+{
+ const g=demo()
+ g.partners[0][3]=['人道主义者','科研天才']
+ g.labs[0].lead=1
+ const speed=D.role(g,0)[0]
+ take(g,12)
+ assert.ok(D.role(g,0)[0]>speed)
+}
+for(const id of [14,15]){
+ const g=demo()
+ take(g,id)
+ const {support}=g,units=D.brigades(g),living=D.economic(g).social.living
+ assert.ok(D.occupy(g,0))
+ assert.equal(D.brigades(g),units-1)
+ assert.ok(!D.occupy(g,0))
+ assert.equal(D.enterprise.draw(g).id,id===14?'water':'curfew')
+ if(id===14){
+  assert.ok(g.markets[0].relief&&!g.markets[0].garrison)
+  assert.ok(g.support>support&&D.economic(g).social.living>living)
+ }else assert.ok(g.markets[0].garrison&&g.support<support)
+}
+// Priorities do not confer an operating permission. Manual projects stay manual.
+for(const id of [6,8]){
+ const g=demo()
+ take(g,id)
+ const med=g.lines[D.PRODUCT.MEDICINE]
+ med.lv=1
+ D.launches.queue(g,D.PRODUCT.MEDICINE)
+ D.launches.automate(g)
+ assert.equal(g.premieres.length,1)
+ g.rights[D.POWER.PRODUCT]=true;med.manual=true
+ D.launches.automate(g)
+ assert.equal(g.premieres.length,1)
+ med.manual=false
+ D.launches.automate(g)
+ assert.equal(med.price,id===8?0:4)
+}
+{
+ const g=demo()
+ assert.equal(D.forecast(g,[2],0,0,0).labs[4].run,false)
+ take(g,7)
+ assert.ok(D.forecast(g,[2],0,0,0).labs[4].run)
+ assert.ok(!g.labs[4].run)
+}
+// All 256 paths remain playable, including non-obvious compromises.
+for(let mask=0;mask<256;mask++){
  const g=ready()
- take(g,...a,...b,...c)
- for(const id of [0,2,5])g.lines[id].lv=7
+ g.week=201;g.lines.forEach(t=>t.lv=7);g.foes[0].gen=3
+ for(const [i,pair] of [[0,1],[2,3],[4,5],...V.issues.map(x=>x.choices)].entries()){
+  reveal(g)
+  take(g,pair[(mask>>i)&1])
+ }
+ const copy=reload(g)
+ assert.deepEqual(V.active(copy),V.active(g))
+ assert.equal(V.points(copy),V.points(g))
+ assert.ok(D.tick(copy))
+ assert.ok([copy.cash,copy.control,copy.support,copy.reg,copy.unemployment,...copy.skills].every(Number.isFinite))
  assert.ok(!D.handover(g))
  g.stage=3;g.skills=[90,90,90,90,78]
- assert.ok(D.handover(g))
+ assert.ok(D.handover(g,D.eligible(g)[0]))
  assert.equal(g.end,'won')
 }
 {
@@ -152,4 +235,4 @@ for(const a of [[0,6],[0,7],[1,8],[1,9]])for(const b of [[2,10],[3,11]])for(cons
  assert.equal(copy.queue.length,1)
  assert.deepEqual(reload(copy),copy)
 }
-console.log('Three independent choices, 16 combinations, safety stops, forks and world handover passed')
+console.log('256 paths, staged dilemmas, stances, automatic research, prices, deployments and endings passed')

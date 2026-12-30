@@ -254,7 +254,7 @@ function districtCard(s){
  const tone=loss?'red':owned||status==='可研发'?'green':['需突破','等待续研'].includes(status)?'gold':''
  const change=shareDelta(m.share,m.delta)
  const scene='<span class="districtArt"><canvas width="176" height="72" data-district="'+i+'" aria-hidden="true"></canvas>'+
-  '<span class="districtTitle"><b>'+(m.garrison?'⚑ ':'')+markets[i][0]+'</b><span>AI 渗透率 '+m.use+'%</span></span>'+
+  '<span class="districtTitle"><b>'+(m.garrison?'⚑ ':m.relief?'✚ ':'')+markets[i][0]+'</b><span>AI 渗透率 '+m.use+'%</span></span>'+
   (status==='竞争中'||status==='未进入'?'':'<span class="sectorState '+tone+'">'+status+'</span>')+'</span>'
  const stats=live||cost?
   '<span class="marketNumbers"><span><small>用户</small><b>'+userCount(D.audience.count(m,i))+'</b></span>'+
@@ -294,7 +294,7 @@ function sector(i){
   pair(term('周成本'),money(cost))+
   pair(term('行业周净利','周净利'),profit(net))+
   (out.discount?row(term('行业降价'),'−'+out.discount+'%'):'')+'</div>':''
- popup(markets[i][0]+'市场',(m.garrison?noteLine(D.cities[i]+'驻军中 · 豁免监管限售与市场公平法'):'')+pair(term('AI 渗透率'),label(m.use+'%','blue'))+details+
+ popup(markets[i][0]+'市场',(m.relief?noteLine(D.cities[i]+' · 救援队维护公共设施'):m.garrison?noteLine(D.cities[i]+'驻军中 · 豁免监管限售与市场公平法'):'')+pair(term('AI 渗透率'),label(m.use+'%','blue'))+details+
   (actions?'<div class="marketProducts">'+actions+'</div>':'')+
   (finances?'<details><summary>行业周净利　'+shortProfit(net)+'</summary>'+finances+'</details>':'')+
   '<div class="perk">'+label('◆ '+markets[i][1]+' · '+(owned?'已生效':'公司份额 >50% 时生效'),owned?'green':'gold')+'<div class="rewardEffect">'+rewardEffect(i)+'</div></div>')

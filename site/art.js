@@ -18,13 +18,61 @@ function painter(canvas){
  }
  return {c,r,line,oval,star,sprite}
 }
-function appearance(id){
- const k=id<100?id:id%12
+// Face numbers are permanent identity keys for interviews, careers and credits.
+// Keep dress, inherited features and hardware separate. All scenes use this renderer.
+const CharacterArt=(()=>{
  const hair=['#3e354e','#54405f','#834a3b','#372e4b','#8f6049','#35547c','#784c4b','#563967','#57586a','#9c5c34','#324879','#713c50','#867583']
  const skin=['#ffce9c','#e99a70','#ffe0ba','#c58767','#edb489']
  const shirts=['#78e9ca','#fda66f','#9cacf9','#ffc868','#ed8aa8','#89c9ff','#cb9dfc','#95de93']
- return {k,hair:hair[id<100?k:Math.floor(id/12)%13],skin:skin[id<100?k%3:Math.floor(id/156)%5],shirt:shirts[id<100?k%8:Math.floor(id/780)%8]}
-}
+
+ // The saved face seed also determines the haircut. Augmentations are
+ // derived from the current team, so a rejected link never changes a portrait.
+ const hardware=new Map()
+ function sync(g,tree){
+  hardware.clear()
+  for(const mode of [12,13]){
+   for(const k of tree.linkedPeople(g,mode))hardware.set(g.candidates[k][4],mode)
+  }
+ }
+ function appearance(id){
+  const k=id<100?id:id%12
+  return {k,implant:hardware.get(id),cut:id<100?k:Math.floor(id/6240)%12,
+   hair:hair[id<100?k:Math.floor(id/12)%13],skin:skin[id<100?k%3:Math.floor(id/156)%5],
+   shirt:shirts[id<100?k%8:Math.floor(id/780)%8]}
+ }
+ function draw(el,id){
+  const {oval,r,c}=painter(el)
+  c.clearRect(0,0,el.width,el.height)
+  const {k,hair,skin,shirt,cut,implant}=appearance(id)
+  const ink='#11152b',white='#fff4d8'
+  oval(9,17,8,4,shirt);r(6,11,6,4,skin);r(3,4,12,7,hair);r(4,3,10,9,skin);r(5,2,8,2,hair);r(3,3,12,3,hair);r(3,6,2,3,hair)
+  if(cut%2){r(12,5,3,9,hair);r(3,8,2,6,hair)}else r(4,1,5,2,hair)
+  for(let x of [6,11])r(x,7,1,2,ink)
+  if(k%3===1){r(5,7,8,1,ink);r(6,7,2,1,white)}
+  r(8,10,2,1,'#ae5551');r(7,14,4,4,ink);r(8,14,2,2,white)
+  if([1,3,8,11].includes(cut)){r(5,1,8,2,hair);r(4,4,3,3,hair);r(5,2,5,1,'#ffffff33')}
+  if(cut===7||cut===10){r(4,3,10,2,'#afb0c4');r(3,5,2,5,'#878aa3');r(13,4,2,6,'#878aa3');r(5,5,8,1,skin)}
+  if(k===2||k===6){r(4,10,2,2,hair);r(12,10,2,2,hair);r(6,11,6,2,hair)}
+  if(k===4||k===7||k===12){for(const x of [4,10]){r(x,6,5,4,ink);r(x+1,7,3,2,'#91baca');r(x+1,7,1,1,white)}}
+  if(cut===5||cut===9){r(3,6,2,5,hair);r(6,1,8,3,hair);r(12,0,3,4,hair);r(5,10,1,2,'#fddd7d')}
+  if(cut===8||cut===3){r(4,6,8,1,hair);r(4,5,3,2,hair);r(12,11,1,2,white)}
+
+  if(implant)drawInterface(r,implant,ink)
+ }
+ function drawInterface(r,implant,ink){
+  if(implant===12){
+   for(const x of [2,14]){r(x,6,3,5,ink);r(x,7,3,3,'#30849b');r(x+1,7,1,2,'#8affed')}
+   r(4,4,10,1,'#6befde');r(8,3,2,3,'#fff4c7')
+  }
+  if(implant===13){
+   r(3,5,12,5,ink);r(4,6,10,3,'#56368c');r(5,7,8,1,'#eb9aff')
+   r(8,6,2,3,'#fcf2ff');r(2,6,2,5,'#aaa9ed');r(14,6,2,5,'#aaa9ed')
+   r(5,10,2,3,'#5b517e');r(11,10,2,3,'#5b517e');r(8,14,2,3,'#df84fa')
+  }
+ }
+ return {sync,appearance,draw}
+})()
+const appearance=CharacterArt.appearance
 function productArt(id){return 'project'+(id+5)}
 // Open book shared by the meeting table and the culture department.
 function cultureBook(r,x,y){
@@ -75,21 +123,7 @@ function drawArt(el){
   }
   return
  }
- if(id.startsWith('face')){
-  const {k,hair,skin,shirt}=appearance(+id.slice(4))
-  oval(9,17,8,4,shirt);r(6,11,6,4,skin);r(3,4,12,7,hair);r(4,3,10,9,skin);r(5,2,8,2,hair);r(3,3,12,3,hair);r(3,6,2,3,hair)
-  if(k%2){r(12,5,3,9,hair);r(3,8,2,6,hair)}else r(4,1,5,2,hair)
-  for(let x of [6,11])r(x,7,1,2,ink)
-  if(k%3===1){r(5,7,8,1,ink);r(6,7,2,1,white)}
-  r(8,10,2,1,'#ae5551');r(7,14,4,4,ink);r(8,14,2,2,white)
-  if([1,3,8,11].includes(k)){r(5,1,8,2,hair);r(4,4,3,3,hair);r(5,2,5,1,'#ffffff33')}
-  if(k===7||k===10){r(4,3,10,2,'#afb0c4');r(3,5,2,5,'#878aa3');r(13,4,2,6,'#878aa3');r(5,5,8,1,skin)}
-  if(k===2||k===6){r(4,10,2,2,hair);r(12,10,2,2,hair);r(6,11,6,2,hair)}
-  if(k===4||k===7||k===12){for(const x of [4,10]){r(x,6,5,4,ink);r(x+1,7,3,2,'#91baca');r(x+1,7,1,1,white)}}
-  if(k===5||k===9){r(3,6,2,5,hair);r(6,1,8,3,hair);r(12,0,3,4,hair);r(5,10,1,2,'#fddd7d')}
-  if(k===8||k===3){r(4,6,8,1,hair);r(4,5,3,2,hair);r(12,11,1,2,white)}
-  return
- }
+ if(id.startsWith('face'))return CharacterArt.draw(el,+id.slice(4))
  if(id==='office'){
   r(2,5,9,12,'#636baf');r(4,2,7,14,'#a0b7ff');r(5,1,6,2,white)
   r(10,7,6,10,'#8b99dc');r(2,16,14,1,ink)

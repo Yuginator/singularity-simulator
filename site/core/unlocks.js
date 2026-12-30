@@ -26,6 +26,11 @@ const Unlocks=(()=>{
     '现在可以决定是否公开模型。','文化与理念','page 5')
    if(p.ideas[0])add('safety','project4','AI 安全与技术乐观主义',p.near?intelligence:'对齐度降至 '+g.skills[4]+'%',
     '现在可以决定优先保障安全，还是加快研发。','文化与理念','page 5')
+   for(const issue of D.tree.issues){
+    const found=D.tree.evidence(g,issue)
+    if(found)add('issue'+issue.key,issue.icon,issue.title,found.reason,
+     ({limits:'决定谁有权暂停研究。',rivals:'决定同行能否继续使用你的模型。',tuition:'这项决定会改变私人导师的定价。',link:'合伙人会自己决定是否接入。',legion:'这项决定会改变军团能执行的任务。'})[issue.key],'文化与理念','page 5')
+   }
    if(p.near||p.control)add('mind','project0','AI 偏好',intelligence,
     '查看 AI 最看重什么，以及它会优先做哪些工作。','文化与理念','page 5',true)
    if(p.control)add('control','project4','人类控制权',p.asi?stage:g.rights.some(Boolean)?'你向 AI 开放了经营权限':'人类控制权降至 '+g.control+'%',
@@ -43,7 +48,7 @@ const Unlocks=(()=>{
    '工程师不足时，AI 可以自动补位。每个 AI 岗位占用算力。','工程师','shop 1')
   if(p.asi)add('finance','cash','财务管理',stage,
    '授权后，AI 可以在预算内自行招聘工程师或购买算力。','自主经营','plan')
-  if(p.agi&&D.canDelegate(g))add('delegate','project2','自主决策',g.stage===3?stage:'公司采纳了「AI 全权托管」',
+  if(p.agi&&D.canDelegate(g))add('delegate','project2','自主决策',g.stage===3?stage:'公司采纳了「自主研究」',
    '可以让 AI 根据自己的偏好选择经营目标。','自主经营','plan')
   if(p.revenue)add('revenue','cash','对手收入估算',p.agi?stage:company,
    '比较各家公司的周收入。',rivals,data,true)
@@ -95,7 +100,7 @@ const Unlocks=(()=>{
   if(g.lines[gov].lv===D.maxLevel)add('decree','hall','直接立法','政务助手已完成「机器主权」',
    '可以绕过议会，直接颁布或废止法律。','直接立法','powers '+gov)
   if(g.lines[robot].lv===D.maxLevel)add('brigades','project12','调遣军团','工业机器人已完成最后一个研发阶段',
-   '可以派军团驻守城市，解除当地的销售限制。','调遣军团','powers '+robot)
+   '在工业机器人页面分派军团，每座城市留守一支。','调遣军团','powers '+robot)
   if(D.world.canPilot(g,D.PRODUCT.GOVERNMENT))add('pilot','hall','一美元试点','政务助手已上线，政府开放试点',
    '可以向政府免费开放政务助手，争取更多用户。','政府合同','pilot '+D.PRODUCT.GOVERNMENT)
   // Keep the feature tied to the current promotion above unrelated discoveries.

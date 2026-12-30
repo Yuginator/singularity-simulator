@@ -89,14 +89,15 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
   const target=cap(4+pressure*(law(g,0)?.5:1),4,85)
   const change=(target-g.unemployment)*.045-retraining-(law(g,3)?.2:0)+mod(g,'jobRate')
   // The public distinguishes economy-wide hardship from our firm's role in it.
-  const covered=cap(provision,0,1)
+  const rebuilding=g.markets.filter(m=>m.relief).length*.05
+  const covered=cap(provision+rebuilding,0,1)
   const living=economy.power+(100-economy.power)*covered
-  const relief=benefits.map(aid=>aid*(100-economy.power)/Math.max(1,provision))
+  const relief=benefits.map(aid=>aid*(100-economy.power)/Math.max(1,provision+rebuilding))
   const hardship=Math.max(0,g.unemployment-5)*(1-covered)*(law(g,3)?.8:1)*(law(g,5)?.6:1)
   const backlash=hardship*(.026+.16*own/Math.max(pressure,1))*(1-graduates(g)*.5-teaching(g,1)/100)
   const approval=care+access*economy.loss*4-backlash
   return {...economy,own,others,byFirm,bySector,retraining,change,approval,backlash,
-   living,covered,relief,benefits,coverage,science,medicalFloor,government:benefits[PRODUCT.GOVERNMENT]}
+   living,covered,rebuilding,relief,benefits,coverage,science,medicalFloor,government:benefits[PRODUCT.GOVERNMENT]}
  }
  return {outlook,terms,impact}
 }

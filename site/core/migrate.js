@@ -19,7 +19,11 @@ function SaveMigration({
    delete g.contest;delete g.lastContest
    delete g.data // Legacy training stock was reusable and no longer gates projects.
    // IDs from the former 65-node charter do not map to these choices.
-   if(g.ethos&&g.ethos.version!==2){
+   if(g.ethos?.version===2){
+    const active=g.ethos.active.filter(id=>id<6)
+    g.ethos={version:3,active,spent:active.length}
+   }
+   if(g.ethos&&g.ethos.version!==3){
     delete g.ethos
     g.amend=0
     log(g,'理念','理念树已更新。理念点已退回，请重新选择方向。')

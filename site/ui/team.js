@@ -133,6 +133,10 @@ function profile(k,i=-1){
  }else if(applying){
   s+=B('move '+k+' '+i,(job<0?'负责':'调任')+title(i),'primary wide')
  }else{
+  if(!D.investor(g,k)){
+   const link=[12,13].find(id=>D.tree.has(g,id))
+   if(link)s+=row('脑机接口',D.tree.accepts(g,k,link)?label(D.tree.nodes[link].name+' · 已连接','green'):'拒绝接入')
+  }
   s+=B('jobs '+k,'安排岗位','primary wide')
   if(job>=0)s+=B('retire '+job,'卸任，留任董事','wide gap')
   s+=D.investor(g,k)?B('repurchase '+k,'回购股份','link wide gap'):B('fire '+k,'解除合作','link red wide gap')

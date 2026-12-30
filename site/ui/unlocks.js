@@ -60,7 +60,7 @@ function guideFooter(action){
 function showGuides(){
  stop()
  const items=guideItems(),item=items[0]
- const title=item.branch?'理念树有了新选择':item.intel?'获得新情报':item.id.startsWith('line')?'发现产品方向':'解锁新功能'
+ const title=item.id.startsWith('issue')?'新议题':item.branch?'理念树有了新选择':item.intel?'获得新情报':item.id.startsWith('line')?'发现产品方向':'解锁新功能'
  popup(items.length===1?title:items.some(seenGuide)?'解锁清单 · '+guideProgress(items):'本周解锁 · '+items.length+' 项',
   guideCards()+guideFooter('close'))
  dialog.dataset.layer='unlocks'
@@ -115,6 +115,9 @@ function visitGuide(id){
   return respond('page',target)
  }
  respond(act,...args.map(Number))
+ if(id.startsWith('issue')){
+  document.querySelector('[data-issue="'+id.slice(5)+'"]')?.scrollIntoView({block:'center'})
+ }
  if(Object.hasOwn(ideaGuides,id)){
   const target=id==='culture'?document.querySelector('.valueTree'):document.querySelector('.ideaPath[data-group="'+ideaGuides[id]+'"]')
   target?.scrollIntoView({block:'center'})
