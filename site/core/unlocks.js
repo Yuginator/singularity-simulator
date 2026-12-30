@@ -67,7 +67,7 @@ const Unlocks=(()=>{
 
   const crisis=g.jobCrisis?'失业率曾达到 10%':g.reg>25?'对公司的监管升至 '+D.round(g.reg)+' 点':'公司支持率降至 '+D.round(g.support)+'%'
   const society=tier>=2?company:crisis
-  const politics=tier>=1?company:g.bill?'议会开始审议《'+D.bills[g.bill.id][0]+'》':p.social?society:'议会已有表决结果'
+  const politics=tier>=1?company:g.hearing?'议会审议《国家算力保障法》':g.bill?'议会开始审议《'+D.bills[g.bill.id][0]+'》':p.social?society:'议会已有表决结果'
   if(p.publicOpinion)add('support','people','公司支持率',p.industry?launch:politics,
    '支持你公司的人越多，产品越容易吸引新用户。','项目一览','report',true)
   if(p.politics)add('politics','hall','社会与议会',politics,

@@ -136,5 +136,5 @@ function senate(){
   ;(live?active:other).push(fold('law'+i,title,details,latest,'statute'))
  })
  const rules=panel(term('行业监管'),active.join('')+(other.length?fold('laws','未生效法案',other.join('')):''),label(D.parliament.climate(g),'blue'))
- return banner+'<div class="cols civicColumns"><div>'+parliament+rules+'</div><div>'+impact+causes+'</div></div>'
+ return hearingView()+banner+'<div class="cols civicColumns"><div>'+(D.hearing.active(g)?'':parliament)+rules+'</div><div>'+impact+causes+'</div></div>'
 }

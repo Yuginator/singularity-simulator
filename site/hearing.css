@@ -1,0 +1,30 @@
+.hDesk,.hArchive{border:1px solid #4d5577;background:#151d35;padding:16px 20px;border-radius:10px;margin-bottom:16px}
+.hDesk h2,.hPeer b{display:flex;align-items:center;gap:7px}
+.hDesk h3{margin:13px 0 8px;font-size:15px}
+.hDesk summary,.hArchive summary{cursor:pointer;color:var(--gold);padding:6px 0;font-weight:700}
+.hSplit{display:grid;grid-template-columns:1.25fr 1fr;gap:26px;margin:14px 0}
+.hSplit>div{min-width:0}
+.hBar,.hRow,.hPeer{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;font-size:14px}
+.hBar{font-weight:750}
+.hTerms{border-block:1px solid #384360;padding:5px 0;margin:4px 0}
+.hTerms .between{font-size:14px;padding:4px 0;gap:8px}
+.hTerms .between>:last-child{text-align:right}
+.hChoices{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.hChoice{padding:10px 12px;border:1px solid #495775;border-radius:6px;text-align:left;background:#25304e}
+.hChoice b,.hChoice small{display:block}
+.hChoice b{font-size:15px}
+.hChoice small{font-size:13px;line-height:1.4;margin-top:4px;color:#c3cee5}
+.hChoice:hover{border-color:var(--gold)}
+.hChoice.picked,.hTools .picked{color:var(--mint);border-color:var(--mint);background:#173942;opacity:1}
+.hTools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.hVotes{background:#10172e;padding:14px;border-radius:8px}
+.hSeats{max-width:275px;margin:12px auto 4px;position:relative}
+.hSeats strong{position:absolute;bottom:0;width:100%;text-align:center;left:0;color:var(--mint);font-size:25px}
+.hSeats small{font-size:13px;color:#bec8df}
+.hRow,.hPeer,.hFirms{border-top:1px solid #343e5a}
+.hRow small,.hPeer span{flex:1;color:#b4c5e2;font-size:13px}
+.hPeer b{min-width:130px}
+.hallArt{display:block;margin-bottom:12px;border-radius:5px;width:100%}
+.hDesk .link{margin-right:8px}
+@media(max-width:830px){.hSplit{grid-template-columns:1fr;gap:12px}.hPeer{flex-wrap:wrap}.hDesk,.hArchive{padding:11px}.hPeer span{min-width:115px}.hDesk h2{font-size:17px}.hRow b{white-space:nowrap}}
+@media(max-width:460px){.hChoices{grid-template-columns:1fr}.hDesk .between{flex-wrap:wrap}.hTerms .between{font-size:13px}}

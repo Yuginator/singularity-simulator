@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals','race','cloud']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals','race','cloud','hearing-start','hearing-star','hearing-giant','hearing-fab']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
@@ -11,9 +11,9 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手',33:'全球首次突破',34:'云算力与工程师'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手',33:'全球首次突破',34:'云算力与工程师',35:'初创企业',36:'明星企业',37:'科技巨头',38:'超级企业'})[trial]??'创业起点'
 const trialProduct={8:D.PRODUCT.ECONOMY,28:D.PRODUCT.VIDEO,29:D.PRODUCT.CHIP,31:D.PRODUCT.CHAT}[trial]
-const trialPage=[4,19,20,30,32].includes(trial)?3:trial===27?5:[24,25,26].includes(trial)?6:
+const trialPage=[4,19,20,30,32].includes(trial)?3:trial===27?5:[24,25,26,35,36,37,38].includes(trial)?6:
  trialProduct!=null||[3,22].includes(trial)?2:0
 function selectTrialProduct(){
  selectedWork.length=0
@@ -284,13 +284,13 @@ function resources({load:c,net}){
  const stock=[
   ['cash','资金',dollars(g.cash),label(dollars(net,true)+'/周',net>=0?'green rate':'gold rate')],
   ['people','工程师',c.available,' / '+g.people],
-  ['chip','算力',Math.max(0,allocation(g).cards),' / '+g.cards]
+  ['chip','算力',Math.max(0,allocation(g).cards),' / '+D.hearing.total(g)]
  ]
  return stock.map(([icon,name,value,unit],i)=>{
   const low=i===2&&c.short>0||i===0&&g.cash<40&&net<0
   return '<button data-do="shop '+i+'" aria-haspopup="dialog" data-help="'+name+'" class="'+(low?'overload':'')+'">'+
    art(icon,26)+'<span class="stockLabel">'+(['资金',robots(g)?'待命工程师':'可用工程师','可调算力'][i])+'</span><span class="amount"><b class="'+(low?'red':'')+'">'+value+
-   '</b><small>'+unit+'</small></span>'+(i&&typeof value==='number'?freeMeter(value,i===1?g.people:g.cards):'')+'<span aria-hidden="true" class="add">'+(i===2&&low?'!':'+')+'</span></button>'
+   '</b><small>'+unit+'</small></span>'+(i&&typeof value==='number'?freeMeter(value,i===1?g.people:D.hearing.total(g)):'')+'<span aria-hidden="true" class="add">'+(i===2&&low?'!':'+')+'</span></button>'
  }).join('')
 }
 function availablePage(i,tab,p=access()){
@@ -306,7 +306,7 @@ function render(){
  if(!g.compute&&finances.load.short)g.compute=finances.load.settings
  syncGuides(finances.load)
  save();head();showBulletins()
- $('nav').innerHTML=sections.map((n,i)=>!p.nav[i]?'':B('page '+i,art(dockIcons[i],26)+'<span class="long">'+n+'</span><span class="brief">'+shortNames[i]+'</span>'+((i===5&&D.tree.available(g)||i===6&&g.bill||i===4&&g.team.some(k=>g.morale[k].value<50)||i===1&&g.labs.some(t=>t.wait)||i===2&&g.lines.some((t,id)=>t.wait||D.recentProduct(g,id)))?'<span class="badge">●</span>':''),page===i?'current':'')).join('')
+ $('nav').innerHTML=sections.map((n,i)=>!p.nav[i]?'':B('page '+i,art(dockIcons[i],26)+'<span class="long">'+n+'</span><span class="brief">'+shortNames[i]+'</span>'+((i===5&&D.tree.available(g)||i===6&&(g.bill||D.hearing.active(g))||i===4&&g.team.some(k=>g.morale[k].value<50)||i===1&&g.labs.some(t=>t.wait)||i===2&&g.lines.some((t,id)=>t.wait||D.recentProduct(g,id)))?'<span class="badge">●</span>':''),page===i?'current':'')).join('')
  $('status').innerHTML=(p.publicOpinion?'<div class="flex">'+I('pulse')+' 社会反馈</div>'+societyRows():'')+(storageOK?'':'<div class="tiny red">本地存档不可用</div>')
  $('stock').innerHTML=resources(finances)
  const top=[B('goal',I('goal')+' 胜利目标','ghost'),(g.stage?B('plan','自主经营 ›','ghost'):'')+(!g.stage||!p.industry?B('page 3 2','全球模型榜 ›','ghost'):''),'<div class="flex">'+comboButton()+(devMode?B('catalog','完整图鉴','link')+B('goal','十二种结局 ›','link'):'')+'<small>'+term('产品发现')+'</small></div>',page===3?industryTabs():'',D.oversight(g)?chip('监督董事 '+D.oversight(g)+' 人'):'',tool('name','edit','修改 AI 名称'),'',B('chronicle',I('globe')+' 世界编年史 ›','ghost')][page]
@@ -559,6 +559,8 @@ function pending(){
    }).join('');break
   }
   case 'bill':n='议会提案';s=motion()+next;break
+  case 'summons':return popup('国会听证 · 国家算力保障法',hearingSummons(),true)
+  case 'hearingResult':return popup('国会表决 · 国家算力保障法',hearingVerdict()+next,true)
   case 'ask':{
    const [story,,price]=D.requests[id],low=g.skills[4]<60
    n=g.name+'提出申请';s=wallet(term('对齐度')+' '+g.skills[4]+'%')+hint(moneyInText(story))+(rights[id]?.board?permission(id,true):order('answer 0','同意申请','star','',consequences(0,price),price,short(price)))+
@@ -677,6 +679,7 @@ function checkpointPanel(){
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
   '<a href="?trial=ideas" class="link wide gap">理念分歧'+(devMode?' · 脑机接口与机械军团':'')+' ›</a>'+
   '<a href="?trial=living" class="link wide gap">全民教育 · 谁来付学费？ ›</a>'+
+  ['初创企业 · 云卡降价','明星企业 · 免费教育','科技巨头 · 修改条款','超级企业 · 芯片谈判'].map((s,i)=>'<a class="link wide gap" href="?trial='+trialNames[35+i]+'">听证会 · '+s+' ›</a>').join('')+
   '<a href="?trial=parliament" class="link wide gap">议会交锋 · 全民基本收入 ›</a>'+
   '<a href="?trial=society" class="link wide gap">失业潮 · 订阅缩水 ›</a>'+
   '<a href="?trial=race" class="link wide gap">智能竞赛 · 首个 AGI ›</a>'+
@@ -1028,10 +1031,14 @@ function respond(act,i,k,j){
    showPlan()
    return toast(was===g.rights[i]?g.name+'拒绝交权 · 控制权 −5':rights[i].name+(was?'已收回':'已授权'))
   }
+  case 'assembly':
+   if(!D.hearing.action(g,['position','campaign','fast','extra','join'][i],k))return
+   return done()
   case 'lobby':if(!D.enterprise.lobby(g,i))return;break
   case 'answer':{
-   const starting=atFounding(),ranking=g.queue[0]?.kind==='frontier'&&k===2
+   const summoned=g.queue[0]?.kind==='summons',starting=atFounding(),ranking=g.queue[0]?.kind==='frontier'&&k===2
    if(!marketAction(D.choose,i))return
+   if(summoned){page=6;window.scrollTo(0,0)}
    if(ranking){page=3;industryView=2;window.scrollTo(0,0)}
    if(dialog.dataset.layer==='unlockMilestone')acknowledgeGuides()
    if(starting)return done(i===3?'独资创业 · 你持股 100%':g.candidates[g.team[0]][0]+' 加入董事会 · 你持股 '+founderPct())

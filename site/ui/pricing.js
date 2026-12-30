@@ -132,6 +132,7 @@ function rivalBook(i){
   action?'游说中':delegate.work===8?'游说结束':'暂停游说')+noteLine(delegate.why):''
  const runway=p.reserves&&f?.net<0&&!b.closed?Math.ceil(b.cash/-f.net):0
  const details=f?'<details class="firmCosts"><summary>每周成本　'+value(f.cost)+'</summary>'+
+  (r.chipUntil>g.week?row('推理芯片授权','余 '+(r.chipUntil-g.week)+' 周'):'')+
   (f.ai?row('AI 算力',value(f.ai.compute)):'')+row('研发',value(f.research))+row('薪酬与运营',value(f.payroll))+row('推理',value(f.usage))+
   (f.chips?row('芯片研发与生产',value(f.chips)):'')+
   (f.compliance?row('法定缴费',value(f.compliance)):'')+(f.lobby?row('游说经费',money(f.lobby)):'')+

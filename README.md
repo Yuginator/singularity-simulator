@@ -70,3 +70,9 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 `node tests/sim/cloud.cjs cloud 60` 比较保留人类工程师和尽早改用 AI。把策略名换成 `build`、`bridge`，分别测试扩容只靠自建和建设期间租卡过渡。三组使用相同的 60 个种子，每局 260 周，继续经营到时限的对局记为未完成。退租、切换团队和裁员都是模拟玩家主动操作。
 
 用 `?trial=cloud` 直接试租卡开工、退租和切换工程团队。云卡每卡每周 $3K，退租前持续计费。标准价自建 4 卡需 $160K，单组建设 4 周，投用后每卡每周维护费 $1K。模拟输出中的 `bill156` 为前三年自建投入、维护费、云租金和人类工程师工资之和（万美元，未计临时折扣）。`short156` 为同期总需求超过容量的周数，包含部分降速的周。
+
+### 国家算力保障法
+
+独立试玩档从第 144 周进入同一场听证会。用 `?trial=hearing-start` 旁听或联署，`?trial=hearing-star` 尝试免费教育换豁免，`?trial=hearing-giant` 修改建设许可并游说，`?trial=hearing-fab` 谈芯片供货和授权。重置当前试玩档可以重走其他方案。
+
+正式局首次 ASI 突破满 4 周后，在议会下一次可开会时开始，仅触发一次。审议 12 周，51 票过半。修正案或否决动议未过半则保留政府原案。通过后留 8 周准备，生效前的机房订单保持原工期。云租金、公共服务资格和晶圆厂供货按周结算。同行沿用宏观成本模型。测试见 `tests/hearing.cjs` 和 `tests/browser/hearing.cjs`。

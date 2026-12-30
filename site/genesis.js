@@ -153,11 +153,11 @@ const aiCost=g=>g.skills[3]>=60||unlocked(g,'A3')?1:2
 const halted=g=>g.skills[SKILL.ALIGNMENT]<mod(g,'moratorium')
 const workerCards=(g,n)=>Math.round(n*aiCost(g)*(unlocked(g,'H2')?.7:1))
 const selfCost=g=>unlocked(g,'H3')?2:4
-const selfCards=g=>g.rights[POWER.SELF]&&!halted(g)&&!g.selfPaused&&g.cards>=selfCost(g)?selfCost(g):0
+const selfCards=g=>g.rights[POWER.SELF]&&!halted(g)&&!g.selfPaused&&hearing.total(g)>=selfCost(g)?selfCost(g):0
 const seats=(g,t)=>Math.max(1,t.h-bonus(g,'X10','seats'))
 // trial previews just one launch. Other waiting jobs never compete for stock.
 function allocation(g,trial=-1){
- let people=g.people,cards=g.cards-selfCards(g),bots=0
+ let people=g.people,cards=hearing.total(g)-selfCards(g),bots=0
  // Locked projects retain their people even if a new project appears earlier in the list.
  const locked=t=>robots(g)||!reserved(t)?0:Math.min(t.humans??0,seats(g,t))
  people-=sum(all(g).map(locked))
@@ -625,7 +625,7 @@ function economic(g){
  const wage=round(g.people*.46+sum(g.team.map(k=>g.partners[k][2])))
  const dev=allocation(g).cards<0?0:round(sum(all(g).map((_,i)=>researchBill(g,i,load.pace))))
  const compliance=parliament.fees(g,round(income-royalties),score,unlocked(g,'X12'))
- const lobby=g.company.tier>=2&&g.bill?.lobby?1:0
+ const lobby=g.hearing?.lobby||g.company.tier>=2&&g.bill?.lobby?1:0
  const other=round(.4+compliance+lobby)
  const fab=capacity.production(g)
  const expense=round(power+wage+dev+other+licenses+fab.fee)
@@ -661,7 +661,7 @@ const authority=(g,i)=>Number.isInteger(i)&&!!rights[i]&&g.stage>=rights[i].stag
 const planDefaults=()=>({cash:100,reserve:10,focus:0,history:[],status:''})
 const priorities=['科研领先','利润优先','抢占市场','自主判断']
 const allowed=(g,i)=>authority(g,i)&&g.rights[i]
-const buffer=g=>Math.ceil(g.cards*g.plan.reserve/100)
+const buffer=g=>Math.ceil(hearing.total(g)*g.plan.reserve/100)
 const spare=g=>allocation(g).cards-buffer(g)
 const affordable=(g,n)=>round(g.cash-n)>=g.plan.cash
 const autonomous=g=>allowed(g,POWER.STAFF)||tasks.some(i=>allowed(g,i))
@@ -747,7 +747,7 @@ function starPlan(g,f){
   const h=t.wait?Math.max(t.h,l.h):l.h,c=t.wait?Math.max(t.c,l.c):l.c
   const min=c+workerCards(g,Math.max(0,h-(robots(g)?0:g.people)))-traitBonus(g,t.lead,'card')
   const runway=t.wait&&l.field>=6?4*weekly(g,i):0
-  return g.cash>=cost(g,i)+runway&&affordable(g,cost(g,i))&&(min<=g.cards-buffer(g)-selfCards(g)||allowed(g,POWER.FINANCE))
+  return g.cash>=cost(g,i)+runway&&affordable(g,cost(g,i))&&(min<=hearing.total(g)-buffer(g)-selfCards(g)||allowed(g,POWER.FINANCE))
  }
  const urgent=plan.front.find(({goal,node:p,gaps})=>waiting.has(goal)&&
   (productsOn&&(g.lines[p.id].run||!gaps.length&&feasible(p))||
@@ -881,7 +881,7 @@ function procure(g,order,open,f){
  }
  const next=need.slice(0,2).map(demand)
  const free=a.cards-buffer(g)
- const urgent=Math.max(0,(next[0]||0)-free,load.demand-g.cards)
+ const urgent=Math.max(0,(next[0]||0)-free,load.demand-hearing.total(g))
  // Count short projects that are about to free capacity. Renewals keep their teams.
  const release=sum(all(g).map((t,i)=>t.run&&workWeeks(g,i,load.pace)<=4&&
   (i<labCount||t.stop||t.lv+1===limit(productId(i)))?a.used[i].cards:0))
@@ -892,16 +892,16 @@ function procure(g,order,open,f){
  const room=g.cash-g.plan.cash-runway
  if(fab.lines&&!g.lines[PRODUCT.FAB].manual){
   // Separate start/stop thresholds avoid toggling for every small release.
-  if(!g.fabPaused&&(room<fab.cost||gap<=-3*fab.potential)){
+  if(!g.fabPaused&&(room<fab.cost||hearing.law(g)!==3&&gap<=-3*fab.potential)){
    g.fabPaused=true;g.plan.pausedFab=true
    dispatchNote(g,room<fab.cost?'保留现金，晶圆厂停产':'算力充足，晶圆厂停产')
-  }else if(g.fabPaused&&g.plan.pausedFab&&gap>0&&room>=4*fab.cost&&!pending){
+  }else if(g.fabPaused&&g.plan.pausedFab&&(gap>0||hearing.law(g)===3)&&room>=4*fab.cost&&!pending){
    g.fabPaused=false;delete g.plan.pausedFab
-   dispatchNote(g,'预计缺 '+gap+' 卡，晶圆厂复产')
+   dispatchNote(g,hearing.law(g)===3?'恢复政府供货，晶圆厂复产':'预计缺 '+gap+' 卡，晶圆厂复产')
   }
  }
  if(pending||g.queue.length)return
- const supply=g.fabPaused||room<fab.cost?0:fab.potential
+ const supply=g.fabPaused||room<fab.cost?0:fab.potential-hearing.delivery(g,fab.potential)
  const first=need[0],fee=first==null||project(g,first).interrupted?0:cost(g,first)
  if(urgent>0&&first!=null&&!robots(g)&&!a.people&&a.bots>0&&f.net>1&&g.people<25&&room>=fee+prices(g)[0]){
   if(purchase(g,0,1))dispatchNote(g,'招聘 1 名工程师 · −7 万')
@@ -909,7 +909,7 @@ function procure(g,order,open,f){
  }
  // Avoid buying a permanent card to serve a project ending before delivery.
  const shortage=Math.max(gap-8*supply,urgent-release-2*supply)
- if(shortage<=0||!next.length&&load.demand<=g.cards)return
+ if(shortage<=0||!next.length&&load.demand<=hearing.total(g))return
  const batch=n=>Math.min(100,Math.ceil(n*25/(100-g.plan.reserve)))
  const bulk=batch(shortage),rush=batch(Math.max(0,urgent-release-2*supply))
  const contract=unlocked(g,'H1')&&bulk>=5&&(!rush||!load.short&&rush<bulk/2)
@@ -1096,7 +1096,7 @@ function society(g,f){
  g.control+=mod(g,'control')
  g.skills[SKILL.ALIGNMENT]+=mod(g,'align')
  if(lv(g,PRODUCT.HIVE)>0)g.skills[SKILL.ALIGNMENT]-=.3
- parliament.begin(g)
+ if(!hearing.active(g)&&!hearing.ready(g))parliament.begin(g)
 }
 const lobbyPower=g=>(1.8+bonus(g,'X12','lobby'))*(owns(g,MARKET.GOVERNMENT)?1.5:1)+influence(g)+round(graduates(g)*3)+mod(g,'lobby')
 function politics(g){
@@ -1151,6 +1151,7 @@ function settleWorld(g,f){
  boardWeek(g)
  compete(g,f)
  politics(g)
+ hearing.weekly(g)
  launches.settle(g,f.outputs)
  initiative.introductions(g)
  society(g,f)
@@ -1188,6 +1189,7 @@ function choose(g,k){
  const q=g.queue[0]
  if(!q||g.end)return false
  const i=q.id
+ if(q.kind==='summons'||q.kind==='hearingResult')return hearing.confirm(g,k)
  if(q.kind==='marketRewards'||q.kind==='frontier'){
   if(k!==0)return false
   g.queue.shift()
@@ -1367,11 +1369,14 @@ const {
   PRODUCT, products, paths, step, missing, limit, debut, log, rng, sum, round,
   cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i),researchRate:(g,r)=>parliament.researchRate(g,r)*(1+(g.openResearch||0))
 })
+const hearing=(typeof module!=='undefined'?require('./systems/hearing.js'):ComputeHearing)({
+ PRODUCT,products,unlocked,audience,tree,log,cap,lobbyPower
+})
 const parliament=(typeof module!=='undefined'?require('./systems/parliament.js'):Parliament)({
  cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove
 })
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
- audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,
+ audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,hearing,releaseStalled,
  relations:(...args)=>cooperation.relations(...args)
 })
 const cooperation=(typeof module!=='undefined'?require('./systems/cooperation.js'):Cooperation)({
@@ -1387,7 +1392,7 @@ const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarket
     linked, traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales:world.govSales, promotion:(...args)=>launches.promotion(...args)
  })
 const capacity=(typeof module!=='undefined'?require('./systems/capacity.js'):Capacity)({
- all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity:pricing.intensity
+ hearing,all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity:pricing.intensity
 })
 const reports=(typeof module!=='undefined'?require('./quarterly.js'):Quarterly)({
  round,cents,cap,researchScore,modelRank,dominates,productJob,nonCommercial
@@ -1437,6 +1442,11 @@ function tick(g){
  if(!advanceWeek(g))return false
  launches.automate(g)
  if(!g.end){
+  if(hearing.ready(g))hearing.open(g)
+  if(hearing.law(g)!=null){
+   if(g.hearing.due===g.week)log(g,'议会','《国家算力保障法》生效，云卡每周 $2K。')
+   releaseStalled(g)
+  }
   careers.weekly(g)
   tree.discover(g,log)
  }
@@ -1444,7 +1454,7 @@ function tick(g){
 }
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
-  PRODUCT, MARKET, SKILL, POWER, audience, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
+  PRODUCT, MARKET, SKILL, POWER, audience, hearing, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
   limit, step, routes, owner, unlocked, bonus, requires, missingProjects, maturity, isWorld, isChip, nonCommercial, worlds, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,

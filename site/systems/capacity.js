@@ -1,6 +1,6 @@
 // g.cards is the whole schedulable pool. Deliveries add owned cards only.
 // Leases survive idle weeks, job completion, deliveries and save/load.
-function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity}){
+function Capacity({hearing,all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity}){
  const {worlds,PRODUCT,products}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
  const policies=['研发优先','均衡分配','用户优先']
  const rent=.3,maintenance=.1
@@ -14,7 +14,7 @@ function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCo
  function lease(g,delta){
   const count=leased(g)+delta
   if(g.end||g.queue.length||!Number.isSafeInteger(delta)||!delta||count<0||count>1000000&&delta>0)return false
-  if(g.cards+delta<selfCards(g))g.selfPaused=true
+  if(hearing.total(g)+delta<selfCards(g))g.selfPaused=true
   g.cloud=count
   g.cards+=delta
   log(g,'算力',(delta>0?'租用 ':'退租 ')+Math.abs(delta)+' 卡，云端共 '+count+' 卡。')
@@ -82,7 +82,12 @@ function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCo
   }
   const users=Math.ceil(Math.round(sum(inference)*10)/10)
   const settings=online(g)
-  const load=split(g.cards-leased(g),workers+leaders,lab+product,users,settings,leased(g))
+  const load=split(hearing.total(g)-leased(g),workers+leaders,lab+product,users,settings,leased(g))
+  load.held=hearing.held(g)
+  load.owned+=load.held
+  load.reservedFee=load.held*maintenance
+  load.upkeep=load.owned*maintenance
+  load.fee=load.rented*hearing.rent(g)
   for(let j=0;j<worlds.length;j++){
    const id=PRODUCT.ECONOMY+j
    worldFees[id]=inference[id]*load.service*worldRate
@@ -96,7 +101,7 @@ function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCo
   const n=(prev?.count||0)+count
   const org=Math.max(0,...g.team.map(k=>g.candidates[k][1][3]))
   const weeks=hiring?Math.ceil(1.4*Math.sqrt(n)-.4):2+Math.ceil(2*Math.sqrt(n))
-  const duration=kind===7?20:kind===6?weeks+4:hiring?Math.max(1,Math.ceil(weeks*(1-org*.0035))):weeks
+  const duration=kind===7?20:kind===6?weeks+4:kind===2&&hearing.permit(g)?Math.ceil(weeks*1.5):hiring?Math.max(1,Math.ceil(weeks*(1-org*.0035))):weeks
   return {kind,count:n,start:g.week,due:g.week+duration}
  }
  function schedule(g,kind,count){
@@ -133,12 +138,14 @@ function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCo
   const lines=unlocked(g,'H4')?1+(g.expansions||0):0
   const potential=12*lines,cost=Math.round(potential*4)/10
   const running=!g.fabPaused&&g.cash>=cost
-  return {lines,potential,cost,output:running?potential:0,fee:running?cost:0}
+  const delivered=running?hearing.delivery(g,potential):0
+  return {lines,potential,cost,output:running?potential-delivered:0,fee:running?cost:0,...(delivered?{delivered}:{})}
  }
  function toggleFab(g){
   if(g.end||g.queue.length||!unlocked(g,'H4'))return false
   delete g.plan.pausedFab
   g.fabPaused=!g.fabPaused
+  if(hearing.law(g)===3)releaseStalled(g)
   return true
  }
  return {worldRate,operation,production,toggleFab,policies,rent,maintenance,leased,lease,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}

@@ -1,6 +1,6 @@
 // Prices are relative to each industry's going rate. Existing products and
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
-function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,relations}){
+function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,hearing,releaseStalled,relations}){
  // Keep the shipped price IDs. Retire 1 (the old 25% subsidy) on load.
  const {operatingPlan}=typeof module!=='undefined'?require('./intelligence.js'):Intelligence
  const {rivalBill}=typeof module!=='undefined'?require('./hardware.js'):Hardware
@@ -42,6 +42,7 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,
   if(!Number.isInteger(id)||!t?.lv||nonCommercial(id)||g.end||g.queue.length||t.pilotLeft||
      !modes.includes(p)||p===tier(t)||wait(g,t)||g.premieres?.some(d=>d.id===id&&d.level===1))return false
   set(t,p,g.week,4)
+  if(hearing.law(g)===2)releaseStalled(g)
   log(g,'定价',products[id][0]+'改为'+tiers[p][0]+'。')
   return true
  }
@@ -95,7 +96,7 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,
   let research=round((budget*(1+r.power/100)+r.portfolio.length*.65)*b.pace*(halted(g) ? .35 : 1))
   const backing=g.week<=104?grant:0
   const hardware=rivalBill(r,usage,research)
-  sales=round(sales);usage=round(hardware.usage);research=round(hardware.research)
+  sales=round(sales);usage=round(hardware.usage*hearing.rivalFactor(g,i)*(r.chipUntil>g.week&&!r.hardware?.H2 ? .75 : 1));research=round(hardware.research)
   const chips=round(hardware.fab+hardware.investment)
   const transfer=flow?(flow.kind==='buy'?flow.amount:-flow.amount):0
   const compliance=parliament.fees(g,sales,r.power,r.portfolio.some(p=>p.id===PRODUCT.GOVERNMENT&&p.lv>=2))

@@ -100,6 +100,41 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial>=35&&trial<=38){
+  // The same parliamentary calendar and rival field, four different CEOs.
+  const tier=trial-35,week=144
+  const demo=createCheckpoint(D,8,week)
+  Object.assign(demo,{cards:[24,240,760,5000][tier],cloud:[24,60,40,0][tier],
+   cash:[420,8000,900000,480000][tier],people:[12,65,22,8][tier],aiFirst:tier>=2,
+   support:[60,63,51,42][tier],nextEvent:week+30,nextTalk:week+30,nextBill:week,request:week+30,
+   speech:['租金下调，我们每周就能省下 $24K。','学校愿意联署，条件是向学生免费开放。','医院需要算力，机房扩建却又要延期。','我想用新芯片换回现有的算力。'][tier]})
+  demo.skills=[[26,25,21,24,85],[47,40,41,40,86],[67,65,62,65,88],demo.skills][tier]
+  demo.stage=D.stage(demo)
+  Object.assign(demo.company,{tier,skyline:tier,history:[],down:0})
+  demo.race[2]={week:week-4,firms:[1]}
+  for(const t of D.all(demo))Object.assign(t,{run:false,lead:-1,wait:false,humans:null,p:0,lv:0})
+  function grant(key){
+   const {id,k,deps}=D.owner[key]
+   deps.forEach(grant)
+   demo.lines[id].lv=Math.max(demo.lines[id].lv,k+1)
+  }
+  for(const [id,n] of [[0,1],[D.PRODUCT.VIDEO,tier===0?1:0],[1,tier>=2?3:0],[2,tier===1?1:tier===2?2:0],[3,tier===2?2:0]])
+   if(n)grant(D.step(id,n-1).key)
+  if(tier===3){grant('H4');grant('H2');grant('X12');demo.expansions=3}
+  demo.markets.forEach((m,j)=>{
+   m.use=[10,20,55,75][tier]
+   m.share=[[.05,0,0,0,0,0],[.1,2,0,0,0,0],[7,25,30,15,0,0],[55,0,0,65,40,35]][tier][j]
+   delete m.accounts;delete m.others
+   demo.firstMarkets[j]=m.share>50
+  })
+  demo.lines.forEach(t=>{delete t.discovery;delete t.pupils;delete t.faithful})
+  demo.foes[2].size.tier=2
+  demo.foes[0].hardware={H1:100,H4:130}
+  D.discover(demo,true)
+  D.restore(demo)
+  D.hearing.open(demo)
+  return demo
+ }
  if(trial===34){
   const demo=createCheckpoint(D,1)
   Object.assign(demo,{cards:12,cloud:12,compute:{policy:1}})

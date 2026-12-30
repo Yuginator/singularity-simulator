@@ -42,14 +42,14 @@ function Ledger({
    // Split the pool at its blended rate. Idle leases remain overhead.
    const load=f.load
    const discount=1-f.saving
-   const unit=(load.upkeep*discount+load.fee)/(load.total||1)
+   const unit=((load.upkeep-load.reservedFee)*discount+load.fee)/(load.total||1)
    const demand=sum(load.inference)
    const weights=lines.map(l=>{
     const def=load.fixed[l.i],served=l.cards-def+def*load.pace
     const share=l.i<labCount||!demand?0:load.inference[productId(l.i)]/demand
     return (served+share*load.users*load.service)*unit+l.usage*discount
    })
-   const power=apportion(f.power,[...weights,(load.free+selfCards(g)*load.pace)*unit])
+   const power=apportion(f.power,[...weights,(load.free+selfCards(g)*load.pace)*unit+load.reservedFee*discount])
    for(const l of lines){
     const i=l.i
     l.income=income[i];l.wage=wages[i];l.dev=dev[i];l.power=power[i]

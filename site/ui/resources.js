@@ -48,7 +48,7 @@ function resourceBreakdown(c,staff,hover=false){
 }
 function resourceHint(staff){
  const f=D.economic(g),c=f.load
- return '<div class="capacityHint">'+pair('<strong>'+(staff?(robots(g)?'待命工程师':'可用工程师'):'研发可调算力')+'</strong>','<b>'+(staff?c.available+' / '+g.people:Math.max(0,allocation(g).cards)+' / '+g.cards)+'</b>')+
+ return '<div class="capacityHint">'+pair('<strong>'+(staff?(robots(g)?'待命工程师':'可用工程师'):'研发可调算力')+'</strong>','<b>'+(staff?c.available+' / '+g.people:Math.max(0,allocation(g).cards)+' / '+c.total)+'</b>')+
   (staff?'':pair('保留现有服务后可用',Math.min(c.free,Math.max(0,allocation(g).cards))+' 卡'))+
   loadBar(c,staff)+resourceBreakdown(c,staff,true)+
   (staff?orderProgress(0,true)+(c.bots?pair('AI 工程师','<b>'+c.bots+' 名 · '+c.workers+' 卡</b>'):''):(c.rented?pair('自有 '+c.owned,'<span>云端 '+c.rented+'</span>'):'')+
@@ -90,11 +90,14 @@ function fabPanel(f){
  const {lines,potential,cost,output,fee}=f.fab
  if(!lines)return ''
  const expansion=g.orders?.some(o=>o.kind===7),price=D.prices(g)[7]
+ const kept=n=>n-D.hearing.delivery(g,n)
  return '<div class="fabPanel">'+pair('<b>自动化晶圆厂 × '+lines+'</b>',output?label('+'+output+' 卡 / 周','green'):label(g.fabPaused?(g.plan.pausedFab?'星核已停产':'已停产'):'资金不足','gold'))+
-  pair(output?'每周生产费':'开工后每周 +'+potential+' 卡',money(-(fee||cost),true))+
+  pair(output?'每周生产费':'开工后自留 +'+kept(potential)+' 卡 / 周',money(-(fee||cost),true))+
+  (f.fab.delivered?pair('每周交付政府',label(f.fab.delivered+' 卡','gold')):'')+
+  (f.fab.delivered&&D.hearing.quota(g)?noteLine('停产后政府将调配 '+D.hearing.quota(g)+' 卡。'):'')+
   pair(B('toggleFab',g.fabPaused?'恢复生产':'暂停生产','btn'),expansion?'扩建中':B('buy 7 1','扩建 · '+dollars(-price,true),'btn',price>g.cash||!!inspecting))+
   '<small>新卡每周收维护费，停产后已有的卡仍需维护。</small>'+
-  (expansion?'':'<small>扩建需 20 周，每周多产 12 卡，生产费增加 $48K。</small>')+'</div>'
+  (expansion?'':'<small>扩建需 20 周，每周自留 +'+kept(12)+' 卡，生产费增加 $48K。</small>')+'</div>'
 }
 function engineerPanel(){
  const c=D.capacity.snapshot(g),ai=robots(g)
@@ -144,13 +147,13 @@ function serverRoom(c){
 function computePanel(){
  const {policy}=D.capacity.online(g),c=D.capacity.snapshot(g)
  popup('算力中心','<div class="resourceDesk"><section id="rackStats"></section><section>'+
-  '<div id="leaseBox">'+pair('<h3>云算力</h3>','<small>'+money(D.capacity.rent)+' / 卡 / 周</small>')+
+  '<div id="leaseBox">'+pair('<h3>云算力</h3>','<small>'+money(D.hearing.rent(g))+' / 卡 / 周</small>')+
   '<div class="policyRow"><label><input name="leaseDir" type="radio" value="1" checked><span>租用</span></label>'+
   '<label><input name="leaseDir" type="radio" value="-1" '+(!c.rented?'disabled':'')+'><span>退租 · '+c.rented+' 卡</span></label></div>'+
   '<div class="orderCount" id="leaseQty">'+[1,4,20].map(n=>B('cloudQty '+n,n+' 卡','btn')).join('')+
   '<span id="leaseQuick"></span><input id="cloudCount" type="number" min="1" aria-label="云算力卡数" value="'+(c.short||4)+'"></div>'+
   '<div id="cloudQuote" aria-live="polite"></div><small>立即生效。闲置照常收费，直到手动退租。</small></div>'+
-  orderProgress(2)+resourceOrder(2)+
+  hearingSupply()+orderProgress(2)+resourceOrder(2)+
   (g.compute?'<div id="dispatchPolicy"><h3>算力不足时</h3><div class="policyRow">'+D.capacity.policies.map((name,i)=>
    '<label><input type="radio" name="policy" value="'+i+'" '+(i===policy?'checked':'')+'><span>'+name+'</span></label>').join('')+'</div>'+
    '<div class="loadRates" id="loadRates"></div>'+B('savePower','保存策略','btn wide')+'</div>':'')+
@@ -185,8 +188,8 @@ function cloudQuote(changed=false,reset=false){
  const risks=[paused.length&&'暂停'+paused.join('、')+'，保留进度',lost.length&&'AI 卸任'+lost.join('、')+'负责人',
   D.selfCards(g)&&!D.selfCards(copy)&&'暂停自我改进',c.service<before.service&&'用户服务率降至 '+utilization(c.service),
   c.pace<before.pace&&'研发速度降至 '+utilization(c.pace)].filter(Boolean)
- const fee=money(-delta*D.capacity.rent,true)
- target.innerHTML=pair('总算力　'+g.cards+' → '+c.total,'<span>周净利 '+profit(f.net)+'</span>')+
+ const fee=money(-delta*D.hearing.rent(g),true)
+ target.innerHTML=pair('可调总量　'+before.total+' → '+c.total,'<span>周净利 '+profit(f.net)+'</span>')+
   (risks.length?'<div class="leaseRisk">'+risks.join('。')+'</div>':'')+
   B('lease '+delta,(changed?'请先应用调度策略':(out?'退租 ':'租用 ')+n+' 卡　'+fee+' / 周'),(risks.length?'danger':'primary')+' wide',changed||!!inspecting)
 }
@@ -199,6 +202,7 @@ function showCapacity(reset=false){
   c.short?label('缺 '+c.short+' 卡','red'):label('空闲 '+c.free+' 卡','green'),'gap')+
   loadBar(c)+(c.short?'<small>已分配 / 需求'+(c.staff?' · AI 员工优先':'')+'</small>':'')+resourceBreakdown(c,false)+
   pair('云端 '+c.rented+' 卡','<span>租金 '+money(-c.fee,true)+' / 周</span>','gap')+
+  (c.held?pair('政府调配',label('−'+c.held+' 卡','gold')):'')+
   pair('自有 '+c.owned+' 卡','<span>维护 '+money(-c.upkeep,true)+' / 周</span>')+
   pair('含推理的周支出',money(-f.power,true))+
   (D.unlocked(g,'H2')?pair('推理芯片',label('推理费 −25%','green')):'')+

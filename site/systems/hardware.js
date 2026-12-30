@@ -55,7 +55,7 @@ const Hardware=(()=>{
   const usage=f.outputs.reduce((n,o)=>n+o.inference,0)
   const recent=(g.plan.batches||[]).filter(([w])=>w>g.week-13)
   const volumes=recent.reduce((n,[,count])=>n+count,0)
-  const needed=f.load.demand>g.cards*(.8-reserve/100)
+  const needed=f.load.demand>(f.load.total??g.cards)*(.8-reserve/100)
   // Five years at the last quarter's buying rate. Rush orders cost
   // more than contract deliveries. Limit savings by current industry prices.
   const plant=productBudget(owner.H4.id,0)

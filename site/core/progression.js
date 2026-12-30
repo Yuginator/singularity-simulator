@@ -20,7 +20,7 @@ const Progression=(()=>{
   // Demotion can revoke powers, but never withdraws a report. Urgent issues
   // and live legislation must remain visible even to a small company.
   const social=full||peak>=2||!!g.jobCrisis||g.reg>25||g.support<35
-  const politics=social||peak>=1||!!g.bill||!!g.laws.length||!!g.verdict
+  const politics=social||peak>=1||!!g.hearing||!!g.bill||!!g.laws.length||!!g.verdict
   const publicOpinion=industry||politics
   const revenue=agi||peak>=1
   const reserves=asi||agi&&g.skills[0]>=50
