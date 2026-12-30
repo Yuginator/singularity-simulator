@@ -80,7 +80,7 @@ const rights=[
  {name:'人事任免',detail:'安排合伙人，也能接替人类负责人。',icon:'people',stage:1,board:true},
  {name:'研发管理',detail:'启动研究，分配空闲工程师和算力。',icon:'lab',stage:1},
  {name:'产品经营',detail:'开发并发布新品。可在研发图谱指定优先项目。',icon:'box',stage:1},
- {name:'财务管理',detail:'招人或购买算力，每周最多一次。',icon:'cash',stage:2}
+ {name:'财务管理',detail:'招人、采购或代工，按需启停晶圆厂。与产品经营一起授权后，可规划自研芯片。',icon:'cash',stage:2}
 ]
 // A routine plan cannot grant or revoke a board power.
 const tasks=rights.flatMap((right,i)=>right.board?[]:[i])
@@ -634,6 +634,7 @@ function setPlan(g,enabled,cash,reserve,focus){
 // Give an existing cross-line bottleneck first claim on the next free team.
 // Player-paused and manual branches may supply finished nodes, never new work.
 const planner=typeof module!=='undefined'?require('./systems/planner.js'):ResearchPlanner
+const hardware=typeof module!=='undefined'?require('./systems/hardware.js'):Hardware
 const destinations=[
  ['X9','X11','X13'], // research
  ['X12','X1','C5'],  // profit
@@ -663,7 +664,7 @@ function prioritize(g,key){
  log(g,'调度','星核将优先研发「'+owner[key].name+'」。')
  return true
 }
-function starPlan(g){
+function starPlan(g,f){
  const productsOn=allowed(g,POWER.PRODUCT),researchOn=allowed(g,POWER.RESEARCH)
  if(!productsOn&&!researchOn)return {front:[]}
  const goals=[]
@@ -674,6 +675,11 @@ function starPlan(g){
  }
  const waiting=new Set(goals)
  if(productsOn){
+  if(allowed(g,POWER.FINANCE)){
+   const goal=hardware.starGoal(g,f||economic(g),target(g),prices(g)[6],weekly(g,productJob(PRODUCT.FAB)))
+   if(goal)goals.push(goal)
+   if(goal==='H4'&&!g.lines[PRODUCT.FAB].run)waiting.add(goal)
+  }
   if(tree.has(g,8))goals.push('X10','X13')
   if(tree.has(g,6))goals.push('X12')
   const motives=[destinations[0],['X10','X13','X3'],destinations[1]]
@@ -706,6 +712,7 @@ function starPlan(g){
 function importance(g,i,report,plan){
  const rank=plan.front.findIndex(({node,gaps})=>i<4?gaps.includes(i):productJob(node.id)===i)
  const priority=rank<0?0:Math.max(20,75-rank*14)
+ if(i>=labCount&&isChip(productId(i)))return priority+170
 
  const goal=target(g),aim=intent(g)
  if(i===SKILL.ALIGNMENT)return tree.has(g,7)&&g.skills[4]<90?550:g.skills[SKILL.ALIGNMENT]<70||g.control<70?500:g.skills[SKILL.ALIGNMENT]<80?65:0
@@ -742,7 +749,9 @@ function launchPlan(g,i){
   if(cards<l.c||!flexible&&left<0)continue
   if(start(g,i,n,cards)){
    if(i>=labCount)t.managed=true
-   dispatchNote(g,'启动'+(i<labCount?title(i):step(productId(i),t.lv).name)+' · '+n+' 岗 / '+cards+' 卡 · −'+cost(g,i)+' 万')
+   const why=i<labCount||!isChip(productId(i))?'':g.plan.priority?'指定路线 · ':
+    ({[PRODUCT.FAB]:'持续采购',[PRODUCT.INFERENCE]:'降低推理费',[PRODUCT.TRAINING]:'降低训练费',[PRODUCT.CHIP]:'自研芯片'})[productId(i)]+' · '
+   dispatchNote(g,why+'启动'+(i<labCount?title(i):step(productId(i),t.lv).name)+' · '+n+' 岗 / '+cards+' 卡 · −'+cost(g,i)+' 万')
    return true
   }
  }
@@ -804,30 +813,60 @@ function reinforce(g,order){
  const after=allocation(g),people=before.people-after.people,cards=before.cards-after.cards
  if(people||cards)dispatchNote(g,'增援在研项目 · '+[people&&people+' 人',cards&&cards+' 卡'].filter(Boolean).join(' / '))
 }
-function procure(g,order,open){
- if(g.orders?.some(o=>o.kind!==7))return
- const need=order.filter(i=>!project(g,i).manual&&(project(g,i).interrupted||(project(g,i).wait||open(i))&&affordable(g,cost(g,i))))
- if(!need.length)return
- const a=allocation(g)
- const blocked=need.find(i=>!gate(g,i)||project(g,i).interrupted)
- if(blocked==null)return
- const t=project(g,blocked),l=requirements(g,blocked)
- const before={h:t.h,c:t.c}
- if(!t.interrupted){
-  const flexible=allowed(g,POWER.RESEARCH)&&!t.wait
-  t.h=flexible?l.h:Math.max(t.h,l.h)
-  t.c=flexible?l.c:Math.max(t.c,l.c)
+// Forecast only work that can actually start. Never reserve resources here.
+function procure(g,order,open,f){
+ const {load,fab}=f,a=allocation(g)
+ const need=order.filter(i=>{
+  const t=project(g,i)
+  return !t.manual&&!t.run&&(t.interrupted||(t.wait&&!gate(g,i)||open(i))&&affordable(g,cost(g,i)))
+ })
+ const demand=i=>{
+  const t=project(g,i),l=requirements(g,i)
+  const fixed=t.interrupted||t.wait||!allowed(g,POWER.RESEARCH)
+  const h=fixed?Math.max(l.h,t.h):l.h,c=fixed?Math.max(l.c,t.c):l.c
+  const bots=Math.max(0,Math.max(1,h-bonus(g,'X10','seats'))-a.people)
+  return c+workerCards(g,bots)+(t.lead===-2?2:0)-traitBonus(g,t.lead,'card')
  }
- const shortage=buffer(g)-allocation(g,blocked).cards
- Object.assign(t,before)
- if(shortage<=0)return
- const hireHuman=!robots(g)&&!a.people&&a.bots>0&&economic(g).net>1&&g.people<25
- const buy=hireHuman?0:2
- const count=hireHuman?1:Math.min(100,Math.ceil(shortage*25/(100-g.plan.reserve)))
- const price=prices(g)[buy]*count
- if(!affordable(g,price+(t.interrupted?0:cost(g,blocked)))||!purchase(g,buy,count))return
- dispatchNote(g,(hireHuman?'招聘 1 名工程师':'扩建机房 '+count*4+' 卡')+' · '+(g.orders.at(-1).due-g.week)+' 周 · −'+price+' 万')
- return true
+ const next=need.slice(0,2).map(demand)
+ const free=a.cards-buffer(g)
+ const urgent=Math.max(0,(next[0]||0)-free,load.demand-g.cards)
+ // Count short projects that are about to free capacity. Renewals keep their teams.
+ const release=sum(all(g).map((t,i)=>t.run&&workWeeks(g,i,load.pace)<=4&&
+  (i<labCount||t.stop||t.lv+1===limit(productId(i)))?a.used[i].cards:0))
+ const incoming=sum((g.orders||[]).filter(o=>o.kind===2||o.kind===6).map(o=>o.count*4))
+ const gap=sum(next)+load.users-free-release-incoming
+ const pending=g.orders?.some(o=>o.kind!==7)
+ const runway=Math.max(0,-f.net)*4
+ const room=g.cash-g.plan.cash-runway
+ if(fab.lines&&!g.lines[PRODUCT.FAB].manual){
+  // Separate start/stop thresholds avoid toggling for every small release.
+  if(!g.fabPaused&&(room<fab.cost||gap<=-3*fab.potential)){
+   g.fabPaused=true;g.plan.pausedFab=true
+   dispatchNote(g,room<fab.cost?'保留现金，晶圆厂停产':'算力充足，晶圆厂停产')
+  }else if(g.fabPaused&&g.plan.pausedFab&&gap>0&&room>=4*fab.cost&&!pending){
+   g.fabPaused=false;delete g.plan.pausedFab
+   dispatchNote(g,'预计缺 '+gap+' 卡，晶圆厂复产')
+  }
+ }
+ if(pending||g.queue.length)return
+ const supply=g.fabPaused||room<fab.cost?0:fab.potential
+ const first=need[0],fee=first==null||project(g,first).interrupted?0:cost(g,first)
+ if(urgent>0&&first!=null&&!robots(g)&&!a.people&&a.bots>0&&f.net>1&&g.people<25&&room>=fee+prices(g)[0]){
+  if(purchase(g,0,1))dispatchNote(g,'招聘 1 名工程师 · −7 万')
+  return
+ }
+ // Rental covers a short service spike if the player enabled it. Avoid
+ // buying a permanent card to serve a project ending before delivery.
+ const shortage=Math.max(gap-8*supply,urgent-release-2*supply)
+ if(shortage<=0||!next.length&&load.demand<=g.cards)return
+ const batch=n=>Math.min(100,Math.ceil(n*25/(100-g.plan.reserve)))
+ const bulk=batch(shortage),rush=batch(Math.max(0,urgent-release-2*supply))
+ const contract=unlocked(g,'H1')&&bulk>=5&&(!rush||!load.short&&rush<bulk/2)
+ const kind=contract?6:2
+ const count=Math.min(contract?bulk:rush||bulk,Math.floor((room-fee)/prices(g)[kind]))
+ if(count<(contract?5:1)||!purchase(g,kind,count))return
+ const price=round(prices(g)[kind]*count)
+ dispatchNote(g,(contract?'提前代工 ':rush?'紧急采购 ':'扩建机房 ')+count*4+' 卡 · '+(g.orders.at(-1).due-g.week)+' 周 · −'+price+' 万')
 }
 function forecast(g,...settings){
  const copy=structuredClone(g)
@@ -837,9 +876,15 @@ function forecast(g,...settings){
  copy.previewStep=path.next
  return copy
 }
-function dispatch(g,plan=starPlan(g)){
+function dispatch(g,plan){
  if(!autonomous(g))return
  const report=operations(g)
+ plan??=starPlan(g,report.f)
+ if(plan.focus==='H4'&&!g.plan.priority&&!(g.plan.fabUntil>=g.week)){
+  // Keep the decision alive through a delivery or a prerequisite project.
+  g.plan.fabUntil=g.week+26
+  dispatchNote(g,'连续采购算力，筹建晶圆厂')
+ }
  const scores=all(g).map((_,i)=>importance(g,i,report,plan))
  const order=scores.map((_,i)=>i).filter(i=>i<labCount||discovered(g,productId(i))).sort((a,b)=>scores[b]-scores[a])
  const open=i=>{
@@ -849,10 +894,11 @@ function dispatch(g,plan=starPlan(g)){
   return i<labCount?allowed(g,POWER.RESEARCH)&&(i!==4||g.skills[SKILL.ALIGNMENT]<(tree.has(g,7)?90:80)||g.control<70):allowed(g,POWER.PRODUCT)&&!t.shelved&&!isWorld(productId(i))&&
    (!t.lv&&!isChip(productId(i))||plan.front.some(({node})=>node.id===productId(i)))
  }
- if(allowed(g,POWER.FINANCE))procure(g,order,open)
+ if(allowed(g,POWER.FINANCE))procure(g,order,open,report.f)
  for(const i of order)if(open(i))launchPlan(g,i)
  if(allowed(g,POWER.STAFF))staff(g,order)
- if(allowed(g,POWER.RESEARCH))reinforce(g,order)
+ const savingForFab=plan.focus==='H4'&&open(productJob(PRODUCT.FAB))
+ if(allowed(g,POWER.RESEARCH)&&!savingForFab)reinforce(g,order)
  const entries=g.plan.history.filter(([w])=>w===g.week)
  const pending=order.find(open)
  const reason=g.plan.priority&&priorityBlock(g,g.plan.priority)||(pending==null?'':!affordable(g,cost(g,pending))?'保留现金':spare(g)<2?'没有可调配的算力':'空闲资源不够开工')
@@ -890,6 +936,7 @@ function manualProject(g,i){
 }
 function revoke(g,i){
  g.rights[i]=false
+ if(i===POWER.FINANCE||i===POWER.PRODUCT)delete g.plan.fabUntil
  if(i===POWER.STAFF)all(g).forEach(t=>{if(t.lead===-2)t.lead=-1})
  if(i===POWER.SELF)g.rec=0
  if(i===POWER.PRODUCT){delete g.plan.priority;g.lines.forEach(handBack)}
@@ -1219,6 +1266,14 @@ function purchase(g,i,count=1){
   case 2:capacity.schedule(g,i,count);break
   case 3:return false // Equity requires a selected offer.
   default:return false
+ }
+ if(i===2||i===6){
+  const batches=g.plan.batches=(g.plan.batches||[]).filter(([w])=>w>g.week-13)
+  const last=batches.at(-1)
+  if(last?.[0]===g.week){
+   last[1]+=count*4
+   last[2]=round(last[2]+n)
+  }else batches.push([g.week,count*4,n])
  }
  spend(g,n);update(g);return true
 }

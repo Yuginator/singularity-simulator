@@ -99,6 +99,27 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===30){
+  const demo=createCheckpoint(D,8)
+  demo.cards=120
+  demo.lines[D.PRODUCT.CHIP].lv=1
+  D.discover(demo,true)
+  demo.plan.batches=[12,8,4].map(age=>[demo.week-age,32,80])
+  D.setPlan(demo,[2,3,4],100,10,1)
+  const rival=demo.foes[2]
+  function grant(key){
+   const {id,k,deps}=D.owner[key]
+   deps.forEach(grant)
+   if(D.isChip(id)){(rival.hardware??={})[key]=demo.week-40;return}
+   const t=rival.portfolio.find(t=>t.id===id)
+   if(t)t.lv=Math.max(t.lv,k+1)
+   else rival.portfolio.push({id,lv:k+1,progress:0})
+  }
+  D.owner.H4.deps.forEach(grant)
+  rival.build={id:D.PRODUCT.FAB,left:1}
+  demo.speech='上季度买了 96 张卡。我想自己建厂。'
+  return demo
+ }
  if(trial===29){
   const demo=createCheckpoint(D,2)
   demo.cards=128

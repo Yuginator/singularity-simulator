@@ -26,6 +26,7 @@ function moveText(i,[week,kind,id,from,to]){
   case 'finance':return '获得 '+dollars(id)+' 过桥融资'
   case 'pace':return id===0?'暂停研发':id<1?'缩减研发预算':id>1?'增加研发预算':'恢复常规研发'
   case 'closed':return '资金耗尽，全部产品停运'
+  case 'hardware':return (id===D.PRODUCT.FAB?'建成':'完成')+product
   case 'launch':return '推出'+D.step(id,0).name
   case 'upgrade':return '推出'+D.step(id,from-1).name
  }
@@ -46,7 +47,7 @@ function firmMoves(i,limit){
  const order=move=>move[1]==='scale'?-5:move[1]==='price'?move[4]-move[3]:['launch','upgrade'].includes(move[1])?-.5:0
  return [...moves].sort((a,b)=>b[0]-a[0]||order(a)-order(b)).slice(0,limit).map(move=>{
   const [week,kind,id,from,to]=move
-  const icon=['price','launch','upgrade'].includes(kind)?appArt(id,20):
+  const icon=['price','launch','upgrade','hardware'].includes(kind)?appArt(id,20):
     art(kind==='scale'?'office':kind==='model'?'r'+(i+1):kind==='pace'?'flask':'cash',20)
   return '<span class="firmMove'+(kind==='price'&&to<from?' gold':'')+'">'+icon+
    '<span>'+moveText(i,move)+'</span><small>'+(week===g.week-1?'上周':'第 '+week+' 周')+'</small></span>'

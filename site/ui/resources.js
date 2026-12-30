@@ -86,7 +86,7 @@ function fabPanel(f){
  const {lines,potential,cost,output,fee}=f.fab
  if(!lines)return ''
  const expansion=g.orders?.some(o=>o.kind===7),price=D.prices(g)[7]
- return '<div class="fabPanel">'+pair('<b>自动化晶圆厂 × '+lines+'</b>',output?label('+'+output+' 卡 / 周','green'):label(g.fabPaused?'已停产':'资金不足','gold'))+
+ return '<div class="fabPanel">'+pair('<b>自动化晶圆厂 × '+lines+'</b>',output?label('+'+output+' 卡 / 周','green'):label(g.fabPaused?(g.plan.pausedFab?'星核已停产':'已停产'):'资金不足','gold'))+
   pair(output?'每周生产费':'开工后每周 +'+potential+' 卡',money(-(fee||cost),true))+
   pair(B('toggleFab',g.fabPaused?'恢复生产':'暂停生产','btn'),expansion?'扩建中':B('buy 7 1','扩建 · '+dollars(-price,true),'btn',price>g.cash||!!inspecting))+
   '<small>新卡每周收维护费，停产后已有的卡仍需维护。</small>'+

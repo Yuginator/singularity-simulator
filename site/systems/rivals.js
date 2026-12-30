@@ -5,7 +5,7 @@ function RivalCompanies({
   const rivals=[
    ['顶峰实验室','Apex','闭源旗舰',4,11,7],['云渊科技','澜','开源社区',1,8,5],['矩阵集团','M','企业渠道',0,10,6],
    ['映界','Prism','工业视觉',3,9,6],['月港研究所','Luna','医学研究',2,13,9],['车库联盟','Seed','公共服务',5,7,4]]
-  const {stageFor,owner}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
+  const {stageFor,owner,internal,productBudget}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
   const planner=typeof module!=='undefined'?require('./planner.js'):ResearchPlanner
   // Training bias and commercial destinations in priority order.
   const strategies=[
@@ -16,10 +16,13 @@ function RivalCompanies({
    [1,0,['X13','X11','X10']],    // medicine
    [2,3,['X14','X1','X12']]      // manufacturing
   ]
-  const level=(r,id)=>r.portfolio.find(t=>t.id===id)?.lv||0
+  const {level,rivalGoal}=typeof module!=='undefined'?require('./hardware.js'):Hardware
   // Keep a strategic commitment until delivery. A cash squeeze can force a review.
   // Score destinations, not individual prerequisites. Tie-breaking uses the firm's own seed.
   function chooseDirection(g,r,i){
+   const hardware=rivalGoal(r,i)
+   if(hardware){r.direction=hardware;return}
+   if(r.direction&&internal(owner[r.direction].id))delete r.direction
    const done=key=>level(r,owner[key].id)>owner[key].k
    const squeeze=r.business.pace<1
    if(r.direction&&!done(r.direction)&&(!squeeze||r.review>g.week))return
@@ -92,9 +95,22 @@ function RivalCompanies({
   function rivalProducts(g){
    g.foes.forEach((r,i)=>{
     const {closed,pace}=r.business
-    if(closed||!pace)return
+    if(closed)return
+    // Settle the work paid for this week even if next week's budget was cut.
+    if(r.build&&internal(r.build.id)){
+     r.build.left-=r.business.last?.chipWork||0
+     if(r.build.left<=1e-8){
+      const {id}=r.build,p=step(id,0)
+      ;(r.hardware??={})[p.key]=g.week
+      delete r.build
+      recordMove(g,i,'hardware',id)
+      log(g,'竞争',rivals[i][0]+(p.key==='H4'?'建成':'完成')+p.name+'。')
+     }
+     return
+    }
+    if(!pace)return
     chooseDirection(g,r,i)
-    const owns=id=>r.portfolio.find(t=>t.id===id)?.lv||0
+    const owns=id=>level(r,id)
     const blocked=(id,k)=>missing(owns,id,k).length>0
     const {front}=roadmap(r,i)
     const upgrades=r.portfolio.filter(({id,lv})=>lv<limit(id)&&!blocked(id,lv)&&
@@ -120,6 +136,12 @@ function RivalCompanies({
      }
      if(!next)return
      const id=next.node.id
+     if(internal(id)){
+      // This takes the same build slot as a new product. The first
+      // installment is billed next week, before any progress is posted.
+      r.build={id,left:productBudget(id,0).weeks}
+      return
+     }
      const effort=paths[id].length===2?15:8
      r.build={id,left:effort+Math.floor(rng(r)*9)}
     }
@@ -140,7 +162,7 @@ function RivalCompanies({
     const [name,model,,,period,strength]=rivals[i]
     if(r.business.closed)return
     if(halted(g)||!r.business.pace){r.next++;return}
-    r.next=round(r.next+1-r.business.pace*researchRate(g,r))
+    r.next=round(r.next+1-r.business.pace*researchRate(g,r)*(r.hardware?.H3?1.12:1))
     if(g.week<r.next)return
     const community=i===1||i===5
     const derived=community||r.power<researchScore(g)

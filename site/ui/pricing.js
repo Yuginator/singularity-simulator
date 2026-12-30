@@ -133,6 +133,7 @@ function rivalBook(i){
  const runway=p.reserves&&f?.net<0&&!b.closed?Math.ceil(b.cash/-f.net):0
  const details=f?'<details class="firmCosts"><summary>每周成本　'+value(f.cost)+'</summary>'+
   row('研发',value(f.research))+row('薪酬与运营',value(f.payroll))+row('推理',value(f.usage))+
+  (f.chips?row('芯片研发与生产',value(f.chips)):'')+
   (f.compliance?row('法定缴费',value(f.compliance)):'')+(f.lobby?row('游说经费',money(f.lobby)):'')+
   (f.cooperation?.transfer<0?row('支付授权费',value(-f.cooperation.transfer)):'')+'</details>':''
  const productsHere=r.portfolio.map(t=>{
@@ -152,7 +153,8 @@ function rivalBook(i){
    row('产品收入',value(f.sales))+(f.cooperation?.transfer>0?row('模型授权收入',value(f.cooperation.transfer)):'')+(f.backing?row('外部资助',value(f.backing)):'')+details+
    row('经营净现金流',profit(rivalEstimate(f.net)))+'</div>':f&&p.revenue?row('周收入估算',value(f.sales)):'')+
   (b.raised?noteLine('第 '+b.raised+' 周获得过桥融资。'):'')+
-  (p.agi&&b.pace&&!b.closed&&r.build&&D.discovered(g,r.build.id)?row('正在研发',D.step(r.build.id,0).name):'')+
+  (p.agi&&b.pace&&!b.closed&&r.build&&(D.isChip(r.build.id)||D.discovered(g,r.build.id))?row('正在研发',D.step(r.build.id,0).name):'')+
+  (p.agi&&r.hardware&&!b.closed?row('自研硬件',Object.keys(r.hardware).map(key=>D.owner[key].name).join('、')):'')+
   firmHistory(i)+
   (productsHere?'<div class="gap">'+productsHere+'</div>':'')+(!p.industry||page===3&&industryView===0?'':B('page 3','全部对手 ›','link gap')))
 }

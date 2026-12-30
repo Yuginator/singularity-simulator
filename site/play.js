@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
@@ -11,13 +11,13 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛'})[trial]??'创业起点'
 if(trial===29)selectedWork[2]=D.productJob(D.PRODUCT.CHIP)
 if(trial===28)selectedWork[2]=D.productJob(D.PRODUCT.VIDEO)
 if(trial===8)selectedWork[2]=D.productJob(D.PRODUCT.ECONOMY)
 const industryStart=location.hash==='#ranking'?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
-let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart||trial===19||trial===20?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22,28,29].includes(trial)?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
+let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart||trial===19||trial===20||trial===30?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22,28,29].includes(trial)?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
 const loaded=slot.load()
 let recovery=loaded.problem
@@ -661,6 +661,7 @@ function checkpointPanel(){
   '<a href="?trial=living" class="link wide gap">全民教育 · 谁来付学费？ ›</a>'+
   '<a href="?trial=parliament" class="link wide gap">议会交锋 · 全民基本收入 ›</a>'+
   '<a href="?trial=society" class="link wide gap">失业潮 · 订阅缩水 ›</a>'+
+  '<a href="?trial=hardware" class="link wide gap">芯片竞赛 · 星核与矩阵集团 ›</a>'+
   '<a href="?trial=chips" class="link wide gap">自研芯片 · 代工还是自建厂 ›</a>'+
   '<a href="?trial=compute" class="link wide gap">算力告急 · 研发还是用户 ›</a>'+
   '<a href="?trial=size" class="link wide gap">企业规模 · 对手的兴衰 ›</a>'+
@@ -850,7 +851,7 @@ function respond(act,i,k,j){
   case 'manual':return manual()
   case 'menu':return menu()
   case 'reset':return reset()
-  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===29)selectedWork[2]=D.productJob(D.PRODUCT.CHIP);if(trial===28)selectedWork[2]=D.productJob(D.PRODUCT.VIDEO);if(trial===8)selectedWork[2]=D.productJob(D.PRODUCT.ECONOMY);folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4||trial===19||trial===20?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22,28,29].includes(trial)?2:0;window.scrollTo(0,0)
+  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===29)selectedWork[2]=D.productJob(D.PRODUCT.CHIP);if(trial===28)selectedWork[2]=D.productJob(D.PRODUCT.VIDEO);if(trial===8)selectedWork[2]=D.productJob(D.PRODUCT.ECONOMY);folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4||trial===19||trial===20||trial===30?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22,28,29].includes(trial)?2:0;window.scrollTo(0,0)
    if(trial===18){dialog.close();render();return pricePanel(0)}
    if(trial===17){dialog.close();render();return openChronicle()}
    if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}

@@ -94,6 +94,7 @@ function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCo
  }
  function toggleFab(g){
   if(g.end||g.queue.length||!unlocked(g,'H4'))return false
+  delete g.plan.pausedFab
   g.fabPaused=!g.fabPaused
   return true
  }
