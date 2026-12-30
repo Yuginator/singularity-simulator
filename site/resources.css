@@ -41,7 +41,8 @@ dialog:has(.resourceDesk){width:min(800px,95%)}
 #rentLimit{font-size:13px}
 .loadRates,#rentResult{display:flex;gap:12px;justify-content:space-between;font-size:13px}
 #rentResult{margin:5px 0}
-.buildTime,.supplyOrder,.layoff{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.fabPanel,.buildTime,.supplyOrder,.layoff{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.fabPanel small{display:block;margin-top:6px}
 .orderCount button{flex:1;min-width:0}
 .orderCount input{width:56px;background:#0e1528}
 .layoff summary{cursor:pointer;color:#c6d1e4}

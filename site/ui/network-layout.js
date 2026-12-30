@@ -1,7 +1,7 @@
 // The catalog owns every dependency. Coordinates and bends are only for drawing.
 const NetworkLayout=(()=>{
  const catalog=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
- const bounds={top:115,height:1675,width:2300,full:2680}
+ const bounds={top:115,height:1850,width:2300,full:2680}
  const lanes=[
   ['软件开发','#72d6ff',[245,603,900,1190],'A'],
   ['机器人','#ffa975',[245,644,1005],'B'],
@@ -9,14 +9,16 @@ const NetworkLayout=(()=>{
   ['AI 影像','#ff9170',[245,515,790,1060],'G'],
   ['虚拟现实','#baa3ff',[245,550,855,1360],'D'],
   ['生物医学','#69dfbb',[245,642,953],'E'],
-  ['科学研究','#ffd073',[245,480,843,1190],'F']
+  ['科学研究','#ffd073',[245,480,843,1190],'F'],
+  ['自研芯片','#99dcff',[480],'H']
  ]
- const rows=[215,445,675,1020,1230,1460,1690],pos={}
+ const rows=[215,445,675,1020,1230,1460,1690,1860],pos={}
  lanes.forEach(([,color,xs,prefix],i)=>xs.forEach((x,j)=>{
   const key=prefix+(j+1)
   pos[key]=[x,rows[i],key==='A2'?222:key==='A1'?202:184,64,color]
  }))
  const branches={
+  H2:[880,1810], H3:[880,1910], H4:[1370,1860],
   X1:[1190,365], X2:[900,301], X3:[1190,556], C4:[820,790],
   X6:[1090,1345], X7:[1100,1575], X13:[1370,1575], X8:[1470,445],
   X9:[1830,1690], X10:[1640,790], X11:[1640,1345], X12:[1490,215],
@@ -43,6 +45,11 @@ const NetworkLayout=(()=>{
  })
  // Intermediate points, exit and entry sides, offsets along each side.
  const bends={
+  A2_H1:[[[570,265],[150,265],[150,1860]],'b','l',-33],
+  F2_H1:[[],'b','t'],
+  H1_H2:[[[670,1845],[670,1810]],'r','l',-15],
+  H1_H3:[[[670,1875],[670,1910]],'r','l',15],
+  X1_H4:[[[1155,411],[2030,411],[2030,1860]],'b','r',-35],
   B2_X1:[[[644,378]],'t','l',0,13],
   A2_X1:[[[603,351]],'b','l',0,-14],
   A3_X2:[[],'b','t'],

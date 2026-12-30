@@ -33,13 +33,13 @@ assert.deepEqual(planner.plan(['X1'],levels('A2','B2'),[80,80,47,27]).front[0].g
   for(const r of g.foes){
    const lv=id=>r.portfolio.find(t=>t.id===id)?.lv||0
    for(const t of r.portfolio){
-    assert.ok(!D.isWorld(t.id))
+    assert.ok(!D.nonCommercial(t.id))
     assert.deepEqual(catalog.missing(lv,t.id,t.lv-1),[])
     seen.add(D.step(t.id,t.lv-1).key)
    }
   }
  }
- assert.equal(seen.size,Object.values(D.owner).filter(p=>!D.isWorld(p.id)).length)
+ assert.equal(seen.size,Object.values(D.owner).filter(p=>!D.nonCommercial(p.id)).length)
 }
 // A blocked line outranks other product launches. Manual control and the two mandates are independent.
 {

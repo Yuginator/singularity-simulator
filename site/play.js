@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
@@ -11,12 +11,13 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片'})[trial]??'创业起点'
+if(trial===29)selectedWork[2]=D.productJob(D.PRODUCT.CHIP)
 if(trial===28)selectedWork[2]=D.productJob(D.PRODUCT.VIDEO)
 if(trial===8)selectedWork[2]=D.productJob(D.PRODUCT.ECONOMY)
 const industryStart=location.hash==='#ranking'?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
-let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart||trial===19||trial===20?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22,28].includes(trial)?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
+let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart||trial===19||trial===20?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22,28,29].includes(trial)?2:0,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
 const loaded=slot.load()
 let recovery=loaded.problem
@@ -136,7 +137,12 @@ function resultInfo(item){
   const unit=i===4?'%':''
   return ['blue','研究完成',before+unit+' → '+after+unit]
  }
- return [level===D.limit(D.productId(i))?'gold':'green',D.isWorld(D.productId(i))?'文明项目完成':level===1?'产品上线':level===D.limit(D.productId(i))?'全线完成':'研发完成',products[D.productId(i)][5][level-1][0]]
+ const id=D.productId(i)
+ if(D.isChip(id)){
+  const [label,value]=D.step(id,level-1).effects[0]
+  return ['gold','研发完成',label+' '+value]
+ }
+ return [level===D.limit(id)?'gold':'green',D.isWorld(id)?'文明项目完成':level===1?'产品上线':level===D.limit(D.productId(i))?'全线完成':'研发完成',products[D.productId(i)][5][level-1][0]]
 }
 function resultButton(item,full=false){
  const {week,i}=item,[tone,status,detail]=resultInfo(item)
@@ -170,7 +176,7 @@ function readBulletin(week,i){
  const item=g.bulletins?.find(item=>item.week===week&&item.i===i)
  if(!item)return
  const [tone,status,detail]=resultInfo(item)
- const name=i<D.labCount?D.research[i][0]:detail
+ const name=i<D.labCount?D.research[i][0]:D.isChip(D.productId(i))?title(i):detail
  const text=item.rescued?item.rescued+'找到了问题，团队从 75% 继续，不用再付开工费。':item.failed?(item.retry?'保留了一半进度，团队已开始重试。':'下次再试，成功率会提高。'):
   i<D.labCount?D.research[i][2]:products[D.productId(i)][5][item.level-1][1]
  const rows=item.failed?[]:i<D.labCount?[good(skills[i],detail)]:unlockStats(D.productId(i),item.level-1)
@@ -178,7 +184,7 @@ function readBulletin(week,i){
  const more=g.bulletins.length
  popup(status+' · '+title(i),'<div class="resultStory">'+projectIcon(i,56)+
   '<div><small>第 '+week+' 周</small><h2 class="'+tone+'">'+name+'</h2>'+noteLine(text)+'</div></div>'+
-  effects(rows)+pair(B('locate '+i,title(i)+' ›','primary grow'),
+  effects(rows)+pair(D.isChip(D.productId(i))?B('shop 2','算力中心 ›','primary grow'):B('locate '+i,title(i)+' ›','primary grow'),
   (more?B('inbox',I('list')+' '+more,'btn',false,'剩余通知'):''),'gap'))
 }
 // Earlier saves appended unlock instructions to rank notices.
@@ -440,7 +446,7 @@ function permission(i,asking=false){
  if(D.permit(preview,i))rows.push(...moodChanges(preview))
  if(asking)rows.push(info(motives[D.intent(g)]+'偏好','+1'))
  const vote=!on&&rights[i].board&&g.capital.stakes.length?D.shareholderVote(g):null
- return (vote?backing():'')+order(asking?'answer 0':'permit '+i,(on?'收回':'授权')+' · '+term(n),icon,on?'收回星核的这项权限。':s,rows,0,vote&&!vote.passed?'赞成票 ≤50%':!on&&!i&&D.halted(g)?'停研中':!on&&!i&&allocation(g).cards<4?'需要 4 张空闲卡':'')
+ return (vote?backing():'')+order(asking?'answer 0':'permit '+i,(on?'收回':'授权')+' · '+term(n),icon,on?'收回星核的这项权限。':s,rows,0,vote&&!vote.passed?'赞成票 ≤50%':!on&&!i&&D.halted(g)?'停研中':!on&&!i&&allocation(g).cards<D.selfCost(g)?'需要 '+D.selfCost(g)+' 张空闲卡':'')
 }
 // Derive the choice preview from the same settlement, including caps and the AI's priorities.
 function consequences(k,charge=0){
@@ -511,7 +517,7 @@ function pending(){
    s=rewardReport(q.changes)+next
    break
   case 'robot':
-   n='无人研发中心';s=hint('工程师交还了最后一批工牌。合伙人仍照常领薪。')+effects([good('普通员工工资','归零'),info('每名 AI 员工','占用 '+D.aiCost(g)+' 卡'),all(g).some(t=>t.interrupted)&&bad('缺算力的项目','暂停，保留进度')])+next;break
+   n='无人研发中心';s=hint('工程师交还了最后一批工牌。合伙人仍照常领薪。')+effects([good('普通员工工资','归零'),info('AI 工程师',D.workerCards(g,10)+' 卡 / 10 人'),all(g).some(t=>t.interrupted)&&bad('缺算力的项目','暂停，保留进度')])+next;break
   case 'story':{
    const {name,text,choices}=D.enterprise.describe(g,q)
    n=name
@@ -655,6 +661,7 @@ function checkpointPanel(){
   '<a href="?trial=living" class="link wide gap">全民教育 · 谁来付学费？ ›</a>'+
   '<a href="?trial=parliament" class="link wide gap">议会交锋 · 全民基本收入 ›</a>'+
   '<a href="?trial=society" class="link wide gap">失业潮 · 订阅缩水 ›</a>'+
+  '<a href="?trial=chips" class="link wide gap">自研芯片 · 代工还是自建厂 ›</a>'+
   '<a href="?trial=compute" class="link wide gap">算力告急 · 研发还是用户 ›</a>'+
   '<a href="?trial=size" class="link wide gap">企业规模 · 对手的兴衰 ›</a>'+
   '<a href="?trial=partners" class="link wide gap">公司合作 · 模型授权 ›</a>'+
@@ -843,7 +850,7 @@ function respond(act,i,k,j){
   case 'manual':return manual()
   case 'menu':return menu()
   case 'reset':return reset()
-  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===28)selectedWork[2]=D.productJob(D.PRODUCT.VIDEO);if(trial===8)selectedWork[2]=D.productJob(D.PRODUCT.ECONOMY);folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4||trial===19||trial===20?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22,28].includes(trial)?2:0;window.scrollTo(0,0)
+  case 'new':stop(true);warned=false;g=opening(D,trial);selectedWork.length=0;if(trial===29)selectedWork[2]=D.productJob(D.PRODUCT.CHIP);if(trial===28)selectedWork[2]=D.productJob(D.PRODUCT.VIDEO);if(trial===8)selectedWork[2]=D.productJob(D.PRODUCT.ECONOMY);folds.clear();$('view').replaceChildren();industryView=industryStart;page=trial===4||trial===19||trial===20?3:trial===27?5:[24,25,26].includes(trial)?6:[3,8,22,28,29].includes(trial)?2:0;window.scrollTo(0,0)
    if(trial===18){dialog.close();render();return pricePanel(0)}
    if(trial===17){dialog.close();render();return openChronicle()}
    if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}
@@ -885,11 +892,14 @@ function respond(act,i,k,j){
    if(!input.reportValidity()||!D.capacity.dismiss(g,+input.value))return
    return returnToProject(null,'已裁撤 '+input.value+' 名工程师')
   }
+  case 'toggleFab':
+   if(!D.capacity.toggleFab(g))return
+   render();showCapacity();return
   case 'buy':{
    if(!D.purchase(g,i,k))return
-   if(i===0||i===2){
+   if([0,2,6,7].includes(i)){
     const order=g.orders.find(o=>o.kind===i&&o.start===g.week)
-    return returnToProject(null,'第 '+order.due+' 周 · '+(i?order.count*4+' 卡投用':order.count+' 名工程师到岗'))
+    return returnToProject(null,'第 '+order.due+' 周 · '+(i===7?'晶圆厂扩建完成':i?order.count*4+' 卡投用':order.count+' 名工程师到岗'))
    }
    return done()
   }

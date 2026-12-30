@@ -80,7 +80,7 @@ const repealStats=[
 ]
 function rightsStats(i){
  return [
-  D.halted(g)?[info('人类优先','暂停 · 不占用算力')]:[g.company.protocol==='review'&&info('人工复核','每轮含 2 周'),good('自选能力','+'+D.improvement(g)+' / '+D.cycle(g)+' 周'),bad('占用算力','4 卡'),bad('对齐度',signed(D.recursionEffect(g))+' / 次')],
+  D.halted(g)?[info('人类优先','暂停 · 不占用算力')]:[g.company.protocol==='review'&&info('人工复核','每轮含 2 周'),good('自选能力','+'+D.improvement(g)+' / '+D.cycle(g)+' 周'),bad('占用算力',D.selfCost(g)+' 卡'),bad('对齐度',signed(D.recursionEffect(g))+' / 次')],
   [good('星核','可带多个团队'),bad('工作时占用','2 卡 / 岗'),info('自动换人','每 8 周检查')],
  ][i]
 }
@@ -95,7 +95,7 @@ function lawEffects(i,repeal=false){
 function unlockStats(id,j,full=false){
  const node=D.step(id,j)
  const rows=node.effects.map(([key,value,tone='green'])=>[key,value,tone])
- if(!j&&!D.isWorld(id))rows.unshift(good(markets[products[id][1]][0]+'市场','开放销售'))
+ if(!j&&!D.nonCommercial(id))rows.unshift(good(markets[products[id][1]][0]+'市场','开放销售'))
  if(full||rows.length<=3)return rows
  return [...rows.slice(0,2),info('其他效果',B('route '+id+' '+j,'查看全部 ›','link'))]
 }

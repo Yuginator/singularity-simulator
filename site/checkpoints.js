@@ -99,6 +99,18 @@ function opening(D,trial){
  return company
 }
 function initialCompany(D,trial){
+ if(trial===29){
+  const demo=createCheckpoint(D,2)
+  demo.cards=128
+  demo.lines[D.owner.X1.id].lv=1
+  demo.lines[D.PRODUCT.CHIP].lv=1
+  D.discover(demo,true)
+  const i=D.productJob(D.PRODUCT.FAB)
+  const l=D.requirements(demo,i)
+  if(D.start(demo,i,l.h,l.c))demo.lines[D.PRODUCT.FAB].p=.98
+  demo.speech='第一批样片通过了。晶圆厂下周就能投产。'
+  return demo
+ }
  if(trial===28){
   const demo=createCheckpoint(D,2)
   demo.lines[D.PRODUCT.VIDEO].lv=2

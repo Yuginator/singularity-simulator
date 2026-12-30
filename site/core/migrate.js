@@ -10,23 +10,24 @@ function SaveMigration({
     return Number.isInteger(g.week) && g.week > 0 && Number.isFinite(g.cash) &&
       [g.queue, g.team, g.log, g.rights].every(Array.isArray) && g.rights.length===rights.length &&
       Array.isArray(g.skills) && g.skills.length === skills.length && g.skills.every(Number.isFinite) &&
-      (rows(g.lines, products.length)||rows(g.lines, PRODUCT.VIDEO)) && rows(g.labs, skills.length) &&
+      (rows(g.lines, products.length)||rows(g.lines, PRODUCT.CHIP)||rows(g.lines, PRODUCT.VIDEO)) && rows(g.labs, skills.length) &&
       rows(g.markets, markets.length) && rows(g.foes, rivals.length)
   }
 
   function restore(g){
    if(!g||![1,2].includes(g.version)||!compatible(g))return null
    // V6 ended at SPACE. Preserve the old job indices and any paid VR work.
-   if(g.lines.length===PRODUCT.VIDEO){
+   if(g.lines.length<products.length){
+    const previous=g.lines.length
     while(g.lines.length<products.length){
      g.lines.push(job())
      g.books?.lines.push({income:0,cost:0,opening:0,releaseFees:0})
     }
-    if(g.lines[PRODUCT.VR].lv>=4||g.lines[PRODUCT.VR].lv===3&&g.lines[PRODUCT.VR].run){
+    if(previous===PRODUCT.VIDEO&&(g.lines[PRODUCT.VR].lv>=4||g.lines[PRODUCT.VR].lv===3&&g.lines[PRODUCT.VR].run)){
      g.lines[PRODUCT.VIDEO].lv=4
      g.lines[PRODUCT.CINEMA].lv=1
     }
-    if(g.period)for(const t of g.lines.slice(PRODUCT.VIDEO))g.period.lines.push({level:t.lv,base:[0,0],leaders:[]})
+    if(g.period)for(const t of g.lines.slice(previous))g.period.lines.push({level:t.lv,base:[0,0],leaders:[]})
    }
    delete g.contest;delete g.lastContest
    delete g.data // Legacy training stock was reusable and no longer gates projects.

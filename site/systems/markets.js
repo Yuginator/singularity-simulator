@@ -1,6 +1,6 @@
 function MarketCompetition({
   audience,
-  PRODUCT, MARKET, rivals, markets, products, maxLevel, maturity, isWorld, round, sum, cap, log,
+  PRODUCT, MARKET, rivals, markets, products, maxLevel, maturity, nonCommercial, round, sum, cap, log,
   labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, unlocked, teaching, referrals,
   linked, traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales, promotion
 }) {
@@ -181,7 +181,7 @@ function MarketCompetition({
    const economy=labour.outlook(g)
    const growth=g.lines.map(()=>0),ours=markets.map(()=>[])
    g.lines.forEach((t,id)=>{
-    if(!t.lv||isWorld(id))return
+    if(!t.lv||nonCommercial(id))return
     const p=offer(g,0,id,t,g.skills,economy)
     ours[products[id][1]].push(p)
    })

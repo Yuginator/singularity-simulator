@@ -45,7 +45,7 @@ for(let id=0;id<D.products.length;id++){
  const started=state.lines.filter(t=>t.run)
  assert.equal(started.length,2)
  assert.equal(state.lines.filter(t=>t.wait).length,3)
- assert.equal(D.allocation(state).cards,state.cards-D.sum(started.map(t=>t.h-1+t.c)))
+ assert.equal(D.allocation(state).cards,state.cards-D.sum(started.map(t=>D.workerCards(state,t.h-1)+t.c)))
  assert.equal(D.operations(state).lines[20].dev,0)
  assert.ok(D.launchCheck(state,20).cards>0)
  const before=state.cash

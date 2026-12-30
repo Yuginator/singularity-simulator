@@ -43,7 +43,7 @@ function researchLead(key){
 }
 function productOrigin(id){
  const t=g.lines[id],d=t.discovery,first=t.debut,left=D.leadWeeks(g,id)
- if(!id||D.isWorld(id)||t.lv&&!left)return ''
+ if(!id||D.nonCommercial(id)||t.lv&&!left)return ''
  const who=d?.source==='legacy'?'已发现':'自主发现'
  if(!first)return '<div class="origin">'+emblem('test')+who+' · 可争取'+term('首发优势')+'</div>'
  const ours=first.rival===-1

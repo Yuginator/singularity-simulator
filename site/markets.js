@@ -130,7 +130,7 @@ function district(canvas,i){
 
 function marketReport(i,report){
  const m=g.markets[i],out=report.f.outputs[i]
- const ids=D.catalog(g).filter(id=>!D.isWorld(id)&&products[id][1]===i)
+ const ids=D.catalog(g).filter(id=>!D.nonCommercial(id)&&products[id][1]===i)
  const lines=ids.map(id=>report.lines[D.productJob(id)])
  const running=ids.some(id=>g.lines[id].run),waiting=ids.some(id=>g.lines[id].wait)
  const live=!!out.growth

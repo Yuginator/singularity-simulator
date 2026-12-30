@@ -1,7 +1,7 @@
 // The same miniature identifies a project on the floor, in pickers and in reports.
 const projectColors=['#ff97bf','#83ccff','#ffa656','#ffdc5e','#5bf1c3',
  '#69eeea','#92acff','#fbc166','#78f6a7','#cda1ff','#ffdf9c','#ff7897','#ff986a',
- '#c3a3ff','#ff93b8','#73dfd5','#86dbff','#ff917e','#ffce60','#ff765b','#da96ff','#6ef2b6','#adbcff','#ffb883','#ff84a0','#9be3ff']
+ '#c3a3ff','#ff93b8','#73dfd5','#86dbff','#ff917e','#ffce60','#ff765b','#da96ff','#6ef2b6','#adbcff','#ffb883','#ff84a0','#9be3ff','#63eee2','#ffbc71','#aea5ff','#97d9ff']
 const projectIcon=(i,size=30)=>art('project'+i,size)
 function drawProject(el,i){
  const {r,oval,line,star,sprite,c}=painter(el)
@@ -103,6 +103,17 @@ function drawProject(el,i){
    r(1,4,16,9,shade);r(2,3,14,9,a);r(3,5,12,6,dark)
    for(let j=0;j<5;j++)r(4+j*2,9-j%3,2,2+j%3,shade)
    r(11,6,2,2,white);r(8,11,2,3,dark);star(3,3,2,white);break
+  case 26:case 27:case 28:
+   for(const x of [4,8,12]){r(x,1,2,16,a);r(1,x,16,2,a)}
+   r(3,3,12,12,a);r(5,5,8,8,dark)
+   if(i===26){r(6,6,6,6,shade);r(6,6,3,3,white)}
+   if(i===27)for(let j=0;j<3;j++)r(6+j*2,6+j,2,6-2*j,white)
+   if(i===28)for(const x of [6,10])for(const y of [6,10])r(x,y,2,2,white)
+   break
+  case 29:
+   r(2,5,3,10,shade);r(2,2,3,4,a);r(1,10,16,6,a)
+   for(let j=0;j<3;j++){r(5+j*4,9,3,2,a);r(6+j*4,7,2,2,a);r(3+j*5,12,3,2,dark)}
+   star(11,3,2,white);break
   case 23:
    oval(9,9,6,6,a);line(1,13,16,5,white,2);r(5,5,4,2,shade);star(14,2,2,white);break
  }

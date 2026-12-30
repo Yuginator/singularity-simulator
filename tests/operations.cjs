@@ -14,7 +14,7 @@ function reconcile(g){
  assert.equal(total(lines,'dev'),cents(f.dev))
  assert.equal(total(lines,'cost')+cents(overhead),cents(f.expense))
  assert.equal(total(lines,'net')-cents(overhead),cents(f.net))
- assert.equal(D.sum(lines.map(l=>l.cards))+D.allocation(g).cards+(g.rights[0]?4:0),g.cards)
+ assert.equal(D.sum(lines.map(l=>l.cards))+D.allocation(g).cards+D.selfCards(g),g.cards)
  for(const l of lines){
   assert.equal(cents(l.income)-cents(l.cost),cents(l.net))
   assert.ok(l.cost>=0&&l.income>=0)

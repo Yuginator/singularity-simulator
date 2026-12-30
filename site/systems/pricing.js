@@ -1,6 +1,6 @@
 // Prices are relative to each industry's going rate. Existing products and
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
-function Pricing({audience,PRODUCT,products,isWorld,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,relations}){
+function Pricing({audience,PRODUCT,products,nonCommercial,markets,rivals,cap,round,sum,log,law,halted,recordMove,parliament,relations}){
  // Keep the shipped price IDs. Retire 1 (the old 25% subsidy) on load.
  const tiers={
   0:['免费开放',0,40,1.65],2:['低价普及',.6,18,1.22],
@@ -37,7 +37,7 @@ function Pricing({audience,PRODUCT,products,isWorld,markets,rivals,cap,round,sum
  const wait=(g,t)=>Math.max(0,lock(t)-g.week)
  function change(g,id,p){
   const t=g.lines[id]
-  if(!Number.isInteger(id)||!t?.lv||isWorld(id)||g.end||g.queue.length||t.pilotLeft||
+  if(!Number.isInteger(id)||!t?.lv||nonCommercial(id)||g.end||g.queue.length||t.pilotLeft||
      !modes.includes(p)||p===tier(t)||wait(g,t)||g.premieres?.some(d=>d.id===id&&d.level===1))return false
   set(t,p,g.week,4)
   log(g,'定价',products[id][0]+'改为'+tiers[p][0]+'。')

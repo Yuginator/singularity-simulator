@@ -1,10 +1,10 @@
 // Reveal existing information from the same milestones in every view.
 // Only the player's actual progress can unlock actions, even in developer mode.
 const Progression=(()=>{
- const {products,startingSkills}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
+ const {products,startingSkills,nonCommercial}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
  return function progress(g,full=false){
   const peak=Math.max(g.company.tier,g.company.skyline||0)
-  const live=g.lines.some(t=>t.lv>0)
+  const live=g.lines.some((t,id)=>!nonCommercial(id)&&t.lv>0)
   const industry=full||live||g.foes.some(r=>r.deal)
   const agi=full||g.stage>=1,asi=full||g.stage>=2
   const abilities=g.skills.slice(0,4)
@@ -25,7 +25,7 @@ const Progression=(()=>{
   const revenue=agi||peak>=1
   const reserves=asi||agi&&g.skills[0]>=50
   const wide=asi||g.skills[1]>=45||peak>=2&&g.skills[1]>=30
-  const market=m=>wide||g.lines.some((t,id)=>t.lv&&products[id][1]===m)
+  const market=m=>wide||g.lines.some((t,id)=>t.lv&&!nonCommercial(id)&&products[id][1]===m)
   const trend=i=>{
    const rows=g.markets[i].shareHistory||[]
    return full||market(i)&&rows.length>=4&&(wide||g.week-g.markets[i].firstUserWeek>=4||rows.slice(0,-3).some(row=>row[1]>0))

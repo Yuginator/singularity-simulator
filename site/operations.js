@@ -87,13 +87,13 @@ function teamRow(l,a){
  const icon=projectIcon(i,26)
  const level=lab?g.skills[i]+(i===4?'%':''):t.lv?t.lv+'/'+D.limit(id):''
  const name=B(lab?'project '+i:'route '+id,icon+'<b>'+title(i)+'</b><small>'+level+'</small>','lineName')
- const owner=B('lead '+i,avatar(t,21)+'<span>'+lead(t)+'</span>','owner'+(t.lead===-1?' vacant':''),false,title(i)+' · '+lead(t)+'，调整负责人')
+ const owner=D.isChip(id)&&t.lv?B('shop 2','算力中心 ›','link'):B('lead '+i,avatar(t,21)+'<span>'+lead(t)+'</span>','owner'+(t.lead===-1?' vacant':''),false,title(i)+' · '+lead(t)+'，调整负责人')
  const effort=[human&&human+' 人',bots&&bots+' AI',cards&&cards+' 卡'].filter(Boolean).join(' · ')
  const current=!!(t.run||t.wait||!lab&&t.lv||cost||g.books?.lines[i].opening)
  const status=t.wait?label(stateText(i),'gold'):t.run?
   label(a.cards<0?'缺算力':(t.stop?'结束后停 · ':'')+remaining(i, '余 '),a.cards<0||t.stop?'gold':'muted'):
   !lab&&t.lv===D.limit(id)?'已完成':gate(g,i)||(!lab&&t.lv?'待续研':lab?'成功率 '+D.odds(g,i)+'%':D.recentProduct(g,id)?'新产品':'待开发')
- const metric=lab&&!cost?'账单':lab?dollars(cost):shortProfit(net)
+ const metric=lab||D.isChip(id)?cost?dollars(cost):'账单':shortProfit(net)
  const amount=current?B('ledger '+i,metric+' ›','lineCash',false,title(i)+' · 查看项目账单'):
   '<small class="openingCost">开工费 '+money(D.cost(g,i))+'</small>'
  const setup=t.wait?'查看':reserved(t)?'调度':gate(g,i)?'条件':lab?'立项':t.lv?'续研':'开发'
@@ -138,6 +138,7 @@ function weeklyBreakdown({f,lines}){
  const expense=rank([
   {name:'人员薪酬',icon:'people',amount:f.wage},
   {name:'算力与推理',icon:'chip',amount:f.power},
+  {name:'晶圆厂生产',icon:'chip',amount:f.fab.fee},
   {name:'研发费',icon:'flask',amount:f.dev},
   {name:'模型授权费',icon:'cash',amount:f.licenses,act:purchase&&'deals '+purchase.i},
   {name:'运营与合规',icon:'office',amount:f.other}
@@ -173,18 +174,18 @@ function accounts(){
   row('产品线成本',money(totalOf(apps,'cost')))+row('研究院投入',money(totalOf(labs,'cost')))+
   row(term('公共开支'),money(overhead))+
   '<details><summary>公共开支明细</summary>'+row('待命员工和董事薪酬',money(idleWage))+
-  row('未分配算力和自我改进',money(sharedPower))+row('日常运营',money(round(f.other-f.compliance-f.lobby)))+
+  (f.fab.fee?row('晶圆厂生产',money(f.fab.fee)):'')+row('未分配算力和自我改进',money(sharedPower))+row('日常运营',money(round(f.other-f.compliance-f.lobby)))+
   (f.compliance?row('法定缴费',money(f.compliance)):'')+(f.lobby?row('游说经费',money(f.lobby)):'')+'</details></details>'+
   (g.powerDeal?.through>=g.week?row('机房折扣 · 余 '+(g.powerDeal.through-g.week+1)+' 周',label('算力费 −'+g.powerDeal.discount+'%','green')):'')+
   '<div class="cashHistory">'+profitGraph(history)+'</div>'+noteLine('不含一次性支出。'))
  browseProfit(history)
 }
 function ledger(i){
- const t=project(g,i),l=D.operations(g).lines[i],lab=i<D.labCount
+ const t=project(g,i),l=D.operations(g).lines[i],lab=i<D.labCount||D.isChip(D.productId(i))
  const past=g.books?.lines[i],history=past||{income:0,cost:0,opening:0,releaseFees:0}
  const invested=history.cost+history.opening+history.releaseFees
  const charge=(label,n)=>n?row(label,money(n)):''
- const sharing=!lab&&t.lv&&g.lines.some((other,id)=>other!==t&&other.lv&&products[id][1]===products[D.productId(i)][1])
+ const sharing=!lab&&t.lv&&g.lines.some((other,id)=>other!==t&&!D.nonCommercial(id)&&other.lv&&products[id][1]===products[D.productId(i)][1])
  const margin=l.income?' · 利润率 '+String(round(l.net/l.income*100)).replace('-','−')+'%':''
  popup(title(i)+' · 项目账单',
   '<h3>本周预计</h3>'+

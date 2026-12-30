@@ -3,7 +3,7 @@
 const GameCatalog = (() => {
   const PRODUCT = Object.freeze({
     CHAT: 0, CODE: 1, TUTOR: 2, MEDICINE: 3, SCIENCE: 4, GOVERNMENT: 5, COMPANION: 6, ROBOTICS: 7, VR: 8, PARTNER: 9, FACTORY: 10, NEURAL: 11, DEFENSE: 12,
-    ECONOMY: 13, LEGION: 14, HIVE: 15, MATRIX: 16, IMMORTALITY: 17, SPACE: 18, VIDEO: 19, CINEMA: 20
+    ECONOMY: 13, LEGION: 14, HIVE: 15, MATRIX: 16, IMMORTALITY: 17, SPACE: 18, VIDEO: 19, CINEMA: 20, CHIP: 21, INFERENCE: 22, TRAINING: 23, FAB: 24
   })
   const MARKET = Object.freeze({
     INFORMATION: 0, EDUCATION: 1, HEALTH: 2, INDUSTRY: 3, SCIENCE: 4, GOVERNMENT: 5
@@ -46,6 +46,10 @@ const GameCatalog = (() => {
    C1: ["聊天机器人","理解并回答用户的问题。",[]],
    C2: ["个人助理","替用户查资料、订票、安排行程。",["C1"]],
    C3: ["情感陪伴","记住多年来的人际关系和生活经历，陪用户度过人生中的重要时刻。",["C2"]],
+   H1: ["AI 芯片设计","用软件模拟电路，在自动实验室验证样片。设计定稿后，就能交给代工厂量产。",["A2","F2"],["委托代工","采购价 −35%"],["每批至少 20 卡","交付慢 4 周","red"]],
+   H2: ["推理芯片","把星核最常执行的运算做进电路，让同一台服务器接待更多用户。",["H1"],["用户和 AI 工程师","算力需求约 −30%"],["用户推理费","−25%"]],
+   H3: ["训练芯片","让芯片直接交换训练结果，减少等待。已开工的实验沿用原配置。",["H1"],["新能力实验","所需算力约 −30%"],["实验周费","−20%"],["自我改进","4 → 2 卡"]],
+   H4: ["自动化晶圆厂","机器人接管从晶圆加工到封装的生产线。新卡直接送进自家机房。",["H1","X1"],["自有算力","+12 卡 / 周"],["生产费","$48K / 周","red"],["算力中心","可停产或扩建"]],
    G1: ["AI 视频生成","输入分镜或上传一张图，生成几秒钟的镜头。",[],["每位用户的推理用量","同级产品的 2 倍","red"]],
    G2: ["AI 短视频","选个话题，星核就能写脚本、配音、剪片，按时更新频道。",["G1"]],
    G3: ["AI 影视制作","从选角到配音，星核能把整部剧本拍成电影。",["G2"]],
@@ -107,9 +111,15 @@ const GameCatalog = (() => {
    ['军用机器人',5,2,.65,[[2,58]],[['X8',58,4],['X14',72,5]]],
    ...worlds.map(([name],j)=>[name,[3,5,1,0,2,4][j],[3,2,0,1,1,0][j],0,[],[['W'+(j+1),82,6]]]),
    ['AI 影像',0,1,.22,[[1,26],[3,18]],[['G1',20,1],['G2',32,2],['G3',46,3],['G4',60,4]]],
-   ['沉浸式影视',0,1,.1,[[1,64]],[['X15',64,4]]]
+   ['沉浸式影视',0,1,.1,[[1,64]],[['X15',64,4]]],
+   ['AI 芯片设计',3,3,0,[[3,42]],[['H1',42,3]]],
+   ['推理芯片',3,3,0,[[3,50]],[['H2',50,4]]],
+   ['训练芯片',3,3,0,[[3,55]],[['H3',55,4]]],
+   ['自动化晶圆厂',3,2,0,[[2,65]],[['H4',65,6]]]
   ]
   const world=id=>id>=PRODUCT.ECONOMY&&id<=PRODUCT.SPACE
+  const internal=id=>id>=PRODUCT.CHIP&&id<=PRODUCT.FAB
+  const nonCommercial=id=>world(id)||internal(id)
   // Numbers are keyed by the actual project, independent of its position on a line.
   const perks={
    A2:{speed:15},A3:{discount:20},A4:{speed:20,sales:30,share:10},
@@ -153,7 +163,7 @@ const GameCatalog = (() => {
   const products=lines.map(([name,m,key,displacement],i)=>[name,m,key,step(i,0).skill,displacement,
     routes[i].map(p=>[p.name,p.lore,...p.effects])])
   const paths=lines.map(l=>l[4])
-  const milestones=lines.map((_,i)=>world(i)?[]:i===PRODUCT.CODE?[1,2,3,4]:limit(i)>1?[1,limit(i)]:[1])
+  const milestones=lines.map((_,i)=>nonCommercial(i)?[]:i===PRODUCT.CODE?[1,2,3,4]:limit(i)>1?[1,limit(i)]:[1])
   const acquisitionBonus=(id,level)=>1+Math.max(0,maturity(id,level)-1)*.12
   const stageFor=(id,k)=>step(id,k).tier>=6?2:step(id,k).tier>=4?1:0
   const maxLevel=7 // Economic maturity scale, independent of route length.
@@ -184,7 +194,9 @@ const GameCatalog = (() => {
   const budgets=productBudgets.map(([h,c,fee,weekly,weeks,field])=>({
    h,c,fee,weekly,weeks,field,scale:field?h*.19+c*.085:1,maxH:Math.max(5,h*2),maxC:Math.max(9,c*2)
   }))
-  const productBudget=(id,k)=>budgets[step(id,k).tier]
+  // Internal hardware has no sales to cover a commercial rollout.
+  const hardware=budgets.map((b,t)=>t===4?{...b,fee:360,weekly:14}:t===6?{...b,fee:1200,weekly:24}:b)
+  const productBudget=(id,k)=>(internal(id)?hardware:budgets)[step(id,k).tier]
   // Keep the same tuple for the weekly simulation and unlock reports. Name both
   // projects here so a change of level on a line cannot move a combination.
   function pair(name,a,b,effect){
@@ -203,7 +215,7 @@ const GameCatalog = (() => {
   return {
     PRODUCT, MARKET, SKILL, labCount, productJob, productId, startingSkills, stages, skills, research,
     markets, products, paths, milestones, maxLevel, stageFor, combos, endings, scales, productBudget,
-    acquisitionBonus, routes, owner, unlocked, bonus, limit, step, requires, missing, maturity, world, worlds
+    acquisitionBonus, routes, owner, unlocked, bonus, limit, step, requires, missing, maturity, world, internal, nonCommercial, worlds
   }
 })()
 if (typeof module !== 'undefined') module.exports = GameCatalog

@@ -88,6 +88,7 @@ const Unlocks=(()=>{
    const market=markets[products[id][1]][0]+'市场'
    const impact=line.lv||line.run?entry+(line.lv?'已完成。':'研发中。'):
     reasonBlocked?'已发现'+entry+'。'+reasonBlocked+'。':
+    D.isChip(id)?'可研发'+entry+'。完成后在算力中心使用。':
     D.isWorld(id)?'可以立项研发'+entry+'。达到奇点后，由你决定它的用途。':
     '可以开发'+entry+'，进入'+market+'。'
    add('line'+id,'project'+job,products[id][0],reason,impact,'产品工坊','project '+job)

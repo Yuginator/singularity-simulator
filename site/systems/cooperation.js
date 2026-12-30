@@ -1,5 +1,5 @@
 // Bilateral agreements live on the counterparty. No extra currency or turn.
-function Cooperation({products,isWorld,rivals,tree,pricing,round,sum,log,recordMove,economic}){
+function Cooperation({products,nonCommercial,rivals,tree,pricing,round,sum,log,recordMove,economic}){
  const term=26,rate=.2
  // Use the existing research/product and open/closed branches of the value tree.
  const values=[3,2,5,5,4,2]
@@ -66,7 +66,7 @@ function Cooperation({products,isWorld,rivals,tree,pricing,round,sum,log,recordM
    list.push({kind,id,before,after})
   }
   for(const t of r.portfolio)if(pricing.tier(t)>0)offer('sell',t.id)
-  g.lines.forEach((t,id)=>{if(!isWorld(id)&&t.lv&&pricing.tier(t)>0&&!t.pilotLeft)offer('buy',id)})
+  g.lines.forEach((t,id)=>{if(!nonCommercial(id)&&t.lv&&pricing.tier(t)>0&&!t.pilotLeft)offer('buy',id)})
   return list
  }
  function announce(g,i,kind,id,message){

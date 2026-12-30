@@ -88,6 +88,7 @@ function Ledger({
     recordWeek(g, f)
     spend(g, f.expense)
     spend(g, -f.income)
+    g.cards+=f.fab.output
     return f
   }
 

@@ -1,6 +1,6 @@
 // The workbench groups desks, not levels. A dependency may land halfway along another desk.
-const workGroups=['基础产品','衍生与组合','文明项目']
-const workGroup=id=>D.isWorld(id)?2:D.requires(id,0).length?1:0
+const workGroups=['基础产品','衍生与组合','文明项目','自研芯片']
+const workGroup=id=>D.isChip(id)?3:D.isWorld(id)?2:D.requires(id,0).length?1:0
 function switchGroup(j){
  const ids=D.catalog(g).filter(id=>workGroup(id)===j)
  const id=ids.find(k=>g.lines[k].run||g.lines[k].wait)??ids[0]

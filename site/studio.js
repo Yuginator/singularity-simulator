@@ -181,9 +181,10 @@ function stationSlot(i,button){
 function productStation(i,selected){
  const id=D.productId(i),t=g.lines[id],[name,,,,,steps]=products[id],done=t.lv===steps.length
  const blocked=t.wait?shortfall(D.launchCheck(g,i)):!done&&!t.run?gate(g,i):''
- const status=done?'◆ '+steps.at(-1)[0]:blocked?blocked.replace('需要','需').replace('缺少','缺'):
+ const chipStatus=D.isChip(id)&&done?['委托代工','推理费 −25%','实验周费 −20%',g.fabPaused?'已停产':'+'+D.capacity.production(g).output+' 卡 / 周'][id-D.PRODUCT.CHIP]:''
+ const status=chipStatus|| (done?'◆ '+steps.at(-1)[0]:blocked?blocked.replace('需要','需').replace('缺少','缺'):
   t.wait?'等待复工':t.run?(t.stop?'将暂停':'研发中')+' · '+remaining(i):
-  t.lv?'待续研':D.recentProduct(g,id)?'新方向':'待开发'
+  t.lv?'待续研':D.recentProduct(g,id)?'新方向':'待开发')
  const progress=steps.map((_,k)=>{
   const current=k===t.lv&&(t.run||t.interrupted)
   const fill=k<t.lv?100:current?Math.floor(t.p*100):0
@@ -227,12 +228,12 @@ function productOffice(i,line,single){
  const finished=t.lv===D.limit(id)
  const preview=finished||devMode&&t.lv===D.limit(id)-1&&!t.run&&!t.wait
  const room=B('project '+i,preview?futureCanvas(id):roomView(i),'zoomRoom',false,'查看'+name+(finished?'路线':'工位和资源'))
- const market=D.isWorld(id)?chip('文明级项目','gold'):access().industry&&access().market(m)?B('sector '+m,markets[m][0]+'市场 · 公司用户 '+headcount(D.audience.count(g.markets[m],m))+' ›','link'):''
+ const market=D.isChip(id)?chip('内部研发','blue'):D.isWorld(id)?chip('文明级项目','gold'):access().industry&&access().market(m)?B('sector '+m,markets[m][0]+'市场 · 公司用户 '+headcount(D.audience.count(g.markets[m],m))+' ›','link'):''
  const identity='<h2>'+appArt(id,32)+name+'</h2>'+comboButton(id)
  const header=pair(identity,single?headBtn(i):market,'productHeadline')
- const ledger=B('ledger '+i,line.net||t.lv?'<span>周净利</span>'+shortProfit(line.net)+' ›':'项目账单 ›','lineProfit')
+ const ledger=B('ledger '+i,D.isChip(id)?'项目账单 ›':line.net||t.lv?'<span>周净利</span>'+shortProfit(line.net)+' ›':'项目账单 ›','lineProfit')
 
- const actions=t.lv&&!D.isWorld(id)?priceLink(id,line.pressure)+pilotLink(id):''
+ const actions=t.lv&&!D.nonCommercial(id)?priceLink(id,line.pressure)+pilotLink(id):''
  const refer=t.referral
  const referral=refer?.through>=g.week?label(refer.name+'推荐 · 获客 +'+refer.boost+'% · 余 '+(refer.through-g.week+1)+' 周','green'):''
  return '<div class="workScene">'+header+room+
@@ -288,7 +289,7 @@ function productBench(i,line,single){
  const state=label(tag,done||t.run?'green':check?.reason?'gold':'muted')
  const heading=pair('<h3>'+stage+'</h3>'+state,duration?'<strong>'+duration+'</strong>':'','stageHead')
  const progress=t.run||t.interrupted?bar(t.p*100,t.wait?'gold':'green',i):''
- const primary=done&&D.isWorld(id)?commandButton(id)+B('goal',g.stage===3?'决定世界走向 ›':'查看奇点进度 ›','primary grow'):done?commandButton(id)||B('route '+id,'查看研发路线 ›','btn grow'):
+ const primary=done&&D.isChip(id)?B('shop 2','算力中心 ›','primary grow'):done&&D.isWorld(id)?commandButton(id)+B('goal',g.stage===3?'决定世界走向 ›':'查看奇点进度 ›','primary grow'):done?commandButton(id)||B('route '+id,'查看研发路线 ›','btn grow'):
   check?productBarrier(i,check):B('project '+i,(t.run?'管理项目':t.lv?'继续研发':'开发产品')+' ›','primary grow')
  const control=renewalButton(i,'link')
  const auto=t.wait&&!t.interrupted?'条件满足后自动续研':t.stop?'本阶段后暂停':'自动续研已开启'
@@ -362,7 +363,7 @@ function powerPanel(id){
  if(id===D.PRODUCT.LEGION){
   const {relief,share:gain,support,reg}=D.deployment(g)
   const orders=markets.map(([name],i)=>{
-   const m=g.markets[i],open=relief||g.lines.some((t,j)=>t.lv&&!D.isWorld(j)&&products[j][1]===i)
+   const m=g.markets[i],open=relief||g.lines.some((t,j)=>t.lv&&!D.nonCommercial(j)&&products[j][1]===i)
    const why=m.garrison?'已驻军':m.relief?'救援中':!open?'尚未进入该市场':!D.brigades(g)?'没有待命军团':''
    return order('occupy '+i,D.cities[i]+' · '+name,relief?'heart':'flag','',
     why?[]:relief?[good('重建水电设施','填补 5% 生活缺口')]:[compare('市场份额',m.share,round(cap(m.share+gain)),'%')],0,why)

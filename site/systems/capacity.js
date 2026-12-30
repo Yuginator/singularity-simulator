@@ -1,6 +1,6 @@
 // Only owned cards can be locked into a project. A burst of traffic must
 // never make an engineer or a committed card available to another team.
-function Capacity({all,allocation,aiCost,leadCards,selfCards,labCount,robots,log,sum,forecastMarkets,intensity}){
+function Capacity({all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,robots,log,sum,forecastMarkets,intensity}){
  const policies=['研发优先','均衡分配','用户优先']
  const rent=.5 // $5,000 per card-week
  const defaults=()=>({policy:1,auto:false,budget:10})
@@ -28,8 +28,8 @@ function Capacity({all,allocation,aiCost,leadCards,selfCards,labCount,robots,log
  const efficiency=skill=>Math.max(.25,1.2-skill/100)
  function snapshot(g,outputs=forecastMarkets(g).outputs){
   const a=allocation(g),jobs=all(g),self=selfCards(g)
-  const workers=a.bots*aiCost(g),leaders=sum(jobs.map(leadCards))
-  const fixed=a.used.map(u=>u.cards-u.bots*aiCost(g))
+  const workers=sum(a.used.map(u=>workerCards(g,u.bots))),leaders=sum(jobs.map(leadCards))
+  const fixed=a.used.map(u=>u.cards-workerCards(g,u.bots))
   const lab=sum(fixed.slice(0,labCount))+self,product=sum(fixed.slice(labCount))
   const inference=g.lines.map(()=>0)
   // Split each market's installed base once, including free users.
@@ -38,7 +38,7 @@ function Capacity({all,allocation,aiCost,leadCards,selfCards,labCount,robots,log
    if(!row.interest)continue
    const audience=g.markets[m].use*row.billable/10000
    for(const p of row.items){
-    const load=audience*(p.interest/row.interest)*intensity(p)*(24+12*(p.depth??p.lv))*efficiency(g.skills[3])
+    const load=audience*(p.interest/row.interest)*intensity(p)*(24+12*(p.depth??p.lv))*efficiency(g.skills[3])*(unlocked(g,'H2')?.7:1)
     inference[p.id]=Math.round(load*10)/10
    }
   }
@@ -53,7 +53,7 @@ function Capacity({all,allocation,aiCost,leadCards,selfCards,labCount,robots,log
   const n=(prev?.count||0)+count
   const org=Math.max(0,...g.team.map(k=>g.candidates[k][1][3]))
   const weeks=hiring?Math.ceil(1.4*Math.sqrt(n)-.4):Math.ceil(2*Math.sqrt(n))
-  const duration=hiring?Math.max(1,Math.ceil(weeks*(1-org*.0035))):weeks
+  const duration=kind===7?20:kind===6?weeks+4:hiring?Math.max(1,Math.ceil(weeks*(1-org*.0035))):weeks
   return {kind,count:n,start:g.week,due:g.week+duration}
  }
  function schedule(g,kind,count){
@@ -67,11 +67,14 @@ function Capacity({all,allocation,aiCost,leadCards,selfCards,labCount,robots,log
   if(!g.orders)return
   g.orders=g.orders.filter(o=>{
    if(o.due>g.week)return true
-   if(o.kind===0){
+   if(o.kind===7){
+    g.expansions=(g.expansions||0)+1
+    log(g,'机房','晶圆厂扩建完成，每周可多生产 12 卡。')
+   }else if(o.kind===0){
     if(!robots(g)){g.people+=o.count;log(g,'招聘',o.count+' 名工程师到岗。')}
    }else{
     g.cards+=4*o.count
-    log(g,'机房','数据中心投用，算力 +'+4*o.count+'。')
+    log(g,'机房',(o.kind===6?'代工交付':'数据中心投用')+'，算力 +'+4*o.count+'。')
    }
    return false
   })
@@ -83,6 +86,17 @@ function Capacity({all,allocation,aiCost,leadCards,selfCards,labCount,robots,log
   log(g,'团队','裁撤了 '+count+' 名空闲工程师。')
   return true
  }
- return {policies,rent,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}
+ function production(g){
+  const lines=unlocked(g,'H4')?1+(g.expansions||0):0
+  const potential=12*lines,cost=Math.round(potential*4)/10
+  const running=!g.fabPaused&&g.cash>=cost
+  return {lines,potential,cost,output:running?potential:0,fee:running?cost:0}
+ }
+ function toggleFab(g){
+  if(g.end||g.queue.length||!unlocked(g,'H4'))return false
+  g.fabPaused=!g.fabPaused
+  return true
+ }
+ return {production,toggleFab,policies,rent,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}
 }
 if(typeof module!=='undefined')module.exports=Capacity

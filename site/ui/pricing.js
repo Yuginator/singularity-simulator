@@ -2,7 +2,7 @@
 const priceName=t=>D.pricing.tiers[D.pricing.tier(t)][0]
 function priceLink(id,pressure){
  const t=g.lines[id]
- return t.lv&&!D.isWorld(id)?B('pricing '+id,(pressure?label('竞品领先 · ','gold'):'')+'定价 · '+(t.pilotLeft?'试点':priceName(t)),'btn compact'):''
+ return t.lv&&!D.nonCommercial(id)?B('pricing '+id,(pressure?label('竞品领先 · ','gold'):'')+'定价 · '+(t.pilotLeft?'试点':priceName(t)),'btn compact'):''
 }
 function priceFlag(){
  const n=g.priceNews
@@ -44,7 +44,7 @@ function rivalPricing(competitors,news){
 }
 function pricePanel(id){
  const t=g.lines[id],m=products[id][1],price=D.pricing
- if(!t.lv||D.isWorld(id))return
+ if(!t.lv||D.nonCommercial(id))return
  const selected=price.tier(t),wait=price.wait(g,t),pilot=t.pilotLeft
  const report=D.operations(g),line=report.lines[D.productJob(id)],out=report.f.outputs[m]
  const news=g.priceNews?.id===id&&g.week-g.priceNews.week<4?g.priceNews:null

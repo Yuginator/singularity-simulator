@@ -37,7 +37,7 @@ function resourceBreakdown(c,staff,hover=false){
  line(1,staff?'研究院':'模型研究',staff?mix[1]:c.lab,labs,mix[1])
  line(2,staff?'产品工坊':'产品研发',staff?mix[2]:c.product,perJob.slice(D.labCount),mix[2])
  if(!staff&&(c.staff||D.canBot(g)||devMode))line(3,'AI 员工',c.staff,jobs.flatMap((t,i)=>[
-  [i,a.used[i].bots*D.aiCost(g),title(i)+' · AI 工程师 ×'+a.used[i].bots],
+  [i,D.workerCards(g,a.used[i].bots),title(i)+' · AI 工程师 ×'+a.used[i].bots],
   [i,D.leadCards(t,i),title(i)+' · AI 负责人']
  ]))
  line(4,'空闲',mix[4])
@@ -49,12 +49,12 @@ function resourceHint(staff){
   loadBar(c,staff)+resourceBreakdown(c,staff,true)+
   (staff?orderProgress(0,true)+(c.bots?pair('AI 工程师','<b>'+c.bots+' 名 · '+c.workers+' 卡</b>'):''):(c.rented?pair('自有 '+c.owned,'<span>云端 '+c.rented+'</span>'):'')+
    (c.short?pair(label('缺口 '+c.short,'red'),'服务 '+utilization(c.service)+' · 研发 '+utilization(c.pace)):'')+orderProgress(2,true))+
-  pair(staff?'工程师周薪':'每周成本','<b class="gold">'+dollars(staff?-g.people*.46:-f.power,true)+'</b>')+'</div>'
+  pair(staff?'工程师周薪':'机房周费','<b class="gold">'+dollars(staff?-g.people*.46:-f.power,true)+'</b>')+'</div>'
 }
 function orderProgress(kind,brief=false){
- return (g.orders||[]).filter(o=>o.kind===kind).map(o=>{
+ return (g.orders||[]).filter(o=>o.kind===kind||kind===2&&[6,7].includes(o.kind)).map(o=>{
   const left=o.due-g.week
-  return '<div class="buildTime">'+pair(kind?'在建　+'+o.count*4+' 卡':'招聘中　+'+o.count+' 人','<span>还需 '+left+' 周</span>')+
+  return '<div class="buildTime">'+pair(o.kind===7?'晶圆厂扩建':kind?(o.kind===6?'代工　+':'在建　+')+o.count*4+' 卡':'招聘中　+'+o.count+' 人','<span>还需 '+left+' 周</span>')+
    (brief?'':bar(100*(g.week-o.start)/(o.due-o.start),'blue'))+'</div>'
  }).join('')
 }
@@ -76,6 +76,21 @@ function quoteOrder(){
   '<small>'+(kind?'维护费 ':'周薪 ')+money(-(kind?.54:.46)*n,true)+(kind?' / 周':'')+'</small>')+
   B('buy '+kind+' '+n,(fee>g.cash?'资金不足':(kind?'建设 ':'招聘 ')+units)+'　'+dollars(-fee,true),'primary wide',fee>g.cash||!!inspecting)+
   (fee>g.cash?B('shop 0','融资 ›','link gap'):'')
+ if(kind===2&&D.unlocked(g,'H1')){
+  const order=D.capacity.order(g,6,n),cost=round(D.prices(g)[6]*n)
+  $('orderCost').innerHTML+=pair('<b>委托代工</b>',n<5?'至少 20 卡':(order.count>n?'合计 '+order.count*4+' 卡 · ':'')+(order.due-g.week)+' 周后投用','gap')+
+   (n<5?B('batch 2 5','选 20 卡 · 采购价 −35%','btn wide'):B('buy 6 '+n,(cost>g.cash?'资金不足':'代工 '+units)+'　'+dollars(-cost,true),'btn wide',cost>g.cash||!!inspecting))
+ }
+}
+function fabPanel(f){
+ const {lines,potential,cost,output,fee}=f.fab
+ if(!lines)return ''
+ const expansion=g.orders?.some(o=>o.kind===7),price=D.prices(g)[7]
+ return '<div class="fabPanel">'+pair('<b>自动化晶圆厂 × '+lines+'</b>',output?label('+'+output+' 卡 / 周','green'):label(g.fabPaused?'已停产':'资金不足','gold'))+
+  pair(output?'每周生产费':'开工后每周 +'+potential+' 卡',money(-(fee||cost),true))+
+  pair(B('toggleFab',g.fabPaused?'恢复生产':'暂停生产','btn'),expansion?'扩建中':B('buy 7 1','扩建 · '+dollars(-price,true),'btn',price>g.cash||!!inspecting))+
+  '<small>新卡每周收维护费，停产后已有的卡仍需维护。</small>'+
+  (expansion?'':'<small>扩建需 20 周，每周多产 12 卡，生产费增加 $48K。</small>')+'</div>'
 }
 function engineerPanel(){
  const c=D.capacity.snapshot(g),auto=robots(g)
@@ -137,7 +152,9 @@ function showCapacity(){
   c.short?label('缺 '+c.short+' 卡','red'):label('空闲 '+c.free+' 卡','green'),'gap')+
   loadBar(c)+(c.short?'<small>已分配 / 需求'+(c.staff?' · AI 员工优先':'')+'</small>':'')+resourceBreakdown(c,false)+
   (dispatch?pair('自有 '+c.owned+' 卡','<span>云端 '+c.rented+' 卡</span>','gap'):'')+
-  pair('每周成本',money(-f.power,true))+(dispatch?'<small>开工需自有算力。云算力按周补缺，需求下降时自动退租。</small>':'')
+  pair('机房周费',money(-f.power,true))+(dispatch?'<small>开工需自有算力。云算力按周补缺，需求下降时自动退租。</small>':'')+
+  (D.unlocked(g,'H2')?pair('推理芯片',label('推理费 −25%','green')):'')+
+  (D.unlocked(g,'H3')?pair('训练芯片',label('能力实验周费 −20%','green')):'')+fabPanel(f)
  $('rackStats').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i])
  draw($('rackStats'));readOnly($('rackStats'))
  if(!dispatch)return
@@ -151,6 +168,12 @@ function showCapacity(){
  button.disabled=!changed||!!inspecting
  button.textContent=changed?'应用策略':'当前策略'
  button.classList.toggle('primary',changed)
+ const sub=dialog.querySelector('[data-do^="buy 6"]')
+ if(sub)sub.disabled=changed||!!inspecting||round(+$('orderQty').value*D.prices(g)[6])>g.cash
+ for(const action of ['toggleFab','buy 7 1']){
+  const el=dialog.querySelector('[data-do="'+action+'"]')
+  if(el)el.disabled=changed||!!inspecting||action==='buy 7 1'&&g.cash<D.prices(g)[7]
+ }
  // Avoid committing a second action against an unsaved preview.
  dialog.querySelector('[data-do^="buy 2"]')?.toggleAttribute('disabled',changed||!!inspecting||+ $('orderQty').value*D.prices(g)[2]>g.cash)
 }
