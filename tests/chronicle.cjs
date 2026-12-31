@@ -145,12 +145,12 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
  assert.equal(D.economic(g).growth[5],before*4)
  assert.ok(!D.startPilot(g,5))
  for(let j=0;j<13;j++){
-  assert.equal(D.economic(g).outputs[5].sales,0)
+  assert.equal(D.economic(g).outputs[D.MARKET.INDUSTRY].sales,0)
   assert.ok(D.tick(g))
   while(g.queue.length)assert.ok(D.choose(g,0))
   if(j===6)g=reload(g)
  }
- assert.ok(!g.lines[5].pilotLeft&&D.economic(g).outputs[5].sales>0)
+ assert.ok(!g.lines[5].pilotLeft&&D.economic(g).outputs[D.MARKET.INDUSTRY].sales>0)
  assert.ok(!D.startPilot(g,5))
  assert.equal(D.world.decision(g),undefined)
  g.week=at('contract').week

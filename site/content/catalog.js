@@ -1,12 +1,13 @@
 // IDs are persisted. Append new IDs, never renumber a shipped product.
 // One entry owns its route, discovery, rollout cost and acquisition rules.
 const GameCatalog = (() => {
+  // PRODUCT.GOVERNMENT is the persisted enterprise agent line, including its public procurement pilot.
   const PRODUCT = Object.freeze({
     CHAT: 0, CODE: 1, TUTOR: 2, MEDICINE: 3, SCIENCE: 4, GOVERNMENT: 5, COMPANION: 6, ROBOTICS: 7, VR: 8, PARTNER: 9, FACTORY: 10, NEURAL: 11, DEFENSE: 12,
     ECONOMY: 13, LEGION: 14, HIVE: 15, MATRIX: 16, IMMORTALITY: 17, SPACE: 18, VIDEO: 19, CINEMA: 20, CHIP: 21, INFERENCE: 22, TRAINING: 23, FAB: 24
   })
   const MARKET = Object.freeze({
-    INFORMATION: 0, EDUCATION: 1, HEALTH: 2, INDUSTRY: 3, SCIENCE: 4, GOVERNMENT: 5
+    INFORMATION: 0, EDUCATION: 1, HEALTH: 2, INDUSTRY: 3, SCIENCE: 4, GOVERNMENT: 5, ENTERTAINMENT: 6
   })
   const SKILL = Object.freeze({
     REASONING: 0, PERCEPTION: 1, ACTION: 2, EFFICIENCY: 3, ALIGNMENT: 4
@@ -21,13 +22,15 @@ const GameCatalog = (() => {
    ['模型压缩','让同一台服务器同时服务更多用户。','降低推理开销，减少 AI 员工占用的算力'],
    ['对齐研究','把人类的否决意见写进训练样本。','让星核遵守你的决定']
   ]
+  // Name, majority reward, effect, planning weight, initial adoption (%).
   const markets=[
-   ['信息','用户主动反馈','对齐研究加快 20%',1.04],
-   ['教育','人才培养','所有产品研发加快 20%',.95],
-   ['医疗','公共信任','每周公众支持率提高 0.6 个百分点',1.15],
-   ['工商业','规模采购','扩建机房降价 40%',1.28],
-   ['科研','联合研究','研究院所有实验加快 25%',1.06],
-   ['政府','政策顾问','游说效果提高 50%，每周监管强度下降 0.35 点',1.18]
+   ['信息','用户主动反馈','对齐研究加快 20%',1.04,16],
+   ['教育','人才培养','所有产品研发加快 20%',.95,11],
+   ['医疗','公共信任','每周公众支持率提高 0.6 个百分点',1.15,8],
+   ['工商业','规模采购','扩建机房降价 40%',1.28,14],
+   ['科研','联合研究','研究院所有实验加快 25%',1.06,6],
+   ['政府','政策顾问','游说效果提高 50%，每周监管强度下降 0.35 点',1.18,5],
+   ['娱乐','渲染优化','娱乐市场推理费降低 15%',1,12]
   ]
 
   const labCount = skills.length
@@ -101,17 +104,17 @@ const GameCatalog = (() => {
    ['私人导师',1,0,.18,[[0,28]],[['C4',26,1],['X10',70,5]]],
    ['生物医学',2,1,.3,[[1,32],[0,24]],[['E1',24,1],['E2',38,2],['E3',52,3],['X7',64,4],['X13',76,5]]],
    ['科学研究',4,0,.28,[[0,42],[3,30]],[['F1',32,1],['F2',44,2],['F3',56,3],['F4',64,4],['X9',76,5]]],
-   ['企业智能体',5,2,.45,[[2,36]],[['X2',36,3],['X12',66,5]]],
+   ['企业智能体',MARKET.INDUSTRY,2,.45,[[2,36]],[['X2',36,3],['X12',66,5]]],
    ['情感陪伴',0,1,.08,[[1,24]],[['C3',24,2],['C5',52,4]]],
    ['机器人',3,2,.95,[[2,44],[1,36]],[['B1',34,1],['B2',46,2],['B3',56,3]]],
-   ['虚拟现实',0,1,.12,[[1,28],[3,20]],[['D1',22,1],['D2',36,2],['D3',52,3],['D4',72,5]]],
+   ['虚拟现实',MARKET.ENTERTAINMENT,1,.12,[[1,28],[3,20]],[['D1',22,1],['D2',36,2],['D3',52,3],['D4',72,5]]],
    ['AI 伴侣',0,1,.16,[[1,48]],[['X3',48,4]]],
    ['无人工厂',3,2,1,[[2,50]],[['X1',50,4]]],
    ['脑机接口',2,1,.18,[[1,46]],[['X6',46,3],['X11',68,5]]],
-   ['军用机器人',5,2,.65,[[2,58]],[['X8',58,4],['X14',72,5]]],
-   ...worlds.map(([name],j)=>[name,[3,5,1,0,2,4][j],[3,2,0,1,1,0][j],0,[],[['W'+(j+1),82,6]]]),
-   ['AI 影像',0,1,.22,[[1,26],[3,18]],[['G1',20,1],['G2',32,2],['G3',46,3],['G4',60,4]]],
-   ['沉浸式影视',0,1,.1,[[1,64]],[['X15',64,4]]],
+   ['军用机器人',MARKET.GOVERNMENT,2,.65,[[2,58]],[['X8',58,4],['X14',72,5]]],
+   ...worlds.map(([name],j)=>[name,[3,5,1,MARKET.ENTERTAINMENT,2,4][j],[3,2,0,1,1,0][j],0,[],[['W'+(j+1),82,6]]]),
+   ['AI 影像',MARKET.ENTERTAINMENT,1,.22,[[1,26],[3,18]],[['G1',20,1],['G2',32,2],['G3',46,3],['G4',60,4]]],
+   ['沉浸式影视',MARKET.ENTERTAINMENT,1,.1,[[1,64]],[['X15',64,4]]],
    ['AI 芯片设计',3,3,0,[[3,42]],[['H1',42,3]]],
    ['推理芯片',3,3,0,[[3,50]],[['H2',50,4]]],
    ['训练芯片',3,3,0,[[3,55]],[['H3',55,4]]],

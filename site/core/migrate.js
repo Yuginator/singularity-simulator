@@ -1,7 +1,7 @@
 function SaveMigration({leadership,
   log, openingDate, planDefaults, rights, initTalent, discover, initRivals,
   initPortfolios, maxLevel, initShares, migrateCapital, enterprise, all, title,
-  job, prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivalCount
+  job, prepareRenewal, releaseStalled, PRODUCT, MARKET, audience, productJob, products, skills, markets, rivalCount
 }) {
   // Refuse truncated saves before migrating or allowing an autosave.
   function compatible(g) {
@@ -11,7 +11,42 @@ function SaveMigration({leadership,
       [g.queue, g.team, g.log, g.rights].every(Array.isArray) && g.rights.length===rights.length &&
       Array.isArray(g.skills) && g.skills.length === skills.length && g.skills.every(Number.isFinite) &&
       (rows(g.lines, products.length)||rows(g.lines, PRODUCT.CHIP)||rows(g.lines, PRODUCT.VIDEO)) && rows(g.labs, skills.length) &&
-      rows(g.markets, markets.length) && rows(g.foes, rivalCount)
+      (rows(g.markets, markets.length)||rows(g.markets, MARKET.ENTERTAINMENT)) && rows(g.foes, rivalCount)
+  }
+
+  // Old saves tracked sector accounts, not individual subscriptions. Allocate
+  // a firm's old customers once, in proportion to its live lines in each group.
+  function splitMarkets(g){
+   const {INFORMATION,ENTERTAINMENT,INDUSTRY,GOVERNMENT}=MARKET
+   const firms=[g.lines.flatMap((t,id)=>t.lv?[id]:[]),...g.foes.map(r=>r.portfolio.map(t=>t.id))]
+   g.markets.push({use:markets[ENTERTAINMENT][4],share:0,delta:0,others:[...g.foes.map(()=>0),100]})
+   const counts=i=>firms.map((_,k)=>audience.count(g.markets[i],i,k))
+   function write(i,users){
+    const m=g.markets[i],sum=users.reduce((a,b)=>a+b,0)
+    m.use=Math.max(m.use,Math.min(100,Math.ceil(sum*1000/audience.sectors[i].size)/10))
+    const total=audience.total(i,m.use)
+    const shares=audience.split(1000,[...users,total?Math.max(0,total-sum):1]).map(n=>n/10)
+    m.share=shares[0];m.others=shares.slice(1);m.delta=0
+    delete m.accounts;delete m.flow;delete m.shareHistory
+   }
+   function move(from,to,group,keep){
+    const source=counts(from),dest=counts(to)
+    firms.forEach((ids,k)=>{
+     const n=ids.filter(group).length,other=ids.filter(keep).length
+     if(!n)return
+     const moved=Math.round(source[k]*n/(n+other))
+     source[k]-=moved;dest[k]+=moved
+    })
+    write(from,source);write(to,dest)
+   }
+   move(INFORMATION,ENTERTAINMENT,id=>[PRODUCT.VIDEO,PRODUCT.CINEMA,PRODUCT.VR].includes(id),
+    id=>[PRODUCT.CHAT,PRODUCT.COMPANION,PRODUCT.PARTNER].includes(id))
+   move(GOVERNMENT,INDUSTRY,id=>id===PRODUCT.GOVERNMENT,id=>id===PRODUCT.DEFENSE)
+   if(g.firstMarkets)g.firstMarkets.push(g.markets[ENTERTAINMENT].share>50)
+   for(const {profile} of g.foes){
+    if(profile.brand[2]==='企业服务')profile.brand[3]=INDUSTRY
+    if(profile.brand[2]==='数字娱乐')profile.brand[3]=ENTERTAINMENT
+   }
   }
 
   function restore(g){
@@ -86,6 +121,7 @@ function SaveMigration({leadership,
     delete g.offeredHandover
    }
    initShares(g)
+   if(g.markets.length===MARKET.ENTERTAINMENT)splitMarkets(g)
    migrateCapital(g)
    enterprise.init(g)
    // Older saves can have two human posts. Favor work in progress, then tab order.

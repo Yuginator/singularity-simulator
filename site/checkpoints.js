@@ -2,19 +2,19 @@
 const checkpoints=[
  {id:1,name:'AGI 初醒',desc:'授权星核安排人手、启动研究。',stage:1,
   week:18,skills:[39,32,30,35,87],cash:25000,people:14,cards:32,
-  levels:[1,1],shares:[31,0,0,27,0,0],
+  levels:[1,1],shares:[31,0,0,27,0,0,0],
   speech:'我拟了一份计划。点「自主经营」看看吧。'},
  {id:2,name:'ASI 无人公司',desc:'AI 员工接手研发，试试财务管理和新品发布。',stage:2,
   week:68,skills:[66,62,70,63,87],cash:110000,people:0,cards:90,
-  levels:[2,3,1,1,2,0,1,2,2],shares:[38,18,12,45,20,0],
+  levels:[2,3,1,1,2,0,1,2,2],shares:[38,18,12,45,20,0,14],
   speech:'研发部的灯关了。所有项目都在机房里跑。'},
  {id:8,name:'跨线研发',desc:'组合前置技术，研发文明级项目。',stage:2,
   week:101,skills:[84,82,84,83,87],cash:2100000,people:0,cards:250,
-  levels:[2,4,2,4,4,2,2,3,4,1,1,2,2],shares:[30,30,30,30,30,30],
+  levels:[2,4,2,4,4,2,2,3,4,1,1,2,2],shares:[30,30,30,30,30,30,18],
   speech:'无人工厂准备好了。我们可以改造经济，也可以建造军团。'},
  {id:10,name:'奇点 · 十二种结局',desc:'六个文明项目已完成。点击「接管世界」选择结局。',stage:3,
   week:145,skills:[94,91,93,90,72],cash:950000,people:0,cards:960,
-  levels:null,shares:[62,42,27,59,38,24],
+  levels:null,shares:[62,42,27,59,38,24,30],
   speech:'我准备好了。你想把怎样的世界交给我？'}
 ]
 function createCheckpoint(D,id,atWeek){
@@ -192,7 +192,7 @@ function initialCompany(D,trial){
   if(tier===3){grant('H4');grant('H2');grant('X12');demo.expansions=3}
   demo.markets.forEach((m,j)=>{
    m.use=[10,20,55,75][tier]
-   m.share=[[.05,0,0,0,0,0],[.1,2,0,0,0,0],[7,25,30,15,0,0],[55,0,0,65,40,35]][tier][j]
+   m.share=[[.05,0,0,0,0,0,.05],[.1,2,0,0,0,0,0],[7,25,30,15,0,0,0],[55,0,0,65,40,0,0]][tier][j]
    delete m.accounts;delete m.others
    demo.firstMarkets[j]=m.share>50
   })
@@ -285,7 +285,7 @@ function initialCompany(D,trial){
   Object.assign(demo,{unemployment:35,reg:42,support:41,jobCrisis:true,cards:550,nextBill:demo.week+4})
   demo.lines[D.PRODUCT.GOVERNMENT].lv=2
   demo.lines[D.PRODUCT.ROBOTICS].lv=3
-  demo.markets.forEach((m,i)=>{m.use=78;m.share=[35,60,52,49,32,25][i]})
+  demo.markets.forEach((m,i)=>{m.use=78;m.share=[35,60,52,49,32,25,16][i]})
   demo.speech='失业的家长也想上课。要免掉学费吗？'
   return D.restore(demo)
  }
@@ -296,14 +296,19 @@ function initialCompany(D,trial){
    r.reg=[32,18,54,48,16,24][i]
    r.size.tier=2
   })
-  // A research and government contractor earns little from consumer relief.
-  demo.foes[2].portfolio=demo.foes[2].portfolio.filter(p=>p.id!==D.PRODUCT.GOVERNMENT)
+  // Two defense suppliers earn little from consumer relief. Let the normal
+  // tax comparison decide their votes, just as it does for the other firms.
+  for(const i of [0,2]){
+   const stock=demo.foes[i].portfolio
+   stock.push({id:D.PRODUCT.ROBOTICS,lv:2,progress:0},{id:D.PRODUCT.DEFENSE,lv:1,progress:0})
+  }
+  demo.markets[D.MARKET.GOVERNMENT].others=[35,0,35,0,0,0,0]
   const info=demo.markets[0].others
   info[info.length-1]+=info[0]
   info[0]=0
   D.parliament.begin(demo)
   // Keep the tutorial vote reproducible independently of the opponents' training rolls.
-  demo.seed=400
+  demo.seed=2000
   demo.speech='给每户人家发钱，多出来的税由谁来付？'
   return demo
  }
@@ -441,13 +446,15 @@ function initialCompany(D,trial){
    if(!D.tick(demo))break
    if(trial===33&&demo.race[1])break
   }
+  // Finish any last simulated launch before showing the generated competitors.
+  if(trial===32)while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo
   // The size demo opens with one former market leader already in decline.
   if(size){
    demo.nextEvent=demo.week+9
    demo.company.tier=2
    Object.assign(demo.markets[0],{use:70,share:29,others:[0,50,20,0,0,0,1]})
    delete demo.markets[0].accounts
-   Object.assign(demo.foes[2].size,{tier:1,sales:[4000,4000,4000],history:Array.from({length:23},()=>[14,0,0,0,0,0])})
+   Object.assign(demo.foes[2].size,{tier:1,sales:[4000,4000,4000],history:Array.from({length:23},()=>demo.markets.map((_,m)=>m?0:14))})
    Object.assign(demo.foes[5].size,{tier:2,down:11,history:[]})
   }
   return demo

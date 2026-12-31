@@ -77,7 +77,7 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
   })
  }
  function interest(g,r,i,id,benefit){
-  const consumer=r.portfolio.some(t=>products[t.id][1]<=MARKET.EDUCATION)
+  const consumer=r.portfolio.some(t=>[MARKET.INFORMATION,MARKET.EDUCATION,MARKET.ENTERTAINMENT].includes(products[t.id][1]))
   const industry=r.portfolio.some(t=>products[t.id][1]===MARKET.INDUSTRY)
   const large=r.size.tier>=2
   switch(id){

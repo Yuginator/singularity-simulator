@@ -13,7 +13,7 @@ assert.match(D.gate(g,D.productJob(VR)),/沉浸式影视/)
 assert.ok(D.prioritize(g,'W4')===false)
 for(const id of [VIDEO,CINEMA]){
  assert.equal(D.isWorld(id),false)
- assert.equal(D.products[id][1],0)
+ assert.equal(D.products[id][1],D.MARKET.ENTERTAINMENT)
 }
 const item=id=>D.economic(g).outputs[D.products[id][1]].board[0].items.find(t=>t.id===id)
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' vs '+b)

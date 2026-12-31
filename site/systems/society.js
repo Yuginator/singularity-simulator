@@ -17,7 +17,7 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
  function outlook(g){
   const power=purchasingPower(g),loss=1-power/100
   const demand=[-loss,-.85*loss,-.24*loss,
-   Math.min(.18,loss*.95)-Math.max(0,loss-.25)*1.15,-.52*loss,.12*loss]
+   Math.min(.18,loss*.95)-Math.max(0,loss-.25)*1.15,-.52*loss,.12*loss,-1.2*loss]
   const phase=['就业平稳','招工放缓','就业承压','消费低迷','经济衰退','经济危机','大规模失业','就业危机'][curve.filter(([x])=>g.unemployment>x).length]
   return {power,loss,demand,phase}
  }
@@ -79,7 +79,7 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
      // People see posted prices even if they use another product. Split the
      // firm's reach equally for this signal only, so pricing one service out
      // of reach can't erase the backlash by making its customer count tiny.
-     if(m===MARKET.INFORMATION||m===MARKET.EDUCATION||m===MARKET.HEALTH)
+     if(m===MARKET.INFORMATION||m===MARKET.ENTERTAINMENT||m===MARKET.EDUCATION||m===MARKET.HEALTH)
       access+=reach/row.items.length*({0:1.8,2:.55,3:0,4:-.9}[p.price])
     }
    }

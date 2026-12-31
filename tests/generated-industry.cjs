@@ -17,11 +17,15 @@ for(let seed=1;seed<=300;seed++){
  for(const r of firms){
   assert.ok([1,2].includes(r.ethos.active.length))
   assert.ok(r.profile.goals.every(key=>D.owner[key]&&!D.nonCommercial(D.owner[key].id)))
-  specialties.add(r.profile.brand[2])
+  const [,,style,home]=r.profile.brand
+  if(style==='数字娱乐')assert.equal(home,D.MARKET.ENTERTAINMENT)
+  if(style==='企业服务')assert.equal(home,D.MARKET.INDUSTRY)
+  if(style==='国防科技')assert.equal(home,D.MARKET.GOVERNMENT)
+  specialties.add(style)
  }
  populations.add(firms.map(r=>r.profile.brand[2]).sort().join())
 }
-assert.equal(specialties.size,8)
+assert.equal(specialties.size,9)
 assert.ok(populations.size>100)
 {
  const g=D.founding(295)

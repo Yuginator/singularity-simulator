@@ -7,7 +7,8 @@ function district(canvas,i){
   ['#163462','#3b98ae','#ffdfbd','#528998','#255477','#86fff4','#ff767e'],
   ['#35244c','#ad4852','#ffa857','#964651','#532d49','#ffc06e','#ff7443'],
   ['#100e3a','#4c449c','#c782e6','#605399','#302b68','#83dbff','#d094ff'],
-  ['#212a61','#62679c','#ffa993','#70638b','#353e6b','#ffe1a4','#89bdff']
+  ['#212a61','#62679c','#ffa993','#70638b','#353e6b','#ffe1a4','#89bdff'],
+  ['#1a1049','#652695','#fa639e','#693779','#321b5a','#81faff','#ff78c6']
  ][i]
  const dark='#101930',shadow='#212846',cream='#ffe6b4'
  let seed=531+i*131
@@ -22,7 +23,7 @@ function district(canvas,i){
   r(0,j,176,1,(j<28?haze:horizon)+Math.round(j%28*255/28).toString(16).padStart(2,'0'))
  }
  for(let n=0;n<46;n++)r(rand(176),rand(28),1,1,'#ffffff99')
- const sunX=[85,140,84,145,146,79][i]
+ const sunX=[85,140,84,145,146,79,59][i]
  oval(sunX,i===4?19:32,i===4?7:11,i===4?7:11,i===4?'#d4edff':'#ffebb6')
  if(i===4){oval(149,17,6,6,'#443c8d');star(85,12,2,cream);line(93,19,104,12,'#87deff')}
  else for(let n=0;n<21;n++){
@@ -108,6 +109,22 @@ function district(canvas,i){
    for(let k=-10;k<11;k++)line(x+k,43-k*k*.08,x+k,45-k*k*.08,'#e1deff')
    line(x,43,x,34,light);star(x,33,2,glow)
   }
+ }else if(i===D.MARKET.ENTERTAINMENT){
+  // Open-air cinema with a neon marquee and two searchlights.
+  for(const [x,d] of [[78,1],[144,-1]]){
+   for(let k=0;k<9;k++)line(x,54,x+d*(47+k),6,'#fff6db30')
+   star(x,54,3,cream)
+  }
+  r(77,22,68,42,dark);r(79,24,64,35,glow);r(81,26,60,31,shadow)
+  for(let k=0;k<16;k++)r(82+4*k,27,2,2,cream)
+  for(let k=0;k<12;k++)r(106+k,33+Math.floor(k/2),1,15-2*Math.floor(k/2),light)
+  for(const x of [67,147]){
+   r(x,39,9,28,dark);r(x+2,41,5,24,mid)
+   for(let j=0;j<4;j++)r(x+2,42+j*6,5,2,glow)
+  }
+  r(74,54,74,13,dark);r(74,54,74,2,light);r(76,57,70,1,glow)
+  for(let x=78;x<146;x+=6)r(x,60,4,6,x%4?glow:cream)
+  star(139,20,3,cream);star(90,14,2,light)
  }else{
   r(110,5,1,13,cream);r(111,5,10,5,glow)
   oval(110,32,18,18,'#7da8c9');oval(106,32,14,18,'#aad5de')
@@ -188,7 +205,8 @@ function customerFlow(m,i){
   '医院要先做验证，投入使用后很少换供应商。',
   '企业先试点再推广，换掉整套系统的成本较高。',
   '实验室会先验证结果，再把工具推广到更多课题组。',
-  '政府采购最慢，签约后也最少更换供应商。'
+  '政府采购最慢，签约后也最少更换供应商。',
+  '热门内容能迅速吸引观众，观众也更容易转投其他平台。'
  ]
  if(!f)return '<div class="userFlow">'+head+'</div>'
  const gain=f.fresh+f.incoming+Math.max(0,f.event||0),loss=f.outgoing-Math.min(0,f.event||0)

@@ -115,7 +115,7 @@ function fresh(seed=Date.now(),reference=false){
  const g={version:2,productStages:maxLevel,seed:seed>>>0,name:'星核',...openingDate,week:1,cash:240,people:8,cards:14,cloud:14,
  skills:[...startingSkills],stage:0,control:100,will:[5,4,3],principle:-1,amend:0,rights:rights.map(()=>false),plan:planDefaults(),boardOnly:[],rec:0,
  labs:skills.map((_,i)=>({...job(),h:i===SKILL.ALIGNMENT?2:3,c:i===SKILL.ALIGNMENT?3:5,pity:0})),lines:products.map(job),team:[],morale:{},ban:{},firstMarkets:markets.map(()=>false),jobCrisis:false,
- markets:markets.map((_,i)=>({use:[16,11,8,14,6,5][i],share:0,delta:0})),
+ markets:markets.map(m=>({use:m[4],share:0,delta:0})),
  foes:reference?Array.from({length:rivalCount},(_,i)=>industry.reference(i)):industry.generate(seed),support:65,unemployment:4,reg:14,laws:[],bill:null,
  nextBill:18,nextEvent:7,request:0,lastEvent:-1,blackout:0,queue:[],end:'',log:[],past:[],rev:0,spent:0,
  speech:'',lastAction:'',lastRequest:-1}
@@ -392,7 +392,7 @@ function move(g,i,k){
 }
 // Late product powers live on the original product and market records.
 // Missing values in a pre-expansion company imply no prior orders or conversions.
-const cities=['霓虹港','万卷城','长生湾','熔炉城','天穹站','首都区']
+const cities=['霓虹港','万卷城','长生湾','熔炉城','天穹站','首都区','星光湾']
 const garrisoned=(g,i)=>!!g.markets[i].garrison
 const brigades=g=>lv(g,PRODUCT.LEGION)>0?Math.max(0,1+Math.floor((g.lines[PRODUCT.LEGION].weeks||0)/3)-g.markets.filter(m=>m.garrison||m.relief).length):0
 const patients=(g,social)=>lv(g,PRODUCT.MEDICINE)>=2?Math.floor((social||economic(g).social).coverage[PRODUCT.MEDICINE]*10000):0
@@ -605,12 +605,12 @@ function economic(g){
  const load=capacity.snapshot(g,outputs)
  const social=labour.impact(g,outputs,load.service,economy)
  const premiumFor=key=>bonus(g,key,'sales')/100
- const salesPremium=[premiumFor('C5'),0,premiumFor('E2'),premiumFor('B2')+premiumFor('A4'),0,0]
+ const salesPremium={[MARKET.INFORMATION]:premiumFor('C5'),[MARKET.HEALTH]:premiumFor('E2'),[MARKET.INDUSTRY]:premiumFor('B2')+premiumFor('A4')}
  let raw=sum(load.worldFees)
  outputs.forEach((o,i)=>{
   const {use}=g.markets[i]
   const base=use*o.board[0].billable/10000
-  const premium=1+salesPremium[i]+mod(g,'pay')/100
+  const premium=1+(salesPremium[i]||0)+mod(g,'pay')/100
   o.discount=pricing.erosion(o.power)
   // Restricted service reduces both billable usage and next week's customer choice.
   o.service=load.service
@@ -621,6 +621,7 @@ function economic(g){
   o.sales=round(load.service*pricing.revenue(o.board[0],i,base,o.discount)*premium*(i===3&&law(g,0)?.75:1))
   // Larger deployments use longer contexts and more simultaneous sessions.
   o.inference=pricing.inference(o.board[0],i,base*load.service,score,g.skills[3])*(unlocked(g,'H2')?.75:1)
+  if(i===MARKET.ENTERTAINMENT&&owns(g,i))o.inference*=.85
   raw+=o.inference
  })
  const flows=cooperation.transfers(g,outputs)
@@ -1452,7 +1453,7 @@ const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterpr
 const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : SaveMigration)({
   log, openingDate, planDefaults, rights, initTalent, discover, initRivals,
   initPortfolios, maxLevel, initShares, migrateCapital, enterprise, all, title,
-  leadership,job, prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivalCount
+  leadership,job, prepareRenewal, releaseStalled, PRODUCT, MARKET, audience, productJob, products, skills, markets, rivalCount
 })
 const advanceWeek = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
  arrive:g=>{capacity.arrive(g);capitalWeek(g)}, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,

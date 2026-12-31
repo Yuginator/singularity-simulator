@@ -13,7 +13,7 @@ const {chromium}=require('playwright')
   const tip=p.locator('#explain')
   const rewards=p.locator('.sectorReward')
   await p.goto(url+'?trial=markets#markets')
-  assert.equal(await rewards.count(),6)
+  assert.equal(await rewards.count(),7)
   await click('company')
   assert.match(await panel.innerText(),/用户数[\s\S]*年化营收[\s\S]*科技巨头[\s\S]*10%[\s\S]*\$1B[\s\S]*26 周/)
   await click('close')
@@ -29,7 +29,7 @@ const {chromium}=require('playwright')
    assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   }
   await click('close')
-  for(const [i,effect] of ['+20%','+20%','+0.6','−40%','+25%','+50%'].entries()){
+  for(const [i,effect] of ['+20%','+20%','+0.6','−40%','+25%','+50%','−15%'].entries()){
    await rewards.nth(i).hover()
    const text=await tip.innerText()
    assert.ok(text.includes(effect)&&text.includes('>50%'),text)
@@ -75,6 +75,14 @@ const {chromium}=require('playwright')
    assert.match(await tip.innerText(),/对齐研究速度/)
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    await p.keyboard.press('Escape')
+  }
+  await p.setViewportSize({width:1366,height:800})
+  await p.goto(url+'?trial=future#markets')
+  for(const [i,name,lines] of [[6,'娱乐',['虚拟现实','AI 影像','沉浸式影视']],[5,'政府',['军用机器人']],[0,'信息',['个人助理','情感陪伴','AI 伴侣']],[3,'工商业',['软件开发','企业智能体','机器人','无人工厂']]]){
+   await click('sector '+i)
+   assert.equal(await panel.locator('#heading').innerText(),name+'市场')
+   assert.deepEqual(await panel.locator('.sectorAction .grow > b').allInnerTexts(),lines)
+   await click('close')
   }
   assert.deepEqual(errors,[])
   console.log('Market rewards, thresholds, weekly changes, event grouping, save and mobile layout passed')

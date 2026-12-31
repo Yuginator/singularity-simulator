@@ -17,7 +17,7 @@ function step(g,n=1){
  for(const args of [[4,'joint',0],[4,'joint',4],[0,'buy',6],[1,'bad',0],[-1,'sell',0]])
   assert.equal(C.sign(g,...args),false)
  assert.equal(JSON.stringify(g),before)
- const empty=D.fresh(1)
+ const empty=D.fresh(1,true)
  empty.foes[1].portfolio=[]
  assert.equal(C.opinion(empty,1).mood,'观望')
  empty.ethos={version:2,active:[2],spent:1}

@@ -9,7 +9,8 @@ const MarketAudience=(()=>{
   [12e8,.012,.005, 3600,.038,.46,.083], // healthcare
   [4e8, .016,.010,7800,.061,1.45,.28], // business
   [5e7, .014,.008, 1600,.054,4.20,.89], // science
-  [18e7,.009,.003, 1100,.029,1.80,.32]  // government
+  [18e7,.009,.003, 1100,.029,1.80,.32], // government
+  [12e8,.040,.050,34000,.155,.15,.048] // entertainment
  ].map(([size,adoption,switching,seed,growth,price,cost])=>({size,adoption,switching,seed,growth,price,cost}))
  const total=(i,use)=>Math.round(sectors[i].size*use/100)
  const people=(i,basisPoints)=>Math.round(sectors[i].size*basisPoints/10000)

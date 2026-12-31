@@ -1,15 +1,16 @@
 // Company identity lives in the save. Market IDs are stable only within one run.
 const RivalWorld=(()=>{
  const tree=typeof module!=='undefined'?require('../values.js'):ValueTree
- const {PRODUCT:P}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
+ const {PRODUCT:P,MARKET}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
  const sectors=[
   ['消费应用',0,1,['X3','C5','G4','D4']],
   ['智能教育',1,0,['X10','C4']],
   ['医疗科技',2,1,['X13','X11','X7']],
   ['工业自动化',3,2,['X1','X14','B3']],
   ['前沿科研',4,0,['X9','X11','F4']],
-  ['企业服务',5,2,['X12','X2']],
-  ['数字娱乐',0,1,['G4','D4','G3']],
+  ['企业服务',MARKET.INDUSTRY,2,['X12','X2']],
+  ['数字娱乐',MARKET.ENTERTAINMENT,1,['G4','D4','G3']],
+  ['国防科技',MARKET.GOVERNMENT,2,['X8','X14']],
   ['开发工具',3,3,['A4','X12']]
  ]
  const stems='白鹭 逐光 北辰 云岫 远帆 澄海 格物 南星 岩松 浮光 霁月 木棉 千舟 明河 青禾 方舟 群青 拾贝 观潮 远山 青空 千屿 松塔 百川'.split(' ')

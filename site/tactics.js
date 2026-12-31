@@ -58,7 +58,8 @@ function order(act,name,icon,story,stats,price=0,block='',active=false){
 }
 const marketStats=[
  [good('对齐研究速度','+20%')],[good('产品研发速度','+20%')],[good('公司支持率','+0.6 点 / 周')],
- [good('扩建机房费用','−40%')],[good('所有实验速度','+25%')],[good('基础游说效果','+50%'),good('公司监管压力','−0.35 点 / 周')]
+ [good('扩建机房费用','−40%')],[good('所有实验速度','+25%')],[good('基础游说效果','+50%'),good('公司监管压力','−0.35 点 / 周')],
+ [good('娱乐市场推理费','−15%')]
 ]
 function rightsStats(i){
  return [

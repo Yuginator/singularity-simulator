@@ -87,11 +87,13 @@ assert.deepEqual(planner.plan(['X1'],levels('A2','B2'),[80,80,47,27]).front[0].g
  g.week=188
  function rates(){
   const {f,lines}=D.operations(g)
-  const out=f.outputs[5]
-  assert.equal(D.round(lines[10].income+lines[17].income),out.sales)
-  assert.ok(lines[17].income>0)
-  const rate=id=>{const t=out.board[0].items.find(p=>p.id===id);return t.paid/t.interest}
-  return [rate(5),rate(12)]
+  const industry=f.outputs[D.MARKET.INDUSTRY],government=f.outputs[D.MARKET.GOVERNMENT]
+  const sales=out=>D.round(D.sum(out.board[0].items.map(p=>lines[D.productJob(p.id)].income)))
+  assert.equal(sales(industry),industry.sales)
+  assert.equal(lines[D.productJob(D.PRODUCT.DEFENSE)].income,government.sales)
+  assert.ok(government.sales>0)
+  const rate=(out,id)=>{const t=out.board[0].items.find(p=>p.id===id);return t.paid/t.interest}
+  return [rate(industry,D.PRODUCT.GOVERNMENT),rate(government,D.PRODUCT.DEFENSE)]
  }
  const [a,b]=rates()
  assert.ok(a>0&&b>0&&D.startPilot(g,5))

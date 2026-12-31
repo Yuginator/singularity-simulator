@@ -60,7 +60,7 @@ const Unlocks=(()=>{
    '估算对手下一款模型的发布时间。','全球模型榜','page 3 2',true)
   if(p.industry&&p.wide)add('wide','earth','全行业市场份额',p.asi?stage:
    (g.skills[1]<45?company+'，':'')+'感知能力达到 '+g.skills[1]+' 点',
-   '查看各家公司在六个市场的份额。','全球市场','page 3 1',true)
+   '比较各家公司在不同行业的市场份额。','全球市场','page 3 1',true)
   const trend=g.markets.findIndex((_,i)=>p.trend(i))
   if(p.industry&&trend>=0)add('trends','earth','市场份额走势',markets[trend][0]+'市场已有 4 周的份额记录',
    '按周对比你和对手的市场份额。','全球市场','trends',true)
