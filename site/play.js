@@ -21,6 +21,7 @@ function selectTrialProduct(){
 }
 selectTrialProduct()
 societyView=trial>=39&&trial<=41?1:0
+groupIndex=partyIndex('security')
 const industryStart=location.hash==='#ranking'||trial===33?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
 let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart?3:trialPage,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
@@ -550,7 +551,7 @@ function pending(){
   ].join('')),true,false)
  }
  if(g.end){
-  if(g.civil?.final?.result)return civilEnding()
+  if(g.civil?.final)return civilEnding()
   if(g.end==='won')return victory()
   const [n,s]={broke:['灯火熄灭','资金缺口未能补足，公司停止运营。'],lost:['最后一位董事',g.name+' 在接管世界前就夺走了公司。你已无法再指挥它。']}[g.end]
   return popup(n,'<p class="gap">'+s+'</p>'+row('经营时间',g.week-1+' 周')+row('已完成产品线',g.lines.filter((t,id)=>t.lv===D.limit(id)).length+' 条')+row('人类控制权',g.control+'%')+B('reset','重新开始','wide gap')+B('page 0','总部 ›','primary wide'))
@@ -794,6 +795,7 @@ function respond(act,i,k,j){
   render()
   return menu()
  }
+ if(act==='epilogue'&&g.end&&g.civil?.final)return civilEnding(i)
  if(g.end&&!['rivalBook','chronicle','bulletin','dismiss','inbox','clearInbox','locate','trends','sector','quarter','ledger','accounts','menu','manual','reset','new','close','page','goal'].includes(act))return pending()
  switch(act){
   case 'debutPrice':
@@ -906,6 +908,11 @@ function respond(act,i,k,j){
    return popup(n.headline,'<div class="resultStory">'+portrait(i,56)+'<div><b>'+g.candidates[i][0]+'</b>'+noteLine(n.detail)+'</div></div>'+B('profile '+i,'查看合伙人 ›','primary wide gap'))
   }
   case 'chronicle':return openChronicle(i,k)
+  case 'sponsor':{
+   const group=D.factions.groups[i]
+   if(!group||!D.factions.sponsorship.toggle(g,group.id))return
+   return render()
+  }
   case 'faction':
    if(!D.factions.visible(g)||!D.factions.groups[i])return
    groupIndex=i;render();return
@@ -914,7 +921,7 @@ function respond(act,i,k,j){
    if(i===3)industryView=k??0
    if(i===6){
     societyView=k===1&&D.factions.visible(g)?1:0
-    if(societyView&&D.factions.contract(g))groupIndex=5
+    if(societyView&&D.factions.contract(g))groupIndex=partyIndex('security')
    }
    page=i;dialog.close();render();window.scrollTo(0,0);return
   case 'close':
@@ -936,7 +943,7 @@ function respond(act,i,k,j){
   case 'new':
    stop(true);warned=false;g=opening(D,trial)
    selectTrialProduct();folds.clear();$('view').replaceChildren()
-   societyView=trial>=39&&trial<=41?1:0;groupIndex=5;industryView=industryStart;page=trialPage;window.scrollTo(0,0)
+   societyView=trial>=39&&trial<=41?1:0;groupIndex=partyIndex('security');industryView=industryStart;page=trialPage;window.scrollTo(0,0)
    if(trial===18){dialog.close();render();return pricePanel(0)}
    if(trial===17){dialog.close();render();return openChronicle()}
    if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}
@@ -1106,7 +1113,7 @@ function respond(act,i,k,j){
    const outreach=g.queue[0]?.kind==='outreach'&&D.factions.describe(g).group
    const summoned=['summons','statement'].includes(g.queue[0]?.kind),starting=atFounding(),ranking=g.queue[0]?.kind==='frontier'&&k===2
    if(!marketAction(D.choose,i))return
-   if(outreach&&(trial>=39||page===6&&societyView===1)){page=6;societyView=1;groupIndex=D.factions.groups.findIndex(p=>p.id===outreach.id);window.scrollTo(0,0)}
+   if(outreach&&(trial>=39||page===6&&societyView===1)){page=6;societyView=1;groupIndex=partyIndex(outreach.id);window.scrollTo(0,0)}
    if(summoned){page=6;societyView=0;window.scrollTo(0,0)}
    if(ranking){page=3;industryView=2;window.scrollTo(0,0)}
    if(dialog.dataset.layer==='unlockMilestone')acknowledgeGuides()

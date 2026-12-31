@@ -1,0 +1,18 @@
+#modal[data-layer=epilogue]{width:min(820px,96vw);max-height:96dvh;background:#10162b;border-color:#777da2}
+#modal[data-layer=epilogue]::backdrop{background:#050719e6}
+#modal[data-layer=epilogue] #content{padding:0}
+.film canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-bottom:1px solid #575674}
+.filmText{padding:clamp(16px,3vw,30px);background:linear-gradient(#202642,#11152a)}
+.filmText>.between{color:#abc1df;font-size:14px;gap:8px;flex-wrap:wrap}
+.filmText>.between b{color:var(--mint)}
+.filmText h3{font-size:clamp(24px,3vw,32px);margin:12px 0 8px;color:#fff2d2}
+.filmText p{font-size:clamp(16px,1.6vw,18px);line-height:1.8;margin:8px 0;color:#e1e7fa}
+.filmText .filmLine{color:var(--gold);margin:8px 0 20px;font-weight:700}
+.filmText summary{font-size:14px;color:var(--mint);cursor:pointer}
+.filmActions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.filmActions button{padding:10px 4px;margin:0;font-size:15px}
+@media(prefers-reduced-motion:no-preference){
+ .film canvas{animation:filmIn .6s ease-out both}
+ .filmText .filmLine{animation:filmIn .55s .3s ease-out both}
+ @keyframes filmIn{from{opacity:.15}to{opacity:1}}
+}

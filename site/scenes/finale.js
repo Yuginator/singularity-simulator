@@ -1,9 +1,8 @@
 // A 288 × 64 strip, on the same pixel grid as the factory.
 function finaleArt(canvas){
- const scene=canvas.dataset.finale,hearing=scene==='hearing',army=scene==='sovereign'
- const bright=['abundance','joint','commons','independent'].includes(scene)
+ const scene=canvas.dataset.finale,hearing=scene==='hearing'
  const {r,c,oval,line,star}=painter(canvas)
- const ink='#091329',navy='#1b2a4a',gold='#ffd292',ice='#78ffec'
+ const ink='#091329',navy='#1b2a4a',gold='#ffd292'
  let seed=334
  const rand=n=>{seed=seed*16807%2147483647;return seed%n}
  function crowd(signs){
@@ -22,14 +21,14 @@ function finaleArt(canvas){
   crowd(true)
   return
  }
- const palette=hearing?['#14193a','#48508a','#e79972']:bright?['#294d82','#61bec0','#ffde97']:
+ const palette=hearing?['#14193a','#48508a','#e79972']:
   scene==='empire'?['#170f37','#793582','#f8659e']:['#18132f','#892e4e','#ff784c']
  const sky=c.createLinearGradient(0,0,0,58)
  palette.forEach((color,i)=>sky.addColorStop(i/2,color))
  r(0,0,288,64,sky)
  for(let i=0;i<90;i++)r(rand(288),rand(35),1,1,'#ffe6cd99')
  const sun=hearing?200:98
- oval(sun,30,16,16,bright?'#fff4b2':hearing?'#ffeacd':'#ff9058')
+ oval(sun,30,16,16,hearing?'#ffeacd':'#ff9058')
  for(let y=32;y<47;y+=3)r(sun-17,y,34,1,palette[1])
  for(let layer=0;layer<3;layer++){
   for(let x=0;x<288;){
@@ -62,7 +61,7 @@ function finaleArt(canvas){
   return
  }
  // Central dispatch tower and orbital signal.
- const neon=bright?ice:army?'#ff9063':'#ff98db'
+ const neon='#ff98db'
  for(const d of [-1,1]){
   line(144,19,144+d*95,42,neon)
   for(let j=0;j<4;j++)star(144+d*(15+j*20),23+j*5,2,neon)
@@ -75,7 +74,7 @@ function finaleArt(canvas){
  }
  oval(144,16,6,6,ink);star(144,16,4,'#fff5c1')
  r(0,54,288,10,ink);r(0,55,288,1,neon)
- if(army||scene==='crisis'){
+ if(scene==='crisis'){
   for(const x of [29,66,222,259]){
    r(x-9,30,19,14,ink);r(x-7,30,15,2,'#788299')
    r(x-7,35,15,5,navy);r(x-6,36,13,2,'#ff7157')
@@ -83,5 +82,5 @@ function finaleArt(canvas){
    r(x-16,46,33,2,'#8791a7');r(x-8,50,17,11,ink);r(x-3,53,7,2,neon)
    for(const d of [-1,1])r(x+13*d-4,49,9,16,ink)
   }
- }else crowd(scene==='collapse'||scene==='nationalized')
+ }else crowd(scene==='nationalized')
 }

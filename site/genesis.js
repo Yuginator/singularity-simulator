@@ -635,10 +635,11 @@ function economic(g){
  const dev=allocation(g).cards<0?0:round(sum(all(g).map((_,i)=>researchBill(g,i,load.pace))))
  const compliance=parliament.fees(g,round(income-royalties),score,unlocked(g,'X12'))
  const lobby=g.hearing?.lobby||g.company.tier>=2&&g.bill?.lobby?parliament.fee(g):0
+ const funding=factions.sponsorship.cost(g,income)
  const other=round(.4+compliance+lobby)
  const fab=capacity.production(g)
- const expense=round(power+wage+dev+other+licenses+fab.fee)
- return {outputs,growth,load,fab,contractPay,income,expense,net:round(income-expense),wage,power,saving,dev,other,compliance,lobby,social,flows,royalties,licenses}
+ const expense=round(power+wage+dev+other+licenses+fab.fee+funding)
+ return {outputs,growth,load,fab,contractPay,income,expense,net:round(income-expense),wage,power,saving,dev,other,compliance,lobby,funding,social,flows,royalties,licenses}
 }
 const cents=n=>Math.round(n*100)/100
 // Quote the tax once at filing. Each company compares the same customer

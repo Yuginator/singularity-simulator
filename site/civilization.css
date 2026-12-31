@@ -80,3 +80,10 @@ dialog:has(.finale){width:min(712px,95vw)}
  .civHeading{flex-wrap:wrap}
  .civTrack strong{font-size:1em}
 }
+.civChoices .civActor{display:flex;gap:10px;align-items:center}
+.civChoices .civActor .pixel{flex:none;margin:0;filter:drop-shadow(0 2px 3px #0b102b)}
+.civChoices .civActor b:first-child{color:var(--tint)}
+.civChoices .civOption:has(.civActor){border-left:3px solid #8695ba}
+.civActor .fcShift{margin-top:3px}
+.civActor .fcShift b.red{color:#ffa193}
+.civActor .fcShift b.green{color:var(--mint)}

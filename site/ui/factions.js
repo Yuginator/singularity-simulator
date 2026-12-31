@@ -1,5 +1,10 @@
 'use strict'
-let societyView=0,groupIndex=5
+// Keep lookup by stable ID here. The UI uses indexes only for button dispatch.
+const partyIndex=id=>D.factions.groups.findIndex(r=>r.id===id)
+const partyById=id=>D.factions.groups[partyIndex(id)]
+const partyName=id=>partyById(id)?.name
+const factionMark=(id,size=22)=>art(partyById(id).icon,size)
+let societyView=0,groupIndex
 function societyTabs(){
  if(!D.factions.visible(g))return ''
  const deal=D.factions.contract(g)
@@ -48,13 +53,31 @@ function dealSummary(deal){
  return '<div class="fcDeal">'+pair(art('project10',24)+'<b>国防后勤合同</b>','剩 '+deal.left+' 周')+
   pair('<strong class="green">'+dollars(deal.pay,true)+' / 周</strong>',deal.cards+' 卡 · 已收 '+dollars(deal.received))+'</div>'
 }
+// Shared by hearings and faction events. Compare the real, capped scores.
+function relationShift(group,delta){
+ const next=D.factions.relation(group.records,delta)
+ const display=r=>r.stance+' '+factionSigned(r.score)
+ return '<span class="fcShift"><span>'+display(group)+'</span> → <b class="'+factionTone(next.score-group.score)+'">'+display(next)+'</b></span>'
+}
+function sponsorshipControl(group){
+ const S=D.factions.sponsorship,r=S.rules,grant=S.account(g,group.id)
+ const fee=S.fee(g,D.economic(g).income)
+ const enabled=grant?.active
+ const why=g.end?'本局已结束':g.queue.length?'请先处理当前事件':inspectReason()
+ const tip='每周按收入的 '+r.salesPct+'% 或现金的 '+r.cashPct+'% 取较高者，最低 '+dollars(r.minimum)+'。只影响关系，不改变政策立场。'
+ const change=enabled?'停止资助':'开始资助'
+ return '<div class="fcSponsor">'+pair('<b class="term" tabindex="0" data-tip="'+tip+'">'+(enabled?'资助中':'派系资助')+'</b>',dollars(fee)+' / 周')+
+  '<div class="fcGrant">'+B('sponsor '+partyIndex(group.id),change,enabled?'btn compact':'primary compact',why)+
+  '<span>关系 +'+(grant?.bonus||0)+' / '+r.limit+'<small>每周 +'+r.gain+' · 停资后每周 −'+r.decay+'</small></span></div></div>'
+}
 function factionPage(){
  const allGroups=D.factions.overview(g),active=allGroups[groupIndex]
  const deal=D.factions.contract(g)
  const menu=allGroups.map((r,i)=>'<button class="fcGroup" data-do="faction '+i+'" aria-pressed="'+(i===groupIndex)+'" style="--tint:'+r.color+'">'+
-  '<span>'+art(r.icon,32)+r.name+'</span><span class="fcMeter"><i style="width:'+r.weight+'%"></i></span><b>'+r.weight+'%</b>'+
+  '<span>'+art(r.icon,32)+r.name+(D.factions.sponsorship.account(g,r.id)?.active?'<small class="fcPaid" aria-label="资助中" data-tip="正在资助">$</small>':'')+'</span><span class="fcMeter"><i style="width:'+r.weight+'%"></i></span><b>'+r.weight+'%</b>'+
   '<strong class="'+factionTone(r.score)+'">'+r.stance+'　'+factionSigned(r.score)+'</strong></button>').join('')
  const history=active.records.map(r=>{
+  if(r.type==='funding')return '<li><span>'+r.label+'</span><b class="green">'+factionSigned(r.value)+'</b></li>'
   const age=g.week-r.week
   const when=r.end?'第 '+r.week+'–'+(r.end-1)+' 周':r.type==='position'?'当前立场':r.type==='lasting'?'长期':age>=104?'已淡化':'将在 '+(104-age)+' 周后淡出'
   return '<li><span>'+r.label+'<small>'+(r.end?'':'第 '+r.week+' 周 · ')+when+'</small></span><b class="'+factionTone(r.value)+'">'+
@@ -65,7 +88,7 @@ function factionPage(){
   '<div>'+art(active.icon,40)+'<strong>'+active.name+'</strong></div></div>'+
   '<div class="fcBody">'+pair('<b>'+active.goal+'</b>','')+
   '<small>影响力 '+active.weight+'% · '+active.reason+'</small>'+
-  commitmentsView(active.id)+
+  sponsorshipControl(active)+commitmentsView(active.id)+
   (deal&&active.id==='security'?dealSummary(deal):'')+
   (news.length?'<div class="fcNews">'+news.map(n=>'<div><small>第 '+n.week+' 周</small>'+n.label+(n.paid?' · 共收 '+dollars(n.paid):'')+'</div>').join('')+'</div>':'')+
   (history?'<h3>关系记录</h3><ul class="fcHistory">'+history+'</ul>':'')+'</div></div>'
@@ -75,6 +98,7 @@ function outreachDialog(q){
  const {title,text,group,options,context,lots}=D.factions.describe(g,q),deal=D.factions.contract(g)
  const top='<div class="fcBanner fcLetter">'+factionSky(group.id,group.color)+'<div>'+art(group.icon,32)+group.name+'　'+group.stance+' '+factionSigned(group.score)+'</div></div>'
  const base=context?D.economic(g).net:null
+ const groups=D.factions.overview(g)
  const opts=options.map((o,i)=>{
   const price=o.contract?dollars(o.contract[0],true)+' / 周　'+o.contract[1]+' 卡 · '+o.contract[2]+' 周':
    o.cancel&&deal?'周收入 '+dollars(-deal.pay)+' · 归还 '+deal.cards+' 卡':o.cash?'资金 '+dollars(o.cash):''
@@ -83,7 +107,11 @@ function outreachDialog(q){
    const copy=structuredClone(g)
    if(D.choose(copy,i))forecast='<small>周净利 '+dollars(base,true)+' → '+dollars(D.economic(copy).net,true)+'</small>'
   }
-  const impacts=Object.entries(o.relations||{}).map(([id,n])=>[D.factions.groups.find(r=>r.id===id).name,n])
+  const impacts=[]
+  const relations=Object.entries(o.relations||{}).map(([id,n])=>{
+   const r=groups.find(row=>row.id===id)
+   return '<span class="fcImpact">'+art(r.icon,20)+r.name+' '+relationShift(r,n)+'</span>'
+  }).join('')
   if(o.support)impacts.push(['公众支持',o.support])
   if(o.reg)impacts.push(['监管压力',o.reg,true])
   if(o.morale)impacts.push(['人道主义者与 AI 安全主义者满意度',o.morale])
@@ -91,7 +119,7 @@ function outreachDialog(q){
    (o.cash<0&&g.cash<-o.cash?'<small class="red">资金不足</small>':'')+
    (price?'<b class="'+(o.contract?'gold':'red')+'">'+price+'</b>':'')+
    (o.extra?'<small class="red">同时租用 '+o.extra+' 卡，'+dollars(-D.hearing.rent(g)*o.extra)+' / 周，到期需手动退租</small>':'')+
-   forecast+(impacts.length?'<div>'+impacts.map(([name,n,inverse])=>'<span class="'+factionTone(inverse?-n:n)+'">'+name+' '+factionSigned(n)+'</span>').join('')+'</div>':''),'fcOption',o.cash<0&&short(-o.cash))
+   forecast+relations+(impacts.length?'<div>'+impacts.map(([name,n,inverse])=>'<span class="'+factionTone(inverse?-n:n)+'">'+name+' '+factionSigned(n)+'</span>').join('')+'</div>':''),'fcOption',o.cash<0&&short(-o.cash))
  }).join('')
  popup(title,top+'<p class="fcIntro">'+text+'</p>'+(deal?dealSummary(deal):'')+
   (context?'<small>'+context+' · '+lots+' 个仓库 · 可调算力 '+allocation(g).cards+' 卡</small>':'')+

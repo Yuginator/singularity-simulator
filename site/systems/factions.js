@@ -13,6 +13,12 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
  const visible=g=>!!g.factions||Math.max(g.company.tier,g.company.skyline||0)>=1||!!g.race?.[1]?.firms.includes(0)
  const initial=()=>({records:[],stories:{},journal:[]})
  const state=g=>g.factions??=initial()
+ const sponsorship=(typeof module!=='undefined'?require('./sponsorship.js'):Sponsorship)({groups,state,visible,log})
+ // Uncapped history matters at ±100. Use the same scale for previews and settlement.
+ function relation(records,delta=0){
+  const score=cap(records.reduce((n,r)=>n+r.value,delta),-100,100)
+  return {score,stance:bands.find(([min])=>score>=min)[1]}
+ }
  const level=(g,id)=>g.lines[id].lv
  const free=(g,id)=>level(g,id)&&g.lines[id].price===0
  // Largest remainders keep the displayed whole percentages at 100.
@@ -85,9 +91,10 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
     const fraction=r.type==='memory'?Math.max(0,1-(g.week-r.week)/104):1
     return {...r,original,value:r.end?0:Math.sign(original)*Math.round(Math.abs(original)*fraction)}
    })
-   const score=cap(records.reduce((n,r)=>n+r.value,0),-100,100)
+   const grant=sponsorship.account(g,group.id)
+   if(grant?.bonus)records.unshift({type:'funding',label:grant.active?'持续资助':'已停止资助',original:grant.bonus,value:grant.bonus})
    const {weight,reason}=weights[i]
-   return {...group,score,weight,reason,records,stance:bands.find(([min])=>score>=min)[1]}
+   return {...group,...relation(records),weight,reason,records}
   })
  }
  const contract=g=>g.factions?.contract
@@ -98,6 +105,7 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
   log(g,'派系',label)
  }
  function settle(g){
+  sponsorship.settle(g)
   const deal=contract(g)
   if(!deal)return
   deal.received+=deal.pay
@@ -174,6 +182,6 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
   g.queue.shift()
   return true
  }
- return {record,visible,groups,overview,weekly,settle,contract,reserved,answer,describe}
+ return {sponsorship,relation,record,visible,groups,overview,weekly,settle,contract,reserved,answer,describe}
 }
 if(typeof module!=='undefined')module.exports=SocialFactions

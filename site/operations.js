@@ -143,6 +143,7 @@ function weeklyBreakdown({f,lines}){
   {name:'晶圆厂生产',icon:'chip',amount:f.fab.fee},
   {name:'研发费',icon:'flask',amount:f.dev},
   {name:'模型授权费',icon:'cash',amount:f.licenses,act:purchase&&'deals '+purchase.i},
+  {name:'派系资助',icon:'hall',amount:f.funding},
   {name:'运营与合规',icon:'office',amount:f.other}
  ])
  return [{side:'收入',sign:1,total:f.income,items:income},{side:'支出',sign:-1,total:f.expense,items:expense}]
@@ -177,7 +178,7 @@ function accounts(){
   row(term('公共开支'),money(overhead))+
   '<details><summary>公共开支明细</summary>'+row('待命员工和董事薪酬',money(idleWage))+
   (f.fab.fee?row('晶圆厂生产',money(f.fab.fee)):'')+row('未分配算力和自我改进',money(sharedPower))+row('日常运营',money(round(f.other-f.compliance-f.lobby)))+
-  (f.compliance?row('法定缴费',money(f.compliance)):'')+(f.lobby?row('游说经费',money(f.lobby)):'')+'</details></details>'+
+  (f.compliance?row('法定缴费',money(f.compliance)):'')+(f.lobby?row('游说经费',money(f.lobby)):'')+(f.funding?row('派系资助',money(f.funding)):'')+'</details></details>'+
   (g.powerDeal?.through>=g.week?row('机房折扣 · 余 '+(g.powerDeal.through-g.week+1)+' 周',label('算力费 −'+g.powerDeal.discount+'%','green')):'')+
   '<div class="cashHistory">'+profitGraph(history)+'</div>'+noteLine('不含一次性支出。'))
  browseProfit(history)

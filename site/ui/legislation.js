@@ -1,6 +1,3 @@
-// Parliament shows a projected majority. The relationship page owns the history.
-const partyIndex=id=>D.factions.groups.findIndex(r=>r.id===id)
-const partyName=id=>D.factions.groups[partyIndex(id)]?.name
 function chamberSource(b){
  if(b.source==='player')return '我方提案 · '+partyName(b.sponsor)+'牵头'
  if(b.source==='world')return '紧急审议'
@@ -22,7 +19,7 @@ function floorRows(b,rows){
   const deal=b.deals?.find(d=>d.group===r.id)
   const offer=!deal&&D.council.offer(g,r)
   const status=deal&&(D.council.available(g,deal)?'已签':deal.kind==='license'?'无需授权':'履约有风险')
-  const name=visible?B('party '+i,r.name,'link'):r.name
+  const name=visible?B('party '+partyIndex(r.id),factionMark(r.id,18)+r.name,'link'):r.name
   return '<div class="floorParty"><div>'+name+'<span class="'+factionTone(r.dir)+'" data-tip="'+r.reason+'">'+r.stance+'</span>'+
    '<b>'+r.yes+' / '+r.total+'</b></div>'+
    (deal?'<small class="'+(status==='履约有风险'?'red':'gold')+'">'+status+' · '+deal.label+' '+deal.duration+' 周</small>':
@@ -46,7 +43,7 @@ function termsPanel(i){
  if(!D.council.sign(preview,i))return
  const after=(g.bill?D.parliament:D.hearing).ballot(preview).yes
  const before=(g.bill?D.parliament:D.hearing).ballot(g).yes
- popup(r.name+' · 合作条件',pair('对我方关系',factionSigned(r.score))+
+ popup(r.name+' · 合作条件',pair(factionMark(r.id)+' 对我方关系',D.factions.overview(g).find(x=>x.id===r.id).stance+' '+factionSigned(r.score))+
   pair('议会预计赞成票',before+' → '+after)+
   '<h3 class="gold gap">'+d.label+' · '+d.duration+' 周</h3>'+
   (d.kind==='service'?pair('当前产品周收入',money(D.operations(g).lines[D.productJob(d.product)].income)):'')+
