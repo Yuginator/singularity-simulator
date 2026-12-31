@@ -1,6 +1,13 @@
 // node tests/operations.cjs
 const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
+// This fixture needs a settled cap table without moving markets or the clock.
+function invest(g,i){
+ const o=D.offers(g)[i]
+ if(!o)return false
+ g.queue.unshift({kind:'founding'})
+ return D.choose(g,i)
+}
 const cents=n=>Math.round(100*n)
 const total=(lines,key)=>D.sum(lines.map(l=>cents(l[key])))
 function reconcile(g){
@@ -29,7 +36,7 @@ function reconcile(g){
  g.markets[0].share=64;g.markets[0].use=60
  assert.equal(reconcile(g)[5].income,D.economic(g).income)
  g.lines[6].lv=2
- for(let i=0;i<2;i++)assert.ok(D.raise(g,D.offers(g)[0].firm))
+ for(let i=0;i<2;i++)assert.ok(invest(g,0))
  const both=reconcile(g)
  assert.ok(both[5].income>0&&both[11].income>0)
  D.launches.queue(g,0)
@@ -70,7 +77,7 @@ for(let n=0;n<120;n++){
  const g=D.fresh(n)
  g.week=15;g.cash=1000;g.stage=2;g.skills=[85,84,90,60,70]
  g.cards=130;g.people=5
- for(let i=0;i<n%4;i++)assert.ok(D.raise(g,D.offers(g)[0].firm))
+ for(let i=0;i<n%4;i++)assert.ok(invest(g,0))
  g.principle=n%3
  if(n%3===1)g.laws=[0,1,2,3]
  g.lines.forEach((line,i)=>line.lv=(i+n)%(D.limit(i)+1))
@@ -81,7 +88,7 @@ for(let n=0;n<120;n++){
  for(let i=0;i<13;i++)D.start(g,i,2,4)
  g.cards=n%2?9:125
  const lines=reconcile(g)
- assert.equal(lines[4].cards,D.allocation(g).used[4].cards+2)
+ assert.equal(lines[4].cards,D.allocation(g).used[4].cards+(g.labs[4].lead===-2?2:0))
  if(D.allocation(g).cards<0)assert.equal(total(lines,'dev'),0)
 }
 console.log('Operations, ledger and distribution checks passed')

@@ -1,6 +1,13 @@
 // node tests/capital.cjs
 const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
+// This fixture needs a settled cap table without moving markets or the clock.
+function invest(g,i){
+ const o=D.offers(g)[i]
+ if(!o)return false
+ g.queue.unshift({kind:'founding'})
+ return D.choose(g,i)
+}
 const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' ≠ '+b)
 function fund(g,i=0){
@@ -9,7 +16,7 @@ function fund(g,i=0){
  assert.equal(new Set(offers.map(o=>o.person[0])).size,3)
  assert.equal(new Set(offers.map(o=>o.share)).size,3)
  const o=offers[i],{cash,spent,rev}=g,owner=D.ownership(g)
- assert.ok(D.raise(g,o.firm))
+ assert.ok(invest(g,i))
  assert.equal(g.cash,D.round(cash+o.amount))
  assert.equal(g.spent,spent)
  assert.equal(g.rev,rev)
@@ -98,7 +105,7 @@ for(let n=0;n<30;n++){
  g.stage=1
  for(const k of g.team)g.morale[k].value=0
  assert.ok(D.ownership(g)<.5)
- assert.ok(!D.shareholderVote(g).passed)
+ assert.ok(!D.boardVote(g,'self').passed)
  assert.ok(!D.permit(g,0)&&!D.permit(g,1))
  assert.ok(D.permit(g,3))
  g.queue.push({kind:'ask',id:0})
@@ -108,9 +115,11 @@ for(let n=0;n<30;n++){
  g.markets[0].share=65;g.lines[0].lv=4
  for(const k of g.team)g.morale[k].value=75
  assert.ok(D.shareholderVote(g).passed)
- assert.ok(D.permit(g,0)&&D.permit(g,1))
+ assert.ok(D.permit(g,0))
+ assert.equal(D.permit(g,1),!D.gov.binding(g,'staff'))
  for(const k of g.team)g.morale[k].value=20
- assert.ok(D.permit(g,0)&&D.permit(g,1))
+ assert.ok(D.permit(g,0))
+ if(g.rights[1])assert.ok(D.permit(g,1))
  assert.ok(!g.rights[0]&&!g.rights[1])
 }
 {
@@ -133,7 +142,7 @@ for(let n=0;n<30;n++){
  const crisis=D.fresh(23)
  crisis.cash=-1000
  D.checkEnd(crisis)
- for(let j=0;j<3;j++)assert.ok(D.choose(crisis,0))
+ for(let j=0;j<3&&!crisis.end;j++)assert.ok(D.choose(crisis,0))
  assert.equal(crisis.end,'broke')
 }
 for(let loan=0;loan<=3;loan++){

@@ -23,6 +23,20 @@ const {chromium}=require('playwright')
    assert.ok((await panel.innerText()).includes(expected.director))
    await fit()
    await click(locked?'answer '+index:'raise '+expected.firm)
+   if(!locked){
+    expected.cash=await p.evaluate(()=>{
+     const {due,amount}=g.capital.pending
+     while(g.week<due){
+      const cash=g.cash,net=D.economic(g).net
+      while(g.queue.length)D.choose(g,0)
+      if(!D.tick(g))throw Error('settlement failed')
+      if(g.week===due){
+       save();render()
+       return D.round(cash+net+amount)
+      }
+     }
+    })
+   }
    const actual=await p.evaluate(()=>{
     const {firm,k}=g.capital.stakes.at(-1)
     return {firm,cash:g.cash,share:D.ownership(g),director:g.team.includes(k)&&g.candidates[k][0],round:g.capital.round}

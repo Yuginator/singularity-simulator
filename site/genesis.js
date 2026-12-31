@@ -177,6 +177,7 @@ const canBot=g=>g.stage>=1||unlocked(g,'A2')
 // Reassign all active seats in one pass. This never changes headcount,
 // payroll, recruitment orders, leaders or project progress.
 function staffing(g,ai){
+ if(ai&&!boardVote(g,'automation').passed)return false
  if(g.end||g.queue.length||!canBot(g)||typeof ai!=='boolean'||ai===robots(g))return false
  const jobs=all(g).filter(t=>t.run)
  const before=jobs.map(t=>t.humans)
@@ -356,7 +357,7 @@ function assign(g,i,k){
  if(k===t.lead)return true
  if(k===-2&&aiBlock(g,i))return false
  if(k>=0){
-  if(!g.candidates[k]||post(g,k)>=0)return false
+  if(!g.candidates[k]||post(g,k)>=0||investor(g,k)&&g.morale[k].value<50)return false
   if(!g.team.includes(k)&&!hire(g,k))return false
  }
  if(t.lead>=0&&!commitments.removed(g,t.lead,i)&&!(k===-2&&careers.handoff(g,t.lead,i)))react(g,k===-2?'replaced':'retire',[t.lead])
@@ -367,6 +368,8 @@ function assign(g,i,k){
  delete t.autoLead
  if(k===-1)t.noLead=true
  else delete t.noLead
+ if(t.lead>=0&&investor(g,t.lead))g.partners[t.lead][2]=0
+ if(k>=0&&investor(g,k))g.partners[k][2]=investor(g,k).salary
  t.lead=k
  releaseStalled(g)
  log(g,'任命',title(i)+' · '+(k===-2?g.name:k<0?'暂不设负责人':g.candidates[k][0]))
@@ -378,6 +381,7 @@ function move(g,i,k){
  if(!g.team.includes(k)||!project(g,i)||retiredPost(g,i)||i>=labCount&&!discovered(g,productId(i)))return false
  const from=post(g,k)
  if(from===i)return true
+ if(investor(g,k)&&g.morale[k].value<50)return false
  if(from>=0){
   const old=project(g,from)
   commitments.removed(g,k,from)
@@ -569,7 +573,10 @@ function advance(g,i,ratio){
  launches.queue(g,id)
  reputation.release(g,id,t)
  bulletin(g,i,{level:t.lv})
- if(nonCommercial(id)&&commitments.owner(g,i)==null){t.lead=-1;delete t.autoLead}
+ if(nonCommercial(id)&&commitments.owner(g,i)==null){
+  if(t.lead>=0&&investor(g,t.lead))g.partners[t.lead][2]=0
+  t.lead=-1;delete t.autoLead
+ }
  log(g,isChip(id)?'建成':isWorld(id)?'文明':t.lv===1?'上线':'升级',name===route[t.lv-1][0]?name:name+' · '+route[t.lv-1][0])
  for(const [key,[combo,a,x,b,y]] of Object.entries(combos)){
   if(((id===a&&t.lv===x)||(id===b&&t.lv===y))&&linked(g,key))log(g,'组合',combo+' · '+products[a][0]+' × '+products[b][0])
@@ -811,6 +818,7 @@ function launchPlan(g,i){
 function staff(g,order){
  // Only rotate leads appointed by this scheduler, never displace a player's appointment.
  for(const t of g.labs)if(!t.manual&&t.autoLead&&!t.run&&!t.wait&&!commitments.active(g,t.lead)){
+  if(t.lead>=0&&investor(g,t.lead))g.partners[t.lead][2]=0
   t.lead=-1;delete t.autoLead
  }
  const available=directors(g).filter(k=>!g.boardOnly.includes(k))
@@ -995,7 +1003,7 @@ function revoke(g,i){
 }
 function permit(g,i){
  if(!authority(g,i))return false
- if(rights[i].board&&!g.rights[i]&&!shareholderVote(g).passed)return false
+ if(rights[i].board&&!g.rights[i]&&!boardVote(g,i===POWER.SELF?'self':'staff').passed)return false
  if(g.rights[i]){
   if(g.skills[SKILL.ALIGNMENT]<60&&g.stage>=2){
    g.control=cap(g.control-5);log(g,'拒绝',g.name+'拒绝交还'+rights[i].name+'权限。控制权 −5。')
@@ -1142,7 +1150,11 @@ function handover(g,id){
 }
 function checkEnd(g){
  if(g.end)return
- if(g.cash<0&&g.capital.stakes.length<3&&g.control>0){
+ if(g.cash<0&&g.capital.pending){
+  delete g.capital.pending
+  log(g,'融资','资金耗尽，未到账的投资撤回。')
+ }
+ if(g.cash<0&&g.capital.stakes.length<3&&g.control>0&&!market(g).shut){
   if(g.queue[0]?.kind!=='bridge')g.queue.unshift({kind:'bridge'})
   return
  }
@@ -1279,7 +1291,7 @@ function choose(g,k){
 function adopt(g,id){
  if(g.end||g.queue.length||!Number.isInteger(id))return false
  const {reason,removed,revision}=tree.plan(g,id)
- if(reason)return false
+ if(reason||gov.ideaBlock(g,id))return false
  const fee=tree.tuition(g,id)
  if(fee?.change&&!pricing.change(g,PRODUCT.TUTOR,fee.price))return false
  g.ethos??={version:3,active:[]}
@@ -1360,14 +1372,14 @@ const {
   initTalent, refreshTalent
 } = (typeof module !== 'undefined' ? require('./systems/partners.js') : Partners)({
   cap, sum, round, researchScore, all, allocation, founders, investor, log, spend,
-  project, releaseStalled, rng, intent, motives, values, labCount, requirements, employers:g=>g.foes.map(r=>r.profile.brand), departure:(g,k)=>launches.departure(g,k)
+  project, releaseStalled, rng, intent, motives, values, labCount, requirements, onExit:(g,k,s)=>s?replace(g,s):gov.exit(g,k), canDismiss:(g,k)=>shareholderVote(g,false,k).passed, employers:g=>g.foes.map(r=>r.profile.brand), departure:(g,k)=>launches.departure(g,k)
 })
 const {
   funds, newCapital, migrateCapital, ownership, valuation, offers, raise, signOffer,
-  repurchase, buyback, shareholderVote
+  repurchase, buyback, shareholderVote, boardVote, gov, replace, capitalWeek, market
 } = (typeof module !== 'undefined' ? require('./systems/finance.js') : Finance)({
   economic, dominates, modelRank, investor, sum, cap, round, researchScore, quarter,
-  rng, prospect, specialties, log, react, post, project, releaseStalled
+  unlocked,PRODUCT,tree,relations:g=>factions.overview(g).find(r=>r.id==="security").score, rng, prospect, specialties, log, react, post, project, releaseStalled
 })
 const {
   recordMove, rivalRate, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
@@ -1393,7 +1405,7 @@ const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Prici
  relations:(...args)=>cooperation.relations(...args)
 })
 const cooperation=(typeof module!=='undefined'?require('./systems/cooperation.js'):Cooperation)({
- products,nonCommercial,tree,pricing,round,sum,log,recordMove,economic
+ gov,products,nonCommercial,tree,pricing,round,sum,log,recordMove,economic
 })
 const labour=(typeof module!=='undefined'?require('./systems/society.js'):SocialEconomy)({
  PRODUCT,MARKET,products,cap,law,mod,graduates,teaching
@@ -1428,7 +1440,7 @@ const careers=(typeof module!=='undefined'?require('./systems/careers.js'):Caree
  tree,founders,post,labCount,products,nonCommercial,modelRank,react,log,project,gate,title,limit,PRODUCT,commitments,pricing,operations,reputation,step,discovered,milestones
 })
 const interviews = (typeof module !== 'undefined' ? require('./systems/interviews.js') : Interviews)({
- labCount, project, gate, hireBlock, hire, assign, log, commitments, careers, tree, available, portfolio:(g,k)=>launches.portfolio(g,k)
+ gov, valuation, labCount, project, gate, hireBlock, hire, assign, log, commitments, careers, tree, available, portfolio:(g,k)=>launches.portfolio(g,k)
 })
 const launches = (typeof module !== 'undefined' ? require('./systems/launches.js') : ProductLaunches)({
  audience, products, productJob, milestones, maturity, nonCommercial, pricing, cap, round, economic, books, spend, log, reputation,
@@ -1443,7 +1455,7 @@ const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : 
   leadership,job, prepareRenewal, releaseStalled, PRODUCT, productJob, products, skills, markets, rivalCount
 })
 const advanceWeek = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
- arrive:capacity.arrive, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
+ arrive:g=>{capacity.arrive(g);capitalWeek(g)}, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
  mind, discover, rivalProducts, settleRace:g=>intelligence.settle(g,recordMove,log), checkMilestones, enterprise, closeQuarter,
  conversation, log, refreshTalent, update, checkEnd
 })
@@ -1474,7 +1486,7 @@ return {
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,
   brigades, deployment, garrisoned, occupy, faithful, influence, patients,
   weakestOther, sharedSkills, founding, funds, founders, investor, ownership,
-  valuation, offers, raise, repurchase, buyback, shareholderVote, firmName,
+  valuation, offers, raise, repurchase, buyback, shareholderVote, boardVote, gov, firmName,
   acquisitionNames, weights, commercial, discovered, catalog, discover, paths,
   productNeeds, leadWeeks, recentProduct, requirements, productBudget, weekly,
   world, recursionEffect, cycle, improvement, conversations, tasks, priorities, autonomous, buffer, setPlan,

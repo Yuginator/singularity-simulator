@@ -43,6 +43,7 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
  function positions(g){
   const rows=[]
   const when=(active,label,changes)=>{if(active)rows.push({label,changes})}
+  when(g.capital?.stakes.some(s=>s.firm===7),'接受国家战略投资',{security:12,civic:-6})
   when(tree.has(g,2),'开放模型权重',{research:22,civic:8,security:-12})
   when(tree.has(g,3),'模型闭源',{security:8,research:-12,business:8})
   when(tree.has(g,0),'优先保障 AI 安全',{safety:20,civic:6})

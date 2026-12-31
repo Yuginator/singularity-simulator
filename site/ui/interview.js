@@ -60,7 +60,7 @@ function contract(d,entry){
   (risk?noteLine('接替现任会违反与'+lead(t)+'的约定。'):'')+
   (d.role>=0?noteLine((d.role===i?'带队承诺':'承诺负责'+title(d.role))+' · '+termsFor()):'')
 }
-function payPanel(k,d,entry,bid){
+function payPanel(k,d,entry,bid,idx=0){
  const I=D.interviews,ask=d.ask,price=bid??d.pay??ask
  const final=d.step!=='pay',bidding=!final&&bid!=null
  const intro=d.role<0?'那就先不定岗位。':d.role===d.job?'好，我来带队。':'换个项目也行。'
@@ -70,19 +70,23 @@ function payPanel(k,d,entry,bid){
  const ghost=structuredClone(g)
  Object.assign(I.current(ghost,k),{pay:price,step:'agreed'})
  const why=I.reason(ghost,k,entry)
- const signed=!why&&I.sign(ghost,k,entry)
+ const packs=I.packages(ghost,k),selected=packs[idx]||packs[0]
+ const signed=!why&&I.sign(ghost,k,entry,idx)
+ const contracts=bidding||packs.length<2?'':'<div class="contractOptions">'+packs.map((pack,index)=>B('offerStock '+k+' '+index,
+  '<b>'+['全薪','合伙人','联合创始人'][index]+'</b><small>'+dollars(pack.pay/10)+' / 周</small><strong>'+(pack.share?stakePct(pack.share)+' 股份':'不出让股份')+'</strong>',idx===index?'selected':'')).join('')+'</div>'+
+  (idx?noteLine('满 26 周归属 ¼，此后每季度归属 ⅛，满两年全部归属。离职保留已归属股份，融资时同比稀释。'):'')
  const now=D.economic(g).net,net=signed?D.economic(ghost).net:now
  const stats=signed?'<div class="termsStrip">'+
   '<span>周净利 '+change(money(now),money(net))+'</span><span>'+(net<0?'现金可撑 '+Math.floor(ghost.cash/-net)+' 周':'签约后现金 '+money(ghost.cash))+'</span></div>':''
  const levels=[...new Set([d.low,Math.max(d.low,ask-1),ask,d.high])].sort((a,b)=>a-b)
  const options=!bidding?'':'<div class="bidList">'+levels.map(n=>B('bid '+k+' '+n,'<b>'+dollars(n/10)+'</b><small>'+(n===ask?'原价':n===d.low?'试探底线':n<ask?'还价':'加薪')+'</small>','bid'+(price===n?' picked':''))).join('')+'</div>'
  const send=bidding&&price!==ask?B('talkpay '+k+' '+price,why||'报价 '+dollars(price/10)+' / 周','primary grow',!!why):
-  B('signDeal '+k+' '+entry,why||'签约 · 周薪 '+dollars(price/10),'primary grow',!!why)
+  B('signDeal '+k+' '+entry+(idx?' '+idx:''),why||'签约 · 周薪 '+dollars(selected.pay/10),'primary grow',!!why)
  const adjust=final?'':bidding?B('interview '+k+' '+entry,'取消还价'):B('bid '+k+' '+Math.max(d.low,ask-1),ask>d.low?'还价':'加薪')
- return '<div class="interviewPitch">“'+line+'”</div>'+(d.job<0?goalBadge(k):'')+options+contract(d,entry)+stats+
+ return '<div class="interviewPitch">“'+line+'”</div>'+(d.job<0?goalBadge(k):'')+options+contract(d,entry)+contracts+stats+
   '<div class="flex gap">'+adjust+send+'</div>'+(bidding?noteLine('只能报价一次。开价太低，对方可能拒绝。'):'')
 }
-function interview(k,entry,bid){
+function interview(k,entry,bid,idx=0){
  const I=D.interviews
  if(!I.begin(g,k))return
  const d=I.current(g,k)
@@ -90,7 +94,7 @@ function interview(k,entry,bid){
  let body
  if(d.step==='role')body=roleChoices(k,entry,d)
  else if(d.step==='declined')body='<div class="interviewPitch">“这个报价和我的预期差得太远了。谢谢你的时间。”</div>'+B('close','结束面试','wide')
- else body=payPanel(k,d,entry,bid)
+ else body=payPanel(k,d,entry,bid,idx)
  const existing=dialog.open&&dialog.dataset.layer==='meeting'&&$('meeting')?.dataset.face===String(face)
  const changeRole=d.step==='pay'&&d.job>=0?B('revisitRole '+k,'重选岗位','link'):''
  const expected=d.step==='pay'&&d.job<0?'<strong>期望周薪 '+dollars(d.ask/10)+'</strong>':''

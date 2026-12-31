@@ -127,6 +127,22 @@ function factionTrial(D,trial){
  throw Error('无法构建派系试玩档 '+trial)
 }
 function initialCompany(D,trial){
+ if(trial===45||trial===46){
+  const g=createCheckpoint(D,1,45)
+  g.rights[0]=false
+  if(trial===45){
+   g.capital.invite={week:g.week,until:g.week+26,reason:'国家安全集团推荐'}
+  }else{
+   g.skills[4]=78
+   g.cash=1200
+   for(const k of g.team){
+    g.morale[k].joined=g.week-26
+    g.partners[k][3]=[k===g.team[0]?'技术加速主义者':'AI 安全主义者']
+   }
+   g.capital.grants=[{k:g.team[0],total:.06,share:.015,week:g.week-26,premium:0}]
+  }
+  return g
+ }
  if(trial>=42&&trial<=44){
   if(trial===44){
    const g=initialCompany(D,24)
@@ -405,7 +421,7 @@ function initialCompany(D,trial){
  if(checkpoints.some(s=>s.id===trial))return createCheckpoint(D,trial)
  if(trial===5){
   const demo=D.fresh(38,true)
-  D.raise(demo,D.offers(demo)[1].firm)
+  demo.queue.unshift({kind:'founding'});D.choose(demo,1)
   D.assign(demo,5,demo.team[0])
   D.start(demo,5,2,3)
   for(let n=0;n<14;n++){

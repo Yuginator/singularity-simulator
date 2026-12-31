@@ -1,6 +1,6 @@
 // Negotiations are saved per candidate. Changing tabs or returning from
 // a project does not reroll their expectations or restore a spent counteroffer.
-function Interviews({labCount,project,gate,hireBlock,hire,assign,log,portfolio,careers,commitments,tree,available}){
+function Interviews({gov,valuation,labCount,project,gate,hireBlock,hire,assign,log,portfolio,careers,commitments,tree,available}){
  const current=(g,k)=>{
   const d=g.talks?.[k]
   return d&&d.face===g.candidates[k]?.[4]?d:null
@@ -113,13 +113,33 @@ function Interviews({labCount,project,gate,hireBlock,hire,assign,log,portfolio,c
   if(!Number.isInteger(entry)||entry< -1||entry>=labCount+g.lines.length)return '岗位不可用'
   return hireBlock(g,k)||blocked(g,k,d.role)
  }
- function sign(g,k,entry){
-  if(reason(g,k,entry))return false
+ function packages(g,k){
+  const d=current(g,k)
+  if(!d)return []
+  const ask=d.pay??d.ask
+  const out=[{pay:ask,share:0}]
+  if(gov.grants(g).some(s=>s.k===k)||g.capital.pending)return out
+  const tags=g.partners[k][3],star=g.candidates[k][1][4]
+  const appetite=(tags.includes('野心勃勃') ? .10 : 0)+d.fit.score*.06+(d.role>=0&&d.role===d.job ? .05 : 0)
+  const value=valuation(g).value
+  for(const cut of [.25+appetite/2,.5+appetite]){
+   const pay=Math.max(2,Math.round(ask*(1-cut)))
+   const share=Math.ceil(Math.min(.08,(ask-pay)*.1*(54+star*.4)/value)*1000000)/1000000
+   if(pay>=out.at(-1).pay||share<=out.at(-1).share||gov.ownership(g)-gov.reservedEquity(g)<share)break
+   out.push({pay,share})
+  }
+  return out
+ }
+ function sign(g,k,entry,plan=0){
+  if(reason(g,k,entry)||!Number.isInteger(plan))return false
+  const pack=packages(g,k)[plan]
+  if(!pack)return false
   const d=current(g,k),job=placement(g,d,entry),pay=d.pay??d.ask
   if(!(job>=0?assign(g,job,k):hire(g,k)))return false
   const m=g.morale[k]
   m.marketPay=g.partners[k][2]
-  g.partners[k][2]=pay/10
+  g.partners[k][2]=pack.pay/10
+  gov.grant(g,k,pack.share)
   const goodwill=3*d.fit.score+(pay>d.ask?8:pay<d.ask?-3:0)
   m.value=75+goodwill
   if(goodwill)m.history.push([g.week,goodwill,'面试与薪资'])
@@ -128,6 +148,6 @@ function Interviews({labCount,project,gate,hireBlock,hire,assign,log,portfolio,c
   log(g,'签约',g.candidates[k][0]+' · 周薪 '+g.partners[k][2]+' 万')
   return true
  }
- return {range,current,fit,offer,quote,begin,revisitRole,roleOptions,blocked,answer,placement,reason,sign}
+ return {packages,range,current,fit,offer,quote,begin,revisitRole,roleOptions,blocked,answer,placement,reason,sign}
 }
 if(typeof module!=='undefined')module.exports=Interviews

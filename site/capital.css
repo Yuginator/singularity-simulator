@@ -76,3 +76,19 @@
  .startPath .between{gap:4px;flex-wrap:wrap}
  .startLine{font-size:14px}
 }
+.contractOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.contractOptions button{display:grid;justify-items:center;padding:9px 2px;gap:4px;min-width:0;font-size:14px}
+.contractOptions button.selected{border-color:var(--mint);color:var(--mint);background:#203947}
+.contractOptions strong,.contractOptions small{font-size:12px;white-space:normal}
+.capLegend{display:flex;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px;font-size:14px}
+.equityBar i:nth-child(2){background:#80b8ff}
+.ballot summary{font-size:14px;cursor:pointer}
+.ballot{margin:10px 0}
+.stake:disabled{opacity:1;color:var(--dim)}
+.stake .gold{font-size:13px}
+.proposalHead .proposalTerms>small{display:block;margin-top:4px}
+@media(max-width:460px){.contractOptions button{font-size:12px}.contractOptions strong,.contractOptions small{font-size:11px}.proposalHead .between{flex-wrap:wrap}}
+.boardLedger{padding:12px 16px;background:#1c2440;border:1px solid var(--line);border-radius:10px;margin:4px 0 14px}
+.boardLedger summary{cursor:pointer;color:var(--pale);font-size:14px}
+.boardLedger .link.gold{display:block;text-align:left;font-size:14px}
+.boardLedger .equityBar{margin-top:8px}

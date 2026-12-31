@@ -47,6 +47,8 @@ assert.equal(archive({...start,startYear:2027,startQuarter:1}).length,stories.le
   }
  }
  assert.ok(g.past.length)
+ g.morale[g.team[0]].value=75 // Hold director support constant for this archive check.
+ g.skills[4]=90
  assert.ok(!g.rights[0]&&D.permit(g,0)&&g.rights[0])
 }
 {

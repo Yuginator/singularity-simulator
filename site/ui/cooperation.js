@@ -58,7 +58,7 @@ function dealPanel(i){
  const first=options[0]
  const line=first&&a.mood==='友好'?['「我们想让'+dealSubject(first)+'用上你们的模型。收入分你们两成，怎么样？」','「你们的'+dealSubject(first)+'，要不要试试我们的模型？」'][dealKinds.indexOf(first.kind)]:''
  popup(name+' · 商谈合作',pair(art('r'+(i+1),38),stanceBadge(a))+
-  (D.tree.has(g,11)?noteLine('你的模型仅供自用。'):'')+
+  (D.gov.binding(g,'sell')?hint(D.gov.binding(g,'sell')):'')+(D.tree.has(g,11)?noteLine('你的模型仅供自用。'):'')+
   (D.tree.has(r,11)?noteLine(name+'已停止对外授权。'):'')+
   (line?noteLine(line):'')+(list||noteLine(a.refusal||'目前没有合适的授权项目。'))+
   (!a.refusal&&existing?noteLine('已为'+dealSubject(existing.deal)+'引进模型，合同结束后才能换产品。'):'')+

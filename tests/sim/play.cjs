@@ -1,9 +1,11 @@
 const assert=require('node:assert/strict')
 const D=require('../../site/genesis.js')
-function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,supply=null,decide=null,hardware=false){
+function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,supply=null,decide=null,hardware=false,agent=null){
  const g=D.fresh(seed)
  D.capacity.configure(g,1)
- assert.ok(D.assign(g,0,g.pool.find(k=>g.candidates[k][5]===0)))
+ const k=g.pool.find(k=>g.candidates[k][5]===0)
+ if(agent)agent.init(g,k)
+ else assert.ok(D.assign(g,0,k))
  // Keep a starter product for cash, then follow actual prerequisites.
  const projects=new Set([D.PRODUCT.CHAT])
  function want(node){
@@ -20,6 +22,7 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
    if(!D.choose(g,0)&&!D.choose(g,1))throw Error('stuck')
   }
   if(g.end)return
+  if(agent&&!agent.manage(g))return
   // Grant self-improvement from the permissions panel once we trust the AI.
   if(g.stage&&!g.rights[0]&&g.skills[4]>=70&&!D.council.active(g).some(d=>d.kind==='rights'))D.permit(g,0)
   if(supply)supply(g)
@@ -30,7 +33,7 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
    if(g.people<15&&!g.stage)buy(0)
   }
   if(g.skills[4]<75)D.start(g,4,2,4)
-  for(let i of order){
+  for(let i of agent?agent.products(g,order):order){
    const t=D.project(g,i)
    if(!D.reserved(t)&&!D.gate(g,i)){
     const l=D.requirements(g,i)
@@ -52,6 +55,7 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
   policy(g)
   if((!claim||!D.handover(g,D.eligible(g)[0]))&&D.tick(g))observe(g)
  }
+ if(agent)agent.done(g)
  return [g.week,g.end,g.stage,g.capital.round,g.skills,g.cash]
 }
 module.exports=play

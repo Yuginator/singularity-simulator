@@ -1,6 +1,13 @@
 // node tests/project-leads.cjs
 const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
+// This fixture needs a settled cap table without moving markets or the clock.
+function invest(g,i){
+ const o=D.offers(g)[i]
+ if(!o)return false
+ g.queue.unshift({kind:'founding'})
+ return D.choose(g,i)
+}
 function company(){
  const g=D.fresh(91)
  Object.assign(g,{skills:[33,33,33,33,85],stage:1,week:18,people:25,cash:3000,cards:100,
@@ -47,7 +54,7 @@ for(const running of [false,true]){
 }
 {
  const g=company()
- assert.ok(D.raise(g,D.offers(g)[0].firm))
+ assert.ok(invest(g,0))
  const k=g.capital.stakes[0].k
  assert.ok(D.assign(g,1,k)&&!D.assign(g,5,k))
  g.week+=13

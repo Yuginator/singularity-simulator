@@ -1,6 +1,6 @@
 function Partners({
   cap, sum, round, researchScore, all, allocation, founders, investor, log, spend,
-  project, releaseStalled, rng, intent, motives, values, labCount, departure, requirements, employers
+  project, releaseStalled, rng, intent, motives, values, labCount, departure, requirements, employers, onExit, canDismiss
 }) {
   const legacyCandidates=[
    ['沈知微',[99,95,46,94,76],'极光研究院前院长','用全院一年的算力，训练出首个跨学科推理模型。'],
@@ -79,7 +79,7 @@ function Partners({
   }
   function prospect(g,focus){
    const pick=a=>a[Math.floor(talentRoll(g)*a.length)]
-   const used=new Set([...g.team,...g.pool,...Object.keys(g.ban).map(Number)])
+   const used=new Set([...g.team,...g.pool,...Object.keys(g.ban).map(Number),...(g.capital?.grants||[]).map(s=>s.k)])
    let k=0
    while(used.has(k))k++
    const current=[...used].map(j=>g.candidates[j])
@@ -141,7 +141,7 @@ function Partners({
   }
   const moraleBands=[[90,'忠心耿耿',0],[70,'满意',0],[50,'一般',0],[30,'不满',12],[10,'非常不满',35],[0,'心灰意冷',70]]
   const mood=value=>moraleBands.find(([min])=>value>=min)
-  const quitChance=(g,k)=>investor(g,k)?0:mood(g.morale[k].value)[2]*(traitBonus(g,k,'loyal') ? .5 : 1)
+  const quitChance=(g,k)=>mood(g.morale[k].value)[2]*(traitBonus(g,k,'loyal') ? .5 : 1)
   const reaction=(g,k,event)=>(common[event]||0)+sum(g.partners[k][3].map(t=>traits[t].react?.[event]||0))
   function react(g,event,keys=g.team,amount,reason=moments[event]){
    for(const k of keys){
@@ -163,7 +163,10 @@ function Partners({
    log(g,'团队',g.candidates[k][0]+' 加入董事会。');return true
   }
   function leave(g,k,reason='解约'){
-   if(!g.team.includes(k)||investor(g,k))return false
+   const seat=investor(g,k)
+   if(!g.team.includes(k)||seat&&reason!=='辞职'||reason==='解约'&&!canDismiss(g,k))return false
+   if(seat){g.partners[k][1]=seat.fee;g.partners[k][2]=seat.salary}
+   if(reason==='解约')react(g,'dismiss',g.team.filter(n=>n!==k),-6,'董事被解约')
    const loss=departure(g,k)
    if(g.morale[k].marketPay!=null)g.partners[k][2]=g.morale[k].marketPay
    if(g.careerNews)delete g.careerNews[k]
@@ -172,6 +175,7 @@ function Partners({
    if(g.morale[k]?.promise)g.queue=g.queue.filter(q=>q.kind!=='promise'||q.id!==k)
    g.boardOnly=g.boardOnly.filter(n=>n!==k)
    g.team=g.team.filter(n=>n!==k);g.ban[k]=g.week+13;delete g.morale[k]
+   onExit(g,k,seat)
    g.support=cap(g.support-loss.support)
    for(const id of loss.products)g.lines[id].prLossWeeks=8
    releaseStalled(g)

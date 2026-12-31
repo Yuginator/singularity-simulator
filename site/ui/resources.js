@@ -118,7 +118,7 @@ function engineerPanel(){
   switcher=pair('<h3>工程团队</h3>',label(ai?'AI 优先':'人类优先','green'))+
    pair('AI 工程师 ×'+c.bots,'<span>占用 '+c.workers+' 卡</span>')+
    '<small>'+(ai?'人类工程师待命，照常领薪。':'缺人时由 AI 补位。切换后原员工留任，照常领薪。')+'</small>'+
-   B('staffing '+Number(!ai),(ai?'让工程师回岗':'优先使用 AI')+(delta?' · '+(delta>0?'需增加 ':'释放 ')+Math.abs(delta)+' 卡':''),'btn wide gap',lack>0||!!inspecting)+
+   (ai?'':ballot('automation'))+B('staffing '+Number(!ai),(ai?'让工程师回岗':'优先使用 AI')+(delta?' · '+(delta>0?'需增加 ':'释放 ')+Math.abs(delta)+' 卡':''),'btn wide gap',lack>0||!!inspecting||!ai&&!D.boardVote(g,'automation').passed)+
    (lack?B('shop 2','还缺 '+lack+' 卡 · 租用算力 ›','link gap'):'')
  }
  popup('工程师','<div class="resourceDesk"><section>'+

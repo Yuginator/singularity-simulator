@@ -144,9 +144,10 @@ function ideaPanel(id){
  const consequence=!on&&revision?hint('取代「'+v.nodes[removed[0]].name+'」')+
   effects([bad('资金',dollars(-8,true)),bad('对齐度','−5'),lv(g,2)===D.limit(2)&&D.pupils(g)>0&&bad('认同学生','−25%'),D.faithful(g)&&bad('教团信徒','−'+headcount(D.audience.people(0,Math.ceil(D.faithful(g)/2))))])+
   noteLine('改选后 13 周内不能再次改选。'):''
- const bottom=on?'':B('adopt '+id,reason||((revision?'改选':'采纳')+'「'+n.name+'」'),'primary wide',!!reason)
+ const blocked=reason||D.gov.ideaBlock(g,id)
+ const bottom=on?'':B('adopt '+id,blocked||((revision?'改选':'采纳')+'「'+n.name+'」'),'primary wide',!!blocked)
  const week=g.ethos?.chosen?.[id]
  popup(n.name+(on?' · 已生效':''),(on&&week?noteLine('第 '+week+' 周采纳'):'')+'<p class="promise">'+n.story+'</p>'+
   effects([info(motives[n.aim]+'偏好','+'+n.weight),...nodeEffects(n),...policyRules(id)])+consequence+
-  (on?'':issueVoices(id))+bottom)
+  (on?'':issueVoices(id)+(D.gov.strategic(id)?ballot(id):'')+(id===17?backing(true):''))+bottom)
 }
