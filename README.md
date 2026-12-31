@@ -153,3 +153,19 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 | `?trial=ultimatum` | 第二幕，缺乏担保且依赖云卡 |
 
 合同写在 `site/content/faction-stories.js`，理念在 `site/values.js`，进度、选择与结算在 `site/systems/defense.js`。界面由 `site/ui/defense.js` 读取同一组条件。新增结局需同步更新 `site/content/defense-epilogues.js` 和 `site/scenes/epilogue.js`。分支与读档测试见 `tests/defense.cjs`，桌面和手机试玩见 `tests/browser/defense.cjs`。
+
+### AI 独立听证会
+
+机械军团、全自动经济（包括对手先启动）均在终局第 3 周独立问询 AI。玩家旁听三问，仍在原来的三个决策点作决定。防务谈判在第 5 周，经济动员在第 7 周。终局中可展开证词回看当时的关系变化，结局后在「后日谈 → 回顾决策」重看。
+
+| 终局 | 求知 | 关怀 | 扩张 |
+| --- | --- | --- | --- |
+| 机械军团 | `?trial=defense-curious` | `?trial=defense-caring` | `?trial=defense-expansion` |
+| 全自动经济 | `?trial=economy-curious` | `?trial=economy-caring` | `?trial=economy-expansion` |
+
+同一组的公司和首幕决定相同，三种倾向分别独立存档。军团组已拒交密钥，经济组选择按合同供货。试玩档与正式游戏共用结算逻辑。
+
+- `site/content/testimony.js` 用人格、理念、对齐度与经营记录挑选答复。保留已发布证词的 `flag`，后续规则按它判断，避免依赖文案和选项次序。
+- `site/systems/testimony.js` 只生成一次问答。每轮公开时结算一次关系和支持，保存分数快照。事件队列里的 `testimony` 只接受继续旁听，不能替模型选择。默认每局只有一场，不占用玩家的三幕决定。
+- `site/systems/defense.js` 和 `site/systems/economy-acts.js` 决定后续提案、担保和限制。新结局在 `site/content/settlements.js` 补上公司、模型和社会的实际变化，再配套两段尾声。回放只读取已结算的结果。
+- 验证用 `node tests/testimony.cjs`、`node tests/defense.cjs`、`node tests/civilization.cjs` 和 `node tests/run.js browser`。浏览器回归覆盖了听证中读档、手机布局、证词回看和最终命令。

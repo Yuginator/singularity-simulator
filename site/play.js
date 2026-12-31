@@ -576,6 +576,7 @@ function pending(){
  const id=q.id,next=B('answer 0','继续','primary wide')
  let n='',s=''
  switch(q.kind){
+  case 'testimony':return testimonyPanel()
   case 'civil':return civilEvent(q)
   case 'statement':return statementPanel()
   case 'outreach':return outreachDialog(q)
@@ -729,6 +730,7 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
+  Trials.entries.filter(t=>t.testimony).map(t=>'<a class="link wide gap" href="?trial='+t.slug+'">独立听证 · '+t.title+' ›</a>').join('')+
   Trials.entries.filter(t=>t.defense).map(t=>'<a class="link wide gap" href="?trial='+t.slug+'">机械军团 · '+t.title+' ›</a>').join('')+
   ['全民供给 · 第一幕','商业联盟 · 第二幕','军团介入 · 第三幕','挑战者 · 最终裁决'].map((s,i)=>'<a class="link wide gap" href="?trial='+['abundance', 'kingmakers', 'legion', 'counterbid'][i]+'">全自动经济 · '+s+' ›</a>').join('')+
   ['推进研发','发起终局','最后八周','挑战对手'].map((s,i)=>'<a class="link wide gap" href="?trial='+['economy', 'initiate', 'deadline', 'challenge'][i]+'">全自动经济 · '+s+' ›</a>').join('')+

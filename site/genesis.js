@@ -1117,6 +1117,7 @@ function choose(g,k){
  const q=g.queue[0]
  if(!q||g.end)return false
  const i=q.id
+ if(q.kind==='testimony')return civilization.testimony.advance(g,k)
  if(q.kind==='civil')return civilization.answer(g,k)
  if(q.kind==='statement')return parliament.speak(g,[0,1,-1][k])
  if(q.kind==='outreach')return factions.answer(g,k)

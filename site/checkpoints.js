@@ -201,7 +201,7 @@ function defenseHistory(D,g,rescue){
  D.factions.record(g,{week:g.week-18,type:'lasting',label:rescue?'城区救援验收':'基地巡防验收',changes:rescue?{safety:30,civic:28}:{security:14}})
  g.factions.stories.defense={chapter:null,completed:rescue?'rescue':'patrol'}
 }
-function defenseTrial(D,id){
+function defenseTrial(D,id,will){
  const g=createCheckpoint(D,8,190),P=D.PRODUCT,d=D.civilization.defense
  g.cash=2420000
  g.cards=1500
@@ -234,7 +234,7 @@ function defenseTrial(D,id){
  }
  if(id===59||id===61)past('拒绝军方独家授权',{security:-80,business:-70})
  Object.assign(D.civilization.init(g),{defense:100,defenseNotified:true})
- g.will=id===60?[16,4,3]:[4,7,19]
+ g.will=will?will:id===60?[16,4,3]:[4,7,19]
  if(id===57)return g
  if(!d.launch(g))throw Error(d.blocked(g))
  if(id===58)return g
@@ -248,7 +248,27 @@ function defenseTrial(D,id){
  }
  throw Error('无法构建防务试玩档 '+id)
 }
+// Keep each trio identical up to the hearing except for the AI's motive.
+function testimonyTrial(D,id){
+ const military=id<65,aim=(id-62)%3
+ const will=[4,4,4];will[aim]=20
+ const g=military?defenseTrial(D,58,will):economyTrial(D,49)
+ if(!military){
+  g.will=will
+  g.support=35 // The vote can swing on testimony and the player's next move.
+  if(!D.civilization.launch(g))throw Error('无法启动供给听证')
+ }
+ const opening=military?'refuse':'contracts'
+ const i=D.civilization.scene(g).options.findIndex(o=>o.id===opening)
+ if(!D.choose(g,i))throw Error('无法进入第一幕')
+ for(let step=0;step<20;step++){
+  if(g.queue[0]?.kind==='testimony')return g
+  if(!(g.queue.length?D.choose(g,0):D.tick(g)))break
+ }
+ throw Error('无法构建独立听证试玩档')
+}
 function initialCompany(D,trial){
+ if(trial>=62&&trial<=67)return testimonyTrial(D,trial)
  if(trial>=56&&trial<=61)return defenseTrial(D,trial)
  if(trial>=52&&trial<=55)return finaleTrial(D,trial)
  if(trial>=48&&trial<=51)return economyTrial(D,trial)

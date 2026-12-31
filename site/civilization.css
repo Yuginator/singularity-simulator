@@ -88,3 +88,22 @@ dialog:has(.finale){width:min(712px,95vw)}
 .civActor .fcShift b.red{color:#ffa193}
 .civActor .fcShift b.green{color:var(--mint)}
 @media(max-width:880px){.worldTools .civPin+.civPin{left:132px}.worldTools .civPin span{min-width:98px}}
+
+.witnessBox{font-size:clamp(15px,1.5vw,18px);line-height:1.5}
+.witnessParty{display:flex;gap:9px;align-items:center;font-weight:bold;margin-top:12px}
+.witnessBox p{margin:6px 0 12px}
+.witnessReply{border-left:3px solid var(--mint);background:#193143;padding:10px 14px;margin:12px 0}
+.witnessReply b,.transcript summary{color:var(--mint)}
+.witnessReply p{margin-bottom:0}
+.witnessBox small{display:block;text-align:center;color:#b1c4df;margin-top:8px}
+.witnessScores{font-size:.9em;color:#ccdaee;font-variant-numeric:tabular-nums;margin:10px 0}
+.witnessScores>.between{border-bottom:1px solid #34405d;padding:4px 0}
+.witnessScores .green{color:var(--mint)}
+.witnessResult,.transcript small{color:var(--gold)}
+.transcript{margin:10px 0;font-size:15px}
+.transcript summary{cursor:pointer}
+.transcript section{padding:12px 0;border-bottom:1px solid #364261;line-height:1.55}
+.transcript section p{margin:6px 0;font-size:15px}
+@media(max-width:540px){.civClock{font-size:13px}.civClock span{min-width:0}}
+.witnessScores>.between>span:first-child{display:inline-flex;gap:6px;align-items:center}
+.witnessScores>.between>span:last-child{white-space:nowrap}

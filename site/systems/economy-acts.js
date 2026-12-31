@@ -1,6 +1,6 @@
 // Choice builders are pure. Existing saves keep choice IDs. Only answer()
 // in civilization.js settles money, relationships and the terminal result.
-function EconomyActs({name,status,forecast,MARKET,factions,armed,delegatePlan,mobilize}){
+function EconomyActs({name,status,forecast,MARKET,factions,armed,mobilize}){
  const hearing={morale:75,witnessCost:20,witnessVotes:5,allyCost:40,maxAllies:3,pledgeVotes:7}
  const final={allyCost:50,share:40}
  const reserveRates={subsidy:.48,pledge:.28,buyout:.65}
@@ -24,13 +24,26 @@ function EconomyActs({name,status,forecast,MARKET,factions,armed,delegatePlan,mo
    const k=loyal.sort((a,b)=>g.morale[b].value-g.morale[a].value)[0]
    add('witness','请'+g.candidates[k][0]+'出席作证','以个人声誉担保，争取 '+hearing.witnessVotes+' 张摇摆票。',{witness:k,moraleCost:hearing.witnessCost,votes:hearing.witnessVotes})
   }
-  for(const r of v.rows.filter(r=>r.score>=hearing.allyCost&&(rival?r.dir<2:r.dir>-2)).sort((a,b)=>b.total-a.total).slice(0,hearing.maxAllies)){
+  const said=id=>f.testimony?.rounds.some(r=>r.flag===id)
+  const excluded=r=>r.id==='research'&&said('exclusive')||r.id==='safety'&&said('hold')
+  for(const r of v.rows.filter(r=>!excluded(r)&&r.score>=hearing.allyCost&&(rival?r.dir<2:r.dir>-2)).sort((a,b)=>b.total-a.total).slice(0,hearing.maxAllies)){
    const amount=Math.min(rival?r.yes:r.total-r.yes,mobilize(r.total))
    if(!amount)continue
    const fallback=r.id==='business'&&f.assets.share>=final.share?'联手签长期合约':r.id==='security'?'请他们介入谈判':''
    const warning=fallback&&r.score>=final.allyCost&&r.score-hearing.allyCost<final.allyCost?'若提案被否决，可能无法再'+fallback+'。':''
    add('ally-'+r.id,'请'+r.name+'动员议员','争取最多 '+amount+' 票'+direction+'提案。'+warning,
     {group:r.id,trust:r.score,changes:{[r.id]:-hearing.allyCost}})
+  }
+  // A public offer can reach a group below the normal alliance threshold.
+  const partners=[['floor','labour','保障基本供给'],['ledger','research','公开库存'],['publish','research','公开运单算法'],['privacy','civic','允许用户复查'],['priority','business','优先兑付订单']]
+  for(const [flag,id,term] of partners){
+   if(!said(flag))continue
+   const party=v.rows.find(r=>r.id===id)
+   if(excluded(party)||party.score<=-50||(rival?party.dir===2:party.dir===-2))continue
+   const votes=Math.min(4,rival?party.yes:party.total-party.yes)
+   if(!votes)continue
+   add('public-'+id,'请'+party.name+'联署','引用「'+term+'」的公开证词，争取 '+votes+' 票'+direction+'提案。',{votes,changes:{[id]:-15},sponsor:id})
+   break
   }
   add('pledge','押上履约保证金','为'+(rival?'独立供应商':'全国配送')+'承担违约损失，争取 '+hearing.pledgeVotes+' 张摇摆票。保证金不退。',{votes:hearing.pledgeVotes,cost:Math.round(f.reserve*reserveRates.pledge)})
   const opening={
@@ -48,11 +61,12 @@ function EconomyActs({name,status,forecast,MARKET,factions,armed,delegatePlan,mo
   const groups=factions.overview(g),relation=id=>groups.find(x=>x.id===id).score
   const pass=v.passed,canRun=!rival||f.assets.bid
   const cost=Math.round(f.reserve*reserveRates.buyout)
-  const army=f.assets.legion&&armed(g)
+  const promise=f.testimony?.rounds.at(-1).flag
+  const army=f.assets.legion&&armed(g)&&promise!=='shutdown'
   if(rival){
    add('accept',pass?'签下分包合同':'保留独立经营权',pass?'接受对方定价，从此替他们履约。':'议会拒绝独家授权，你保住了自己的客户。',{outcome:pass?'defeat':'independent'})
   }else{
-   add('accept',pass?'把钥匙交给'+g.name:'交出调度权',pass?'执行授权案，放弃人类最后的否决权。':'政府接管调度中心，公司退出全国供给。',{outcome:pass?'takeover':'nationalized'})
+   add('accept',pass?'把钥匙交给'+g.name:'交出调度权',pass?(promise==='shutdown'?'推翻停机承诺。安全联盟关系 −40，公众支持 −15。':'执行授权案，放弃人类最后的否决权。'):'政府接管调度中心，公司退出全国供给。',{outcome:pass?'takeover':'nationalized',...(pass&&promise==='shutdown'?{changes:{safety:-40},support:-15}:{})})
    if(pass)add('joint','保留人类否决权','由议会保留停机钥匙，公司继续负责供应。',{outcome:'joint'})
   }
   if(rival||!pass){
@@ -64,7 +78,9 @@ function EconomyActs({name,status,forecast,MARKET,factions,armed,delegatePlan,mo
    if(relation('security')>=final.allyCost)
     add('shield','请国家安全集团介入','动用最后的人情。换取联合经营权，政府持有停机钥匙。',{group:'security',changes:{security:-final.allyCost},outcome:'joint'})
    if(army&&canRun)add('legion','派出机械军团','调用自主防御系统，强行接管调度中心。议会不再有否决权。',{changes:{civic:-80,labour:-55},outcome:'sovereign'})
-   if(canRun&&!pass)add('delegate','让'+g.name+'做最后的决定',delegatePlan(g).detail,{outcome:'delegate'})
+   if(promise==='shutdown'&&relation('security')<final.allyCost)add('safeguard','签署公共监督协议','履行听证承诺。议会保管停机钥匙，公司继续参与调度。',{outcome:'joint'})
+   if(canRun&&!pass&&promise==='fork')add('publish','批准公开调度系统','按'+g.name+'的提议把系统交给各地，公司放弃独家经营权。',{outcome:'commons'})
+   if(canRun&&!pass&&promise==='hold')add('hold','拒绝交还调度权','批准'+g.name+'继续独占调度。地方政府已警告将切断连接。',{outcome:'collapse'})
   }
   return {title:'最后的命令',story:rival?(pass?n+'拿到了独家授权。午夜一过，你的每张订单都必须经过它的系统。':'议长宣布否决。'+n+'的代表离席了，几十家供应商同时拨通了你的电话。'):
    (pass?'授权书已经送到。议长留下两把钥匙，一把启动全国调度，另一把能让它停下来。':'政府接管令贴上了总部大门。楼下的车队已经熄火，董事们在等你的最后一道命令。'),

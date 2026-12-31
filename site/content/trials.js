@@ -64,6 +64,12 @@ const Trials=(()=>{
   {id:59, slug:'sovereignty', page:0, title:'独立运行', defense:true},
   {id:60, slug:'dossier', page:0, title:'封存的工单', defense:true},
   {id:61, slug:'ultimatum', page:0, title:'无人担保', defense:true},
+  {id:62, slug:'defense-curious', page:0, title:'军团 · 求知', testimony:true},
+  {id:63, slug:'defense-caring', page:0, title:'军团 · 关怀', testimony:true},
+  {id:64, slug:'defense-expansion', page:0, title:'军团 · 扩张', testimony:true},
+  {id:65, slug:'economy-curious', page:0, title:'经济 · 求知', testimony:true},
+  {id:66, slug:'economy-caring', page:0, title:'经济 · 关怀', testimony:true},
+  {id:67, slug:'economy-expansion', page:0, title:'经济 · 扩张', testimony:true},
  ]
  const aliases=new Map([['god','singularity'],['rivalry','prices']])
  const find=slug=>entries.find(e=>e.slug===(aliases.get(slug)??slug))

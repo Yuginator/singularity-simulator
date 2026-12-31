@@ -9,13 +9,7 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
  const notice=8,span=12,buildWeeks=24
  const timeline=[0,span/2,span]
  const mobilize=seats=>Math.ceil(seats*.42)
- // Order follows the three AI motives. Preview and resolution use the same entry.
- const plans=[
-  {kind:'commons',detail:'它想公开调度系统，让所有人参与研究。'},
-  {kind:'joint',detail:'它想把停机钥匙留在人类手里。'},
-  {kind:'collapse',detail:'它拒绝交还调度权。各地已准备断开连接。'}
- ]
- const delegatePlan=g=>plans[intent(g)]
+ const testimony=(typeof module!=='undefined'?require('./testimony.js'):IndependentHearing)({tree,IDEA,factions,intent,cap,log})
  const init=g=>g.civil??={progress:[0,...g.foes.map(()=>0)]}
  const name=(g,i)=>i?g.foes[i-1].profile.brand[0]:g.company.name
  const defense=(typeof module!=='undefined'?require('./defense.js'):Defense)({PRODUCT:P,tree,factions,economic,intent,log,init,spend,cap})
@@ -89,6 +83,7 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
   if(!f)defense.weekly(g)
   if(f){
    g.civil.last=g.week
+   testimony.open(g)
    if(defense.active(g))return defense.weekly(g)
    const elapsed=g.week-f.start
    if(elapsed>=span&&f.choices.length===2){
@@ -158,16 +153,13 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
   return {yes,passed:yes>=51,invalid,rows,monopoly}
  }
  const economyScene=(typeof module!=='undefined'?require('./economy-acts.js'):EconomyActs)({
-  name,status,forecast,MARKET,factions,armed:defense.armed,delegatePlan,mobilize
+  name,status,forecast,MARKET,factions,armed:defense.armed,mobilize
  })
  const scene=g=>defense.active(g)?defense.scene(g):economyScene(g)
  function resolve(g,o){
   const f=g.civil.final
-  let kind=o.outcome
-  if(kind==='delegate'){
-   g.control=0
-   kind=delegatePlan(g).kind
-  }
+  const kind=o.outcome
+  if(kind==='collapse'||kind==='commons')g.control=0
   if(kind==='sovereign'){
    g.reg=100;g.support=cap(g.support-35)
   }
@@ -203,11 +195,11 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
   f.choices.push(o)
   if(q.act===2)resolve(g,o)
   else{
-   g.speech=q.act===0?'我记住了。六周后，国会见。':'六周后，议会公布结果。'
+   g.speech=q.act===0?'两周后，我会单独出席国会听证。':'六周后，议会公布结果。'
    log(g,'终局',o.title)
   }
   return true
  }
- return {defense,init,status,name,leaders,blocked,launch,resume,weekly,scene,answer,forecast,proposal,investment,notice,span,timeline}
+ return {defense,testimony,init,status,name,leaders,blocked,launch,resume,weekly,scene,answer,forecast,proposal,investment,notice,span,timeline}
 }
 if(typeof module!=='undefined')module.exports=Civilization

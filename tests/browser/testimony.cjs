@@ -1,0 +1,68 @@
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM})
+ const issues=[]
+ try{
+  for(const [slug,second,third,result] of [
+   ['defense-curious','inspect','compact','compact'],['defense-caring','alone','proposal','refuge'],
+   ['defense-expansion','security','proposal','pax'],['economy-curious','speak','publish','commons'],
+   ['economy-caring','speak','safeguard','joint'],['economy-expansion','speak','hold','collapse']
+  ]){
+   const p=await b.newPage({ignoreHTTPSErrors:process.env.IGNORE_HTTPS==='1',reducedMotion:'reduce',viewport:{width:360,height:740}})
+   p.on('pageerror',e=>issues.push(e.message))
+   const click=a=>p.locator('dialog[open] [data-do="'+a+'"]').first().click()
+   async function fits(){
+    assert.deepEqual(issues,[])
+    assert.ok(await p.evaluate(()=>dialog.open&&dialog.scrollWidth<=dialog.clientWidth+1&&!/undefined|NaN/.test(dialog.innerText)),slug)
+   }
+   await p.goto((process.env.GAME_URL||'http://127.0.0.1:3196/')+'?trial='+slug)
+   for(let i=0;i<3;i++){
+    if(i===1){
+     const text=await p.locator('.witnessBox').innerText()
+     await p.reload()
+     assert.equal(await p.locator('.witnessBox').innerText(),text)
+     await p.setViewportSize({width:1366,height:830})
+    }
+    await fits()
+    assert.equal(await p.locator('.witnessBox button').count(),1)
+    assert.match(await p.locator('.witnessBox').innerText(),new RegExp('第 '+(i+1)+' / 3 问'))
+    assert.ok(await p.locator('.witnessScores canvas').count()>=2)
+    await click('answer 0')
+   }
+   await p.setViewportSize({width:360,height:740})
+   async function advance(){
+    await p.evaluate(()=>{
+     dialog.close()
+     for(let step=0;step<40&&!g.end;step++){
+      const q=g.queue[0]
+      if(q?.kind==='civil')break
+      if(q){if(!D.choose(g,0))throw Error('unexpected '+q.kind)}
+      else D.tick(g)
+     }
+     done()
+    })
+   }
+   for(const id of [second,third]){
+    await advance()
+    await p.locator('.transcript summary').first().click()
+    assert.equal(await p.locator('.transcript section').count(),3)
+    await fits()
+    const k=await p.evaluate(id=>D.civilization.scene(g).options.findIndex(o=>o.id===id),id)
+    assert.ok(k>=0)
+    await click('answer '+k)
+   }
+   if(slug.startsWith('defense'))await advance()
+   await fits()
+   assert.equal(await p.evaluate(()=>g.civil.final.result.kind),result)
+   assert.ok((await p.locator('.filmResult').innerText()).length>25)
+   await click('epilogue 1')
+   await fits()
+   await p.reload()
+   assert.equal(await p.locator('.filmResult').count(),1)
+   await p.close()
+  }
+  assert.deepEqual(issues,[])
+  console.log('All six independent hearings, mid-session reloads, transcripts and final orders passed')
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

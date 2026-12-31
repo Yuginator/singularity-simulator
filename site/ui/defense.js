@@ -1,16 +1,16 @@
 // Read the same evidence and gates used by the simulation. Hide future outcomes.
 function defenseClock(){
  const d=D.civilization.defense,f=g.civil.final,t=g.week-f.start
- return '<div class="civClock">'+['国会质询','总统来电','最后指令','交接'].map((s,i)=>{
-  const week=[...d.timeline,d.span][i]
-  return '<span class="'+(t>=week?'past':'')+'">'+s+'<small>第 '+(i===3?week:week+1)+' 周</small></span>'
+ return '<div class="civClock">'+['质询','独立问询','来电','指令','交接'].map((s,i)=>{
+  const week=[0,D.civilization.testimony.day,...d.timeline.slice(1),d.span][i]
+  return '<span class="'+(t>=week?'past':'')+'">'+s+'<small>第 '+(i===4?week:week+1)+' 周</small></span>'
  }).join('')+'</div>'
 }
 function defensePanel(){
  const d=D.civilization.defense,f=g.civil?.final
  if(f){
   if(!d.active(g)||g.end)return civilPanel()
-  if(g.queue[0]?.kind==='civil'&&inspecting)return respond('resume')
+  if(['civil','testimony'].includes(g.queue[0]?.kind)&&inspecting)return respond('resume')
   const n=f.choices.length
   return popup('国家防务 · 余 '+(d.span+f.start-g.week)+' 周',defenseClock()+finalePicture(n>=2?'crisis':'hearing')+
    civilRecord()+(f.choices[0]?.id==='refuse'?noteLine('政府市场回款减半，服务成本不变。'):'')+
@@ -40,7 +40,7 @@ function defenseConfirm(){
  const d=D.civilization.defense,s=d.status(g),a=d.supply(g)
  popup('确认发起终局',finalePicture('crisis')+hint('政府要求接管最高指挥密钥。你有 12 周决定交给谁。')+
   noteLine(s.ideas.map(i=>D.tree.nodes[i]?.name).join(' · '))+
-  noteLine('第 1 周表态，第 5 周争取支持，第 9 周签署最终命令。')+
+  noteLine('第 1 周表态，第 3 周旁听 AI 独立作证，第 5 周争取支持，第 9 周签署最终命令。')+
   row('独立运行 · 企业自治',s.ideas[2]===D.IDEA.AUTONOMOUS?'已采用':'未采用')+
   row('自动化晶圆厂',a.fab?'已投产':'未投产')+
   row('自有可用算力 / 需求',a.self+' / '+a.demand+' 卡')+
@@ -62,6 +62,6 @@ function defenseEvent(q){
  popup(['第一幕','第二幕','第三幕'][q.act]+' · '+o.title,
   '<div class="finale">'+defenseClock()+finalePicture(['hearing','nationalized','crisis'][q.act])+
   '<p class="civStory">'+o.story+'</p><p class="civQuote"><b>'+g.name+'</b>　“'+o.quote+'”</p>'+
-  (q.act?civilRecord():'')+pair('<b>'+(a.mode==='patrol'?'基地巡防':'应急救援')+' · 已履约</b>','现金 '+money(g.cash),'civHeading')+
+  (q.act?civilRecord():noteLine('第 3 周，'+g.name+'将独立作证。你无法替它回答。'))+pair('<b>'+(a.mode==='patrol'?'基地巡防':'应急救援')+' · 已履约</b>','现金 '+money(g.cash),'civHeading')+
   '<div class="civChoices">'+choices+'</div></div>',true)
 }

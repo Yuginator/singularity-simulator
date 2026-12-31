@@ -40,7 +40,10 @@ const {chromium}=require('playwright')
     await click('answer '+i)
     if(slug==='pentagon'){
      // Exercise all 12 turns through the mobile UI, including market changes.
-     for(let n=0;n<4;n++)await p.locator('[data-do=week]:visible').first().click()
+     for(let n=0;n<4;n++){
+      await p.locator('[data-do=week]:visible').first().click()
+      if(id==='refuse'&&n===1)for(let j=0;j<3;j++)await click('answer 0')
+     }
      continue
     }
     await p.evaluate(()=>{

@@ -14,14 +14,21 @@ const {chromium}=require('playwright')
    const rows=await p.evaluate(()=>{
     const results=[],art=new Set()
     const base=structuredClone(g)
-    for(const outcome of ['empire','abundance','sovereign','joint','treaty','commons','nationalized','collapse','independent','defeat','lost','broke']){
+    const defense=['watchdog','compact','machine','pax','seized','deep','lab','refuge','maintenance']
+    for(const outcome of [...defense,'empire','abundance','sovereign','joint','treaty','commons','nationalized','collapse','independent','defeat','lost','broke']){
      g=structuredClone(base)
      const f=g.civil.final
      const kind=['empire','abundance'].includes(outcome)?'takeover':outcome
      g.end=['takeover','sovereign'].includes(kind)?'won':kind
      g.ending=Number(outcome==='abundance')
      g.queue=[]
-     if(['lost','broke'].includes(kind))delete f.vote
+     if(defense.includes(kind)){
+      f.route='defense'
+      delete f.vote
+      f.choices.push({id:'watch',title:'最终命令'})
+      f.result={kind}
+      g.end=['machine','watchdog','deep','lab','refuge'].includes(kind)?'won':kind
+     }else if(['lost','broke'].includes(kind))delete f.vote
      else{
       if(['independent','defeat'].includes(kind))f.firm=3
       f.choices.push({id:'accept',title:'决定'})
@@ -32,6 +39,7 @@ const {chromium}=require('playwright')
      for(const page of [0,1]){
       civilEnding(page)
       const frame=document.querySelector('.film')
+      if(!page&&frame.querySelector('.filmResult p').innerText.length<15)throw Error(outcome+' missing settlement')
       const shot=frame.querySelector('canvas').toDataURL()
       if(art.has(shot)||/undefined|NaN/.test(frame.innerText))throw Error(outcome+' shot '+page)
       if(dialog.scrollWidth>dialog.clientWidth+1)throw Error(outcome+' overflow')
@@ -43,9 +51,9 @@ const {chromium}=require('playwright')
     g=base
     return results
    })
-   assert.equal(new Set(rows).size,24)
+   assert.equal(new Set(rows).size,42)
   }
   assert.deepEqual(errors,[])
-  console.log('24 distinct epilogue scenes at desktop and phone widths, no game state changes')
+  console.log('42 distinct epilogue scenes at desktop and phone widths, no game state changes')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -16,6 +16,36 @@ function finaleArt(canvas){
    oval(x,y+8,5,5,shirt);r(x-2,y,5,5,shirt);r(x-2,y,5,1,'#bd7968')
   }
  }
+ if(scene==='testimony'){
+  // Committee room. A sound trace occupies the witness seat.
+  const glow='#65eed9',wood='#9f5b47'
+  r(0,0,288,64,'#201d36')
+  for(let x=0;x<288;x+=12){r(x,0,10,47,'#543346');r(x,0,1,47,'#97574b')}
+  for(let x of [28,64,224,260]){
+   r(x-5,0,10,40,wood);r(x-3,0,1,40,'#df8952');r(x-7,0,14,4,gold)
+   r(x-7,23,14,15,'#472539');r(x-5,26,10,9,'#765166')
+  }
+  r(82,3,124,38,ink);r(85,6,118,32,'#175263');r(87,8,114,28,'#102644')
+  for(let x=90;x<199;x+=3){
+   const h=1+Math.floor((1+Math.sin(x*.29))*Math.max(0,6-Math.abs(144-x)/8))
+   r(x,22-h,2,2*h,glow)
+  }
+  r(0,40,288,24,'#603441')
+  for(let side of [0,1]){
+   for(let i=0;i<5;i++){
+    const x=side?276-i*19:12+i*19,y=37-i
+    r(x-6,y,12,10,ink);r(x-4,y-7,8,8,['#f4c69c','#bb7964','#e69a79'][i%3])
+    r(x-4,y-8,8,3,i%2?'#c3b1a4':navy);r(x-2,y-4,1,2,ink);r(x+2,y-4,1,2,ink)
+    r(x-1,y+2,2,4,gold);r(x+5,y-1,1,7,ink);r(x+4,y-1,3,2,'#e37768')
+   }
+   const start=side?190:0
+   r(start,41,98,13,wood);r(start,41,98,2,gold)
+   for(let x=start+4;x<start+92;x+=19)r(x,46,13,3,'#e69e64')
+  }
+  r(116,45,56,15,ink);r(116,45,56,2,wood);r(135,49,18,4,glow)
+  for(let x=3;x<288;x+=16){const y=54+rand(6);oval(x,y,5,5,ink);oval(x,y+9,10,7,ink)}
+  return
+ }
  if(scene==='supply'){
   assemblyScene(canvas)
   crowd(true)
