@@ -1,6 +1,6 @@
 // g.cards is the whole schedulable pool. Deliveries add owned cards only.
 // Leases survive idle weeks, job completion, deliveries and save/load.
-function Capacity({hearing,all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity}){
+function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity}){
  const {worlds,PRODUCT,products}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
  const policies=['研发优先','均衡分配','用户优先']
  const rent=.3,maintenance=.1
@@ -11,14 +11,16 @@ function Capacity({hearing,all,allocation,workerCards,unlocked,leadCards,selfCar
   g.compute={policy}
   return true
  }
- function lease(g,delta){
+ function lease(g,delta,signing=false){
   const count=leased(g)+delta
-  if(g.end||g.queue.length||!Number.isSafeInteger(delta)||!delta||count<0||count>1000000&&delta>0)return false
-  if(hearing.total(g)+delta<selfCards(g))g.selfPaused=true
+  const bundled=signing&&delta>0&&g.queue[0]?.kind==='outreach'
+  if(g.end||g.queue.length&&!bundled||!Number.isSafeInteger(delta)||!delta||count<0||count>1000000&&delta>0)return false
+  if(delta<0&&hearing.total(g)+delta<factions.reserved(g))return false
+  if(hearing.total(g)+delta<factions.reserved(g)+selfCards(g))g.selfPaused=true
   g.cloud=count
   g.cards+=delta
   log(g,'算力',(delta>0?'租用 ':'退租 ')+Math.abs(delta)+' 卡，云端共 '+count+' 卡。')
-  if(delta>0&&g.selfPaused)releaseStalled(g)
+  if(delta>0&&g.selfPaused&&!bundled)releaseStalled(g)
   if(delta<0&&allocation(g).cards<0){
    releaseStalled(g)
    // Only an active AI manager or self-improvement can still hold cards.
@@ -82,7 +84,8 @@ function Capacity({hearing,all,allocation,workerCards,unlocked,leadCards,selfCar
   }
   const users=Math.ceil(Math.round(sum(inference)*10)/10)
   const settings=online(g)
-  const load=split(hearing.total(g)-leased(g),workers+leaders,lab+product,users,settings,leased(g))
+  const contract=factions.reserved(g)
+  const load=split(hearing.total(g)-leased(g),workers+leaders+contract,lab+product,users,settings,leased(g))
   load.held=hearing.held(g)
   load.owned+=load.held
   load.reservedFee=load.held*maintenance
@@ -92,7 +95,7 @@ function Capacity({hearing,all,allocation,workerCards,unlocked,leadCards,selfCar
    const id=PRODUCT.ECONOMY+j
    worldFees[id]=inference[id]*load.service*worldRate
   }
-  return {...load,worldFees,settings,workers,leaders,self,
+  return {...load,contract,worldFees,settings,workers,leaders,self,
    lab,product,fixed,inference,engineers:g.people-a.people,available:a.people,bots:a.bots}
  }
  // Orders placed in the same week are priced separately but share a single deadline.

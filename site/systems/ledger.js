@@ -49,7 +49,7 @@ function Ledger({
     const share=l.i<labCount||!demand?0:load.inference[productId(l.i)]/demand
     return (served+share*load.users*load.service)*unit+l.usage*discount
    })
-   const power=apportion(f.power,[...weights,(load.free+selfCards(g)*load.pace)*unit+load.reservedFee*discount])
+   const power=apportion(f.power,[...weights,(load.free+load.contract+selfCards(g)*load.pace)*unit+load.reservedFee*discount])
    for(const l of lines){
     const i=l.i
     l.income=income[i];l.wage=wages[i];l.dev=dev[i];l.power=power[i]

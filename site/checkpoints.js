@@ -99,7 +99,35 @@ function opening(D,trial){
  delete company.bulletins
  return company
 }
+// Play through the actual contract; never invent a balance or event history.
+function factionTrial(D,trial){
+ const demo=createCheckpoint(D,1,61)
+ Object.assign(demo,{cards:40,people:82,cash:620,nextEvent:135,nextBill:145,request:140})
+ Object.assign(demo.company,{tier:1,skyline:1})
+ for(const t of D.all(demo))Object.assign(t,{run:false,lead:-1,wait:false,humans:null,p:0})
+ demo.skills=[49,42,46,41,87]
+ demo.markets.forEach((m,i)=>{m.use=i===0?1:.4;m.share=i===0?5:0;delete m.accounts;delete m.others})
+ demo.lines[0].lv=2
+ demo.lines[1].lv=3
+ demo.lines[D.PRODUCT.GOVERNMENT].lv=1
+ D.restore(demo)
+ D.discover(demo,true)
+ const stop=['offer','audit','leak'][trial-39]
+ for(let n=0;n<120;n++){
+  const q=demo.queue[0]
+  if(q?.kind==='outreach'&&q.chapter===stop){
+   delete demo.unreadQuarter
+   delete demo.launchNews
+   return demo
+  }
+  if(q){
+   if(!D.choose(demo,q.kind==='outreach'&&q.chapter==='audit'?3:0))break
+  }else if(!D.tick(demo))break
+ }
+ throw Error('无法构建派系试玩档 '+trial)
+}
 function initialCompany(D,trial){
+ if(trial>=39&&trial<=41)return factionTrial(D,trial)
  if(trial>=35&&trial<=38){
   // The same parliamentary calendar and rival field, four different CEOs.
   const tier=trial-35,week=144

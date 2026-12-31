@@ -153,11 +153,11 @@ const aiCost=g=>g.skills[3]>=60||unlocked(g,'A3')?1:2
 const halted=g=>g.skills[SKILL.ALIGNMENT]<mod(g,'moratorium')
 const workerCards=(g,n)=>Math.round(n*aiCost(g)*(unlocked(g,'H2')?.7:1))
 const selfCost=g=>unlocked(g,'H3')?2:4
-const selfCards=g=>g.rights[POWER.SELF]&&!halted(g)&&!g.selfPaused&&hearing.total(g)>=selfCost(g)?selfCost(g):0
+const selfCards=g=>g.rights[POWER.SELF]&&!halted(g)&&!g.selfPaused&&hearing.total(g)-factions.reserved(g)>=selfCost(g)?selfCost(g):0
 const seats=(g,t)=>Math.max(1,t.h-bonus(g,'X10','seats'))
 // trial previews just one launch. Other waiting jobs never compete for stock.
 function allocation(g,trial=-1){
- let people=g.people,cards=hearing.total(g)-selfCards(g),bots=0
+ let people=g.people,cards=hearing.total(g)-factions.reserved(g)-selfCards(g),bots=0
  // Locked projects retain their people even if a new project appears earlier in the list.
  const locked=t=>robots(g)||!reserved(t)?0:Math.min(t.humans??0,seats(g,t))
  people-=sum(all(g).map(locked))
@@ -619,7 +619,8 @@ function economic(g){
  const flows=cooperation.transfers(g,outputs)
  const royalties=round(sum(flows.map(x=>x.kind==='sell'?x.amount:0)))
  const licenses=round(sum(flows.map(x=>x.kind==='buy'?x.amount:0)))
- const income=round(sum(outputs.map(o=>o.sales))+royalties)
+ const contractPay=factions.contract(g)?.pay||0
+ const income=round(sum(outputs.map(o=>o.sales))+royalties+contractPay)
  const saving=Math.max(0,...g.team.map(k=>working(g,k)?traitBonus(g,k,'saving'):0))
  const power=round(((load.upkeep+raw)*(1-saving)+load.fee)*(g.powerDeal?.through>=g.week?1-g.powerDeal.discount/100:1))
  const wage=round(g.people*.46+sum(g.team.map(k=>g.partners[k][2])))
@@ -629,7 +630,7 @@ function economic(g){
  const other=round(.4+compliance+lobby)
  const fab=capacity.production(g)
  const expense=round(power+wage+dev+other+licenses+fab.fee)
- return {outputs,growth,load,fab,income,expense,net:round(income-expense),wage,power,saving,dev,other,compliance,lobby,social,flows,royalties,licenses}
+ return {outputs,growth,load,fab,contractPay,income,expense,net:round(income-expense),wage,power,saving,dev,other,compliance,lobby,social,flows,royalties,licenses}
 }
 const cents=n=>Math.round(n*100)/100
 // Quote the tax once at filing. Each company compares the same customer
@@ -1148,6 +1149,7 @@ function checkEnd(g){
  if(g.end)g.queue=[]
 }
 function settleWorld(g,f){
+ factions.settle(g)
  boardWeek(g)
  compete(g,f)
  politics(g)
@@ -1189,6 +1191,7 @@ function choose(g,k){
  const q=g.queue[0]
  if(!q||g.end)return false
  const i=q.id
+ if(q.kind==='outreach')return factions.answer(g,k)
  if(q.kind==='summons'||q.kind==='hearingResult')return hearing.confirm(g,k)
  if(q.kind==='marketRewards'||q.kind==='frontier'){
   if(k!==0)return false
@@ -1372,6 +1375,9 @@ const {
 const hearing=(typeof module!=='undefined'?require('./systems/hearing.js'):ComputeHearing)({
  PRODUCT,products,unlocked,audience,tree,log,cap,lobbyPower
 })
+const factions=(typeof module!=='undefined'?require('./systems/factions.js'):SocialFactions)({
+ PRODUCT,productJob,POWER,tree,log,react,spend,cap,allocation,lease:(g,n)=>capacity.lease(g,n,true)
+})
 const parliament=(typeof module!=='undefined'?require('./systems/parliament.js'):Parliament)({
  cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove
 })
@@ -1392,7 +1398,7 @@ const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarket
     linked, traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales:world.govSales, promotion:(...args)=>launches.promotion(...args)
  })
 const capacity=(typeof module!=='undefined'?require('./systems/capacity.js'):Capacity)({
- hearing,all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity:pricing.intensity
+ hearing,factions,all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity:pricing.intensity
 })
 const reports=(typeof module!=='undefined'?require('./quarterly.js'):Quarterly)({
  round,cents,cap,researchScore,modelRank,dominates,productJob,nonCommercial
@@ -1447,6 +1453,7 @@ function tick(g){
    if(g.hearing.due===g.week)log(g,'议会','《国家算力保障法》生效，云卡每周 $2K。')
    releaseStalled(g)
   }
+  factions.weekly(g)
   careers.weekly(g)
   tree.discover(g,log)
  }
@@ -1454,7 +1461,7 @@ function tick(g){
 }
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
-  PRODUCT, MARKET, SKILL, POWER, audience, hearing, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
+  PRODUCT, MARKET, SKILL, POWER, audience, hearing, factions, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
   limit, step, routes, owner, unlocked, bonus, requires, missingProjects, maturity, isWorld, isChip, nonCommercial, worlds, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,

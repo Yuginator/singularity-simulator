@@ -70,6 +70,8 @@ const Unlocks=(()=>{
   const politics=tier>=1?company:g.hearing?'议会审议《国家算力保障法》':g.bill?'议会开始审议《'+D.bills[g.bill.id][0]+'》':p.social?society:'议会已有表决结果'
   if(p.publicOpinion)add('support','people','公司支持率',p.industry?launch:politics,
    '支持你公司的人越多，产品越容易吸引新用户。','项目一览','report',true)
+  if(D.factions?.visible(g))add('factions','people','派系关系',tier?company:'公司率先实现 AGI',
+   '六个派系会记住你的决定。查看关系变化和合作订单。','派系关系','page 6 1',true)
   if(p.politics)add('politics','hall','社会与议会',politics,
    '跟踪议会提案和行业法规，查看哪些限制会影响你的公司。','社会与议会','page 6',true)
   if(p.social)add('social','office','社会反馈',society,

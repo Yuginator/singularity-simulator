@@ -131,6 +131,7 @@ function splitNote(){
 function weeklyBreakdown({f,lines}){
  const rank=items=>items.filter(x=>x.amount>0).sort((a,b)=>b.amount-a.amount)
  const income=rank([
+  {name:'国防后勤合同',icon:'hall',amount:f.contractPay,act:'page 6 1'},
   ...lines.slice(D.labCount).map(l=>({name:title(l.i),icon:'project'+l.i,amount:l.income,act:'ledger '+l.i})),
   ...f.flows.filter(x=>x.kind==='sell').map(x=>({name:g.foes[x.i].profile.brand[0]+'授权费',icon:'r'+(x.i+1),amount:x.amount,act:'deals '+x.i}))
  ])

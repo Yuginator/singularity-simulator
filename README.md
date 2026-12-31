@@ -78,3 +78,13 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 独立试玩档从第 144 周进入同一场听证会。用 `?trial=hearing-start` 旁听或联署，`?trial=hearing-star` 尝试免费教育换豁免，`?trial=hearing-giant` 修改建设许可并游说，`?trial=hearing-fab` 谈芯片供货和授权。重置当前试玩档可以重走其他方案。
 
 正式局首次 ASI 突破满 4 周后，在议会下一次可开会时开始，仅触发一次。审议 12 周，51 票过半。修正案或否决动议未过半则保留政府原案。通过后留 8 周准备，生效前的机房订单保持原工期。云租金、公共服务资格和晶圆厂供货按周结算。同行沿用宏观成本模型。测试见 `tests/hearing.cjs` 和 `tests/browser/hearing.cjs`。
+
+### 派系与国防后勤合同
+
+在「社会与议会 → 派系关系」查看六方的社会影响力、对公司的态度和往来。成为明星企业或率先实现 AGI 后开放。影响力随社会状况变化，合计 100%，不直接换算成国会席位。关系从 −100 到 +100。当前立场只计一次，普通往来在 104 周内逐渐淡化，重大决定长期保留。
+
+企业智能体运营满 4 周、国家安全集团关系 ≥−20 时，公司有机会在议会休会期间收到订单。新订单按最近 4 周平均收入确定 1–8 个仓库，规模在签约与后续修约期间固定。合同只计入公司总收入，不计入市场销售或授权费。签约时显示需增租的云卡，合同结束后云卡仍可手动退租。
+
+- `?trial=factions` 从采购邀约开始，`?trial=audit` 从全单履行 20 周后开始，`?trial=leak` 从未处理违规、合同刚结束时开始。三个档位独立。
+- 在 `site/content/faction-stories.js` 定义事件和分支。已有章节 ID 持久化，选择后的延时按结算周数计算。合同数组按周收入（万美元）、卡数、周数排列。当前支持一份专用算力合同。其他事件不要在这份合同期间发出新订单。
+- `site/systems/factions.js` 管理关系和事件，`site/ui/factions.js` 负责展示。使用 `node tests/factions.cjs` 验证分支和结算，浏览器测试为 `tests/browser/factions.cjs`。

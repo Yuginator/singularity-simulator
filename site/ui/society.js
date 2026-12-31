@@ -120,6 +120,7 @@ function motion(b,ledger){
   '<div class="odds">'+row(term('预计通过率'),chance+'%')+bar(chance,'blue')+'</div>'+coalitions(b)+controls
 }
 function senate(){
+ if(societyView===1&&D.factions.visible(g))return factionPage()
  const b=g.bill
  const ledger=D.economic(g)
  const {banner,impact,causes}=socialScene(ledger)

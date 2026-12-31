@@ -39,7 +39,8 @@ function resourceBreakdown(c,staff,hover=false){
  if(!staff&&c.self)labs.push([-1,c.self,'自我改进'])
  line(1,staff?'研究院':'模型研究',staff?mix[1]:c.lab,labs,mix[1])
  line(2,staff?'产品工坊':'产品研发',staff?mix[2]:c.product,perJob.slice(D.labCount),mix[2])
- if(!staff&&(c.staff||D.canBot(g)||devMode))line(3,'AI 员工',c.staff,jobs.flatMap((t,i)=>[
+ if(!staff&&c.contract)line(3,'国防后勤合同',c.contract)
+ if(!staff&&(c.staff>c.contract||D.canBot(g)||devMode))line(3,'AI 员工',c.staff-c.contract,jobs.flatMap((t,i)=>[
   [i,D.workerCards(g,a.used[i].bots),title(i)+' · AI 工程师 ×'+a.used[i].bots],
   [i,D.leadCards(t,i),title(i)+' · AI 负责人']
  ]))
@@ -179,7 +180,7 @@ function cloudQuote(changed=false,reset=false){
  }
  const target=$('cloudQuote'),copy=structuredClone(g)
  if(!Number.isInteger(n)||n<1||out&&n>before.rented||!D.capacity.lease(copy,delta)){
-  target.innerHTML=noteLine(out?'可退 1 – '+before.rented+' 卡':'请输入有效的卡数。')
+  target.innerHTML=noteLine(out&&before.contract&&before.total-n<before.contract?'后勤合同需保留 '+before.contract+' 卡':out?'可退 1 – '+before.rented+' 卡':'请输入有效的卡数。')
   return
  }
  const f=D.economic(copy),c=f.load,now=all(g),jobs=all(copy)
@@ -200,7 +201,7 @@ function showCapacity(reset=false){
  const open=Array.from($('rackStats').querySelectorAll('details'),d=>d.open)
  $('rackStats').innerHTML=serverRoom(c)+pair('<b>需求 '+c.demand+' / '+c.total+'</b>',
   c.short?label('缺 '+c.short+' 卡','red'):label('空闲 '+c.free+' 卡','green'),'gap')+
-  loadBar(c)+(c.short?'<small>已分配 / 需求'+(c.staff?' · AI 员工优先':'')+'</small>':'')+resourceBreakdown(c,false)+
+  loadBar(c)+(c.short?'<small>已分配 / 需求'+(c.contract?' · 合同优先':c.staff?' · AI 员工优先':'')+'</small>':'')+resourceBreakdown(c,false)+
   pair('云端 '+c.rented+' 卡','<span>租金 '+money(-c.fee,true)+' / 周</span>','gap')+
   (c.held?pair('政府调配',label('−'+c.held+' 卡','gold')):'')+
   pair('自有 '+c.owned+' 卡','<span>维护 '+money(-c.upkeep,true)+' / 周</span>')+
