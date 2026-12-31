@@ -128,6 +128,22 @@ function drawProject(el,i){
  c.restore()
 }
 
+// A lead keeps their post between experiments. Only live work gets a lit pad.
+function researchPaused(g,load){
+ return D.allocation(g).cards<0||(load??D.capacity.snapshot(g)).pace<=0
+}
+function projectActivity(g,i,paused){
+ const t=project(g,i)
+ if(t.wait)return {text:t.interrupted?'已暂停':'待续研',tone:'gold',held:true}
+ if(t.run)return (paused??researchPaused(g))?{text:'暂停 · 缺算力',tone:'gold',held:true}:{text:'在研',tone:'green',running:true}
+ if(i<D.labCount){
+  if(g.skills[i]>=100&&(i!==4||g.control>=100))return {text:'已达上限',tone:'muted'}
+ }else{
+  if(D.leadActive(t,i))return {text:'运营中',tone:'blue'}
+  if(t.lv===D.limit(D.productId(i)))return {text:'已完成',tone:'muted'}
+ }
+ return {text:'待开工',tone:'muted',assigned:t.lead!==-1}
+}
 function wingProjects(g,lab){
  return lab?g.labs.map((_,i)=>i).filter(i=>i!==4||D.tree.progress(g).alignment):D.catalog(g).map(id=>D.productJob(id))
 }
@@ -153,7 +169,11 @@ function floorPlots(g,lab){
 // Keep the screen, staff sprite and click target on the same physical slot.
 function wingLayout(g,lab,staff){
  const slots=floorPlots(g,lab),compact=slots.length>3
- const pads=slots.length>6?
+ // Additional product lines can exceed the original eight positions.
+ const packed=slots.length>8
+ const cols=Math.ceil(Math.sqrt(slots.length))
+ const pads=packed?slots.map((_,k)=>[136+(k%cols-(cols-1)/2)*35,143+Math.floor(k/cols)*25]):
+  slots.length>6?
   [[158,192],[116,212],[200,171],[116,161],[74,180],[158,141],[74,230],[200,120]]:
   [[160,207],[107,231],[211,182],[131,162],[79,188],[183,136]]
  return pads.slice(0,compact?slots.length:3).map(([x,y],k)=>{
@@ -164,7 +184,7 @@ function wingLayout(g,lab,staff){
    else if(t.lead===-2)worker=-1
    else if(t.run)worker=staff.used[i].human?1300+i*1769:-1
   }
-  return {i,x,y,worker,compact,v:compact?null:[88,110,66][k]}
+  return {i,x,y,worker,compact,packed,v:compact?null:[88,110,66][k]}
  })
 }
 

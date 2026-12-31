@@ -351,11 +351,11 @@ function officePanel(){
   const t=project(g,i),hq=i<0,used=a.used[i]
   const caption=hq?'创始团队':title(i)
   const name=hq?'你'+(D.oversight(g)?' 等 '+(D.oversight(g)+1)+' 人':''):t.lead===-1?'':lead(t)
-  const state=hq?'董事会':t.wait?'受阻':t.run?remaining(i, '余 '):i>=D.labCount&&t.lv?'运营中':'待立项'
+  const state=hq?{text:'董事会',tone:'muted'}:projectActivity(g,i)
   const cards=hq?0:used.cards+D.leadCards(t,i)
   const staff=hq?'空闲 '+a.people+' 人':(used.human?used.human+' 人 ':'')+(used.bots?used.bots+' AI ':'')+(cards?cards+' 卡':'')
   return B(hq?team?'pool':'page 4':'project '+i,
-   pair('<b>'+caption+'</b>',label(state,t?.wait?'gold':t?.run?'green':'muted'))+roomView(i)+
+   pair('<b>'+caption+'</b>',label(state.text+(state.running?' · '+remaining(i,'余 '):''),state.tone))+roomView(i)+
    pair('<small>'+name+'</small>','<small>'+staff+'</small>'),'suite')
  }).join('')
  const name=OfficeArt.kits[g.company.tier].name
@@ -374,7 +374,7 @@ function feed(n,offset=0){
 }
 function stateText(i,etaPrefix=''){
  const t=project(g,i)
- return t.run?allocation(g).cards<0?'算力不足':remaining(i,etaPrefix):t.wait?shortfall(launchCheck(g,i))||'下周继续':gate(g,i)||(t.lv?'待续研':'未立项')
+ return t.run?researchPaused(g)?'暂停 · 缺算力':remaining(i,etaPrefix):t.wait?shortfall(launchCheck(g,i))||'下周继续':gate(g,i)||(t.lv?'待续研':'未立项')
 }
 function constitution(){
  const d=D.intent(g),p=access()

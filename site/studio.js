@@ -1,9 +1,8 @@
 // The floor is the normal play surface. Financial and scheduling detail stays
 // available as a separate, explicit view without changing the weekly simulation.
-function industryPanel(lines){
+function industryPanel(lines,shortage){
  if(!access().industry)return ''
  const ids=D.catalog(g)
- const shortage=allocation(g).cards<0
  const running=shortage?0:g.lines.filter(t=>t.run).length
  const list=modelStandings(),me=list.find(entry=>entry.i===-1)
  const gap=round(list[0].power-me.power)
@@ -55,11 +54,18 @@ function headquarters(){
  const ready=g.skills.slice(0,4).filter(n=>n>=target).length
  const objective=g.end==='won'?'大胜 · '+(D.endings[g.ending]?.[0]||'奇点'):D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':'胜利目标 ›'
  const alert=D.halted(g)?['project 4','行业停研 · 对齐研究']:f.load.short?['shop 2','算力缺口 '+f.load.short+' 卡']:g.cash<40&&f.net<0?['shop 0','资金告急']:null
+ const paused=researchPaused(g,f.load)
  function wing(lab){
   const action=lab?'labDesk':'productDesk'
   const name=lab?'研究院':'产品工坊'
   const icon=lab?'flask':'parcel'
-  return B(action,art(icon,21)+name,'wingSign '+(lab?'labPin':'productPin'))
+  const jobs=wingProjects(g,lab).map(i=>projectActivity(g,i,paused))
+  const count=(key,text,tone)=>{
+   const n=jobs.filter(job=>job[key]).length
+   return n?label(text+' '+n,tone):''
+  }
+  const counts=count('running','在研','green')+count('held','等待','gold')+count('assigned','待开工','muted')
+  return B(action,'<span>'+art(icon,21)+name+'</span>'+(counts?'<small>'+counts+'</small>':''),'wingSign '+(lab?'labPin':'productPin'))
  }
  const supplies=[['people','工程师'],['chip','算力中心']]
  const supplyBar='<div class="supplies" role="group" aria-label="公司资源">'+supplies.map(([icon,name],j)=>
@@ -79,7 +85,7 @@ function headquarters(){
   '</div>'+
   '<div class="worldTools rightTools">'+B('report',I('log')+'项目一览','skyLink')+
   (p.culture&&(p.near||p.control)?B('page 5',term('对齐度')+' '+g.skills[4]+'%'+(p.control?'　'+term('人类控制权','控制权')+' '+g.control+'%':''),'skyLink trust'):'')+'</div>'+
-  industryPanel(lines)+
+  industryPanel(lines,paused)+
   (g.stage?'<div class="hello">'+B('pet','<b>'+g.name+'</b><span>'+moneyInText(g.speech,dollars)+'</span>','speech')+'</div>':'')+
   worldWire(news,story?.[1])+trialLink+'</section>'
 }
@@ -87,13 +93,13 @@ function mountTower(){
  const city=CityArt.mount($('city'),g.company.skyline)
  const canvas=$('tower'),tower=drawTower(canvas,g)
  const hint=canvas.parentElement.querySelector('.stationHint')
- for(const {x,y,i,lab,compact,seat} of tower.plots){
+ for(const {x,y,i,lab,compact,seat,packed} of tower.plots){
   const button=document.createElement('button')
   const empty=i===null
-  button.className='plotHit'+(compact?' dense':'')+(empty?' vacant':'')
+  button.className='plotHit'+(packed?' packed':compact?' dense':'')+(empty?' vacant':'')
   button.dataset.do=empty?(lab?'labDesk':'productDesk'):'project '+i
   button.style.left=x*100/544+'%'
-  button.style.top=(y-(empty?7:21))*100/338+'%'
+  button.style.top=(y-(packed?10:empty?7:21))*100/338+'%'
   const t=empty?null:project(g,i)
   const caption=empty?(lab?'选择研究课题':'选择产品'):
    [title(i),Math.floor(t.p*100)+'%',stateText(i,'还需 '),
@@ -151,22 +157,24 @@ function mountTower(){
 // Both signs and vacant pads use the same picker, even with a single product.
 function chooseProject(lab){
  const ids=wingProjects(g,lab)
+ const paused=researchPaused(g)
  const choices=ids.map(i=>{
   const t=project(g,i),complete=!lab&&t.lv===D.limit(D.productId(i))
-  const status=t.wait||t.run?stateText(i,'还需 '):
-   complete?'已完成':gate(g,i)||('开工 '+money(D.cost(g,i)))
+  const state=projectActivity(g,i,paused)
+  const status=state.running?'在研 · '+remaining(i,'余 '):state.held?stateText(i):complete?'已完成':
+   gate(g,i)||(t.lead!==-1?state.text:'开工 '+money(D.cost(g,i)))
   const next=lab?skills[i]+' '+g.skills[i]+(i===4?'%':' 点'):stageCopy(D.productId(i),Math.min(t.lv,D.limit(D.productId(i))-1))[0]
-  return B('project '+i,projectIcon(i,40)+'<span class="deskName"><b>'+title(i)+'</b><small>'+next+'</small></span>'+
-   '<span class="deskStatus">'+status+((t.run||t.interrupted)?bar(t.p*100,t.wait?'gold':'green'):'')+'</span>',
-   'deskPick'+(t.wait?' blocked':t.run?' working':''))
+  return B('project '+i,projectIcon(i,40)+'<span class="deskName"><b>'+title(i)+'</b><small>'+(t.lead!==-1?lead(t)+' · ':t.run?'无负责人 · ':'')+next+'</small></span>'+
+   '<span class="deskStatus">'+status+((t.run||t.interrupted)?bar(t.p*100,state.held?'gold':'green'):'')+'</span>',
+   'deskPick'+(state.held?' blocked':state.running?' working':''))
  }).join('')
  popup(lab?'研究院':'产品工坊','<div class="deskList">'+choices+'</div>')
  dialog.dataset.layer='pick'
 }
 function operationsReport(){
- const report=D.operations(g),a=allocation(g)
+ const report=D.operations(g)
  popup('项目一览',B('accounts','本周净利　'+shortProfit(report.f.net)+' ›','link')+
-  '<div class="departments">'+department(report,a,false)+department(report,a,true)+'</div>'+
+  '<div class="departments">'+department(report,false)+department(report,true)+'</div>'+
   (access().publicOpinion?fold('offsite',I('pulse')+'社会反馈',societyRows()):'')+fold('news',I('globe')+'世界动态',feed(4)+B('page 7','全部记录 ›','link')))
  dialog.dataset.layer='report'
 }
@@ -180,7 +188,7 @@ function stationSlot(i,button){
 }
 function productStation(i,selected){
  const id=D.productId(i),t=g.lines[id],[name,,,,,steps]=products[id],done=t.lv===steps.length
- const blocked=t.wait?shortfall(launchCheck(g,i)):!done&&!t.run?gate(g,i):''
+ const blocked=t.run&&researchPaused(g)?'暂停 · 缺算力':t.wait?shortfall(launchCheck(g,i)):!done&&!t.run?gate(g,i):''
  const chipStatus=D.isChip(id)&&done?['委托代工','推理费 −25%','实验周费 −20%',g.fabPaused?'已停产':'+'+D.capacity.production(g).output+' 卡 / 周'][id-D.PRODUCT.CHIP]:''
  const status=chipStatus|| (done?(name===steps.at(-1)[0]?'已完成':'◆ '+steps.at(-1)[0]):blocked?blocked.replace('需要','需').replace('缺少','缺'):
   t.wait?'等待复工':t.run?(t.stop?'将暂停':'研发中')+' · '+remaining(i):
@@ -331,10 +339,11 @@ function productBench(i,line){
  const j=Math.min(t.lv,steps.length-1),[stage,story]=stageCopy(id,j)
  const check=!done&&!t.run&&(t.wait||gate(g,i))?launchCheck(g,i):null
  const duration=t.run?remaining(i, '还需 '):!check&&!done?'预计 '+workTime(D.workWeeks(g,i)):''
- const tag=done?'已完成':t.run?'研发中':check?.reason?'研发受阻':t.wait?'待复工':t.lv?'已暂停':'待开发'
- const state=label(tag,done||t.run?'green':check?.reason?'gold':'muted')
+ const paused=t.run&&researchPaused(g)
+ const tag=done?'已完成':paused?'暂停':t.run?'研发中':check?.reason?'研发受阻':t.wait?'待复工':t.lv?'已暂停':'待开发'
+ const state=label(tag,paused?'gold':done||t.run?'green':check?.reason?'gold':'muted')
  const heading=pair('<h3>'+stage+'</h3>'+state,duration?'<strong>'+duration+'</strong>':'','stageHead')
- const progress=t.run||t.interrupted?bar(t.p*100,t.wait?'gold':'green',i):''
+ const progress=t.run||t.interrupted?bar(t.p*100,t.wait||paused?'gold':'green',i):''
  const primary=done&&D.isChip(id)?B('shop 2','算力中心 ›','primary grow'):done&&D.isWorld(id)?commandButton(id)+B('goal',g.stage===3?'决定世界走向 ›':'查看奇点进度 ›','primary grow'):done?commandButton(id)||B('route '+id,'查看研发路线 ›','btn grow'):
   check?productBarrier(i,check):B('project '+i,(t.run?'管理项目':t.lv?'继续研发':'开发产品')+' ›','primary grow')
  const control=renewalButton(i,'link')
@@ -355,15 +364,16 @@ function workbench(lab){
   const picker=productPicker(ids,i)
   return picker?'<div class="productWorkspace">'+picker+productBench(i,report)+'</div>':productBench(i,report)
  }
+ const paused=researchPaused(g)
  const choices=ids.map(k=>{
   const job=project(g,k)
-  const tag=job.wait?'受阻':job.run?remaining(k, '余 '):g.skills[k]+(k===4?'%':' 点')
-  return stationSlot(k,'<button class="station '+(job.wait?'waiting':'')+'" data-do="selectWork '+k+'" aria-pressed="'+(k===i)+'">'+
+  const tag=job.wait?'受阻':job.run&&paused?'暂停':job.run?remaining(k, '余 '):g.skills[k]+(k===4?'%':' 点')
+  return stationSlot(k,'<button class="station '+(job.wait||job.run&&paused?'waiting':'')+'" data-do="selectWork '+k+'" aria-pressed="'+(k===i)+'">'+
    projectIcon(k,26)+'<b>'+skills[k]+'</b><small>'+tag+'</small>'+
-   (job.run||job.interrupted?bar(job.p*100,job.wait?'gold':'green',k):'')+'</button>')
+   (job.run||job.interrupted?bar(job.p*100,job.wait||paused?'gold':'green',k):'')+'</button>')
  }).join('')
  const why=t.wait?stateText(i):!t.run?gate(g,i):''
- const current=t.run?(allocation(g).cards<0?'缺算力':remaining(i, '还需 ')):why||remaining(i)
+ const current=t.run?(paused?'缺算力':remaining(i, '还需 ')):why||remaining(i)
  const action=t.wait?why?'查看原因':'项目配置':t.run?'管理项目':why?'查看条件':'启动实验'
  const clue=researchLead(i)
  return '<div class="stationPicker topics">'+choices+'</div><section class="bench"><div class="workScene">'+

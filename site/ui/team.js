@@ -1,7 +1,9 @@
 // Roster, recruiting and assignment previews. No changes to live state.
 function positionName(k){
  const i=post(g,k)
- return i<0?'监督董事':title(i)
+ if(i<0)return '监督董事'
+ const {text,tone}=projectActivity(g,i)
+ return title(i)+' · '+label(text,tone)
 }
 function badgesFor(k){return traitLabels(g.partners[k][3])}
 function traitLabels(tags){
@@ -70,7 +72,13 @@ function aiSummary(){
 }
 function pickLead(i){
  const t=project(g,i),current=t.lead
- const members=g.team.filter(k=>k!==current).sort((a,b)=>(post(g,a)>=0)-(post(g,b)>=0))
+ const rank=k=>{
+  const j=post(g,k)
+  if(j<0)return 0
+  const t=project(g,j)
+  return t.run?3:t.wait||D.leadActive(t,j)?2:1
+ }
+ const members=g.team.filter(k=>k!==current).sort((a,b)=>rank(a)-rank(b))
  const rows=members.map(k=>{
   const job=post(g,k)
   const wish=D.careers.record(g,k)

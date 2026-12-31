@@ -207,6 +207,8 @@ function drawTower(canvas,g,tier=g.company.tier){
  }
  board(-1);board(1)
  const staff=allocation(g)
+ const paused=researchPaused(g)
+ const busy=i=>i!=null&&project(g,i).run&&!paused
  function person(u,v,id,busy,sit=true){
   const [x,y]=at(u,v)
   oval(x,y,8,3,'#241e3b88')
@@ -217,7 +219,7 @@ function drawTower(canvas,g,tier=g.company.tier){
   people.push({x,y,id,busy,sit})
  }
  function desk(u,v,s,i){
-  const active=i!=null&&project(g,i).run
+  const active=busy(i)
   const wood=tier<2&&s===1&&!night
   for(let x of [-5,4])for(let y of [-5,4])slab(u+x,v+y,2,2,0,10,'#8b7692',rim,ink)
   slab(u-6,v-6,12,12,9,2,'#6b5a7d','#514366',ink)
@@ -257,18 +259,18 @@ function drawTower(canvas,g,tier=g.company.tier){
   const side=(u,v)=>lab?[u,v]:[v,u]
   plant(...side(6,50),1.35,true)
   plant(...side(6,115),1.18)
-  for(const {i,x,y,worker,compact,v} of wingLayout(g,lab,staff)){
+  for(const {i,x,y,worker,compact,packed,v} of wingLayout(g,lab,staff)){
    let seat=null
    if(!compact){
     desk(...side(11,v),s,i)
     const [a,b]=side(18,v)
-    if(worker!==null)person(a,b,worker,project(g,i).run)
+    if(worker!==null)person(a,b,worker,busy(i))
     const [px,py]=at(a,b)
     seat={x:px+s*6,y:py-19}
    }
    if(i===undefined)continue
-   const plot=projector(g,lab,i,lab?x:W-x,y,compact,staff.cards<0)
-   plots.push({...plot,seat,worker})
+   const plot=projector(g,lab,i,lab?x:W-x,y,compact,paused)
+   plots.push({...plot,seat,worker,packed})
   }
  }
  // Founder's nook, seating and a terrace with flowering rooftop trees.
@@ -369,15 +371,22 @@ function drawTower(canvas,g,tier=g.company.tier){
    p.c.restore()
   }
   for(const plot of plots){
+   if(plot.packed){
+    p.c.save()
+    p.c.translate(plot.x,plot.y)
+    p.c.scale(.5,.5)
+    p.c.translate(-plot.x,-plot.y)
+   }
    plot.draw(p,n,fraction)
    // Crowded wings have no desks. Put the assigned person on their own pad.
    if(plot.compact&&plot.worker!==null){
     p.c.save()
     p.c.translate(plot.x+(plot.lab?-13:13),plot.y-5)
     p.c.scale(.72,.72)
-    character(0,0,plot.worker,project(g,plot.i).run,true,n)
+    character(0,0,plot.worker,busy(plot.i),true,n)
     p.c.restore()
    }
+   if(plot.packed)p.c.restore()
   }
   if(believers)for(let j=0;j<Math.min(20,Math.ceil(believers/70));j++){
    const phase=n*.018+j*2.4

@@ -110,15 +110,15 @@ function projectForm(i,previous){
  const t=project(g,i),id=D.productId(i),lab=i<D.labCount
  if(!lab&&t.lv===D.limit(id))return route(id)
  const [name,story]=lab?[]:stageCopy(id,t.lv)
- const a=allocation(g),locked=t.run||t.wait
+ const a=allocation(g),locked=t.run||t.wait,paused=t.run&&researchPaused(g)
  const limit=D.requirements(g,i),check=t.wait?launchCheck(g,i):null
  const restart=check&&restartLoad(i,check)
  draft={i,h:cap(previous?.h??t.h,limit.h,limit.maxH),c:cap(previous?.c??t.c,limit.c,limit.maxC)}
- popup(title(i),(locked?'':'<div class="workPlan"><div>')+pair(headBtn(i),chip(locked?t.run||t.interrupted?(t.run?'研发中':'暂停')+' · '+Math.floor(t.p*100)+'%':'等待续研':lab?'研究院':'第 '+(t.lv+1)+' 阶段',locked?'gold':''))+
+ popup(title(i),(locked?'':'<div class="workPlan"><div>')+pair(headBtn(i),chip(locked?t.run||t.interrupted?(t.run&&!paused?'研发中':'暂停')+' · '+Math.floor(t.p*100)+'%':'等待续研':lab?'研究院':'第 '+(t.lv+1)+' 阶段',locked?'gold':''))+
  leadWish(i)+(locked?roomView(i,true):'')+
  '<div class="gap">'+(lab?noteLine(D.research[i][1])+effects(researchEffects(i))+researchLead(i):nodes(id)+productOrigin(id)+'<h3 class="gap">'+name+'</h3>'+noteLine(story)+projectLinks(id,t.lv)+(visibleStep(id,t.lv)?effects(unlockStats(id,t.lv)):''))+'</div>'+
  (locked?
- (t.run||t.interrupted?'<div class="gap">'+bar(t.p*100,t.wait?'gold':'green')+'</div>':'')+
+ (t.run||t.interrupted?'<div class="gap">'+bar(t.p*100,t.wait||paused?'gold':'green')+'</div>':'')+
  (t.wait?hint(stateText(i)+' · 资源已归还')+
   row(t.interrupted?'复工需要':'续研需要',restart.team+' · '+restart.cards+' 卡')+
   (check.runway?row('开工费 + 4 周备用金',money(D.cost(g,i))+' + '+money(check.runway)):'')+

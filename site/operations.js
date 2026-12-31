@@ -82,7 +82,7 @@ function fold(key,heading,body,open=false,style=''){
 function rememberFolds(){
  for(const group of $('view').querySelectorAll('[data-fold]'))folds.set(group.dataset.fold,group.open)
 }
-function teamRow(l,a){
+function teamRow(l,paused){
  const {i,human,bots,cards,cost,net}=l,t=project(g,i),lab=i<D.labCount,id=D.productId(i)
  const icon=projectIcon(i,26)
  const level=lab?g.skills[i]+(i===4?'%':''):t.lv?t.lv+'/'+D.limit(id):''
@@ -91,8 +91,8 @@ function teamRow(l,a){
  const effort=[human&&human+' 人',bots&&bots+' AI',cards&&cards+' 卡'].filter(Boolean).join(' · ')
  const current=!!(t.run||t.wait||!lab&&t.lv||cost||g.books?.lines[i].opening)
  const status=t.wait?label(stateText(i),'gold'):t.run?
-  label(a.cards<0?'缺算力':(t.stop?'结束后停 · ':'')+remaining(i, '余 '),a.cards<0||t.stop?'gold':'muted'):
-  !lab&&t.lv===D.limit(id)?'已完成':gate(g,i)||(!lab&&t.lv?'待续研':lab?'成功率 '+D.odds(g,i)+'%':D.recentProduct(g,id)?'新产品':'待开发')
+  label(paused?'暂停 · 缺算力':(t.stop?'结束后停 · ':'')+remaining(i, '余 '),paused||t.stop?'gold':'muted'):
+  t.lead!==-1?projectActivity(g,i,paused).text:!lab&&t.lv===D.limit(id)?'已完成':gate(g,i)||(!lab&&t.lv?'待续研':lab?'成功率 '+D.odds(g,i)+'%':D.recentProduct(g,id)?'新产品':'待开发')
  const metric=lab||D.isChip(id)?cost?dollars(cost):'账单':shortProfit(net)
  const amount=current?B('ledger '+i,metric+' ›','lineCash',false,title(i)+' · 查看项目账单'):
   '<small class="openingCost">开工费 '+money(D.cost(g,i))+'</small>'
@@ -104,7 +104,7 @@ function teamRow(l,a){
   (t.manual?'<small>手动</small>':'')+pilot+action+'</div>'+
   (t.run||t.interrupted?bar(t.p*100,t.wait||t.stop?'gold':'green'):'')+'</div>'
 }
-function department(report,a,lab){
+function department(report,lab){
  const lines=lab?report.lines.slice(0,D.labCount).filter(l=>l.i!==4||D.tree.progress(g).alignment):D.catalog(g).map(id=>report.lines[D.productJob(id)])
  const active=[],idle=[]
  for(const l of lines){
@@ -113,12 +113,13 @@ function department(report,a,lab){
   if(relevant)active.push(l)
   else idle.push(l)
  }
+ const paused=researchPaused(g,report.f.load)
  const running=lines.filter(l=>project(g,l.i).run).length
  const waiting=lines.filter(l=>project(g,l.i).wait).length
- const summary=[running&&running+(a.cards<0?' 项暂停':' 项在研'),waiting&&label(waiting+' 项受阻','gold')].filter(Boolean).join(' · ')
+ const summary=[running&&running+(paused?' 项暂停':' 项在研'),waiting&&label(waiting+' 项受阻','gold')].filter(Boolean).join(' · ')
  const total=lab?'周投入 <b>'+dollars(totalOf(lines,'cost'))+'</b>':'周净利 <b>'+shortProfit(totalOf(lines,'net'))+'</b>'
  const head='<h2>'+I(lab?'lab':'box')+(lab?'研究院':'产品工坊')+'</h2><small>'+summary+'</small><span class="deptTotal">'+total+'</span>'
- const rows=items=>items.map(l=>teamRow(l,a)).join('')
+ const rows=items=>items.map(l=>teamRow(l,paused)).join('')
  const rest=idle.length&&active.length?fold(lab?'idleLabs':'idleProducts',(lab?'待立项':'待开发')+' · '+idle.length,rows(idle),false,'idle'):rows(idle)
  const first=!lab&&lines.length===1&&!active.length?'<div class="firstOffice">'+roomView(5)+'<div><b>'+products[0][5][0][0]+'</b>'+noteLine('按订阅收费。')+'</div></div>':''
  return fold(lab?'labs':'products',head,first+rows(active)+rest,true,'department '+(lab?'research':'products'))
