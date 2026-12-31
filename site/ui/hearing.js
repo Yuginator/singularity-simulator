@@ -105,7 +105,7 @@ function hearingView(){
  const actions=big&&h.signed?'<div class="hTools">'+
   (amend?toggle(2,h.fast,'豁免企业按原工期建设'):'')+
   (plan===3?toggle(3,h.extra,'交付比例提高到 50%'):'')+
-  (h.work<8?toggle(1,h.lobby,(h.lobby?'停止游说':'游说劳工派')+' · $10K / 周 · '+h.work+'/8'):label('本轮游说结束','muted'))+'</div>':''
+  (h.work<8?toggle(1,h.lobby,(h.lobby?'停止游说':'游说议员')+' · '+dollars(D.parliament.fee(g))+' / 周 · '+h.work+'/8'):label('本轮游说结束','muted'))+'</div>':''
  const header=pair('<h2>'+art('hall',26)+' 国家算力保障法</h2>',label(h.left+' 周后表决','gold'))
  const focus=plan===1?'否决法案':H.names[plan]
  return '<section class="hDesk">'+header+
@@ -113,10 +113,10 @@ function hearingView(){
   '<div class="hSplit"><div><div class="hBar">'+(h.signed?'我方支持':'政府原案')+(h.signed?' · '+focus:'')+B('shop 2','算力中心 ›','link')+'</div>'+
   hTerms(plan)+help+(plan?'<details><summary>对照政府原案</summary>'+hTerms(0,true)+'</details>':'')+
   '<h3>'+(big?'修改立场':h.tier?'加入行业提案':'参与联署')+'</h3>'+hChoice(false)+actions+
-  (h.signed&&big&&(h.work||ally)?noteLine('换立场会失去联署和游说成果，已用周数不返还。'+(h.licensed?'已授权的芯片不收回。':'')):'')+
+  (h.signed&&(h.work||ally||h.deals?.length)?noteLine('换立场会解除附带承诺，失去联署和游说成果，已用周数不返还。'+(h.licensed?'已授权的芯片不收回。':'')):'')+
   '</div><div class="hVotes">'+pair('<b>'+focus+' · 预计赞成票</b>',label(yes>50?'已过半':'还差 '+(51-yes)+' 票',yes>50?'green':'gold'))+
   seating(rows)+noteLine('需 51 票。'+(plan?'未过半则执行政府原案。':'未过半则不立法。')+'通过后有 8 周准备期。')+
-  rows.map(r=>'<div class="hRow"><b>'+r.name+'</b><small>'+r.reason+'</small><b>'+r.yes+' / '+r.total+'</b></div>').join('')+
+  floorRows(h,rows)+
   '</div></div><details class="hFirms" '+(big&&h.signed?'open':'')+'><summary>同行立场'+(ally?' · '+ally.name+' 已联署':big?'与联署':'')+'</summary>'+
   peers.map(r=>'<div class="hPeer"><b>'+art('r'+(r.i+1),21)+r.name+'</b><span>'+(r===ally?'原支持':'')+H.names[r.stance]+' · '+r.reason+'</span>'+
    (r===ally?label('已联署 · '+focus,'green'):h.signed&&r.offer&&!ally?B('assembly 4 '+r.i,r.offer==='授权芯片'?'免费授权 52 周换联署':r.offer,'btn compact'):'')+'</div>').join('')+

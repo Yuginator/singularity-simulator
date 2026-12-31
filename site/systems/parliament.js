@@ -1,6 +1,6 @@
 // Parliament owns industry rules. A firm's scrutiny follows its own conduct.
 // Market firm IDs: 0 is the player, 1..6 are rivals. No political currency.
-function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove}){
+function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove}){
  const levels=['自由发展','有限监管','严格监管','高度管制','紧急状态']
  const weight=[2,1,1,1,1,2,2]
  function climate(g){
@@ -30,7 +30,7 @@ function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,tree,taxP
  // Player and competitors pay from the same schedule, on product sales only.
  function fees(g,sales,score,exempt=false){
   return round((law(g,1)&&!exempt?2:0)+(law(g,3)?1.5:0)+
-   (law(g,5)?sales*.08:0)+(law(g,6)&&score>=60?3:0))
+   (law(g,5)?sales*.08:0)+(law(g,6)&&score>=60?Math.max(3,sales*.025):0))
  }
  const researchRate=(g,r)=>(law(g,1)?1.3:1)*(law(g,4)&&r.reg>=45?.75:1)
  function conditions(g){
@@ -87,7 +87,7 @@ function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,tree,taxP
    case 3:return consumer?[1,'客户重新就业后更容易续订']:industry?[-1,'反对固定缴费']:null
    case 4:return r.reg>=45?[-1,'研究会被拖慢']:large||r.power>=45?[1,'已能承担审查成本']:null
    case 5:return benefit>0?[1,'新增收入能抵掉税款']:benefit<0?[-1,'新增收入抵不上税款']:null
-   case 6:return large&&r.business.cash>=500?[1,'牌照能挡住追赶者']:r.power>=45?[-1,'许可费会挤占研发预算']:null
+   case 6:return r.power>=60&&r.business.last?.net<(r.business.last?.sales||0)*.025?[-1,'许可费会吃掉利润']:large&&r.business.cash>=500?[1,'牌照能挡住追赶者']:r.power>=45?[-1,'许可费会挤占研发预算']:null
   }
  }
  // Support and opposition use the same choices as the player's company.
@@ -111,18 +111,68 @@ function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,tree,taxP
   if(urgent||exposed||Math.abs(lean)<2)return [stake[0],stake[1]]
   return [dir,reason+' · 理念优先']
  }
+ // Remember an incident even when the floor is occupied. A single debate can
+ // answer several simultaneous triggers, and a recovery cancels a stale crisis.
+ function alerts(g){
+  const incident=g.incidentWeek||g.breachWarning||['pending','auto','review'].includes(g.company.protocol)
+  return [
+   ['incident',law(g,4)?6:4,incident,'AI 越权调用外部服务，议会要求追查责任。'],
+   ['jobs',5,g.unemployment>=20,'失业率达到 '+round(g.unemployment)+'%。议会要求各公司就全民基本收入表态。'],
+   ['agi',4,g.race?.[1]?.week>0,'全球首个 AGI 问世，议会要求统一安全测试。']
+  ].filter(([key,id,ready])=>ready&&!g.debated?.[key]&&!law(g,id))
+ }
+ const ready=(g,p)=>g.week>=(g.revisit?.[p.id]||0)
+ function sponsors(g,p){
+  return factions.overview(g).filter(r=>council.opinion(r,p)>0)
+   .sort((a,b)=>b.weight*council.opinion(b,p)-a.weight*council.opinion(a,p))
+ }
+ function proposals(g){
+  if(g.end||g.bill||g.hearing?.left||hearing.ready(g)||!factions.visible(g)||g.week<g.nextBill-8||alerts(g).some(([,id])=>ready(g,{id})))return []
+  const {u,peak,top}=conditions(g)
+  const eligible=[u>=6,peak>=25,top>=40,u>=7,world.billOpen(g,4),u>=12,peak>=48]
+  return issues(g).flatMap(p=>{
+   if(!ready(g,p)||!(p.ready||!p.repeal&&eligible[p.id]))return []
+   return sponsors(g,p).filter(r=>r.score>=20).map(r=>({id:p.id,repeal:p.repeal,sponsor:r.id,name:r.name}))
+  })
+ }
+ function propose(g,id,i){
+  if(g.queue.length)return false
+  const p=proposals(g).find(x=>x.id===id&&x.sponsor===factions.groups[i]?.id)
+  if(!p)return false
+  open(g,p,'player',p.name+'接受了你的提议，愿意在议会牵头。')
+  return true
+ }
  function begin(g){
-  if(g.bill||g.week<g.nextBill)return
+  if(g.bill||g.end||hearing.active(g)||hearing.ready(g)||g.week<g.nextBill)return
+  const urgent=alerts(g).find(([,id])=>ready(g,{id}))
+  if(urgent){
+   const [,id,,reason]=urgent
+   open(g,{id,repeal:false},'world',reason)
+   return
+  }
   let pick,highest=-Infinity
   for(const p of issues(g)){
-   if(!p.ready||g.week<(g.revisit?.[p.id]||0))continue
+   if(!p.ready||!ready(g,p))continue
    const priority=p.priority+rng(g)*12
    if(priority>highest){pick=p;highest=priority}
   }
   if(!pick)return
-  const {id,repeal,reason}=pick
+  // Group power matters, but the same bloc should not own every hearing.
+  // Reuse the current seed without consuming an extra economy roll.
+  const list=sponsors(g,pick)
+  const pull=r=>r.weight*council.opinion(r,pick)
+  let at=g.seed/4294967296*list.reduce((n,r)=>n+pull(r),0)
+  const group=list.find(r=>(at-=pull(r))<=0)||list[0]
+  open(g,{...pick,sponsor:group.id},'faction',pick.reason)
+ }
+ function open(g,{id,repeal,sponsor},source,reason){
   const benefits=id===5?taxPositions(g):[]
-  g.bill={id,repeal,reason,left:12,lobby:0,shift:0,work:0,industry:0,delegates:[]}
+  const b=g.bill={id,repeal,reason,left:12,lobby:0,shift:0,work:0,industry:0,delegates:[],source,side:source==='player'?1:0,deals:[]}
+  if(sponsor)b.sponsor=sponsor
+  if(source==='world'){
+   for(const [key,i] of alerts(g))if(i===id)(g.debated??={})[key]=true
+   g.queue.push({kind:'statement',id})
+  }
   for(const [i,r] of g.foes.entries()){
    if(r.business.closed)continue
    const position=stance(g,r,i,id,benefits[i])
@@ -133,12 +183,16 @@ function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,tree,taxP
   log(g,'议会','开始审议'+(repeal?'废止':'')+'《'+bills[id][0]+'》。'+reason)
  }
  // Commit the same expense and influence on the same tick, including voting week.
+ function fee(g){
+  const sales=g.capital.sales.slice(-4)
+  return Math.max(1,round(sales.reduce((s,n)=>s+n,0)/Math.max(1,sales.length)*.012))
+ }
  function campaign(g,d){
   const r=g.foes[d.i],b=r.business
-  const fee=r.size.tier>=2?1:.5
+  const fee=Math.max(r.size.tier>=2?1:.5,round((b.last?.sales||0)*.012))
   const reserve=Math.max(5,-(b.last?.net||0)*4)
   if(b.closed||d.work>=8||b.cash<reserve+fee)return null
-  return {fee,points:d.dir*(fee===1?.5:.3)}
+  return {fee,points:d.dir*(r.size.tier>=2?.5:.3)}
  }
  function lobby(g){
   const b=g.bill,costs=[]
@@ -152,21 +206,42 @@ function Parliament({cap,round,rng,log,bills,law,world,products,MARKET,tree,taxP
   }
   return costs
  }
- function vote(g){
-  const b=g.bill
-  const base=issues(g)[b.id].odds
-  return cap(Math.round(base+b.shift+(b.industry||0)),3,97)
+ function speak(g,side){
+  const b=g.bill,q=g.queue[0]
+  if(!b||b.spoken||b.source==='player'||g.end||![0,1,-1].includes(side))return false
+  if(b.source==='world'){
+   if(q?.kind!=='statement'||q.id!==b.id)return false
+   g.queue.shift()
+  }else if(q||!side)return false
+  b.side=side;b.spoken=true
+  return true
  }
- function close(g,pass){
+ function ballot(g,roll=0,rivals=true){
   const b=g.bill
+  const climate=cap(Math.round((issues(g)[b.id].odds-50)*.5),-10,10)
+  const voice=(b.side||0)*(1+g.company.tier)
+  const swing=climate+voice+cap(Math.round(b.shift*.65),-13,13)+(rivals?Math.round(b.industry):0)+roll
+  return council.tally(g,b,swing)
+ }
+ const vote=g=>ballot(g).yes
+ function close(g,override){
+  const b=g.bill
+  if(!b)return
+  const roll=override==null?Math.floor(rng(g)*9)-4:0
+  const {yes}=ballot(g,roll),pass=override??(yes>=51)
+  const alone=ballot(g,roll,false).yes
   if(pass)g.laws=b.repeal?g.laws.filter(i=>i!==b.id):g.laws.concat(b.id)
-  const result=(b.repeal?'废止':'')+'《'+bills[b.id][0]+'》'+(pass?'获通过':'未通过')
+  const title=(b.repeal?'废止':'')+'《'+bills[b.id][0]+'》'
+  const result=title+(pass?'获通过':'未通过')+' · '+yes+' 票赞成'
+  if(b.side*b.shift<0)council.position(g,{...b,side:-b.side},'游说方向与公开立场相反 · '+title)
+  else council.position(g,b,(b.side===1?'支持':'反对')+title)
+  council.settle(g,b,pass)
   log(g,'议会',result)
-  g.verdict={week:g.week,result}
+  g.verdict={week:g.week,result,source:b.source,yes,alone}
   g.past.push([b.id,pass]);g.bill=null;g.nextBill=g.week+10
   g.revisit??={}
   g.revisit[b.id]=g.week+52
  }
- return {climate,scrutiny,fees,researchRate,begin,campaign,lobby,vote,close,issues}
+ return {alerts,fee,proposals,propose,speak,ballot,climate,scrutiny,fees,researchRate,begin,campaign,lobby,vote,close,issues}
 }
 if(typeof module!=='undefined')module.exports=Parliament

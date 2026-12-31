@@ -64,7 +64,7 @@ function answer(g,id,k=0,extra={}){
  assert.equal(g.company.tier,2)
  assert.ok(E.lobby(g,-1))
  assert.equal(g.bill.shift,0)
- assert.equal(D.economic(g).other,normal+1)
+ assert.equal(D.economic(g).other,normal+24)
  g.bill.shift=-3
  run(g,13)
  assert.equal(g.bill.lobby,0)
@@ -127,7 +127,7 @@ function answer(g,id,k=0,extra={}){
     const before=structuredClone(copy)
     assert.ok(!D.choose(copy,index))
     assert.deepEqual(copy,before)
-    copy.cash=200
+    copy.cash=Math.max(200,-e.cash)
    }
    const result=reload(copy)
    assert.ok(D.choose(result,index),id)

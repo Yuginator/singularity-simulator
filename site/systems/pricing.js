@@ -224,6 +224,6 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,
    }
   }
  }
- return {sectorSale,tiers,modes,standard,sensitivity,cancellations,tier,wait,change,stance,revenue,inference,intensity,workload,erosion,init,settle}
+ return {set,sectorSale,tiers,modes,standard,sensitivity,cancellations,tier,wait,change,stance,revenue,inference,intensity,workload,erosion,init,settle}
 }
 if(typeof module!=='undefined')module.exports=Pricing

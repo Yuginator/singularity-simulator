@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals','race','cloud','hearing-start','hearing-star','hearing-giant','hearing-fab','factions','audit','leak']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals','race','cloud','hearing-start','hearing-star','hearing-giant','hearing-fab','factions','audit','leak','sponsor','coalition','crisis']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
@@ -11,16 +11,16 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手',33:'全球首次突破',34:'云算力与工程师',35:'初创企业',36:'明星企业',37:'科技巨头',38:'超级企业',39:'国防订单',40:'用途争议',41:'内部举报'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手',33:'全球首次突破',34:'云算力与工程师',35:'初创企业',36:'明星企业',37:'科技巨头',38:'超级企业',39:'国防订单',40:'用途争议',41:'内部举报',42:'联合提案',43:'芯片与选票',44:'紧急质询'})[trial]??'创业起点'
 const trialProduct={8:D.PRODUCT.ECONOMY,28:D.PRODUCT.VIDEO,29:D.PRODUCT.CHIP,31:D.PRODUCT.CHAT}[trial]
-const trialPage=[4,19,20,30,32].includes(trial)?3:trial===27?5:[24,25,26,35,36,37,38,39,40,41].includes(trial)?6:
+const trialPage=[4,19,20,30,32].includes(trial)?3:trial===27?5:[24,25,26,35,36,37,38,39,40,41,42,43,44].includes(trial)?6:
  trialProduct!=null||[3,22].includes(trial)?2:0
 function selectTrialProduct(){
  selectedWork.length=0
  if(trialProduct!=null)selectedWork[2]=D.productJob(trialProduct)
 }
 selectTrialProduct()
-societyView=trial>=39?1:0
+societyView=trial>=39&&trial<=41?1:0
 const industryStart=location.hash==='#ranking'||trial===33?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
 let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart?3:trialPage,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
@@ -138,7 +138,7 @@ function restoreView(view){
  focus.focus({preventScroll:true})
  dialog.scrollTop=view.scroll
 }
-const browseActions=new Set('faction deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk debate idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
+const browseActions=new Set('party faction deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk debate idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
 function readOnly(root){
  if(!inspecting)return
  for(const b of root.querySelectorAll('button[data-do]')){
@@ -464,6 +464,7 @@ function permission(i,asking=false){
   [info('自主操作','停止'),good('释放算力','+'+(i===0?D.selfCards(g):headCards)+' 卡'),i===1&&count>0&&info('AI 负责人','全部卸任')]):rightsStats(i)
  const preview=structuredClone(g)
  if(D.permit(preview,i))rows.push(...moodChanges(preview))
+ if(!on&&i===0&&D.council.active(g).some(d=>d.kind==='rights'))rows.push(bad('重新授权','违反议会承诺'))
  if(asking)rows.push(info(motives[D.intent(g)]+'偏好','+1'))
  const vote=!on&&rights[i].board&&g.capital.stakes.length?D.shareholderVote(g):null
  return (vote?backing():'')+order(asking?'answer 0':'permit '+i,(on?'收回':'授权')+' · '+term(n),icon,on?'收回星核的这项权限。':s,rows,0,vote&&!vote.passed?'赞成票 ≤50%':!on&&!i&&D.halted(g)?'停研中':!on&&!i&&allocation(g).cards<D.selfCost(g)?'需要 '+D.selfCost(g)+' 张空闲卡':'')
@@ -529,6 +530,7 @@ function pending(){
  const id=q.id,next=B('answer 0','继续','primary wide')
  let n='',s=''
  switch(q.kind){
+  case 'statement':return statementPanel()
   case 'outreach':return outreachDialog(q)
   case 'founding':return foundingPanel()
   case 'bridge':return investmentOffersPanel()
@@ -560,7 +562,7 @@ function pending(){
     return order('answer '+j,title,icons[id][j],story,consequences(j,price),price,short(price))
    }).join('');break
   }
-  case 'bill':n='议会提案';s=motion()+next;break
+  case 'bill':n='议会提案';s=(g.bill?motion(g.bill,D.economic(g)):'')+next;break
   case 'summons':return popup('国会听证 · 国家算力保障法',hearingSummons(),true)
   case 'hearingResult':return popup('国会表决 · 国家算力保障法',hearingVerdict()+next,true)
   case 'ask':{
@@ -681,6 +683,7 @@ function checkpointPanel(){
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
   '<a href="?trial=ideas" class="link wide gap">理念分歧'+(devMode?' · 脑机接口与机械军团':'')+' ›</a>'+
   '<a href="?trial=living" class="link wide gap">全民教育 · 谁来付学费？ ›</a>'+
+  ['联合提案','芯片与选票','失业危机'].map((s,i)=>'<a class="link wide gap" href="?trial='+trialNames[42+i]+'">立法 · '+s+' ›</a>').join('')+
   ['国防订单 · 签约','用途争议 · 第 20 周','内部举报 · 合同结束'].map((s,i)=>'<a class="link wide gap" href="?trial='+trialNames[39+i]+'">派系 · '+s+' ›</a>').join('')+
   ['初创企业 · 云卡降价','明星企业 · 免费教育','科技巨头 · 修改条款','超级企业 · 芯片谈判'].map((s,i)=>'<a class="link wide gap" href="?trial='+trialNames[35+i]+'">听证会 · '+s+' ›</a>').join('')+
   '<a href="?trial=parliament" class="link wide gap">议会交锋 · 全民基本收入 ›</a>'+
@@ -890,7 +893,7 @@ function respond(act,i,k,j){
   case 'new':
    stop(true);warned=false;g=opening(D,trial)
    selectTrialProduct();folds.clear();$('view').replaceChildren()
-   societyView=trial>=39?1:0;groupIndex=5;industryView=industryStart;page=trialPage;window.scrollTo(0,0)
+   societyView=trial>=39&&trial<=41?1:0;groupIndex=5;industryView=industryStart;page=trialPage;window.scrollTo(0,0)
    if(trial===18){dialog.close();render();return pricePanel(0)}
    if(trial===17){dialog.close();render();return openChronicle()}
    if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}
@@ -1041,13 +1044,20 @@ function respond(act,i,k,j){
    showPlan()
    return toast(was===g.rights[i]?g.name+'拒绝交权 · 控制权 −5':rights[i].name+(was?'已收回':'已授权'))
   }
+  case 'party':
+   if(!D.factions.visible(g)||!D.factions.groups[i])return
+   groupIndex=i;societyView=1;render();window.scrollTo(0,0);return
+  case 'billTerms':return termsPanel(i)
+  case 'billPledge':if(D.council.sign(g,i))return done('承诺已签署');return
+  case 'speak':if(D.parliament.speak(g,i))return done('已公开表态');return
+  case 'propose':if(D.parliament.propose(g,i,k))return done('提案进入审议');return
   case 'assembly':
    if(!D.hearing.action(g,['position','campaign','fast','extra','join'][i],k))return
    return done()
   case 'lobby':if(!D.enterprise.lobby(g,i))return;break
   case 'answer':{
    const outreach=g.queue[0]?.kind==='outreach'&&D.factions.describe(g).group
-   const summoned=g.queue[0]?.kind==='summons',starting=atFounding(),ranking=g.queue[0]?.kind==='frontier'&&k===2
+   const summoned=['summons','statement'].includes(g.queue[0]?.kind),starting=atFounding(),ranking=g.queue[0]?.kind==='frontier'&&k===2
    if(!marketAction(D.choose,i))return
    if(outreach&&(trial>=39||page===6&&societyView===1)){page=6;societyView=1;groupIndex=D.factions.groups.findIndex(p=>p.id===outreach.id);window.scrollTo(0,0)}
    if(summoned){page=6;societyView=0;window.scrollTo(0,0)}

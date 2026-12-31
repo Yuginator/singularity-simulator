@@ -1,5 +1,5 @@
-// Public influence and company relations are separate from votes in Parliament.
-function SocialFactions({PRODUCT:P,productJob,POWER,tree,log,react,spend,cap,allocation,lease}){
+// Public influence and company relations are distinct inputs to political decisions.
+function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spend,cap,allocation,lease}){
  const stories=typeof module!=='undefined'?require('../content/faction-stories.js'):FactionStories
  const groups=[
   ['business','商业联盟','cash','#ffcb79','让企业买得起、用得上自动化工具'],
@@ -22,14 +22,15 @@ function SocialFactions({PRODUCT:P,productJob,POWER,tree,log,react,spend,cap,all
   const incident=g.breachWarning||g.company.protocol==='auto'
   const use=g.markets.reduce((v,m)=>v+m.use,0)/g.markets.length
   const u=Math.max(0,g.unemployment-5)
-  const weights=[
-   [26+use*.22,'各行业 AI 普及程度'],
-   [17+stage*2+g.markets[4].use*.12,'科研市场与前沿突破'],
-   [8+stage*6+(incident?22:0),incident?'AI 越权争议':'全球智能阶段'],
-   [18+Math.min(55,u*1.6),'失业率 '+Math.round(g.unemployment*10)/10+'%'],
-   [15+Math.max(0,55-g.support)*.45+g.reg*.12,'公众反对与监管压力'],
-   [16+(chip?9:0)+(g.hearing?.left?10:0)+stage*2,g.hearing?.left?'国家算力听证会':chip?'芯片供应自主化':'关键技术竞争']
-  ]
+  const causes={
+   business:[26+use*.22,'各行业 AI 普及程度'],
+   research:[17+stage*2+g.markets[4].use*.12,'科研市场与前沿突破'],
+   safety:[8+stage*6+(incident?22:0),incident?'AI 越权争议':'全球智能阶段'],
+   labour:[18+Math.min(55,u*1.6),'失业率 '+Math.round(g.unemployment*10)/10+'%'],
+   civic:[15+Math.max(0,55-g.support)*.45+g.reg*.12,'公众反对与监管压力'],
+   security:[16+(chip?9:0)+(g.hearing?.left?10:0)+stage*2,g.hearing?.left?'国家算力听证会':chip?'芯片供应自主化':'关键技术竞争']
+  }
+  const weights=groups.map(group=>causes[group.id]||[1,group.goal])
   const total=weights.reduce((n,[v])=>n+v,0)
   const parts=weights.map(([v,reason],i)=>({i,reason,n:100*v/total,weight:Math.floor(100*v/total)}))
   const extra=100-parts.reduce((n,p)=>n+p.weight,0)
@@ -85,7 +86,8 @@ function SocialFactions({PRODUCT:P,productJob,POWER,tree,log,react,spend,cap,all
   })
  }
  const contract=g=>g.factions?.contract
- const reserved=g=>contract(g)?.cards||0
+ const record=(g,r)=>state(g).records.push(r)
+ const reserved=g=>(contract(g)?.cards||0)+(g.pledges?.find(p=>p.status==='active'&&p.kind==='capacity')?.cards||0)
  function journal(g,story,label,paid=0,partner=story.group){
   state(g).journal.unshift({week:g.week,group:story.group,partner,label,paid})
   log(g,'派系',label)
@@ -135,11 +137,11 @@ function SocialFactions({PRODUCT:P,productJob,POWER,tree,log,react,spend,cap,all
   const lots=g.factions.stories[story.id].lots
   const options=chapter.options.map(o=>{
    const contract=o.contract?.map((n,i)=>i===2?n:n*lots)
-   const extra=contract?Math.max(0,contract[1]-reserved(g)-allocation(g).cards):0
+   const extra=contract?Math.max(0,contract[1]-(g.factions.contract?.cards||0)-allocation(g).cards):0
    // Public reaction scales with the reach of consumer advocates.
    const support=o.support?Math.round(o.support*cap(civic.weight/15,.65,1.6)):0
    const morale=o.morale&&concerned(g).length?o.morale:0
-   return {...o,contract,extra,support,morale}
+   return {...o,...(o.cash?{cash:eventCash(g,o.cash)}:{}),contract,extra,support,morale}
   })
   return {...chapter,story,group,options,lots}
  }
@@ -149,7 +151,7 @@ function SocialFactions({PRODUCT:P,productJob,POWER,tree,log,react,spend,cap,all
   const run=g.factions?.stories[q.id]
   if(!run||run.chapter!==q.chapter||run.due>g.week)return false
   const {story,options,title,group}=describe(g,q),o=options[k]
-  if(!o||o.contract&&contract(g)&&contract(g).id!==story.id)return false
+  if(!o||o.cash<0&&g.cash<-o.cash||o.contract&&contract(g)&&contract(g).id!==story.id)return false
   if(o.extra&&!lease(g,o.extra))return false
   const paid=o.cancel?contract(g)?.received:0
   if(o.contract){
@@ -167,6 +169,6 @@ function SocialFactions({PRODUCT:P,productJob,POWER,tree,log,react,spend,cap,all
   g.queue.shift()
   return true
  }
- return {visible,groups,overview,weekly,settle,contract,reserved,answer,describe}
+ return {record,visible,groups,overview,weekly,settle,contract,reserved,answer,describe}
 }
 if(typeof module!=='undefined')module.exports=SocialFactions

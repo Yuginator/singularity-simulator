@@ -111,7 +111,8 @@ function previewPrice(id,k){
    pair('预计失业率',sample(unemployment(welfare),unemployment(old.f.social),'%',true)):'')
  const before=k===current?'':money(old.f.net,true)+' → '
  const profit=pair('产品周净利',shortProfit(line.net))+pair('<b>公司周净利</b>','<span>'+before+shortProfit(report.f.net)+'</span>','companyProfit')
- const action=k===current?'':B('setPrice '+id+' '+k,'改为'+price.tiers[k][0],'primary wide')
+ const breach=k!==current&&D.council.active(g).some(d=>d.product===id)
+ const action=k===current?'':(breach?noteLine('恢复收费会违反免费开放承诺。'):'')+B('setPrice '+id+' '+k,'改为'+price.tiers[k][0],'primary wide')
  quote.innerHTML='<div class="priceAdvice">'+(warning||serviceNote(id,t.lv,k))+'</div>'+
   competition+(shock?pair(term('经济影响'),shock,'socialQuote'):'')+'<div class="priceBill">'+cost+'</div>'+
   '<div class="serviceQuote">'+impact+service+profit+'</div>'+action

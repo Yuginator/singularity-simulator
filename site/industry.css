@@ -73,12 +73,12 @@
 @media(max-width:730px){
  .rivalGrid{grid-template-columns:minmax(0,1fr)}
  #view[data-page="3"] .pageTitle{flex-wrap:wrap}
- .industryTabs{width:100%}
- .industryTabs button{flex:1;justify-content:center;white-space:nowrap}
+ :is(.industryTabs,.fcTabs){width:100%}
+ :is(.industryTabs,.fcTabs) button{flex:1;justify-content:center;white-space:nowrap}
  .firmBanner{min-height:72px}
 }
 @media(max-width:420px){
- .industryTabs canvas{display:none}
+ :is(.industryTabs,.fcTabs) canvas{display:none}
  .firmBanner,.firmFacts,.rivalCard .firmMoves{padding:9px}
  .firmIdentity b,.firmFacts b{font-size:15px}
  .firmMove,.firmIdentity small{font-size:12px}

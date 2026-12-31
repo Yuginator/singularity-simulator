@@ -3,7 +3,7 @@ let societyView=0,groupIndex=5
 function societyTabs(){
  if(!D.factions.visible(g))return ''
  const deal=D.factions.contract(g)
- return '<div class="industryTabs fcTabs" role="group" aria-label="社会与议会">'+
+ return '<div class="fcTabs" role="group" aria-label="社会与议会">'+
   ['民生与立法','派系关系'].map((label,i)=>'<button data-do="page 6 '+i+'" aria-pressed="'+(societyView===i)+'">'+
    art(i?'people':'hall',22)+label+(i&&deal?' · '+deal.left+' 周':'')+'</button>').join('')+'</div>'
 }
@@ -65,10 +65,11 @@ function factionPage(){
   '<div>'+art(active.icon,40)+'<strong>'+active.name+'</strong></div></div>'+
   '<div class="fcBody">'+pair('<b>'+active.goal+'</b>','')+
   '<small>影响力 '+active.weight+'% · '+active.reason+'</small>'+
+  commitmentsView(active.id)+
   (deal&&active.id==='security'?dealSummary(deal):'')+
   (news.length?'<div class="fcNews">'+news.map(n=>'<div><small>第 '+n.week+' 周</small>'+n.label+(n.paid?' · 共收 '+dollars(n.paid):'')+'</div>').join('')+'</div>':'')+
   (history?'<h3>关系记录</h3><ul class="fcHistory">'+history+'</ul>':'')+'</div></div>'
- return '<div class="fcLayout"><section><div class="fcHead"><b>社会派系</b><span data-tip="在社会议题中的相对分量，六方合计 100%。与国会席位无关。">影响力</span><span data-tip="对公司的态度，范围 −100 至 +100。选择派系查看缘由。">对我方关系</span></div>'+menu+'</section>'+card+'</div>'
+ return '<div class="fcLayout"><section><div class="fcHead"><b>社会派系</b><span data-tip="在社会议题中的相对分量，六方合计 100%。每 1% 影响 1 席。">影响力</span><span data-tip="对公司的态度，范围 −100 至 +100。选择派系查看缘由。">对我方关系</span></div>'+menu+'</section>'+card+'</div>'
 }
 function outreachDialog(q){
  const {title,text,group,options,context,lots}=D.factions.describe(g,q),deal=D.factions.contract(g)
@@ -87,9 +88,10 @@ function outreachDialog(q){
   if(o.reg)impacts.push(['监管压力',o.reg,true])
   if(o.morale)impacts.push(['人道主义者与 AI 安全主义者满意度',o.morale])
   return B('answer '+i,'<strong>'+o.label+'</strong>'+(o.note?'<small>'+o.note+'</small>':'')+
+   (o.cash<0&&g.cash<-o.cash?'<small class="red">资金不足</small>':'')+
    (price?'<b class="'+(o.contract?'gold':'red')+'">'+price+'</b>':'')+
    (o.extra?'<small class="red">同时租用 '+o.extra+' 卡，'+dollars(-D.hearing.rent(g)*o.extra)+' / 周，到期需手动退租</small>':'')+
-   forecast+(impacts.length?'<div>'+impacts.map(([name,n,inverse])=>'<span class="'+factionTone(inverse?-n:n)+'">'+name+' '+factionSigned(n)+'</span>').join('')+'</div>':''),'fcOption')
+   forecast+(impacts.length?'<div>'+impacts.map(([name,n,inverse])=>'<span class="'+factionTone(inverse?-n:n)+'">'+name+' '+factionSigned(n)+'</span>').join('')+'</div>':''),'fcOption',o.cash<0&&g.cash<-o.cash)
  }).join('')
  popup(title,top+'<p class="fcIntro">'+text+'</p>'+(deal?dealSummary(deal):'')+
   (context?'<small>'+context+' · '+lots+' 个仓库 · 可调算力 '+allocation(g).cards+' 卡</small>':'')+

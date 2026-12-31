@@ -18,8 +18,15 @@ function Commitments({project,title,react,log}){
   log(g,'承诺',g.candidates[k][0]+'将负责'+title(job)+'，第 '+(g.week+weeks-1)+' 周前开工。')
   return true
  }
- function finish(g,k,p,kept){
+ // Political and personal promises have different obligations, but settlement
+ // is final for both. Always transition before applying relationship changes.
+ function resolve(p,kept){
+  if(p.status!=='active')return false
   p.status=kept?'kept':'broken'
+  return true
+ }
+ function finish(g,k,p,kept){
+  if(!resolve(p,kept))return
   const before=g.morale[k].value
   react(g,kept?'kept':'broken',[k],kept?reward:-p.penalty,p.kind==='delivery'?(kept?'兑现带队承诺':'未兑现带队承诺'):undefined)
   const delta=g.morale[k].value-before
@@ -71,6 +78,6 @@ function Commitments({project,title,react,log}){
   }
   return true
  }
- return {weeks,extension,reward,active,owner,issue,worked,removed,deadlines,decide}
+ return {resolve,weeks,extension,reward,active,owner,issue,worked,removed,deadlines,decide}
 }
 if(typeof module!=='undefined')module.exports=Commitments

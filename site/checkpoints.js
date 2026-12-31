@@ -127,6 +127,31 @@ function factionTrial(D,trial){
  throw Error('无法构建派系试玩档 '+trial)
 }
 function initialCompany(D,trial){
+ if(trial>=42&&trial<=44){
+  if(trial===44){
+   const g=initialCompany(D,24)
+   Object.assign(g,{bill:null,nextBill:g.week,nextEvent:g.week+15})
+   D.parliament.begin(g)
+   return g
+  }
+  const g=initialCompany(D,trial===42?36:38)
+  delete g.hearing
+  if(trial===42)delete g.race[2]
+  else g.race[2]={week:0,firms:[]}
+  g.queue=[]
+  if(trial===42){
+   g.lines[D.PRODUCT.TUTOR].price=0
+   Object.assign(g.lines[D.PRODUCT.MEDICINE],{lv:1,price:0})
+   g.unemployment=8;g.nextBill=g.week+6
+   D.discover(g,true)
+  }else{
+   g.unemployment=11
+   g.capital.sales=Array(4).fill(D.economic(g).income)
+   g.rights[D.POWER.SELF]=true
+   D.parliament.begin(g)
+  }
+  return g
+ }
  if(trial>=39&&trial<=41)return factionTrial(D,trial)
  if(trial>=35&&trial<=38){
   // The same parliamentary calendar and rival field, four different CEOs.
@@ -160,7 +185,7 @@ function initialCompany(D,trial){
   demo.foes[0].hardware={H1:100,H4:130}
   D.discover(demo,true)
   D.restore(demo)
-  D.hearing.open(demo)
+  D.hearing.open(demo,true)
   return demo
  }
  if(trial===34){
@@ -250,7 +275,7 @@ function initialCompany(D,trial){
  }
  if(trial===25){
   const demo=initialCompany(D,24)
-  Object.assign(demo,{laws:[2],bill:null,nextBill:demo.week,nextEvent:demo.week+14})
+  Object.assign(demo,{debated:{jobs:true},laws:[2],bill:null,nextBill:demo.week,nextEvent:demo.week+14})
   demo.foes.forEach((r,i)=>{
    r.reg=[32,18,54,48,16,24][i]
    r.size.tier=2

@@ -39,7 +39,11 @@ function resourceBreakdown(c,staff,hover=false){
  if(!staff&&c.self)labs.push([-1,c.self,'自我改进'])
  line(1,staff?'研究院':'模型研究',staff?mix[1]:c.lab,labs,mix[1])
  line(2,staff?'产品工坊':'产品研发',staff?mix[2]:c.product,perJob.slice(D.labCount),mix[2])
- if(!staff&&c.contract)line(3,'国防后勤合同',c.contract)
+ if(!staff&&c.contract){
+  const defence=D.factions.contract(g)?.cards||0
+  if(defence)line(3,'国防后勤合同',defence)
+  if(c.contract>defence)line(3,'公共算力承诺',c.contract-defence)
+ }
  if(!staff&&(c.staff>c.contract||D.canBot(g)||devMode))line(3,'AI 员工',c.staff-c.contract,jobs.flatMap((t,i)=>[
   [i,D.workerCards(g,a.used[i].bots),title(i)+' · AI 工程师 ×'+a.used[i].bots],
   [i,D.leadCards(t,i),title(i)+' · AI 负责人']
@@ -95,7 +99,7 @@ function fabPanel(f){
  return '<div class="fabPanel">'+pair('<b>自动化晶圆厂 × '+lines+'</b>',output?label('+'+output+' 卡 / 周','green'):label(g.fabPaused?(g.plan.pausedFab?'星核已停产':'已停产'):'资金不足','gold'))+
   pair(output?'每周生产费':'开工后自留 +'+kept(potential)+' 卡 / 周',money(-(fee||cost),true))+
   (f.fab.delivered?pair('每周交付政府',label(f.fab.delivered+' 卡','gold')):'')+
-  (f.fab.delivered&&D.hearing.quota(g)?noteLine('停产后政府将调配 '+D.hearing.quota(g)+' 卡。'):'')+
+  (D.council.active(g).some(d=>d.kind==='chips')?noteLine('停产会违反芯片供应承诺。'):f.fab.delivered&&D.hearing.quota(g)?noteLine('停产后政府将调配 '+D.hearing.quota(g)+' 卡。'):'')+
   pair(B('toggleFab',g.fabPaused?'恢复生产':'暂停生产','btn'),expansion?'扩建中':B('buy 7 1','扩建 · '+dollars(-price,true),'btn',price>g.cash||!!inspecting))+
   '<small>新卡每周收维护费，停产后已有的卡仍需维护。</small>'+
   (expansion?'':'<small>扩建需 20 周，每周自留 +'+kept(12)+' 卡，生产费增加 $48K。</small>')+'</div>'
@@ -180,7 +184,7 @@ function cloudQuote(changed=false,reset=false){
  }
  const target=$('cloudQuote'),copy=structuredClone(g)
  if(!Number.isInteger(n)||n<1||out&&n>before.rented||!D.capacity.lease(copy,delta)){
-  target.innerHTML=noteLine(out&&before.contract&&before.total-n<before.contract?'后勤合同需保留 '+before.contract+' 卡':out?'可退 1 – '+before.rented+' 卡':'请输入有效的卡数。')
+  target.innerHTML=noteLine(out&&before.contract&&before.total-n<before.contract?'合同需保留 '+before.contract+' 卡':out?'可退 1 – '+before.rented+' 卡':'请输入有效的卡数。')
   return
  }
  const f=D.economic(copy),c=f.load,now=all(g),jobs=all(copy)

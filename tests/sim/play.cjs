@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const D=require('../../site/genesis.js')
-function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,supply=null){
+function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,supply=null,decide=null,hardware=false){
  const g=D.fresh(seed)
  D.capacity.configure(g,1)
  assert.ok(D.assign(g,0,g.pool.find(k=>g.candidates[k][5]===0)))
@@ -10,16 +10,18 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
   node.deps.forEach(key=>want(D.owner[key]))
   projects.add(node.id)
  }
+ if(hardware){want(D.owner.H2);want(D.owner.H4)}
  want(D.owner['W'+(world+1)])
  const order=Array.from(projects,D.productJob)
  function buy(i){if(!g.orders?.some(o=>o.kind===i)&&g.cash>D.prices(g)[i]+22)D.purchase(g,i)}
  function act(){
   while(g.queue.length){
+   if(decide&&decide(g,g.queue[0]))continue
    if(!D.choose(g,0)&&!D.choose(g,1))throw Error('stuck')
   }
   if(g.end)return
   // Grant self-improvement from the permissions panel once we trust the AI.
-  if(g.stage&&!g.rights[0]&&g.skills[4]>=70)D.permit(g,0)
+  if(g.stage&&!g.rights[0]&&g.skills[4]>=70&&!D.council.active(g).some(d=>d.kind==='rights'))D.permit(g,0)
   if(supply)supply(g)
   else if(D.allocation(g).cards<0)buy(2)
   if(D.economic(g).net>10&&g.cash>200){

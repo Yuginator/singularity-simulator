@@ -212,10 +212,19 @@ function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,pos
     ['给老客户折扣',{cash:-25,share:1}],['坚持原价',{share:-3}]]
   }
  }
+ // Quote a fraction of a normal sales week. Investment proceeds do not
+ // change the quote and a single event is worth at most one week's sales
+ // above its original amount.
+ function eventCash(g,base){
+  const weekly=receipts(g)/52
+  const floor=[1,1,3,10,20][g.company.tier]
+  const scale=Math.max(floor,1+weekly/100)
+  return Math.sign(base)*Math.round(Math.min(Math.abs(base)*scale,weekly+Math.abs(base)*floor))
+ }
  function describe(g,q){
   const [,name,text,a,b,,third]=q.follow?followUp(g,q.follow):cases[q.id]
   const person=q.k!=null?title(post(g,q.k))+'负责人'+g.candidates[q.k][0]:''
-  return {name,text:text.replace('{lead}',person),choices:third?[a,b,third]:[a,b]}
+  return {name,text:text.replace('{lead}',person),choices:(third?[a,b,third]:[a,b]).map(([title,e,...rest])=>[title,e.cash?{...e,cash:eventCash(g,e.cash)}:e,...rest])}
  }
  function draw(g){
   const c=g.company
@@ -285,6 +294,6 @@ function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,pos
   log(g,'选择',name+' · '+action)
   return true
  }
- return {ranks,coverage,accounts,receipts,scaleProgress,rename,init,progress,settle,lobby,cases,describe,draw,resolve}
+ return {eventCash,ranks,coverage,accounts,receipts,scaleProgress,rename,init,progress,settle,lobby,cases,describe,draw,resolve}
 }
 if(typeof module!=='undefined')module.exports=Enterprise

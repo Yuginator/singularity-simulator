@@ -140,8 +140,10 @@ function answer(g,chapter,n){
  wait(copy,4)
  answer(copy,'tender',1)
  const h=demo(41),cash=h.cash
+ const fine=D.factions.describe(h).options[0].cash
+ assert.ok(fine < -80)
  answer(h,'leak',0)
- assert.equal(h.cash,D.round(cash-80))
+ assert.equal(h.cash,D.round(cash+fine))
  assert.equal(h.factions.stories.logistics.chapter,null)
 }
 console.log('Six factions, history, branching decisions, invoices, expiry, disclosure, lease and reload passed')

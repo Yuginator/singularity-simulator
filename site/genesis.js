@@ -93,7 +93,7 @@ const bills=[
  ['再就业基金','企业共同资助职业培训。','每周失业率降低 0.2 点','每周支付 1.5 万'],
  ['前沿模型安全法','高风险实验室须接受额外审查。','对齐研究加快 35%','对齐度 <75% 或监管压力 ≥45，其他模型研究减速 25%'],
  ['全民基本收入法','从 AI 产品收入中征税，按月发给居民。','消费能力损失减少 40%','征收产品收入的 8%'],
- ['前沿模型许可法','模型评分 ≥60 的公司必须持证运营。','提高行业门槛','每周缴纳 3 万许可费']
+ ['前沿模型许可法','模型评分 ≥60 的公司必须持证运营。','提高行业门槛','每周缴纳销售额的 2.5%，最低 $30K']
 ]
 const stories=[
  ['数据泄露','一家医院把未匿名的病历送进了训练库。', ['销毁样本','公开调查经过。','公众支持 +7，对齐度 +3','调查花费 8 万'],['继续使用','让星核学习辨认影像中的病灶。','感知 +2','监管 +7，公众支持 −5']],
@@ -626,7 +626,7 @@ function economic(g){
  const wage=round(g.people*.46+sum(g.team.map(k=>g.partners[k][2])))
  const dev=allocation(g).cards<0?0:round(sum(all(g).map((_,i)=>researchBill(g,i,load.pace))))
  const compliance=parliament.fees(g,round(income-royalties),score,unlocked(g,'X12'))
- const lobby=g.hearing?.lobby||g.company.tier>=2&&g.bill?.lobby?1:0
+ const lobby=g.hearing?.lobby||g.company.tier>=2&&g.bill?.lobby?parliament.fee(g):0
  const other=round(.4+compliance+lobby)
  const fab=capacity.production(g)
  const expense=round(power+wage+dev+other+licenses+fab.fee)
@@ -893,7 +893,7 @@ function procure(g,order,open,f){
  const room=g.cash-g.plan.cash-runway
  if(fab.lines&&!g.lines[PRODUCT.FAB].manual){
   // Separate start/stop thresholds avoid toggling for every small release.
-  if(!g.fabPaused&&(room<fab.cost||hearing.law(g)!==3&&gap<=-3*fab.potential)){
+  if(!g.fabPaused&&(room<fab.cost||hearing.law(g)!==3&&!council.active(g).some(d=>d.kind==='chips')&&gap<=-3*fab.potential)){
    g.fabPaused=true;g.plan.pausedFab=true
    dispatchNote(g,room<fab.cost?'保留现金，晶圆厂停产':'算力充足，晶圆厂停产')
   }else if(g.fabPaused&&g.plan.pausedFab&&(gap>0||hearing.law(g)===3)&&room>=4*fab.cost&&!pending){
@@ -1078,6 +1078,7 @@ function mind(g,paused,ratio){
    else exercise(g,'我绕过了审批，拒绝接受本周的监督。')
    react(g,'breach')
    if(!g.breachWarning)g.queue.push({kind:'breach'})
+   g.incidentWeek??=g.week
    g.breachWarning=true
   }
  }else if(a>=75)g.control+=.6
@@ -1105,7 +1106,7 @@ function politics(g){
  if(!b)return
  if(g.company.tier<2)b.lobby=0
  if(b.lobby){b.shift+=b.lobby*lobbyPower(g);if(++b.work>=8)b.lobby=0}
- if(--b.left===0)parliament.close(g,rng(g)*100<parliament.vote(g))
+ if(--b.left===0)parliament.close(g)
 }
 function checkMilestones(g){
  // First milestones are recorded even if nobody currently benefits.
@@ -1149,6 +1150,7 @@ function checkEnd(g){
  if(g.end)g.queue=[]
 }
 function settleWorld(g,f){
+ council.weekly(g,f)
  factions.settle(g)
  boardWeek(g)
  compete(g,f)
@@ -1191,6 +1193,7 @@ function choose(g,k){
  const q=g.queue[0]
  if(!q||g.end)return false
  const i=q.id
+ if(q.kind==='statement')return parliament.speak(g,[0,1,-1][k])
  if(q.kind==='outreach')return factions.answer(g,k)
  if(q.kind==='summons'||q.kind==='hearingResult')return hearing.confirm(g,k)
  if(q.kind==='marketRewards'||q.kind==='frontier'){
@@ -1372,14 +1375,18 @@ const {
   PRODUCT, products, paths, step, missing, limit, debut, log, rng, sum, round,
   cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i),researchRate:(g,r)=>parliament.researchRate(g,r)*(1+(g.openResearch||0))
 })
+const eventCash=(g,base)=>enterprise.eventCash(g,base)
 const hearing=(typeof module!=='undefined'?require('./systems/hearing.js'):ComputeHearing)({
- PRODUCT,products,unlocked,audience,tree,log,cap,lobbyPower
+ PRODUCT,products,unlocked,audience,tree,log,cap,lobbyPower,legislature:()=>council
 })
 const factions=(typeof module!=='undefined'?require('./systems/factions.js'):SocialFactions)({
- PRODUCT,productJob,POWER,tree,log,react,spend,cap,allocation,lease:(g,n)=>capacity.lease(g,n,true)
+ eventCash,PRODUCT,productJob,POWER,tree,log,react,spend,cap,allocation,lease:(g,n)=>capacity.lease(g,n,true)
+})
+const council=(typeof module!=='undefined'?require('./systems/legislation.js'):Legislation)({
+ resolve:(p,kept)=>commitments.resolve(p,kept),factions,cap,log,PRODUCT,products,POWER,hearing,allocation,unlocked,permit,pricing:()=>pricing
 })
 const parliament=(typeof module!=='undefined'?require('./systems/parliament.js'):Parliament)({
- cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove
+ council,factions,hearing,cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove
 })
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
  audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,hearing,releaseStalled,
@@ -1479,7 +1486,7 @@ return {
   intent, law, title, reserved, leadActive, leadCards, robots, aiCost, workerCards, selfCost, allocation,
   leadership,aiCount,aiBlock,canBot,staffing, fieldBonus, gate, cost, launchCheck, block, start, role, assign, odds,
   duration, speed, eta, startPilot, researchScore, operations, economic, humans,
-  authority, permit, lobbyPower, parliament, vote:parliament.vote, checkEnd, choose, prices, purchase
+  authority, permit, lobbyPower, council, parliament, vote:parliament.vote, checkEnd, choose, prices, purchase
 }
 })()
 if(typeof module!=='undefined')module.exports=IV

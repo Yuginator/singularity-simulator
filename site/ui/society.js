@@ -78,7 +78,7 @@ function lawEffects(i,repeal=false){
   [good('失业率','−0.2 点 / 周'),good('消费能力损失','−20%'),bad('培训基金',dollars(-1.5)+' / 周')],
   [good('对齐研究速度','+35%'),bad('监管压力 ≥45 或对齐度 <75% 时，其他模型研究速度','−25%')],
   [good('消费能力损失','−40%'),bad('各公司缴税','产品收入的 8%')],
-  [info('持证门槛','模型 ≥60 分'),bad('持证企业许可费',dollars(-3)+' / 周'),info('本公司',licensed?'须持证':'未达到门槛')]
+  [info('持证门槛','模型 ≥60 分'),bad('许可费','销售额的 2.5% · 最低 $30K / 周'),info('本公司',licensed?'须持证':'未达到门槛')]
  ][i]
  // Only the two public benefits can come up for repeal.
  if(repeal&&i===3)return [good('培训基金','停止缴费'),bad('失业率','取消每周 −0.2 点'),bad('消费能力损失','取消 20% 减免')]
@@ -112,19 +112,23 @@ function lawImpact(i,ledger,repeal=false){
 }
 function motion(b,ledger){
  const [,story]=bills[b.id]
- const chance=D.vote(g)
  const controls=g.company.tier<2?'':'<div class="lobbyAction">'+
-  pair('<span>'+term('游说','我方游说')+' · '+b.work+' / 8 周</span>',b.work>=8?'已结束':'<small>'+dollars(1)+' / 周 · ±'+round(D.lobbyPower(g))+' 点</small>')+
+  pair('<span>'+term('游说','我方游说')+' · '+b.work+' / 8 周</span>',b.work>=8?'已结束':'<small>'+dollars(D.parliament.fee(g))+' / 周 · ±'+round(D.lobbyPower(g))+' 点</small>')+
   (b.work>=8?'':'<div class="lobbyButtons">'+[-1,1].map(k=>B('lobby '+k,b.lobby===k?(k===1?'暂停支持':'暂停反对'):k===1?'争取通过':'争取否决',b.lobby===k?'selected':'btn')).join('')+'</div>')+'</div>'
- return noteLine(b.reason||story)+effects(lawEffects(b.id,b.repeal),true)+lawImpact(b.id,ledger,b.repeal)+
-  '<div class="odds">'+row(term('预计通过率'),chance+'%')+bar(chance,'blue')+'</div>'+coalitions(b)+controls
+ return '<div class="billSpread"><div>'+label(chamberSource(b),'gold')+noteLine(b.reason||story)+
+  effects(lawEffects(b.id,b.repeal),true)+lawImpact(b.id,ledger,b.repeal)+controls+coalitions(b)+
+  '</div><div>'+projected(b)+'</div></div>'
 }
 function senate(){
  if(societyView===1&&D.factions.visible(g))return factionPage()
  const b=g.bill
  const ledger=D.economic(g)
  const {banner,impact,causes}=socialScene(ledger)
- const hearing=b?motion(b,ledger):noteLine(g.verdict?'第 '+g.verdict.week+' 周 · '+g.verdict.result:'议会休会中')
+ const verdict=g.verdict
+ const swing=verdict?.yes-verdict?.alone
+ const decisive=swing&&(verdict.yes>=51)!==(verdict.alone>=51)
+ const impactNote=decisive?noteLine('同行游说改变了结果。若同行不参与，赞成票为 '+verdict.alone+' 票。'):''
+ const hearing=b?motion(b,ledger):noteLine(verdict?'第 '+verdict.week+' 周 · '+verdict.result:'议会休会中')+impactNote+fileBills(ledger)
  const parliament=panel(b?(b.repeal?'废止':'')+'《'+bills[b.id][0]+'》':'议会',hearing,
   label(b?b.left+' 周后表决':g.verdict?'休会中':'',b?'gold':'muted'),'hearing')
  const active=[],other=[]
@@ -137,5 +141,5 @@ function senate(){
   ;(live?active:other).push(fold('law'+i,title,details,latest,'statute'))
  })
  const rules=panel(term('行业监管'),active.join('')+(other.length?fold('laws','未生效法案',other.join('')):''),label(D.parliament.climate(g),'blue'))
- return hearingView()+banner+'<div class="cols civicColumns"><div>'+(D.hearing.active(g)?'':parliament)+rules+'</div><div>'+impact+causes+'</div></div>'
+ return commitmentsView()+hearingView()+(b?parliament:'')+banner+'<div class="cols civicColumns"><div>'+(b||D.hearing.active(g)?'':parliament)+rules+'</div><div>'+impact+causes+'</div></div>'
 }

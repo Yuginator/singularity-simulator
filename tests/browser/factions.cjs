@@ -3,7 +3,7 @@ const {chromium}=require('playwright')
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM})
  try{
-  const p=await b.newPage({viewport:{width:1366,height:768}})
+  const p=await b.newPage({ignoreHTTPSErrors:process.env.IGNORE_HTTPS==="1",viewport:{width:1366,height:768}})
   p.setDefaultTimeout(5000)
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
