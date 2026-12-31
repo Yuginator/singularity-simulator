@@ -4,7 +4,7 @@ const worldTopics=[['','全部'],['a','Anthropic'],['p','政策与法规'],['i',
 function localImpact(key){
  const t=g.lines[D.PRODUCT.GOVERNMENT]
  switch(key){
-  case 'review':return !D.world.billOpen(g,4)?'':D.law(g,4)?'前沿模型安全法已生效':g.bill?.id===4?'议会正在审议前沿模型安全法':'议会可审议前沿模型安全法'
+  case 'review':return !D.world.billOpen(g,4)?'':D.law(g,D.LAW.SAFETY)?'前沿模型安全法已生效':g.bill?.id===4?'议会正在审议前沿模型安全法':'议会可审议前沿模型安全法'
   case 'pilot':return D.world.canPilot(g,D.PRODUCT.GOVERNMENT)?'企业智能体可申请一美元试点':t.pilotLeft?'一美元试点还剩 '+t.pilotLeft+' 周':''
   case 'contract':return t.pilot==='trial'?'试点客户可能要求修改合同':t.pilot==='civil'?'仅限民用 · 企业智能体获客 ×1.5':t.pilot==='full'?'扩大采购 · 企业智能体收入 +25%':''
   case 'incident':return g.company.protocol==='review'?'自我改进已加入人工复核':g.company.protocol==='auto'?'自我改进保留自动放行':g.rights[D.POWER.SELF]?'对齐度偏低时，自我改进可能越界':''

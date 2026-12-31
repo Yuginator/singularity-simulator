@@ -2,13 +2,15 @@
 // transfer the credit. Mode 0 is also the fallback for unattended simulations.
 function ProductLaunches({audience,products, productJob, milestones, maturity, nonCommercial, pricing, cap, round, economic, books,
   spend, log, reputation, dispatchNote, canPublish, target, tree, PRODUCT}) {
+ const personKey=typeof module!=='undefined'?require('../core/people.js'):People
+ const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
   const modes = ['低调上线', '技术演示', '全球发布会']
   const grades = ['发布翻车', '不及预期', '反响平平', '表现良好', '大获成功', '现象级产品']
   const fame = n => n >= 90 ? '行业传奇' : n >= 70 ? '明星合伙人' :
     n >= 50 ? '行业名人' : n >= 30 ? '业内人士' : '初出茅庐'
   function portfolio(g, k) {
     const record = g.credits?.[k]
-    return record && record.face === g.candidates[k]?.[4] ? record : null
+    return personKey.matches(g,k,record) ? record : null
   }
   function departure(g,k) {
     const star=g.candidates[k][1][4]>=70
@@ -22,8 +24,8 @@ function ProductLaunches({audience,products, productJob, milestones, maturity, n
   function host(g, id) {
     const k = g.lines[id].lead
     if (k >= 0) {
-      const [name, stats, , , face] = g.candidates[k]
-      return {k, name, face, fame: stats[4], signature: !!portfolio(g,k)?.works[id]}
+      const stats=g.candidates[k][1]
+      return {...personKey.snapshot(g,k), fame: stats[4], signature: !!portfolio(g,k)?.works[id]}
     }
     if (k === -2 && g.stage) {
       const hits = g.lines.filter((t,id) => !nonCommercial(id)&&t.lv === products[id][5].length).length
@@ -92,14 +94,14 @@ function ProductLaunches({audience,products, productJob, milestones, maturity, n
     for (const draft of [...(g.premieres || [])]) {
       if (g.lines[draft.id].manual) continue
       if(draft.level===1&&draft.price==null&&[PRODUCT.TUTOR,PRODUCT.MEDICINE,PRODUCT.TRAINING_SCHOOL,PRODUCT.RESCUE].includes(draft.id)){
-        if(tree.has(g,8))draft.price=0
-        if(tree.has(g,6))draft.price=4
+        if(tree.has(g,IDEA.ACCESS))draft.price=0
+        if(tree.has(g,IDEA.TUITION))draft.price=4
       }
       const {gap} = preview(g,draft)
       const budget = g.cash-g.plan.cash
       const global = g.stage >= 2 && draft.host.stage!==1 && gap >= 0 && draft.host.fame >= 65 && target(g)!==1
       const mode = global && budget >= draft.fees[2] ? 2 :
-        (tree.has(g,20)||gap >= (tree.has(g,21)?0:-5)) && budget >= draft.fees[1] ? 1 : 0
+        (tree.has(g,IDEA.FIRST)||gap >= (tree.has(g,IDEA.QUALITY)?0:-5)) && budget >= draft.fees[1] ? 1 : 0
       if (!present(g,draft.id,mode,true)) break
     }
   }
@@ -131,9 +133,9 @@ function ProductLaunches({audience,products, productJob, milestones, maturity, n
     const name=products[id][0], k=host.k
     const result={id,level,host,tier:run.tier,mode,cost,week:g.week,grade,gap,customers,samples,delta:0}
     if (baseline.length) result.before=round(mean(baseline)*4)
-    if (k>=0 && g.team.includes(k) && g.candidates[k][4]===host.face) {
+    if (k>=0 && g.team.includes(k) && personKey.matches(g,k,host)) {
       const all=g.credits ??= {}
-      const record=all[k]=portfolio(g,k) || {face:host.face,works:{},shows:0,hits:0}
+      const record=all[k]=portfolio(g,k) || {personId:personKey.ref(host),works:{},shows:0,hits:0}
       record.shows++
       if (grade===5) record.hits++
       if (grade>=4) {

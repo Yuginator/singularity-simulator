@@ -1,8 +1,17 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals','race','cloud','hearing-start','hearing-star','hearing-giant','hearing-fab','factions','audit','leak','sponsor','coalition','crisis','state-fund','directors','branches','economy','initiate','deadline','challenge','abundance','kingmakers','legion','counterbid']
-const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
-const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
-const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
+const requestedTrial=new URLSearchParams(location.search).get('trial')
+const scenario=Trials.find(requestedTrial)
+if(requestedTrial!==null&&!scenario){
+ document.body.replaceChildren()
+ const link=document.createElement('a')
+ link.href=location.pathname
+ link.textContent='找不到此试玩存档，返回正式游戏 ›'
+ document.body.append(link)
+ throw new Error('Unknown trial. No save slot opened.')
+}
+const trialNames=Trials.names,trial=scenario?.id??0
+const interviewTrial=scenario?.interview
+const saveKey=Trials.storageKey
 const D=IV,$=id=>document.getElementById(id),dialog=$('modal'),key=saveKey(trial)
 const {skills,markets,products,stages,rights,bills,values,motives,round,cap,lv,all,project,allocation,reserved,role,title,owns,post,robots}=D
 // A local display preference, shared across saves. Never unlocks a project.
@@ -11,18 +20,17 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手',33:'全球首次突破',34:'云算力与工程师',35:'初创企业',36:'明星企业',37:'科技巨头',38:'超级企业',39:'国防订单',40:'用途争议',41:'内部举报',42:'联合提案',43:'芯片与选票',44:'紧急质询',45:'国家战略投资',46:'董事会分歧',47:'四条新产品线',48:'推广自动化',49:'发起接管',50:'最后八周',51:'挑战对手',52:'全民供给',53:'商业联盟',54:'机械军团',55:'逆转裁决'})[trial]??'创业起点'
-const trialProduct={8:D.PRODUCT.ECONOMY,28:D.PRODUCT.VIDEO,29:D.PRODUCT.CHIP,31:D.PRODUCT.CHAT,47:D.PRODUCT.RESCUE}[trial]
-const trialPage=trial===45||trial===46?4:[4,19,20,30,32].includes(trial)?3:trial===27?5:[24,25,26,35,36,37,38,39,40,41,42,43,44].includes(trial)?6:
- trialProduct!=null||[3,22].includes(trial)?2:0
+const trialTitle=()=>trialSlot?slotName(trialSlot):scenario?.title??'创业起点'
+const trialProduct=D.PRODUCT[scenario?.product]
+const trialPage=scenario?.page??0
 function selectTrialProduct(){
  selectedWork.length=0
  if(trialProduct!=null)selectedWork[2]=D.productJob(trialProduct)
 }
 selectTrialProduct()
-societyView=trial>=39&&trial<=41?1:0
+societyView=scenario?.factions?1:0
 groupIndex=partyIndex('security')
-const industryStart=location.hash==='#ranking'||trial===33?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
+const industryStart=location.hash==='#ranking'||scenario?.ranking?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
 let industryView=industryStart
 let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart?3:trialPage,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
@@ -109,7 +117,7 @@ const panel=(s,b,x='',c='')=>'<section class="panel '+c+'">'+(s?'<div class="hea
 const signed=n=>(n>0?'+':'')+round(n)
 const short=n=>g.cash<n?'资金还差 '+dollars(n-g.cash):''
 const lead=t=>t.lead<0?t.lead===-2?g.name:'指派负责人':g.candidates[t.lead][0]
-const portrait=(k,n)=>art('face'+g.candidates[k][4],n)
+const portrait=(k,n)=>art('face'+People.portrait(g,k),n)
 const avatar=(t,n=26)=>t.lead>=0?portrait(t.lead,n):I(t.lead===-2?'mind':'team')
 const appArt=(i,n=36)=>projectIcon(D.productJob(i),n)
 const sections=['总部','研究院','产品工坊','行业竞争','董事会','文化与理念','社会与议会','经营记录']
@@ -336,8 +344,6 @@ function render(){
  const p=access()
  if(!availablePage(page,industryView,p))page=0
  const finances=D.economic(g)
- // Keep the dispatch controls available after the first actual shortage.
- if(!g.compute&&finances.load.short)g.compute=finances.load.settings
  syncGuides(finances.load)
  save();head();showBulletins()
  $('nav').innerHTML=sections.map((n,i)=>!p.nav[i]?'':B('page '+i,art(dockIcons[i],26)+'<span class="long">'+n+'</span><span class="brief">'+shortNames[i]+'</span>'+((i===5&&D.tree.available(g)||i===6&&(g.bill||D.hearing.active(g))||i===4&&g.team.some(k=>g.morale[k].value<50)||i===1&&g.labs.some(t=>t.wait)||i===2&&g.lines.some((t,id)=>t.wait||D.recentProduct(g,id)))?'<span class="badge">●</span>':''),page===i?'current':'')).join('')
@@ -449,15 +455,15 @@ function goals(){
  const progress=g.skills.slice(0,4).map((n,i)=>'<div><b>'+projectIcon(i,21)+skills[i]+'</b><small>'+n+' / '+next+'</small>'+bar(Math.min(100,n/next*100),n>=next?'green':'blue')+'</div>').join('')
  const handoverBlock=D.canHandover(g)?'':g.end?'本局已结束':g.queue.length?'请先处理当前事件':
   g.cash<0?'请先补足资金缺口':g.control<=0?'人类已失去控制权':g.stage<3?'星核达到奇点后才能接管世界':'请先完成一条结局路线'
- const cards=D.worlds.map(([name,lore,deps,q,...choices],j)=>{
-  const id=D.PRODUCT.ECONOMY+j
+ const cards=D.worldSpecs.map(({id,flow,endingIds,story})=>{
+  const [name,,,q,...choices]=story
   if(!devMode&&!D.discovered(g,id))return ''
-  if(!j)return '<section class="routeGoal">'+pair('<b>'+appArt(id,24)+' '+name+'</b>',
+  if(flow==='crisis')return '<section class="routeGoal">'+pair('<b>'+appArt(id,24)+' '+name+'</b>',
    B('civil','文明进度 '+(g.civil?.progress[0]||0)+'% ›','link'))+'</section>'
   const done=lv(g,id)
   return '<section class="routeGoal '+(done?'complete':'')+'">'+pair('<b>'+appArt(id,24)+' '+name+'</b>',
    !done?B('destination '+id,'查看项目 ›','link'):label('已完成','green'))+
-   (done&&(devMode||D.canHandover(g))?'<h3>'+q+'</h3>'+choices.map(([action,title],i)=>B('ending '+(2*j+i),action+(devMode?' · '+title:'')+' ›','btn wide gap',handoverBlock)).join(''):!done&&D.missingProjects(g,id,0).length?projectLinks(id,0):'')+'</section>'
+   (done&&(devMode||D.canHandover(g))?'<h3>'+q+'</h3>'+choices.map(([action,title],i)=>B('ending '+endingIds[i],action+(devMode?' · '+title:'')+' ›','btn wide gap',handoverBlock)).join(''):!done&&D.missingProjects(g,id,0).length?projectLinks(id,0):'')+'</section>'
  }).join('')
  return pair('<b>'+(g.stage<3?'迈向 ':'已达到 ')+term(stages[Math.min(3,g.stage+1)])+'</b>','<span>'+term('人类控制权')+' '+g.control+'%</span>')+
   '<div class="goalSkills">'+progress+'</div>'+
@@ -679,6 +685,7 @@ function returnToProject(i,msg){
  dialog.scrollTop=source.scroll
 }
 function done(msg=''){
+ if(!g.end)D.capacity.discover(g)
  dialog.close();render()
  if(msg)toast(msg)
  if(g.end||g.queue.length||g.unreadQuarter||g.premieres?.length||g.launchNews?.length||awaitingGuide()){stop();pending()}
@@ -721,14 +728,14 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
-  ['全民供给 · 第一幕','商业联盟 · 第二幕','机械军团 · 第三幕','挑战者 · 最终裁决'].map((s,i)=>'<a class="link wide gap" href="?trial='+trialNames[52+i]+'">终局 · '+s+' ›</a>').join('')+
-  ['推进研发','发起终局','最后八周','挑战对手'].map((s,i)=>'<a class="link wide gap" href="?trial='+trialNames[48+i]+'">全自动经济 · '+s+' ›</a>').join('')+
+  ['全民供给 · 第一幕','商业联盟 · 第二幕','机械军团 · 第三幕','挑战者 · 最终裁决'].map((s,i)=>'<a class="link wide gap" href="?trial='+['abundance', 'kingmakers', 'legion', 'counterbid'][i]+'">终局 · '+s+' ›</a>').join('')+
+  ['推进研发','发起终局','最后八周','挑战对手'].map((s,i)=>'<a class="link wide gap" href="?trial='+['economy', 'initiate', 'deadline', 'challenge'][i]+'">全自动经济 · '+s+' ›</a>').join('')+
   '<a href="?trial=state-fund" class="link wide gap">国家战略投资 ›</a><a href="?trial=directors" class="link wide gap">董事会分歧 ›</a>'+
   '<a href="?trial=ideas"  class="link wide gap">理念分歧'+(devMode?' · 脑机接口与机械军团':'')+' ›</a>'+
   '<a href="?trial=living" class="link wide gap">全民教育 · 谁来付学费？ ›</a>'+
-  ['联合提案','芯片与选票','失业危机'].map((s,i)=>'<a class="link wide gap" href="?trial='+trialNames[42+i]+'">立法 · '+s+' ›</a>').join('')+
-  ['国防订单 · 签约','用途争议 · 第 20 周','内部举报 · 合同结束'].map((s,i)=>'<a class="link wide gap" href="?trial='+trialNames[39+i]+'">派系 · '+s+' ›</a>').join('')+
-  ['初创企业 · 云卡降价','明星企业 · 免费教育','科技巨头 · 修改条款','超级企业 · 芯片谈判'].map((s,i)=>'<a class="link wide gap" href="?trial='+trialNames[35+i]+'">听证会 · '+s+' ›</a>').join('')+
+  ['联合提案','芯片与选票','失业危机'].map((s,i)=>'<a class="link wide gap" href="?trial='+['sponsor', 'coalition', 'crisis'][i]+'">立法 · '+s+' ›</a>').join('')+
+  ['国防订单 · 签约','用途争议 · 第 20 周','内部举报 · 合同结束'].map((s,i)=>'<a class="link wide gap" href="?trial='+['factions', 'audit', 'leak'][i]+'">派系 · '+s+' ›</a>').join('')+
+  ['初创企业 · 云卡降价','明星企业 · 免费教育','科技巨头 · 修改条款','超级企业 · 芯片谈判'].map((s,i)=>'<a class="link wide gap" href="?trial='+['hearing-start', 'hearing-star', 'hearing-giant', 'hearing-fab'][i]+'">听证会 · '+s+' ›</a>').join('')+
   '<a href="?trial=parliament" class="link wide gap">议会交锋 · 全民基本收入 ›</a>'+
   '<a href="?trial=society" class="link wide gap">失业潮 · 订阅缩水 ›</a>'+
   '<a href="?trial=race" class="link wide gap">智能竞赛 · 首个 AGI ›</a>'+
@@ -761,6 +768,17 @@ function menu(){
  popup('Singularity Simulator',stack(B('page 7',art('journal',22)+' 经营记录')+toggle+checkpointEntry()+shortcuts+B('manual',I('log')+' 概念速查')+
   '<details class="oldGames"><summary>旧版游戏</summary><a href="company.html">创业纪元 ›</a><a href="classic.html">经典模式 ›</a></details>'+
   B('reset',trial>0?'重置当前测试档':'重新开始','danger')+hint(storageOK?'进度自动保存在本机。':'无法保存，请检查浏览器设置。')))
+}
+const actionHandlers=new Map()
+for(const group of [commerceActions,resourcesActions,teamActions,councilActions]){
+ for(const [name,handler] of Object.entries(group)){
+  if(actionHandlers.has(name))throw Error('Duplicate action '+name)
+  actionHandlers.set(name,handler)
+ }
+}
+function finishAction(){
+ D.checkEnd(g)
+ done()
 }
 function respond(act,i,k,j){
  if(recovery){
@@ -797,21 +815,9 @@ function respond(act,i,k,j){
  }
  if(act==='epilogue'&&g.end&&g.civil?.final)return civilEnding(i)
  if(g.end&&!['rivalBook','chronicle','bulletin','dismiss','inbox','clearInbox','locate','trends','sector','quarter','ledger','accounts','menu','manual','reset','new','close','page','goal'].includes(act))return pending()
+ const handler=actionHandlers.get(act)
+ if(handler)return handler(i,k,j,act)
  switch(act){
-  case 'debutPrice':
-   if(!D.launches.choosePrice(g,i,k))return
-   save()
-   updateDebutPrice(g.premieres[0])
-   return
-  case 'premiere':
-   if(!D.launches.present(g,i,k))return
-   D.launches.automate(g)
-   return done('已选择'+D.launches.modes[k])
-  case 'review':return premiereReview(g.lines[i].lastPremiere)
-  case 'finishReview':
-   g.launchNews.shift()
-   if(!g.launchNews.length)delete g.launchNews
-   return done()
   case 'bulletin':return readBulletin(i,k)
   case 'inbox':return bulletinInbox()
   case 'dismiss':return dismissBulletin(i,k)
@@ -859,12 +865,6 @@ function respond(act,i,k,j){
   case 'boardDesk':return respond('page',4)
   case 'labDesk':return chooseProject(true)
   case 'productDesk':return chooseProject(false)
-  case 'offers':return investmentOffersPanel()
-  case 'offer':return offerPanel(i)
-  case 'decline':return popup('放弃融资？',hint('资金无法周转，公司将立即破产。')+B('back','取消','wide primary gap')+B('answer 3','确认结束本局','wide danger gap'),true)
-  case 'raise':if(!D.raise(g,i))return;return returnToProject(null,firmTitle(i)+' 已签约 · 第 '+g.capital.pending.due+' 周到账')
-  case 'repurchase':return repurchasePanel(i)
-  case 'redeem':if(!D.buyback(g,i))return;return done('已回购 · 你持有 '+founderPct())
   case 'pet':{
    if(!g.stage){
     if(!MindArt.signal(g))return chooseProject(true)
@@ -883,24 +883,6 @@ function respond(act,i,k,j){
    g.speech=g.skills[4]<60?'我还在想上次的分歧。给我一点时间。':choices[(choices.indexOf(g.speech)+1)%choices.length]
    render();return
   }
-  case 'deals':if(D.tree.progress(g).industry)return dealPanel(i);return
-  case 'terms':return dealTerms(i,k,j)
-  case 'exitDeal':return exitDeal(i)
-  case 'signDealWithFirm':
-   if(!D.cooperation.sign(g,i,dealKinds[k],j))return toast('条件有变，请重新查看合同')
-   return done(g.foes[i].profile.brand[0]+' · 模型授权已生效')
-  case 'renewDeal':
-   if(!D.cooperation.renew(g,i))return toast('暂时无法续约')
-   return done('已续约 26 周')
-  case 'breakDeal':
-   if(!D.cooperation.cancel(g,i))return
-   return done('已解约，13 周内对方不再接受合作')
-  case 'rivalBook':return rivalBook(i)
-  case 'previewPrice':return previewPrice(i,k)
-  case 'pricing':return pricePanel(i)
-  case 'setPrice':
-   if(!D.pricing.change(g,i,k))return
-   return done(products[i][0]+' · '+D.pricing.tiers[k][0]+'，4 周后可调价')
   case 'goodNews':{
    const n=g.teamNews
    if(!n||n.k!==i)return
@@ -908,14 +890,6 @@ function respond(act,i,k,j){
    return popup(n.headline,'<div class="resultStory">'+portrait(i,56)+'<div><b>'+g.candidates[i][0]+'</b>'+noteLine(n.detail)+'</div></div>'+B('profile '+i,'查看合伙人 ›','primary wide gap'))
   }
   case 'chronicle':return openChronicle(i,k)
-  case 'sponsor':{
-   const group=D.factions.groups[i]
-   if(!group||!D.factions.sponsorship.toggle(g,group.id))return
-   return render()
-  }
-  case 'faction':
-   if(!D.factions.visible(g)||!D.factions.groups[i])return
-   groupIndex=i;render();return
   case 'page':
    if(!availablePage(i,k))return
    if(i===3)industryView=k??0
@@ -943,9 +917,9 @@ function respond(act,i,k,j){
   case 'new':
    stop(true);warned=false;g=opening(D,trial)
    selectTrialProduct();folds.clear();$('view').replaceChildren()
-   societyView=trial>=39&&trial<=41?1:0;groupIndex=partyIndex('security');industryView=industryStart;page=trialPage;window.scrollTo(0,0)
-   if(trial===18){dialog.close();render();return pricePanel(0)}
-   if(trial===17){dialog.close();render();return openChronicle()}
+   societyView=scenario?.factions?1:0;groupIndex=partyIndex('security');industryView=industryStart;page=trialPage;window.scrollTo(0,0)
+   if(scenario?.panel==='prices'){dialog.close();render();return pricePanel(0)}
+   if(scenario?.panel==='chronicle'){dialog.close();render();return openChronicle()}
    if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}
    break
   case 'company':return companyPanel()
@@ -972,148 +946,16 @@ function respond(act,i,k,j){
   }
   case 'trends':showTrends=!showTrends;return render()
   case 'sector':if(access().industry)return sector(i);return
-  case 'accounts':return accounts()
-  case 'ledger':return ledger(i)
-  case 'shop':return shop(i)
-  case 'batch':$('orderQty').value=k;quoteOrder();if(i===2)showCapacity();return
-  case 'staffing':
-   if(!D.staffing(g,!!i))return
-   render();engineerPanel();return
-  case 'cloudQty':$('cloudCount').value=i;showCapacity();return
-  case 'lease':
-   if(!D.capacity.lease(g,i))return
-   return returnToProject(null,(i>0?'已租用 ':'已退租 ')+Math.abs(i)+' 卡')
-  case 'savePower':
-   if(!$('dispatchPolicy'))return
-   if(!D.capacity.configure(g,policyChoice()))return
-   return returnToProject(null,'已更新算力分配')
-  case 'cutStaff':{
-   const input=$('cutQty')
-   if(!input.reportValidity()||!D.capacity.dismiss(g,+input.value))return
-   return returnToProject(null,'已裁撤 '+input.value+' 名工程师')
-  }
-  case 'toggleFab':
-   if(!D.capacity.toggleFab(g))return
-   render();showCapacity();return
-  case 'buy':{
-   if(!D.purchase(g,i,k))return
-   if([0,2,6,7].includes(i)){
-    const order=g.orders.find(o=>o.kind===i&&o.start===g.week)
-    return returnToProject(null,'第 '+order.due+' 周 · '+(i===7?'晶圆厂扩建完成':i?order.count*4+' 卡投用':order.count+' 名工程师到岗'))
-   }
-   return done()
-  }
-
   case 'civil':return civilPanel()
   case 'civilConfirm':return civilConfirm()
   case 'startCivil':if(!D.civilization.launch(g))return;return done()
   case 'goal':return g.civil?.final?civilPanel():g.end==='won'?victory():popup(g.stage<2&&!devMode?'研发目标':'文明项目',goals())
   case 'handover':if(!D.handover(g,i))return;return done()
-  case 'project':if(i!==4||D.tree.progress(g).alignment)return projectForm(i);return
-  case 'preset':return unitPreset(i)
-  case 'unit':case 'adjust':return changeUnits(i,k,act==='adjust')
-  case 'rentStart':{
-   if(!draft||!$('unitRack'))return
-   const copy=structuredClone(g)
-   if(!D.capacity.lease(copy,i)||!D.start(copy,draft.i,draft.h,draft.c))return
-   g=copy
-   return done(title(draft.i)+'已开始 · 增租 '+i+' 卡')
-  }
-  case 'start':if(!D.start(g,draft.i,draft.h,draft.c))return;return done(title(draft.i)+'已开始')
-  case 'stop':if(!D.toggleRenewal(g,i))return;break
-  case 'catalog':
-   if(!devMode)return
-   return popup('完整图鉴',stack(products.map(([name],id)=>B('route '+id,appArt(id,24)+name+' ›')).join('')))
-  case 'route':return route(i,k)
-  case 'pilot':return pilotPanel(i)
-  case 'startPilot':if(!D.startPilot(g,i))return;return done('一美元试点已开始')
-  case 'pool':return pool(i)
-  case 'profile':return profile(i,k)
-  case 'lead':
-   if(i>=0&&page===(i<D.labCount?1:2)&&selectedWork[page]!==i){selectedWork[page]=i;render()}
-   return pickLead(i)
-  case 'followPromise':{
-   const p=D.commitments.active(g,i)
-   if(!p)return
-   return post(g,i)===p.job?projectForm(p.job,dialog.dataset.layer==='signed'&&draft?.i===p.job?draft:undefined):profile(i,p.job)
-  }
-  case 'interview':return interview(i,k)
-  case 'pledge':
-   if(!D.careers.pledge(g,i))return toast('岗位已变化')
-   return done(g.candidates[i][0]+'将带完本轮研发')
-  case 'careerNote':return careerNote(i)
-  case 'talkrole':case 'talkpay':{
-   const entry=Number(dialog.dataset.entry)
-   if(D.interviews.answer(g,i,act.slice(4),k,entry))return interview(i,entry)
-   return
-  }
-  case 'revisitRole':
-   if(D.interviews.revisitRole(g,i))return interview(i,Number(dialog.dataset.entry))
-   return
-  case 'bid':return interview(i,Number(dialog.dataset.entry),k)
-  case 'offerStock':return interview(i,Number(dialog.dataset.entry),undefined,k)
-  case 'signDeal':{
-   if(!D.interviews.sign(g,i,k,j))return toast('签约条件已变化')
-   const job=post(g,i),name=g.candidates[i][0]
-   save();render()
-   const pledged=D.commitments.active(g,i)
-   const link=job<0?B('jobs '+i,'安排岗位','primary wide'):B('openSigned '+job+' '+k,'查看'+title(job)+' ›','primary wide')
-   const terms=pledged?.job===job?noteLine('入职承诺 · '+promiseText(pledged)):promiseRow(i)
-   parentView=null
-   draft=trail.findLast(view=>view.project===String(job))?.draft
-   popup('签约成功','<section class="signedWelcome">'+portrait(i,78)+'<h2>'+name+' 加入公司</h2>'+
-    '<div>'+positionName(i)+'　·　周薪 '+money(g.partners[i][2])+'</div>'+moraleTag(i)+'</section>'+
-    terms+link+B('close','返回公司','link wide gap'))
-   dialog.dataset.layer='signed';trail=[];windowBar(false,false)
-   return
-  }
-  case 'openSigned':dialog.close();return projectForm(i,draft?.i===i?draft:undefined)
-  case 'retire':return popup('卸任负责人',order('assign '+i+' -1','卸任'+title(i),'tower','项目继续。',retireStats(project(g,i),i)))
-  case 'assign':if(!D.assign(g,i,k))return;return returnToProject(i)
-  case 'jobs':return jobs(i)
-  case 'move':if(!D.move(g,k,i))return;return returnToProject(k)
-  case 'fire':if(D.investor(g,i))return;return popup('解除合作',backing(false,i)+order('leave '+i,'确认解约','exit',g.candidates[i][0]+'将离开公司，保留已归属股份。其余董事满意度 −6。',dismissal(i),0,D.shareholderVote(g,false,i).passed?'':'股东支持未过半')+B('back','取消','primary wide'))
-  case 'leave':D.leave(g,i);break
-  case 'cultureDesk':
-   if(!access().culture)return
-   popup(sections[5],valueTree()+(g.stage?B('page 5','AI 偏好与授权 ›','link wide gap'):''))
-   dialog.dataset.layer='culture'
-   return
-  case 'debate':if(access().culture&&visibleIdea(i))return debate(i);return
-  case 'idea':if(access().culture&&visibleIdea(i))return ideaPanel(i);return
-  case 'adopt':
-   if(!D.adopt(g,i))return
-   done(D.tree.nodes[i].name+' · 已生效')
-   if(page===0&&!dialog.open)return respond('cultureDesk')
-   return
-  case 'right':if(!g.stage)return;return popup('董事会 · '+rights[i].name,permission(i))
-  case 'permit':{
-   const was=g.rights[i]
-   if(!D.permit(g,i))return
-   if(g.end||!trail.length)break
-   // Board decisions take effect immediately. Keep unsaved routine settings intact.
-   restoreView(trail.pop())
-   render()
-   $('boardPowers').innerHTML=boardPowers()
-   showPlan()
-   return toast(was===g.rights[i]?g.name+'拒绝交权 · 控制权 −5':rights[i].name+(was?'已收回':'已授权'))
-  }
-  case 'party':
-   if(!D.factions.visible(g)||!D.factions.groups[i])return
-   groupIndex=i;societyView=1;render();window.scrollTo(0,0);return
-  case 'billTerms':return termsPanel(i)
-  case 'billPledge':if(D.council.sign(g,i))return done('承诺已签署');return
-  case 'speak':if(D.parliament.speak(g,i))return done('已公开表态');return
-  case 'propose':if(D.parliament.propose(g,i,k))return done('提案进入审议');return
-  case 'assembly':
-   if(!D.hearing.action(g,['position','campaign','fast','extra','join'][i],k))return
-   return done()
-  case 'lobby':if(!D.enterprise.lobby(g,i))return;break
   case 'answer':{
    const outreach=g.queue[0]?.kind==='outreach'&&D.factions.describe(g).group
    const summoned=['summons','statement'].includes(g.queue[0]?.kind),starting=atFounding(),ranking=g.queue[0]?.kind==='frontier'&&k===2
    if(!marketAction(D.choose,i))return
-   if(outreach&&(trial>=39||page===6&&societyView===1)){page=6;societyView=1;groupIndex=partyIndex(outreach.id);window.scrollTo(0,0)}
+   if(outreach&&(scenario?.factions||page===6&&societyView===1)){page=6;societyView=1;groupIndex=partyIndex(outreach.id);window.scrollTo(0,0)}
    if(summoned){page=6;societyView=0;window.scrollTo(0,0)}
    if(ranking){page=3;industryView=2;window.scrollTo(0,0)}
    if(dialog.dataset.layer==='unlockMilestone')acknowledgeGuides()
@@ -1121,7 +963,7 @@ function respond(act,i,k,j){
    break
   }
  }
- D.checkEnd(g);done()
+ finishAction()
 }
 dialog.addEventListener('close',()=>{
  if(dialog.open)return
@@ -1199,14 +1041,14 @@ if(!reducedMotion)setInterval(()=>{
 installHints()
 if(atFounding())page=0
 render();pending()
-if(!dialog.open&&(trial>=48&&trial<=51||location.hash==='#economy')&&!g.end&&!g.queue.length)respond('civil')
-if(!dialog.open&&trial===18&&page===0&&g.week===20)pricePanel(0)
-if(!dialog.open&&trial===17)openChronicle()
-if(!dialog.open&&trial===34&&!g.end&&!g.queue.length&&g.week===18&&!g.labs[1].run&&!g.labs[1].wait&&g.cloud===12)projectForm(1)
-if(!dialog.open&&trial===23&&!g.end&&!g.queue.length&&g.week===18)computePanel()
+if(!dialog.open&&(scenario?.panel==='economy'||location.hash==='#economy')&&!g.end&&!g.queue.length)respond('civil')
+if(!dialog.open&&scenario?.panel==='prices'&&page===0&&g.week===20)pricePanel(0)
+if(!dialog.open&&scenario?.panel==='chronicle')openChronicle()
+if(!dialog.open&&scenario?.panel==='cloud'&&!g.end&&!g.queue.length&&g.week===18&&!g.labs[1].run&&!g.labs[1].wait&&g.cloud===12)projectForm(1)
+if(!dialog.open&&scenario?.panel==='compute'&&!g.end&&!g.queue.length&&g.week===18)computePanel()
 if(!dialog.open&&interviewTrial!=null&&g.week===18&&g.pool.includes(interviewTrial))interview(interviewTrial,-1)
 if(!dialog.open&&location.hash==='#goals'&&!g.end&&!g.queue.length)respond('goal')
-if(!dialog.open&&trial===5&&location.hash==='#capital'&&!g.end&&!g.queue.length)capitalPanel()
+if(!dialog.open&&scenario?.panel==='capital'&&location.hash==='#capital'&&!g.end&&!g.queue.length)capitalPanel()
 if(!dialog.open&&!g.end&&!g.queue.length){
  if(location.hash==='#network')comboPanel(1)
  if(location.hash==='#network-endings')comboPanel(2)

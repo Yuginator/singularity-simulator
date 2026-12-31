@@ -1,6 +1,7 @@
 // Parliament owns industry rules. A firm's scrutiny follows its own conduct.
 // Market firm IDs: 0 is the player, 1..6 are rivals. No political currency.
 function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove}){
+ const {LAW,IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const levels=['自由发展','有限监管','严格监管','高度管制','紧急状态']
  const weight=[2,1,1,1,1,2,2]
  function climate(g){
@@ -24,15 +25,15 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
     if(g.company.protocol==='review')risk-=5
     risk-=s.government*90
    }
-   r.reg=round(cap(r.reg+.05*(cap(risk)-r.reg)-(law(g,2)?.6:0)))
+   r.reg=round(cap(r.reg+.05*(cap(risk)-r.reg)-(law(g,LAW.FAIRNESS)?.6:0)))
   }
  }
  // Player and competitors pay from the same schedule, on product sales only.
  function fees(g,sales,score,exempt=false){
-  return round((law(g,1)&&!exempt?2:0)+(law(g,3)?1.5:0)+
-   (law(g,5)?sales*.08:0)+(law(g,6)&&score>=60?Math.max(3,sales*.025):0))
+  return round((law(g,LAW.COMPUTE)&&!exempt?2:0)+(law(g,LAW.RETRAINING)?1.5:0)+
+   (law(g,LAW.INCOME)?sales*.08:0)+(law(g,LAW.LICENCE)&&score>=60?Math.max(3,sales*.025):0))
  }
- const researchRate=(g,r)=>(law(g,1)?1.3:1)*(law(g,4)&&r.reg>=45?.75:1)
+ const researchRate=(g,r)=>(law(g,LAW.COMPUTE)?1.3:1)*(law(g,LAW.SAFETY)&&r.reg>=45?.75:1)
  function conditions(g){
   const live=g.foes.filter(r=>!r.business.closed)
   const powers=[researchScore(g),...live.map(r=>r.power)]
@@ -56,20 +57,19 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
  function issues(g){
   const {peak,gap,top,leader,sectors,dominant,risk,incident,u}=conditions(g)
   const jobs='失业率达到 '+round(u)+'%。'
-  const proposals=[
-   [u>=9&&g.markets[MARKET.INDUSTRY].use>=25,45+u,jobs+'工会要求审查工厂裁员。',37+u],
-   [g.stage>0||peak>=35&&gap>=18,34,gap>=18?'模型能力相差 '+gap+' 分，小型实验室要求开放公共机房。':'通用智能需要更多算力，研究机构要求开放公共机房。',38+gap*.35],
-   [top>=65||sectors>=2,60+sectors,sectors>=2?dominant+'在 '+sectors+' 个行业的份额均 >50%。':leader+'在一个行业的份额达到 '+round(top)+'%。',30+top*.3+sectors*2],
-   [u>=10,40+u,jobs+'工会要求企业出资培训失业者。',40+u],
-   [world.billOpen(g,4),incident?105:56,incident?'AI 越权操作，议会要求复查模型安全。':'通用智能问世，议会要求统一安全测试。',42+(incident?22:0)+risk*.25],
-   [u>=20,65+u,jobs+'越来越多家庭付不起订阅费。',25+u*1.2],
-   [peak>=60&&(risk>=40||sectors>=2),70,'前沿模型已达 '+round(peak)+' 分，议员要求大型实验室持证运营。',33+risk*.36]
-  ]
+  const proposals=[]
+  proposals[LAW.AUTOMATION]=[u>=9&&g.markets[MARKET.INDUSTRY].use>=25,45+u,jobs+'工会要求审查工厂裁员。',37+u]
+  proposals[LAW.COMPUTE]=[g.stage>0||peak>=35&&gap>=18,34,gap>=18?'模型能力相差 '+gap+' 分，小型实验室要求开放公共机房。':'通用智能需要更多算力，研究机构要求开放公共机房。',38+gap*.35]
+  proposals[LAW.FAIRNESS]=[top>=65||sectors>=2,60+sectors,sectors>=2?dominant+'在 '+sectors+' 个行业的份额均 >50%。':leader+'在一个行业的份额达到 '+round(top)+'%。',30+top*.3+sectors*2]
+  proposals[LAW.RETRAINING]=[u>=10,40+u,jobs+'工会要求企业出资培训失业者。',40+u]
+  proposals[LAW.SAFETY]=[world.billOpen(g,LAW.SAFETY),incident?105:56,incident?'AI 越权操作，议会要求复查模型安全。':'通用智能问世，议会要求统一安全测试。',42+(incident?22:0)+risk*.25]
+  proposals[LAW.INCOME]=[u>=20,65+u,jobs+'越来越多家庭付不起订阅费。',25+u*1.2]
+  proposals[LAW.LICENCE]=[peak>=60&&(risk>=40||sectors>=2),70,'前沿模型已达 '+round(peak)+' 分，议员要求大型实验室持证运营。',33+risk*.36]
   return proposals.map(([ready,priority,reason,odds],id)=>{
    const repeal=law(g,id)
    // Emergency benefits can be wound down only after a sustained recovery.
    if(repeal){
-    ready=(id===5||id===3)&&u<7&&g.recovery>=26
+    ready=(id===LAW.INCOME||id===LAW.RETRAINING)&&u<7&&g.recovery>=26
     reason='失业率连续 26 周 <7%，议会考虑停止征收专项费用。'
     priority=42;odds=62-u
    }
@@ -81,21 +81,26 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
   const industry=r.portfolio.some(t=>products[t.id][1]===MARKET.INDUSTRY)
   const large=r.size.tier>=2
   switch(id){
-   case 0:return industry?[-1,'工业订单会缩水']:consumer?[1,'保住客户的工作']:null
-   case 1:return r.power<45||r.business.pace<1?[1,'需要公共算力']:large?[-1,'保住算力优势']:null
-   case 2:return dominance(g,i+1)?[-1,'主力产品会受限']:r.portfolio.length?[1,'争取大平台的客户']:null
-   case 3:return consumer?[1,'客户重新就业后更容易续订']:industry?[-1,'反对固定缴费']:null
-   case 4:return r.reg>=45?[-1,'研究会被拖慢']:large||r.power>=45?[1,'已能承担审查成本']:null
-   case 5:return benefit>0?[1,'新增收入能抵掉税款']:benefit<0?[-1,'新增收入抵不上税款']:null
-   case 6:return r.power>=60&&r.business.last?.net<(r.business.last?.sales||0)*.025?[-1,'许可费会吃掉利润']:large&&r.business.cash>=500?[1,'牌照能挡住追赶者']:r.power>=45?[-1,'许可费会挤占研发预算']:null
+   case LAW.AUTOMATION:return industry?[-1,'工业订单会缩水']:consumer?[1,'保住客户的工作']:null
+   case LAW.COMPUTE:return r.power<45||r.business.pace<1?[1,'需要公共算力']:large?[-1,'保住算力优势']:null
+   case LAW.FAIRNESS:return dominance(g,i+1)?[-1,'主力产品会受限']:r.portfolio.length?[1,'争取大平台的客户']:null
+   case LAW.RETRAINING:return consumer?[1,'客户重新就业后更容易续订']:industry?[-1,'反对固定缴费']:null
+   case LAW.SAFETY:return r.reg>=45?[-1,'研究会被拖慢']:large||r.power>=45?[1,'已能承担审查成本']:null
+   case LAW.INCOME:return benefit>0?[1,'新增收入能抵掉税款']:benefit<0?[-1,'新增收入抵不上税款']:null
+   case LAW.LICENCE:return r.power>=60&&r.business.last?.net<(r.business.last?.sales||0)*.025?[-1,'许可费会吃掉利润']:large&&r.business.cash>=500?[1,'牌照能挡住追赶者']:r.power>=45?[-1,'许可费会挤占研发预算']:null
   }
  }
  // Support and opposition use the same choices as the player's company.
  // Thin reserves and a direct competitive threat put the balance sheet first.
- const positions=[
-  [[0,7,8],[1,9,5]], [[2,4,10],[3,11]], [[2,10],[3,11]],
-  [[8,0],[1,5]], [[0,7,21],[1,9,20]], [[8,0,18],[1,5,19]], [[0,7],[2,9,20]]
- ]
+ const positions={
+  [LAW.AUTOMATION]:[[IDEA.SAFETY, IDEA.HUMAN_FIRST, IDEA.ACCESS], [IDEA.OPTIMISM, IDEA.AUTONOMY, IDEA.PRODUCT]],
+  [LAW.COMPUTE]:[[IDEA.OPEN, IDEA.RESEARCH, IDEA.INHERIT], [IDEA.CLOSED, IDEA.PRIVATE]],
+  [LAW.FAIRNESS]:[[IDEA.OPEN, IDEA.INHERIT], [IDEA.CLOSED, IDEA.PRIVATE]],
+  [LAW.RETRAINING]:[[IDEA.ACCESS, IDEA.SAFETY], [IDEA.OPTIMISM, IDEA.PRODUCT]],
+  [LAW.SAFETY]:[[IDEA.SAFETY, IDEA.HUMAN_FIRST, IDEA.QUALITY], [IDEA.OPTIMISM, IDEA.AUTONOMY, IDEA.FIRST]],
+  [LAW.INCOME]:[[IDEA.ACCESS, IDEA.SAFETY, IDEA.USERS], [IDEA.OPTIMISM, IDEA.PRODUCT, IDEA.LABS]],
+  [LAW.LICENCE]:[[IDEA.SAFETY, IDEA.HUMAN_FIRST], [IDEA.OPEN, IDEA.AUTONOMY, IDEA.FIRST]],
+ }
  function stance(g,r,i,id,benefit){
   const stake=interest(g,r,i,id,benefit)
   const [yes,no]=positions[id].map(ids=>ids.filter(k=>tree.has(r,k)))
@@ -107,7 +112,7 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
   if(dir===stake[0])return [dir,stake[1]+' · '+reason]
   const f=r.business.last
   const urgent=r.business.pace<1||r.business.cash<13*Math.max(1,-(f?.net||0))
-  const exposed=id===2&&dominance(g,i+1)||id===5&&Math.abs(benefit)>(f?.sales||0)*.06
+  const exposed=id===LAW.FAIRNESS&&dominance(g,i+1)||id===LAW.INCOME&&Math.abs(benefit)>(f?.sales||0)*.06
   if(urgent||exposed||Math.abs(lean)<2)return [stake[0],stake[1]]
   return [dir,reason+' · 理念优先']
  }
@@ -116,9 +121,9 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
  function alerts(g){
   const incident=g.incidentWeek||g.breachWarning||['pending','auto','review'].includes(g.company.protocol)
   return [
-   ['incident',law(g,4)?6:4,incident,'AI 越权调用外部服务，议会要求追查责任。'],
-   ['jobs',5,g.unemployment>=20,'失业率达到 '+round(g.unemployment)+'%。议会要求各公司就全民基本收入表态。'],
-   ['agi',4,g.race?.[1]?.week>0,'全球首个 AGI 问世，议会要求统一安全测试。']
+   ['incident',law(g,LAW.SAFETY)?LAW.LICENCE:LAW.SAFETY,incident,'AI 越权调用外部服务，议会要求追查责任。'],
+   ['jobs',LAW.INCOME,g.unemployment>=20,'失业率达到 '+round(g.unemployment)+'%。议会要求各公司就全民基本收入表态。'],
+   ['agi',LAW.SAFETY,g.race?.[1]?.week>0,'全球首个 AGI 问世，议会要求统一安全测试。']
   ].filter(([key,id,ready])=>ready&&!g.debated?.[key]&&!law(g,id))
  }
  const ready=(g,p)=>g.week>=(g.revisit?.[p.id]||0)
@@ -129,7 +134,11 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
  function proposals(g){
   if(g.end||g.bill||g.hearing?.left||hearing.ready(g)||!factions.visible(g)||g.week<g.nextBill-8||alerts(g).some(([,id])=>ready(g,{id})))return []
   const {u,peak,top}=conditions(g)
-  const eligible=[u>=6,peak>=25,top>=40,u>=7,world.billOpen(g,4),u>=12,peak>=48]
+  const eligible={
+   [LAW.AUTOMATION]:u>=6,[LAW.COMPUTE]:peak>=25,[LAW.FAIRNESS]:top>=40,
+   [LAW.RETRAINING]:u>=7,[LAW.SAFETY]:world.billOpen(g,LAW.SAFETY),
+   [LAW.INCOME]:u>=12,[LAW.LICENCE]:peak>=48
+  }
   return issues(g).flatMap(p=>{
    if(!ready(g,p)||!(p.ready||!p.repeal&&eligible[p.id]))return []
    return sponsors(g,p).filter(r=>r.score>=20).map(r=>({id:p.id,repeal:p.repeal,sponsor:r.id,name:r.name}))
@@ -166,7 +175,7 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
   open(g,{...pick,sponsor:group.id},'faction',pick.reason)
  }
  function open(g,{id,repeal,sponsor},source,reason){
-  const benefits=id===5?taxPositions(g):[]
+  const benefits=id===LAW.INCOME?taxPositions(g):[]
   const b=g.bill={id,repeal,reason,left:12,lobby:0,shift:0,work:0,industry:0,delegates:[],source,side:source==='player'?1:0,deals:[]}
   if(sponsor)b.sponsor=sponsor
   if(source==='world'){

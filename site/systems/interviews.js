@@ -1,9 +1,10 @@
 // Negotiations are saved per candidate. Changing tabs or returning from
 // a project does not reroll their expectations or restore a spent counteroffer.
 function Interviews({gov,valuation,labCount,project,gate,hireBlock,hire,assign,log,portfolio,careers,commitments,tree,available}){
+ const personKey=typeof module!=='undefined'?require('../core/people.js'):People
  const current=(g,k)=>{
   const d=g.talks?.[k]
-  return d&&d.face===g.candidates[k]?.[4]?d:null
+  return personKey.matches(g,k,d)?d:null
  }
  function range(g,k){
   const salary=g.partners[k][2]
@@ -19,11 +20,11 @@ function Interviews({gov,valuation,labCount,project,gate,hireBlock,hire,assign,l
  }
  function offer(g,k){
   if(!g.candidates[k]||g.team.includes(k)||!available(g).includes(k))return null
-  const {face,style,key:preferred}=careers.identity(g,k)
+  const {personId,style,key:preferred}=careers.identity(g,k)
   const [,fee,,traits]=g.partners[k]
   const prior=Object.entries(portfolio(g,k)?.works||{}).filter(([id])=>!gate(g,labCount+Number(id)))
    .sort((a,b)=>b[1]-a[1])[0]
-  const deal={face,fee,style,returning:!!prior,...range(g,k)}
+  const deal={personId,fee,style,returning:!!prior,...range(g,k)}
   // A returning lead, a star or an ambitious hire may ask for a team.
   if(prior)return {...deal,job:labCount+Number(prior[0])}
   if(g.candidates[k][1][4]<70&&!traits.includes('野心勃勃'))return {...deal,job:-1}
@@ -34,7 +35,7 @@ function Interviews({gov,valuation,labCount,project,gate,hireBlock,hire,assign,l
   const pool=choices.length?choices:jobs
   const favorite=key==='safe'?4:g.candidates[k][5]===3&&lab?3:null
   const goal=careers.record(g,k)?.job??careers.target(g,k,key)
-  const job=jobs.includes(goal)?goal:pool.includes(favorite)?favorite:pool[face%pool.length]??-1
+  const job=jobs.includes(goal)?goal:pool.includes(favorite)?favorite:pool[personId%pool.length]??-1
   return {...deal,job}
  }
  function quote(d,role){
@@ -69,9 +70,9 @@ function Interviews({gov,valuation,labCount,project,gate,hireBlock,hire,assign,l
   return begin(g,k)
  }
  function roleOptions(g,k,entry){
-  const {job,face}=current(g,k)
+  const deal=current(g,k),job=deal.job,personId=personKey.ref(deal)
   const choices=[...g.labs,...g.lines].map((_,i)=>i).filter(i=>i!==job&&!gate(g,i)&&(i<labCount)===(job<labCount))
-  const alternative=entry>=0&&entry!==job?entry:choices[face%choices.length]
+  const alternative=entry>=0&&entry!==job?entry:choices[personId%choices.length]
   return [job,alternative,-1]
  }
  function blocked(g,k,i){

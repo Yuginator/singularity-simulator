@@ -1,5 +1,6 @@
 // Company identity lives in the save. Market IDs are stable only within one run.
 const RivalWorld=(()=>{
+ const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const tree=typeof module!=='undefined'?require('../values.js'):ValueTree
  const {PRODUCT:P,MARKET}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
  const sectors=[
@@ -91,14 +92,14 @@ const RivalWorld=(()=>{
   const f=r.business.last,losing=f?.net<0
   const behind=g.foes.some(o=>!o.business.closed&&o.power>r.power+5)
   const decisions=[
-   [4,5,r.portfolio.length&&f?.sales>0,losing?'产品有了收入，公司仍在亏损':'产品开始创收',losing?.23:behind?.77:.47],
-   [2,3,r.gen>=2,behind?'新模型仍落后同行':'新一代模型发布',behind?.73:.34],
-   [0,1,r.reg>=28||r.gen>=3,r.reg>=28?'监管压力上升':'模型已迭代至第三代或以上',r.reg>=28?.85:behind?.24:.52],
-   [20,21,(has(4)||has(5))&&r.portfolio.some(t=>t.lv>=2),'推出产品升级版',has(5)||losing?.72:.28],
-   [7,9,(has(0)||has(1))&&Math.min(...r.skills)>=30,'模型达到 AGI',has(0)?.86:.14],
-   [10,11,(has(2)||has(3))&&(r.fulfilledUntil||r.gen>=4),r.fulfilledUntil?'模型授权到期':'模型已迭代至第四代或以上',has(2)||r.fulfilledUntil?.84:.21],
-   [8,6,(has(4)||has(5))&&live(P.TUTOR)&&(g.unemployment>=10||live(P.CODE)>=3),'转岗学员需要培训',losing?.1:has(0)?.8:.42],
-   [18,19,(has(10)||has(11))&&r.hardware?.H1,'完成首款芯片设计',has(5)||f?.usage>f?.research*2?.8:.22]
+   [IDEA.RESEARCH,IDEA.PRODUCT,r.portfolio.length&&f?.sales>0,losing?'产品有了收入，公司仍在亏损':'产品开始创收',losing?.23:behind?.77:.47],
+   [IDEA.OPEN,IDEA.CLOSED,r.gen>=2,behind?'新模型仍落后同行':'新一代模型发布',behind?.73:.34],
+   [IDEA.SAFETY,IDEA.OPTIMISM,r.reg>=28||r.gen>=3,r.reg>=28?'监管压力上升':'模型已迭代至第三代或以上',r.reg>=28?.85:behind?.24:.52],
+   [IDEA.FIRST,IDEA.QUALITY,(has(IDEA.RESEARCH)||has(IDEA.PRODUCT))&&r.portfolio.some(t=>t.lv>=2),'推出产品升级版',has(IDEA.PRODUCT)||losing?.72:.28],
+   [IDEA.HUMAN_FIRST,IDEA.AUTONOMY,(has(IDEA.SAFETY)||has(IDEA.OPTIMISM))&&Math.min(...r.skills)>=30,'模型达到 AGI',has(IDEA.SAFETY)?.86:.14],
+   [IDEA.INHERIT,IDEA.PRIVATE,(has(IDEA.OPEN)||has(IDEA.CLOSED))&&(r.fulfilledUntil||r.gen>=4),r.fulfilledUntil?'模型授权到期':'模型已迭代至第四代或以上',has(IDEA.OPEN)||r.fulfilledUntil?.84:.21],
+   [IDEA.ACCESS,IDEA.TUITION,(has(IDEA.RESEARCH)||has(IDEA.PRODUCT))&&live(P.TUTOR)&&(g.unemployment>=10||live(P.CODE)>=3),'转岗学员需要培训',losing?.1:has(IDEA.SAFETY)?.8:.42],
+   [IDEA.USERS,IDEA.LABS,(has(IDEA.INHERIT)||has(IDEA.PRIVATE))&&r.hardware?.H1,'完成首款芯片设计',has(IDEA.PRODUCT)||f?.usage>f?.research*2?.8:.22]
   ]
   for(const [a,b,ready,reason,chance] of decisions){
    if(!ready||has(a)||has(b))continue

@@ -12,7 +12,7 @@ function nodeEffects(n){
   if(key==='delegate')return [good('经营目标 · 自主判断','提前至 AGI 解锁')]
   if(key==='moratorium')return [bad('对齐度 <'+amount+'%','暂停能力研究和自我改进'),good('竞争对手','同步暂停发布新模型'),info('对齐研究、产品开发','照常进行')]
   if(key==='community')return [bad('开源同行','落后时更快追上你')]
-  if(key==='inherit')return [info('云渊、车库和落后对手','下次发布时继承首要偏好'),info('求知、关怀、扩张','分别偏重推理、感知、执行'),good('每个偏好一致的衍生模型','获客能力 +'+amount+'%')]
+  if(key==='inherit')return [info('开源或模型落后的对手','下次发布时继承首要偏好'),info('求知、关怀、扩张','分别偏重推理、感知、执行'),good('每个偏好一致的衍生模型','获客能力 +'+amount+'%')]
   const [name,unit,lower]=ideaUnits[key]
   const v=key==='guard'?-amount:amount
   return [((v>0)!==!!lower?good:bad)(name,(v>0?'+':'')+v+unit)]
@@ -31,11 +31,11 @@ function ideaCard(id){
 }
 // Every visible node represents a question. Its two stances live in a separate view.
 function debate(id){
- const v=D.tree,n=v.nodes[id],issue=n.issue,ids=issue?.choices||[n.group*2,n.group*2+1]
+ const v=D.tree,n=v.nodes[id],issue=n.issue,ids=issue?.choices||v.rootChoices[n.group]
  const found=issue&&v.evidence(g,issue)
  const action=issue?.key==='legion'?B('powers '+D.PRODUCT.LEGION,'调遣军团 ›','link wide gap'):
   issue?.key==='tuition'?B('pricing 2','查看定价 ›','link wide gap'):
-  issue?.key==='link'&&v.has(g,13)&&!g.rights[D.POWER.SELF]?B('right '+D.POWER.SELF,'查看自我改进授权 ›','link wide gap'):''
+  issue?.key==='link'&&v.has(g,D.IDEA.HIVE)&&!g.rights[D.POWER.SELF]?B('right '+D.POWER.SELF,'查看自我改进授权 ›','link wide gap'):''
  popup(issue?.title||v.roots[n.group],(found?'<p class="promise">'+found.reason+'</p>':'')+
   '<div class="ideaChoices">'+ids.map(ideaCard).join('')+'</div>'+(ids.some(i=>v.has(g,i))?action:''))
 }
@@ -56,7 +56,7 @@ function ideaBranches(rows){
  return '<div class="ideaBranches"><svg viewBox="0 0 100 '+rows.length*100+'" preserveAspectRatio="none" aria-hidden="true">'+paths+'</svg>'+levels+'</div>'
 }
 function valueTree(){
- const v=D.tree,rows=[[],[]]
+ const v=D.tree,rows=[[]]
  const pending=v.pending(g)
  function add(level,x,id,title,icon,attr,parents=[]){
   const n=v.nodes[id],selected=n.issue?n.issue.choices.find(i=>v.has(g,i)):v.root(g,n.group)
@@ -66,25 +66,22 @@ function valueTree(){
   const btn=B('debate '+id,art(icon,30)+'<b>'+caption+'</b><span>'+badge+'</span>','branchNode '+(set?'chosen':known?'pending':'hiddenIdea'))
   rows[level].push({x,set,group:n.group,key:n.issue?.key,parents,html:'<div class="ideaPath" style="--x:'+x+'%" '+attr+'>'+btn+'</div>'})
  }
- const groups=[2,0,1].filter(i=>visibleIdea(i*2))
+ const groups=[2,0,1].filter(i=>visibleIdea(v.rootChoices[i][0]))
  groups.forEach((i,j)=>{
   const x=100*(j+.5)/groups.length
-  add(0,x,i*2,['研究安全','模型开放','研发预算'][i],['project4','project6','cash'][i],'data-group="'+i+'"')
-  const issue=v.issues.find(t=>t.group===i)
-  if(visibleIdea(issue.choices[0]))add(1,x,issue.choices[0],issue.title,issue.icon,'data-issue="'+issue.key+'"',[rows[0].at(-1)])
+  add(0,x,v.rootChoices[i][0],['研究安全','模型开放','研发预算'][i],['project4','project6','cash'][i],'data-group="'+i+'"')
  })
- // Keep the three departments aligned even as later decisions appear.
- const levels=[['launch','managers','capacity'],['link','jobs','legion']]
- for(const keys of levels){
-  const level=rows.length
+ // Read placement from the issue, independent of discovery order.
+ for(let level=1;level<=Math.max(...v.issues.map(q=>q.row));level++){
+  const issues=v.issues.filter(q=>q.row===level).sort((a,b)=>a.column-b.column)
   rows.push([])
-  keys.forEach((key,j)=>{
-   const q=v.issues.find(x=>x.key===key)
-   if(!visibleIdea(q.choices[0]))return
+  for(const q of issues){
+   if(!visibleIdea(q.choices[0]))continue
    const parents=q.parents?rows.slice(1,level).flat().filter(n=>q.parents.includes(n.key)&&(n.set||devMode)):
     rows[0].filter(n=>n.group===q.group)
-   add(level,(j+.5)*100/3,q.choices[0],q.title,q.icon,'data-issue="'+key+'"',parents)
-  })
+   const x=level===1?parents[0]?.x:null
+   add(level,x??(q.column+.5)*100/issues.length,q.choices[0],q.title,q.icon,'data-issue="'+q.key+'"',parents)
+  }
  }
  const branches=ideaBranches(rows.filter(row=>row.length))
  const status=D.halted(g)?B('project 4','停研 · 前往对齐研究 ›','link red'):

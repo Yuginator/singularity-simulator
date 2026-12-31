@@ -62,7 +62,7 @@ const step=(g,n=1)=>{
  old.candidates[0][2]='飞鸟算法审计员'
  const g=reload(old)
  assert.equal(g.candidates[0][2],'AI 合规顾问')
- assert.equal(g.candidates[0][6],undefined)
+ assert.equal(g.candidates[0][6],0) // no employer
  assert.deepEqual(g,reload(g))
 }
 console.log('Partner support and legacy saves passed')

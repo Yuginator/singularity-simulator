@@ -1,8 +1,9 @@
 // Publish actual changes synchronously. A capped stat never awards a phantom gain.
 function Reputation({cap, products, nonCommercial, skills, stages, markets, limit, stage, modelRank, productJob, onChange}) {
+ const personKey=typeof module!=='undefined'?require('../core/people.js'):People
   function credit(g, k, project, change, reason) {
     if (k < 0 || !g.team.includes(k)) return
-    const [, stats, , , face] = g.candidates[k]
+    const stats=g.candidates[k][1],personId=personKey.id(g,k)
     const before = stats[4]
     const after = cap(before + change)
     if (after === before) return
@@ -11,7 +12,7 @@ function Reputation({cap, products, nonCommercial, skills, stages, markets, limi
     onChange(g, k, before, after, event)
 
     const history = g.reputation ??= {}
-    if (history[k]?.face !== face) history[k] = {face, events: []}
+    if (!personKey.matches(g,k,history[k])) history[k] = {personId, events: []}
     const events = history[k].events
     events.unshift(event)
     if (events.length > 5) events.pop()
@@ -36,7 +37,7 @@ function Reputation({cap, products, nonCommercial, skills, stages, markets, limi
   }
 
   function profitLeader(g, {id, owner}) {
-    if (!owner || owner.weeks < 7 || owner.k < 0 || g.candidates[owner.k]?.[4] !== owner.face) return
+    if (!owner || owner.weeks < 7 || owner.k < 0 || !personKey.matches(g,owner.k,owner)) return
     credit(g, owner.k, productJob(id), 2, products[id][0] + '季度利润第一')
   }
 

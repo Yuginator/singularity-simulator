@@ -2,6 +2,7 @@ function RivalCompanies({
   PRODUCT, products, paths, step, missing, limit, debut, log, rng, sum, round,
   cap, halted, researchScore, mod, intent, motives, openBooks, researchRate
 }) {
+ const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
   const intelligence=typeof module!=='undefined'?require('./intelligence.js'):Intelligence
   const industry=typeof module!=='undefined'?require('./industry.js'):RivalWorld
   const {stageFor,owner,internal,productBudget}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
@@ -29,7 +30,7 @@ function RivalCompanies({
     const share=m.others[i],trained=r.skills[skill],progress=level(r,id)
     const rivalsHere=g.foes.filter(f=>f!==r&&level(f,id)>progress).length
     const defend=share>10&&m.flow?.changes[i+1]<0?12:0
-    const preference=r.ethos.active.includes(4)?tier*4:r.ethos.active.includes(5)?12-tier*3:0
+    const preference=r.ethos.active.includes(IDEA.RESEARCH)?tier*4:r.ethos.active.includes(IDEA.PRODUCT)?12-tier*3:0
     const score=preference+(key===r.profile.goals[0]?22:0)+trained*.25+progress*4+defend+
      Math.min(15,share*.4)-rivalsHere*5-(squeeze?tier*6:0)+rng(r)*33
     if(score>best){best=score;r.direction=key}
@@ -105,7 +106,7 @@ function RivalCompanies({
     if(closed)return
     industry.develop(g,r,i,rng,recordMove)
     const ideas=r.ethos.active
-    const delivery=pace*(ideas.includes(5)?1.22:ideas.includes(4)?.9:1)*(ideas.includes(20)?1.15:ideas.includes(21)?.9:1)
+    const delivery=pace*(ideas.includes(IDEA.PRODUCT)?1.22:ideas.includes(IDEA.RESEARCH)?.9:1)*(ideas.includes(IDEA.FIRST)?1.15:ideas.includes(IDEA.QUALITY)?.9:1)
     const owns=id=>level(r,id)
     // An independent commercial team can keep working during chip development.
     if(r.expansion&&r.business.last?.ai?.team&&(r.expansion.left-=delivery)<=0){
@@ -172,8 +173,8 @@ function RivalCompanies({
   function rivalRate(g,r){
    if(halted(g)||!r.business.pace)return 0
    const ideas=r.ethos.active
-   const speed=(ideas.includes(4)?1.22:ideas.includes(5)?.9:1)*(ideas.includes(0)?.93:ideas.includes(1)?1.08:1)*
-    (ideas.includes(9)?1.12:ideas.includes(7)?.87:1)*(ideas.includes(19)?1.1:ideas.includes(18)?.93:1)
+   const speed=(ideas.includes(IDEA.RESEARCH)?1.22:ideas.includes(IDEA.PRODUCT)?.9:1)*(ideas.includes(IDEA.SAFETY)?.93:ideas.includes(IDEA.OPTIMISM)?1.08:1)*
+    (ideas.includes(IDEA.AUTONOMY)?1.12:ideas.includes(IDEA.HUMAN_FIRST)?.87:1)*(ideas.includes(IDEA.LABS)?1.1:ideas.includes(IDEA.USERS)?.93:1)
    return round(speed*r.business.pace*researchRate(g,r)*(r.hardware?.H3?1.12:1))
   }
   // A released fork keeps its original bias until that firm trains a new model.
@@ -187,7 +188,7 @@ function RivalCompanies({
     if(!speed){r.next++;return}
     r.next=round(r.next+1-speed)
     if(g.week<r.next)return
-    const community=r.ethos.active.includes(2)
+    const community=r.ethos.active.includes(IDEA.OPEN)
     const derived=community||r.power<researchScore(g)
     if(derived&&mod(g,'inherit')){
      r.inherited=intent(g)

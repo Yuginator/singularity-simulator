@@ -99,7 +99,8 @@ for(const key of ['H2','H3'])assert.deepEqual(D.owner[key].deps,['H1'])
 }
 {
  const g=lab()
- g.lines.length=CHIP
+ delete g.schema // untagged release
+g.lines.length=CHIP
  g.books.lines.length=CHIP+D.labCount
  g.period.lines.length=CHIP
  const saved=reload(g)

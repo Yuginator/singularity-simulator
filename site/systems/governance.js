@@ -1,6 +1,7 @@
 // A seat belongs to a person. An investment and its covenants belong to the fund.
 // Unvested shares stay with the founder and carry no separate votes.
 function Governance({funds,investor,tree,log,sum}){
+ const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const grants=g=>g.capital.grants||[]
  const ownership=g=>1-sum(g.capital.stakes.map(s=>s.share))-sum(grants(g).map(s=>s.share))
  const reservedEquity=g=>sum(grants(g).map(s=>s.total-s.share))
@@ -28,10 +29,10 @@ function Governance({funds,investor,tree,log,sum}){
   return s?funds[s.firm][0]+' · '+terms[s.term]:''
  }
  function conflict(g,term){
-  return term==='private'&&(tree.has(g,2)||g.capital.stakes.some(s=>s.term==='public'))||
-   term==='public'&&(tree.has(g,3)||g.capital.stakes.some(s=>s.term==='private'))||
-   term==='human'&&(g.rights[1]||tree.has(g,17))||term==='safety'&&g.rights[0]&&g.skills[4]<90||
-   term==='jobs'&&(g.aiFirst||tree.has(g,23))&&g.unemployment>10
+  return term==='private'&&(tree.has(g,IDEA.OPEN)||g.capital.stakes.some(s=>s.term==='public'))||
+   term==='public'&&(tree.has(g,IDEA.CLOSED)||g.capital.stakes.some(s=>s.term==='private'))||
+   term==='human'&&(g.rights[1]||tree.has(g,IDEA.MERIT))||term==='safety'&&g.rights[0]&&g.skills[4]<90||
+   term==='jobs'&&(g.aiFirst||tree.has(g,IDEA.AUTOMATION))&&g.unemployment>10
  }
  const strategic=id=>[9,13,15,17,23].includes(id)
  function director(g,k,topic,term){

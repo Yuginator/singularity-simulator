@@ -32,7 +32,7 @@ function socialScene(ledger){
   pair(term('本公司占比','本公司替代的岗位占比'),'<b>'+ours+'%</b>')+
   '<div class="blameBar" aria-hidden="true"><i style="width:'+ours+'%"></i></div>'
  const causes=burden+(s.rebuilding?row('城市救援队',label('填补 '+round(s.rebuilding*100)+'% 生活缺口','green')):'')+(s.retraining>=.01?row('培训和康复服务',label('减轻失业压力','green')):'')+
-  (D.law(g,3)?row('再就业基金',label('缓解消费下滑','green')):'')+socialImpact(s)
+  (D.law(g,D.LAW.RETRAINING)?row('再就业基金',label('缓解消费下滑','green')):'')+socialImpact(s)
  const list=outputs.flatMap(o=>o.board[0].items).filter(p=>!p.pilotLeft&&(demandLabel(p)||s.benefits[p.id]))
  list.sort((a,b)=>s.relief[b.id]-s.relief[a.id]||Math.abs(b.appeal-1)-Math.abs(a.appeal-1))
  const gain=list.findIndex(p=>p.volume>1)

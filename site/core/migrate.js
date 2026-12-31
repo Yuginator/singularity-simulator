@@ -3,15 +3,17 @@ function SaveMigration({leadership,
   initPortfolios, maxLevel, initShares, migrateCapital, enterprise, all, title,
   job, prepareRenewal, releaseStalled, PRODUCT, MARKET, audience, productJob, products, skills, markets, rivalCount
 }) {
+ const personKey=typeof module!=='undefined'?require('../core/people.js'):People
+  const schema=typeof module!=='undefined'?require('./schema.js'):SaveSchema
   // Refuse truncated saves before migrating or allowing an autosave.
   function compatible(g) {
     const rows = (list, count) => Array.isArray(list) && list.length === count &&
-      list.every(row => row && typeof row === 'object')
+      Array.from(list).every(row => row && typeof row === 'object' && !Array.isArray(row))
     return Number.isInteger(g.week) && g.week > 0 && Number.isFinite(g.cash) &&
-      [g.queue, g.team, g.log, g.rights].every(Array.isArray) && g.rights.length===rights.length &&
+      [g.queue, g.team, g.log, g.rights].every(Array.isArray) && schema.accepts(g) && g.rights.length<=rights.length &&
       Array.isArray(g.skills) && g.skills.length === skills.length && g.skills.every(Number.isFinite) &&
-      (rows(g.lines, products.length)||rows(g.lines, PRODUCT.SECURITY)||rows(g.lines, PRODUCT.CHIP)||rows(g.lines, PRODUCT.VIDEO)) && rows(g.labs, skills.length) &&
-      (rows(g.markets, markets.length)||rows(g.markets, MARKET.ENTERTAINMENT)) && rows(g.foes, rivalCount)
+      g.lines.length<=products.length && rows(g.lines,g.lines.length) && rows(g.labs, skills.length) &&
+      g.markets.length<=markets.length && rows(g.markets,g.markets.length) && rows(g.foes, rivalCount)
   }
 
   // Old saves tracked sector accounts, not individual subscriptions. Allocate
@@ -51,6 +53,7 @@ function SaveMigration({leadership,
 
   function restore(g){
    if(!g||![1,2].includes(g.version)||!compatible(g))return null
+   while(g.rights.length<rights.length)g.rights.push(false)
    // V6 ended at SPACE. Preserve the old job indices and any paid VR work.
    if(g.lines.length<products.length){
     const previous=g.lines.length
@@ -99,6 +102,7 @@ function SaveMigration({leadership,
     if(person?.length!==6)continue
     person[2]=person[2].replace(/^(云帆|天河|栖山|观澜|灯塔|松原|明镜|银河|飞鸟|远星)(模型架构师|推理引擎工程师|企业产品经理|训练平台负责人|算法审计员)$/,'$2').replace(/^算法审计员$/,'AI 合规顾问')
    }
+   g.candidates.forEach(personKey.upgrade)
    g.boardOnly??=[]
    // Import the old rollout once. Keep known directions, staffing and unfinished investments.
    if(!g.lines[PRODUCT.CHAT].discovery){
@@ -122,6 +126,12 @@ function SaveMigration({leadership,
    }
    initShares(g)
    if(g.markets.length===MARKET.ENTERTAINMENT)splitMarkets(g)
+   while(g.markets.length<markets.length){
+    const i=g.markets.length
+    g.markets.push({use:markets[i][4],share:0,delta:0,others:[...g.foes.map(()=>0),100]})
+    g.firstMarkets?.push(false)
+   }
+   g.schema=schema.current
    migrateCapital(g)
    enterprise.init(g)
    // Older saves can have two human posts. Favor work in progress, then tab order.

@@ -68,7 +68,7 @@ const {chromium}=require('playwright')
   assert.ok(await fit())
   await modal.locator('.loadItem').filter({hasText:'Matrix'}).first().click()
   await p.locator('.productBench').waitFor()
-  assert.match(await p.locator('.productBench').innerText(),/运营需求[\s\S]*192 卡[\s\S]*满负荷运营费/)
+  assert.match(await p.locator('.productBench').innerText(),/运营需求[\s\S]*158 卡[\s\S]*满负荷运营费/)
   assert.deepEqual(errors,[])
   console.log('Desktop and mobile resource controls, policy preview, orders, layoffs and project links passed',url)
  }finally{await browser.close()}

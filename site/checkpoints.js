@@ -96,6 +96,7 @@ function quarterDemo(D){
 function opening(D,trial){
  const company=initialCompany(D,trial)
  // Simulated weeks precede the player's arrival in a trial company.
+ D.capacity.discover(company)
  delete company.bulletins
  return company
 }

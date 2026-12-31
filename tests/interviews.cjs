@@ -220,14 +220,14 @@ function sign(g,entry=-1,role=job){
  assert.ok(D.careers.record(g,k).done)
  assert.equal(g.morale[k].history.filter(h=>h[2]==='达成个人目标').length,1)
  const a=demo()
- a.candidates[k][4]=348972
+ a.candidates[k][7]=a.candidates[k][4]=348972
  assert.ok(!D.careers.record(a,k))
  assert.ok(I.begin(a,k))
  assert.equal(D.careers.record(reload(a),k).reason,'面试')
  a.credits={[k]:{face:a.candidates[k][4],works:{1:1},shows:1,hits:1}}
  assert.equal(I.offer(a,k).job,6)
  assert.ok(I.offer(a,k).returning)
- a.candidates[k][4]=348975
+ a.candidates[k][7]=a.candidates[k][4]=348975
  assert.ok(!I.offer(a,k).returning)
  assert.ok(!I.current(a,k))
  assert.ok(!D.careers.record(a,k))

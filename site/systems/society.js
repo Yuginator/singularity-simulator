@@ -1,6 +1,7 @@
 // Shared by all firms. Purchasing power is derived from the current labour
 // market, never saved as a currency or advanced by a separate timer.
 function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching}){
+ const {LAW}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const curve=[[5,100],[10,95],[15,87],[20,75],[30,50],[40,30],[50,15],[85,5]]
  function purchasingPower(g){
   const u=cap(g.unemployment,5,85)
@@ -8,7 +9,7 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
    const [x,y]=curve[i], [prev,base]=curve[i-1]
    if(u<=x){
     const loss=100-base+(base-y)*(u-prev)/(x-prev)
-    return 100-loss*(law(g,3)?.8:1)*(law(g,5)?.6:1)
+    return 100-loss*(law(g,LAW.RETRAINING)?.8:1)*(law(g,LAW.INCOME)?.6:1)
    }
   }
  }
@@ -88,14 +89,14 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
    bySector.push(displaced)
   }
   const pressure=own+others
-  const target=cap(4+pressure*(law(g,0)?.5:1),4,85)
-  const change=(target-g.unemployment)*.045-retraining-(law(g,3)?.2:0)+mod(g,'jobRate')
+  const target=cap(4+pressure*(law(g,LAW.AUTOMATION)?.5:1),4,85)
+  const change=(target-g.unemployment)*.045-retraining-(law(g,LAW.RETRAINING)?.2:0)+mod(g,'jobRate')
   // The public distinguishes economy-wide hardship from our firm's role in it.
   const rebuilding=g.markets.filter(m=>m.relief).length*.05
   const covered=cap(provision+rebuilding,0,1)
   const living=economy.power+(100-economy.power)*covered
   const relief=benefits.map(aid=>aid*(100-economy.power)/Math.max(1,provision+rebuilding))
-  const hardship=Math.max(0,g.unemployment-5)*(1-covered)*(law(g,3)?.8:1)*(law(g,5)?.6:1)
+  const hardship=Math.max(0,g.unemployment-5)*(1-covered)*(law(g,LAW.RETRAINING)?.8:1)*(law(g,LAW.INCOME)?.6:1)
   const backlash=hardship*(.026+.16*own/Math.max(pressure,1))*(1-graduates(g)*.5-teaching(g,1)/100)
   const approval=care+access*economy.loss*4-backlash
   return {...economy,own,others,byFirm,bySector,retraining,change,approval,backlash,

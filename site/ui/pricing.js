@@ -85,8 +85,8 @@ function previewPrice(id,k){
  const price=D.pricing,t=g.lines[id],current=price.tier(t)
  const quote=$('priceQuote')
  if(!quote)return
- const copy={...g,lines:g.lines.slice(),log:g.log.slice()}
- copy.lines[id]={...t}
+ // Losing a public-service exemption can suspend any lab or product.
+ const copy=structuredClone(g)
  if(k!==current&&!price.change(copy,id,k))return
  for(const b of dialog.querySelectorAll('.tariff'))b.setAttribute('aria-pressed',b.dataset.do==='previewPrice '+id+' '+k)
  const report=D.operations(copy),line=report.lines[D.productJob(id)]

@@ -6,7 +6,7 @@ const count=Number(process.argv[2]||150),start=Number(process.argv[3]||0)
 for(let j=start;j<start+count;j++)for(const support of [false,true]){
  const s={j,support,goals:0,done:0,pledged:0,kept:0,broken:0,low:0,staff:0,early:0,late:0,asi:0,max:0,issues:0}
  const seen=new Set(),goals=new Set(),deals=new Map()
- const seed=1+Math.floor(j/6),world=j%6
+ const seed=1+Math.floor(j/D.worldSpecs.length),world=j%D.worldSpecs.length
  function policy(g){
   if(g.stage&&!g.rights[1])D.permit(g,1)
   if(g.week%4===1){

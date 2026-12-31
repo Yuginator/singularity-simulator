@@ -2,8 +2,8 @@
 const assert=require('node:assert/strict')
 const D=require('../../site/genesis'),play=require('./play.cjs')
 const count=Number(process.argv[2]||10)
-for(let seed=1;seed<=count;seed++)for(let world=0;world<6;world++)for(let side=0;side<2;side++){
- const ideas=side?[5,1,3,6,9,11,13,15]:[4,0,2,8,7,10,12,14]
+for(let seed=1;seed<=count;seed++)for(let world=0;world<D.worldSpecs.length;world++)for(let side=0;side<2;side++){
+ const ideas=[...D.tree.rootChoices,...D.tree.issues.map(q=>q.choices)].map(pair=>pair[side])
  const row={seed,world,side}
  let last
  const [week,end]=play(seed,g=>{

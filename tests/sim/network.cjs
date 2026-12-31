@@ -35,10 +35,10 @@ for(let n=0;n<count;n++){
    const t=g.lines[id],item=entries.find(x=>x.id==='line'+id)
    if(!t.lv&&!t.run&&D.gate(g,D.productJob(id))&&/^可以/.test(item.impact))falseReady++
   }
- },n%6)
+ },n%D.worldSpecs.length)
  ends[end||'timeout']=(ends[end||'timeout']||0)+1
  weeks.push(week)
- routes[n%6].push(week)
+ routes[n%D.worldSpecs.length].push(week)
  for(const r of final.foes)breadth.push(D.sum(r.portfolio.map(t=>t.lv)))
  for(const key of seen)hits[key]++
 }

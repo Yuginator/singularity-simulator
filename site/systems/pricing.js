@@ -1,6 +1,7 @@
 // Prices are relative to each industry's going rate. Existing products and
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
 function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,hearing,releaseStalled,relations}){
+ const {IDEA,LAW}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  // Keep the shipped price IDs. Retire 1 (the old 25% subsidy) on load.
  const {operatingPlan}=typeof module!=='undefined'?require('./intelligence.js'):Intelligence
  const {rivalBill}=typeof module!=='undefined'?require('./hardware.js'):Hardware
@@ -79,7 +80,7 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
   if(!row.items.length)return 0
   const base=g.markets[m].use*row.billable/10000
   const best=Math.max(0,...o.board.filter(x=>x!==row).map(x=>x.best?.strength||0))
-  return revenue(row,m,base,erosion(best))*(m===3&&law(g,0)?.75:1)
+  return revenue(row,m,base,erosion(best))*(m===3&&law(g,LAW.AUTOMATION)?.75:1)
  }
  function statement(g,i,outputs,flow,lobby=0){
   const r=g.foes[i],b=r.business,[,fixed,budget,grant]=r.profile.funding
@@ -162,7 +163,7 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
   const falling=row.choice*100<row.share-3
   const old=tier(t)
   const ideas=r.ethos.active
-  const expand=ideas.includes(2)||ideas.includes(5)
+  const expand=ideas.includes(IDEA.OPEN)||ideas.includes(IDEA.PRODUCT)
   let p=standard
   if(!urgent&&peers.length){
    // A subsidy is a campaign, never an endless default. Recovery is funded
@@ -173,13 +174,13 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
    if(old===0||old===2&&b.last.net<0&&!falling)p=standard
    else if(ahead&&row.share>38&&!falling&&!defend&&old>=standard)p=4
    else if(push&&sensitivity[t.id]>=.7&&!r.portfolio.some(line=>tier(line)===0)&&g.week>=(t.nextSubsidy||0)&&expand){
-    p=runway>reserve+11&&(ideas.includes(5)||cheap)?0:2
+    p=runway>reserve+11&&(ideas.includes(IDEA.PRODUCT)||cheap)?0:2
     t.nextSubsidy=g.week+48
    }else if(defend&&runway>reserve&&b.last.net>=0)p=2
-   else if(sensitivity[t.id]>=.5&&(push||cheap&&row.share<28)&&runway>10&&(expand||ideas.includes(20)))p=2
+   else if(sensitivity[t.id]>=.5&&(push||cheap&&row.share<28)&&runway>10&&(expand||ideas.includes(IDEA.FIRST)))p=2
   }else if(!urgent&&row.share>50)p=4
-  if(!urgent&&t.id===PRODUCT.TUTOR&&ideas.includes(8)&&b.last.net>=0)p=0
-  if(t.id===PRODUCT.TUTOR&&ideas.includes(6))p=Math.max(standard,p)
+  if(!urgent&&t.id===PRODUCT.TUTOR&&ideas.includes(IDEA.ACCESS)&&b.last.net>=0)p=0
+  if(t.id===PRODUCT.TUTOR&&ideas.includes(IDEA.TUITION))p=Math.max(standard,p)
   if(old===p)return
   recordMove(g,i,'price',t.id,old,p)
   set(t,p,g.week+1,p===0?8:4)

@@ -69,7 +69,7 @@ function quarterPanel(q,reveal=false){
  }
  const rows=q.lines.slice().sort((a,b)=>priority(b)-priority(a)||Math.abs(b.net)-Math.abs(a.net)).map(t=>{
   const old=compare?prev.lines?.find(item=>item.id===t.id):null
-  const credit=q.people.find(p=>p.k===t.owner?.k&&p.face===t.owner.face)
+  const credit=q.people.find(p=>p.k===t.owner?.k&&People.ref(p)===People.ref(t.owner))
   const lead=t.owner?(t.owner.k===-2?I('mind'):art('face'+t.owner.face,24))+t.owner.name+(credit&&credit.after!==credit.before?' '+label('★ '+signed(credit.after-credit.before),credit.after>credit.before?'gold':'red'):''):label('空缺','muted')
   const badge=t.badge||(t.top?'利润第一':'')
   const progress=t.end>t.level?products[t.id][5][t.end-1][0]:t.end?'':'研发中'

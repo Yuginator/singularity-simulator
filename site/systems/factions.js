@@ -1,5 +1,6 @@
 // Public influence and company relations are distinct inputs to political decisions.
 function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spend,cap,allocation,lease}){
+ const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const stories=typeof module!=='undefined'?require('../content/faction-stories.js'):FactionStories
  const groups=[
   ['business','商业联盟','cash','#ffcb79','让企业买得起、用得上自动化工具'],
@@ -50,10 +51,10 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
   const rows=[]
   const when=(active,label,changes)=>{if(active)rows.push({label,changes})}
   when(g.capital?.stakes.some(s=>s.firm===7),'接受国家战略投资',{security:12,civic:-6})
-  when(tree.has(g,2),'开放模型权重',{research:22,civic:8,security:-12})
-  when(tree.has(g,3),'模型闭源',{security:8,research:-12,business:8})
-  when(tree.has(g,0),'优先保障 AI 安全',{safety:20,civic:6})
-  when(tree.has(g,1),'优先推进技术突破',{research:10,business:8,safety:-10})
+  when(tree.has(g,IDEA.OPEN),'开放模型权重',{research:22,civic:8,security:-12})
+  when(tree.has(g,IDEA.CLOSED),'模型闭源',{security:8,research:-12,business:8})
+  when(tree.has(g,IDEA.SAFETY),'优先保障 AI 安全',{safety:20,civic:6})
+  when(tree.has(g,IDEA.OPTIMISM),'优先推进技术突破',{research:10,business:8,safety:-10})
   when(g.rights[POWER.SELF],'授权自主改进',{research:12,safety:-20})
   when(g.rights[POWER.STAFF],'授权 AI 任免负责人',{labour:-12,safety:-8,business:8})
   when(level(g,P.CODE)>=3,'推出 AI 员工',{business:14,labour:-15})

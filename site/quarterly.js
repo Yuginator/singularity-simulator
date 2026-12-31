@@ -1,6 +1,7 @@
 // A report is a historical snapshot. Never dereference a past employee slot
 // when displaying it: those slots can be recycled after a departure.
 function Quarterly({round,cents,cap,researchScore,modelRank,dominates,productJob,nonCommercial}){
+ const personKey=typeof module!=='undefined'?require('./core/people.js'):People
  function snapshot(g){
   const score=researchScore(g),powers=g.foes.map(r=>r.business.closed?-1:r.power),best=Math.max(0,...powers)
   return {score,rank:modelRank(g),best,leader:powers.indexOf(best),
@@ -15,8 +16,7 @@ function Quarterly({round,cents,cap,researchScore,modelRank,dominates,productJob
    lines:g.lines.map((t,id)=>({level:t.lv,base:g.books?totals(g.books.lines[productJob(id)]):[0,0],leaders:[]}))}
  }
  function identity(g,k){
-  const [name,,,,face]=g.candidates[k]
-  return {name,face,k}
+  return personKey.snapshot(g,k)
  }
  function week(g,f){
   const p=open(g)
@@ -24,7 +24,7 @@ function Quarterly({round,cents,cap,researchScore,modelRank,dominates,productJob
   g.lines.forEach((t,id)=>{
    if(t.lead===-1||!t.lv&&!t.run)return
    const records=p.lines[id].leaders
-   let person=records.find(a=>a.k===t.lead)
+   let person=records.find(a=>a.k===t.lead&&(t.lead<0||personKey.matches(g,t.lead,a)))
    if(!person){
     person=t.lead===-2?{name:g.name,k:-2,weeks:0}:{...identity(g,t.lead),weeks:0}
     records.push(person)
@@ -34,7 +34,7 @@ function Quarterly({round,cents,cap,researchScore,modelRank,dominates,productJob
  }
  function recordReputation(g,k,before,after,event){
   const people=open(g).people
-  let person=people.find(a=>a.k===k)
+  let person=people.find(a=>a.k===k&&personKey.matches(g,k,a))
   if(!person){person={...identity(g,k),before,events:[]};people.push(person)}
   person.after=after
   person.events.push(event)

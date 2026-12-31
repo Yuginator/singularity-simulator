@@ -4,6 +4,7 @@ function MarketCompetition({
   labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, unlocked, teaching, referrals,
   linked, traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales, promotion
 }) {
+ const {LAW}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
   // Index 0 is our firm, 1–6 are the labs, and the final bucket is older specialist software.
   const otherFirm=rivalCount+1
   const acquisitionNames=['模型能力','产品等级','性价比','公众信任','商业能力']
@@ -84,12 +85,12 @@ function MarketCompetition({
    if(firm&&monopoly(g))interest*=.7
    if(firm){
     interest*=cap(1-(g.foes[firm-1].reg-25)*.009,.22,1)
-    if(law(g,2)&&g.markets[m].others[firm-1]>50)interest*=.5
+    if(law(g,LAW.FAIRNESS)&&g.markets[m].others[firm-1]>50)interest*=.5
    }else{
     const sell=garrisoned(g,m)||m===MARKET.HEALTH&&unlocked(g,'X13')?1:cap(1-(g.reg-25)*.009,.22,1)
     interest*=(1+teaching(g,2)/100)*(m===MARKET.INFORMATION?1:1+referrals(g)/100)
     interest*=sell*(1+traitBonus(g,t.lead,'sales'))*(1+(mod(g,'reach')+echoes(g)*mod(g,'inherit'))/100)
-    if(!garrisoned(g,m)&&law(g,2)&&g.markets[m].share>50)interest*=.5
+    if(!garrisoned(g,m)&&law(g,LAW.FAIRNESS)&&g.markets[m].share>50)interest*=.5
    }
    const {volume,appeal}=labour.terms(economy,m,price)
    interest*=appeal

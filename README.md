@@ -4,12 +4,28 @@
 
 游戏从 `site/index.html` 启动，无构建步骤。Vercel 仅发布 `site/`，沿用[原游戏地址](https://ai-cult-worldbuilding.vercel.app)。浏览器按域名和试玩槽分开保存进度。
 
+## 第一次接手
+
+从仓库根目录启动静态服务器，在浏览器打开 <http://127.0.0.1:3000/>。加上 `?trial=compute` 可直接进入算力不足的场景，使用独立存档。
+
+```sh
+python3 -m http.server 3000 --bind 127.0.0.1 --directory site
+```
+
+先跟踪一个完整操作。以调价为例，`site/ui/pricing.js` 展示报价，`site/play.js` 的 `respond` 检查待处理事件和只读状态，`site/ui/commerce-actions.js` 转交规则层执行。浏览器和 Node 共用 `site/genesis.js` 组装的游戏接口 `D`。一局可保存的状态是 `g`，由 `D.fresh(seed)` 创建。用 `node tests/browser/preview.cjs` 检查取消、刷新和确认三个动作，首次运行的环境配置见[验证](#验证)。
+
+浏览器按 `site/index.html` 的脚本顺序加载。新增共用模块时，同时接入浏览器入口与 Node 的 CommonJS 依赖，保持规则层不依赖 DOM。旧版入口 `company.html` 和 `classic.html` 仍可从菜单打开，改共享资源时也要检查这两个页面。
+
 ## 开发入口
 
 | 任务 | 从哪里开始 |
 | --- | --- |
 | 新产品、阶段、解锁条件、预算、获客加成 | `site/content/catalog.js` |
-| 结算顺序、存档保护、迁移 | `site/core/week.js`、`saves.js`、`migrate.js` |
+| 周结算、存档格式与迁移 | `site/core/week.js`、`schema.js`、`saves.js`、`migrate.js` |
+| 经营预测与实际扣费 | `site/systems/economy.js`、`ledger.js` |
+| 法案、派系立场与理念树 | `site/content/policy.js`、`site/values.js`、`site/systems/legislation.js`、`parliament.js` |
+| 文明项目、终局与剧情 | `site/content/catalog.js` 的 `worldSpecs`、`site/systems/civilization.js`、`economy-acts.js` |
+| 人物身份、头像与历史记录 | `site/core/people.js`、`site/systems/careers.js`、`site/quarterly.js` |
 | 招募、满意度、声望、融资 | `site/systems/partners.js`、`reputation.js`、`finance.js` |
 | 行业容量、增长、留存、单价及推理成本 | `site/systems/audience.js`、`pricing.js` |
 | 企业晋级和降级 | `site/enterprise.js` |
@@ -22,23 +38,58 @@
 | 季度快照和回看 | `site/quarterly.js`、`site/quarter-view.js` |
 | 人物、项目界面 | `site/ui/team.js`、`site/ui/projects.js` |
 | 游戏规则与模块组装 | `site/genesis.js`，浏览器和 Node 共用同一套接口 |
-| 界面入口、操作和试玩 | `site/play.js`、`site/checkpoints.js` |
+| 界面操作与试玩 | `site/play.js`、`site/ui/*-actions.js`、`site/content/trials.js`、`site/checkpoints.js` |
 
-周结算先结账，再更新世界、完成项目、续研和调度。已付费的中断项目优先恢复。新机制接入时请保持随机数调用顺序，预览操作在副本上运行。声望模块用同步回调通知季报，回看历史只读快照。
+### 修改规则时保持的约定
 
-产品编号是存档键。追加产品时保留已有编号，通过 `productJob(id)` 和 `productId(job)` 换算工位。添加新产品或研究方向时还需要迁移旧档中的项目、账本和季度快照，并检查竞品偏好、图标及试玩场景。特殊效果仍由对应系统实现。
+- **周结算**　`D.tick(g)` 在待选事件或已结束时返回 `false`。无界面调用跳过发布选择时走零开销方案。优先恢复已付费的中断项目，再结账、更新世界、完成项目、续研和调度，最后处理季度与下一周的事件。随机数调用顺序会影响整局。核对 `tests/operations.cjs`、`tests/replay.cjs`。
+- **预计与实际**　查询和渲染不应改变本局。预览包含调价、重新分配算力等写操作时，在副本上模拟。确认时重新校验，账本在结算时扣费。核对 `tests/economy.cjs`、`tests/browser/preview.cjs`。
+- **存档**　产品、市场、权限和政策编号已经写进存档，追加编号，保留旧值。改变产品、市场或权限数组长度时，在 `core/schema.js` 追加版本，在 `core/migrate.js` 补齐已知旧版并核对账本和季度快照。未知版本、长度不符的带版本存档应被保护。核对 `tests/saves.cjs`、`tests/invariants.cjs`。
+- **人物**　候选槽位可以复用，头像可以改变。新记录用 `People.id` 或 `People.snapshot` 保存身份，用 `People.matches` 核对人物。季报和发布会保留当时的姓名与头像。核对 `tests/interviews.cjs`、`tests/quarterly.cjs`。
 
-`docs/PROJECT_CONTEXT.md` 和 `docs/design-context.txt` 记录早期原型。旧版入口 `company.html` 和 `classic.html` 仍可从游戏菜单打开。
+### 常见改动清单
+
+| 想增加什么 | 同时检查哪些地方 | 先跑哪些测试 |
+| --- | --- | --- |
+| 产品或文明项目 | 在目录定义稳定键、前置、市场和预算，用 `productJob(id)` 与 `productId(job)` 换算工位。补 `ui/network-layout.js` 坐标、图标、竞品偏好和存档迁移。文明项目另填 `worldSpecs` 的 `flow` 和 `endingIds`，全自动经济走 `crisis`，其他现有项目走 `handover` | `invariants.cjs`、`network.cjs`、`civilization.cjs` |
+| 法案或理念 | 用 `LAW`、`IDEA` 引用编号。法案声明每个派系的立场，含中立，另接入议程、表决和生效逻辑。理念在 `values.js` 配置议题、前置和位置，并在对应系统实现效果 | `legislation.cjs`、`parliament.cjs`、`values.cjs` |
+| 按钮或面板 | 沿用 `data-do` 和 `respond`。在商业、资源、团队或议会操作表注册唯一操作名。只读浏览入口按需加入 `browseActions`，写操作保留事件拦截。覆盖禁用原因、返回和手机布局 | `commands.cjs`、`browser/cleanup.cjs` 及对应面板测试 |
+| 独立试玩 | 在 `content/trials.js` 追加唯一的槽号、链接名和初始视图，在 `checkpoints.js` 构造场景。验证重置和重载，未知链接不得读写正式档 | `checkpoints.cjs`、`invariants.cjs` |
+
+表中的模块路径相对 `site/`，测试路径相对 `tests/`。早期原型背景见 `docs/PROJECT_CONTEXT.md` 和 `docs/design-context.txt`，当前行为以源码与回归用例为准。
 
 ## 验证
 
-运行所有无依赖模拟测试（Node 22 或更高版本）。
+使用 Node 22 或更新版本。只跑规则回归无需安装依赖。
 
 ```sh
-for file in tests/*.cjs; do node "$file" || exit 1; done
+node tests/run.js node
 ```
 
+完整回归包含规则和 Chromium 浏览器测试。统一入口会启动临时本地服务器，结束后关闭。只跑浏览器时用 `npm run test:browser --prefix tests`。
+
+```sh
+npm ci --prefix tests
+(cd tests && npx playwright install chromium)
+npm test --prefix tests
+```
+
+已有系统 Chromium 时可跳过浏览器下载，用 `CHROMIUM=/usr/bin/chromium npm test --prefix tests` 指定路径。单跑浏览器文件时先启动上面的静态服务器，再用 `GAME_URL=http://127.0.0.1:3000/ node tests/browser/preview.cjs`，保留地址末尾的斜杠。
+
 `tests/replay.cjs` 用五个固定开局检查 260 周的完整存档指纹。规则或存档格式有意变更时，先审查差异，再更新基准。仅调整表现时应保持结果一致。
+
+### 比较两个版本的玩法
+
+`tests/sim/regression.cjs` 从当前目录加载游戏和模拟策略。以下命令在两个版本分别跑同样的 50 个种子，每个种子尝试六条文明路线。将 `BASE` 设为基准版本的仓库根目录。两版的路线顺序和经营策略应一致。
+
+```sh
+runner="$PWD/tests/sim/regression.cjs"
+(cd "$BASE" && node "$runner" 50) > /tmp/singularity-before.jsonl
+node "$runner" 50 > /tmp/singularity-after.jsonl
+cmp /tmp/singularity-before.jsonl /tmp/singularity-after.jsonl
+```
+
+每行记录种子、目标、首次 AGI 和 ASI 周数（若达到）、终局结果及逐周摘要。摘要覆盖资金、技能、人力、算力、公众支持、人类控制权、失业率、市场份额、产品等级与对手实力。差异可按种子和路线重放定位。固定策略只适合比较版本变化，无法推断真人胜率。
 
 从仓库根目录运行以下三组研发模拟。要对比两版，可以在两个工作树根目录分别调用同一个脚本的绝对路径。
 
@@ -56,10 +107,7 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 
 `node tests/sim/capacity.cjs 100` 用相同的 100 个开局比较三种算力策略、额外长租 4 卡和提前扩建，共 700 局。每局最多 520 周，区分破产、失控、获胜和未结束。脚本使用同一套扩张打法，不能据此推断普通玩家的胜率。浏览器可用 `?trial=compute` 在同一周对比研发工期、服务和净利。
 
-`node tests/sim/society.cjs 200` 按公司达到的最高智能阶段统计失业率峰值。用 `?trial=society` 进入「失业潮」独立试玩，查看六个市场的需求变化、调价和再就业基金。
-
-桌面端检查需要 Playwright 和 Chromium。在仓库根目录运行 `python3 -m http.server 3000 --directory site`，再运行 `node tests/browser/cleanup.cjs`。可用环境变量 `CHROMIUM` 指定浏览器路径。测试使用隔离的浏览器上下文。
-
+`node tests/sim/society.cjs 200` 按公司达到的最高智能阶段统计失业率峰值。用 `?trial=society` 进入「失业潮」独立试玩，查看七个市场的需求变化、调价和再就业基金。
 
 ## 随机对手
 
@@ -81,7 +129,7 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 
 ### 派系与国防后勤合同
 
-在「社会与议会 → 派系关系」查看六方的社会影响力、对公司的态度和往来。成为明星企业或率先实现 AGI 后开放。影响力随社会状况变化，合计 100%，不直接换算成国会席位。关系从 −100 到 +100。当前立场只计一次，普通往来在 104 周内逐渐淡化，重大决定长期保留。
+在「社会与议会 → 派系关系」查看六方的社会影响力、对公司的态度和往来。成为明星企业或率先实现 AGI 后开放。影响力随社会状况变化，合计 100%。普通立法时每 1% 对应 1 个可影响的席位，实际票数还取决于立场、合作与摇摆票。关系从 −100 到 +100。当前立场只计一次，普通往来在 104 周内逐渐淡化，重大决定长期保留。
 
 企业智能体运营满 4 周、国家安全集团关系 ≥−20 时，公司有机会在议会休会期间收到订单。新订单按最近 4 周平均收入确定 1–8 个仓库，规模在签约与后续修约期间固定。合同只计入公司总收入，不计入市场销售或授权费。签约时显示需增租的云卡，合同结束后云卡仍可手动退租。
 

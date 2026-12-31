@@ -37,7 +37,7 @@ function goalBadge(k,applying=false){
  (applying?'':wishAction(k))+'</section>'
 }
 function careerAlerts(){
- return Object.entries(g.careerNews||{}).filter(([k,n])=>g.team.includes(+k)&&g.candidates[k][4]===n.face&&D.careers.record(g,+k))
+ return Object.entries(g.careerNews||{}).filter(([k,n])=>g.team.includes(+k)&&People.matches(g,k,n)&&D.careers.record(g,+k))
 }
 function careerNote(k){
  const r=D.careers.record(g,k)
@@ -58,7 +58,7 @@ function careerFlag(){
 }
 function teamNewsFlag(){
  const n=g.teamNews
- if(!n||g.week>n.week+4||!g.team.includes(n.k)||g.candidates[n.k][4]!==n.face)return ''
+ if(!n||g.week>n.week+4||!g.team.includes(n.k)||!People.matches(g,n.k,n))return ''
  return '<div class="dispatchFlag green">'+B('goodNews '+n.k,portrait(n.k,32)+
   '<span><b>'+g.candidates[n.k][0]+'</b><small class="green">'+n.headline+'</small></span>','resultButton')+'</div>'
 }

@@ -3,7 +3,7 @@
 const D=require('../../site/genesis.js'),play=require('./play.cjs')
 const [shard=0,threads=1,count=100]=process.argv.slice(2).map(Number)
 for(let n=shard;n<count;n+=threads)for(let mode=0;mode<6;mode++){
- const seed=13081+n,route=n%6
+ const seed=13081+n,route=n%D.worldSpecs.length
  const a={dissent:0,terms:0,replaced:0,stageWeeks:[0,0,0,0],losses:[0,0,0,0],seed,route,mode,rescue:0,early:0,red:0,lateLoss:0,late:0,no:0,gov:0,equity:0}
  const offer=(g,urgent)=>{
   const bids=D.offers(g).map((o,i)=>({...o,i})).filter(o=>!o.block)
@@ -86,6 +86,6 @@ for(let n=shard;n<count;n+=threads)for(let mode=0;mode<6;mode++){
   if(t>104){a.late++;if(net<0)a.lateLoss++}
   if(t===156){a.net156=net;a.cash156=g.cash}
  }
- play(seed,undefined,observe,route,520,true,null,decide,Math.floor(n/6)%3===0,agent)
+ play(seed,undefined,observe,route,520,true,null,decide,Math.floor(n/D.worldSpecs.length)%3===0,agent)
  console.log(JSON.stringify(a))
 }

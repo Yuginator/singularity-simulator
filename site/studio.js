@@ -423,7 +423,7 @@ function powerPanel(id){
    return order('occupy '+i,D.cities[i]+' · '+name,relief?'heart':'flag','',
     why?[]:relief?[good('重建水电设施','填补 5% 生活缺口')]:[compare('市场份额',m.share,round(cap(m.share+gain)),'%')],0,why)
   }).join('')
-  popup(relief?'钢铁救援队':D.tree.has(g,15)?'机械总督':'私人机械军团',pair(term('直属军团'),D.brigades(g)+' 支待命')+
+  popup(relief?'钢铁救援队':D.tree.has(g,D.IDEA.GOVERNOR)?'机械总督':'私人机械军团',pair(term('直属军团'),D.brigades(g)+' 支待命')+
    noteLine('每城永久派驻 1 支'+(relief?'':' · 豁免限售和市场公平法'))+
    effects([(relief?good:bad)(relief?'每次救援':'每次占领','支持 '+signed(support)+' · 监管 '+signed(reg))])+orders)
 

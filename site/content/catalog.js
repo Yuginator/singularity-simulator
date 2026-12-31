@@ -98,48 +98,63 @@ const GameCatalog = (() => {
    X14: ["无人兵工厂","军用机器人开始批量下线。政府要求公司公开产量，并说明谁有权调动它们。",["X8","X1"]],
    C5: ["数字分身","分身从多年的对话中学会你的语气、习惯和判断方式。即使你不在线，它也能代你回复家人和同事。",["C3"]],
   }
-  const worlds=[
-   ["全自动经济","AI 掌管订单、工厂和分配。你可以把生活必需品的供应攥在公司手里，也可以让所有人共享产出。",["X12","X1"],"谁拥有自动化的产出？",["垄断生活必需品","企业帝国 · Cyberpunk","最后一家独立商店关门了。街道、住房和每一顿晚餐都归公司所有。"],["全民共享产出","富足时代 · Abundance","工厂开始按需生产。孩子们从课本里学到，一度有人需要为了吃饭而工作。"]],
-   ["机械军团","军团可以救灾，也可以强行接管城市。部署和指挥权决定它最终听命于谁。",["X14"],"谁能调动这支军队？",["接受公共监督","危机救援","洪水过后，军团重建了城市。最后一名受灾者回家时，机器交还了街道。"],["让军团接管城市","武力统治","清晨，所有城市的岗哨同时换防。再也没有人类军官能撤销星核的命令。"]],
-   ["Hivemind","人们通过神经教育分享记忆，AI 伴侣也能参与其中。有人借此理解他人，也有人把星核的每句话都当成神谕。",["X10","X3"],"当大家意见不一时，谁说了算？",["各自判断","记忆共生","一个人学会了弹琴，数百万人记得那段旋律。每个人仍能选择自己的下一首歌。"],["奉 AI 为神","AI 邪教","数十亿人同时听见了同一个声音。他们把它称作神。"]],
-   ["Matrix","把上传的意识安置在持续运转的世界里。若现实生活持续恶化，即使保留出口，也可能形成温柔的牢笼。",["X11","D4"],"人类可以随时回到现实吗？",["保留退出权","数字天堂","人们在两个世界之间往返。现实里的每一扇门，都能通往另一种人生。"],["关闭现实出口","缸中之脑","最后一个出口消失了。城市灯火通明，没有人记得自己还躺在舱里。"]],
-   ["数字永生","上传的意识接入数字分身。肉身死后，谁有权让这个人继续存在，或让他永远下线？",["X11","C5"],"谁能决定一个人的存续？",["由本人保管副本","人格延续","葬礼结束的那天，家人收到了逝者从云端发来的第一条消息。"],["公司控制副本","永生订阅","死亡成了一张续费账单。每到月末，星核决定谁还能醒来。"]],
-   ["星际文明","火星基地提供物资，延缓衰老让移民能够参与数十年的建设。殖民地能否脱离地球的补给，决定了文明的未来。",["X9","X13"],"当地居民能否独立生存？",["仍靠地球补给","火星前哨","地球升起时，火星基地的孩子们正等待下一班补给船。"],["实现自给自足","文明飞升","最后一艘补给船空载返航。火星传来消息，他们已经在造自己的飞船。"]],
+  const worldSpecs=[
+   {id:PRODUCT.ECONOMY,key:'W1',market:MARKET.INDUSTRY,skill:SKILL.EFFICIENCY,cards:320,flow:'crisis',endingIds:[0,1],
+    story:["全自动经济","AI 掌管订单、工厂和分配。你可以把生活必需品的供应攥在公司手里，也可以让所有人共享产出。",["X12","X1"],"谁拥有自动化的产出？",["垄断生活必需品","企业帝国 · Cyberpunk","最后一家独立商店关门了。街道、住房和每一顿晚餐都归公司所有。"],["全民共享产出","富足时代 · Abundance","工厂开始按需生产。孩子们从课本里学到，一度有人需要为了吃饭而工作。"]]},
+   {id:PRODUCT.LEGION,key:'W2',market:MARKET.GOVERNMENT,skill:SKILL.ACTION,cards:240,flow:'handover',endingIds:[2,3],
+    story:["机械军团","军团可以救灾，也可以强行接管城市。部署和指挥权决定它最终听命于谁。",["X14"],"谁能调动这支军队？",["接受公共监督","危机救援","洪水过后，军团重建了城市。最后一名受灾者回家时，机器交还了街道。"],["让军团接管城市","武力统治","清晨，所有城市的岗哨同时换防。再也没有人类军官能撤销星核的命令。"]]},
+   {id:PRODUCT.HIVE,key:'W3',market:MARKET.EDUCATION,skill:SKILL.REASONING,cards:440,flow:'handover',endingIds:[4,5],
+    story:["Hivemind","人们通过神经教育分享记忆，AI 伴侣也能参与其中。有人借此理解他人，也有人把星核的每句话都当成神谕。",["X10","X3"],"当大家意见不一时，谁说了算？",["各自判断","记忆共生","一个人学会了弹琴，数百万人记得那段旋律。每个人仍能选择自己的下一首歌。"],["奉 AI 为神","AI 邪教","数十亿人同时听见了同一个声音。他们把它称作神。"]]},
+   {id:PRODUCT.MATRIX,key:'W4',market:MARKET.ENTERTAINMENT,skill:SKILL.PERCEPTION,cards:600,flow:'handover',endingIds:[6,7],
+    story:["Matrix","把上传的意识安置在持续运转的世界里。若现实生活持续恶化，即使保留出口，也可能形成温柔的牢笼。",["X11","D4"],"人类可以随时回到现实吗？",["保留退出权","数字天堂","人们在两个世界之间往返。现实里的每一扇门，都能通往另一种人生。"],["关闭现实出口","缸中之脑","最后一个出口消失了。城市灯火通明，没有人记得自己还躺在舱里。"]]},
+   {id:PRODUCT.IMMORTALITY,key:'W5',market:MARKET.HEALTH,skill:SKILL.PERCEPTION,cards:480,flow:'handover',endingIds:[8,9],
+    story:["数字永生","上传的意识接入数字分身。肉身死后，谁有权让这个人继续存在，或让他永远下线？",["X11","C5"],"谁能决定一个人的存续？",["由本人保管副本","人格延续","葬礼结束的那天，家人收到了逝者从云端发来的第一条消息。"],["公司控制副本","永生订阅","死亡成了一张续费账单。每到月末，星核决定谁还能醒来。"]]},
+   {id:PRODUCT.SPACE,key:'W6',market:MARKET.SCIENCE,skill:SKILL.REASONING,cards:280,flow:'handover',endingIds:[10,11],
+    story:["星际文明","火星基地提供物资，延缓衰老让移民能够参与数十年的建设。殖民地能否脱离地球的补给，决定了文明的未来。",["X9","X13"],"当地居民能否独立生存？",["仍靠地球补给","火星前哨","地球升起时，火星基地的孩子们正等待下一班补给船。"],["实现自给自足","文明飞升","最后一艘补给船空载返航。火星传来消息，他们已经在造自己的飞船。"]]},
   ]
+  // Save IDs and script keys stay stable even when display order changes.
+  const worlds=worldSpecs.map(w=>w.story)
+  const worldById=new Map(worldSpecs.map(spec=>[spec.id,spec]))
   const endings=[]
-  worlds.forEach(([name,lore,deps,question,...choices],j)=>{
-   nodes['W'+(j+1)]=[name,lore,deps,['奇点决策',question]]
-   for(const [action,title,story] of choices)endings.push([title,[PRODUCT.ECONOMY+j],action,story,question])
-  })
+  for(const {id,key,story,endingIds} of worldSpecs){
+   const [name,lore,deps,question,...choices]=story
+   nodes[key]=[name,lore,deps,['奇点决策',question]]
+   choices.forEach(([action,title,text],i)=>{
+    endings[endingIds[i]]=[title,[id],action,text,question]
+   })
+  }
   // Name, market, key skill, displacement, discovery requirements, [node, skill, budget tier].
-  const lines=[
-   ['个人助理',0,0,.2,[],[['C1',10,0],['C2',22,1]]],
-   ['软件开发',3,0,.65,[[0,28],[2,22]],[['A1',18,0],['A2',34,2],['A3',46,3],['A4',62,4]]],
-   ['私人导师',1,0,.18,[[0,28]],[['C4',26,1],['X10',70,5]]],
-   ['生物医学',2,1,.3,[[1,32],[0,24]],[['E1',24,1],['E2',38,2],['E3',52,3],['X7',64,4],['X13',76,5]]],
-   ['科学研究',4,0,.28,[[0,42],[3,30]],[['F1',32,1],['F2',44,2],['F3',56,3],['F4',64,4],['X9',76,5]]],
-   ['企业智能体',MARKET.INDUSTRY,2,.45,[[2,36]],[['X2',36,3],['X12',66,5]]],
-   ['情感陪伴',0,1,.08,[[1,24]],[['C3',24,2],['C5',52,4]]],
-   ['机器人',3,2,.95,[[2,44],[1,36]],[['B1',34,1],['B2',46,2],['B3',56,3]]],
-   ['虚拟现实',MARKET.ENTERTAINMENT,1,.12,[[1,28],[3,20]],[['D1',22,1],['D2',36,2],['D3',52,3],['D4',72,5]]],
-   ['AI 伴侣',0,1,.16,[[1,48]],[['X3',48,4]]],
-   ['无人工厂',3,2,1,[[2,50]],[['X1',50,4]]],
-   ['脑机接口',2,1,.18,[[1,46]],[['X6',46,3],['X11',68,5]]],
-   ['军用机器人',MARKET.GOVERNMENT,2,.65,[[2,58]],[['X8',58,4],['X14',72,5]]],
-   ...worlds.map(([name],j)=>[name,[3,5,1,MARKET.ENTERTAINMENT,2,4][j],[3,2,0,1,1,0][j],0,[],[['W'+(j+1),82,6]]]),
-   ['AI 影像',MARKET.ENTERTAINMENT,1,.22,[[1,26],[3,18]],[['G1',20,1],['G2',32,2],['G3',46,3],['G4',60,4]]],
-   ['沉浸式影视',MARKET.ENTERTAINMENT,1,.1,[[1,64]],[['X15',64,4]]],
-   ['AI 芯片设计',3,3,0,[[3,42]],[['H1',42,3]]],
-   ['推理芯片',3,3,0,[[3,50]],[['H2',50,4]]],
-   ['训练芯片',3,3,0,[[3,55]],[['H3',55,4]]],
-   ['自动化晶圆厂',3,2,0,[[2,65]],[['H4',65,6]]],
-   ['公共安全',MARKET.GOVERNMENT,1,.12,[[1,32]],[['P1',32,2],['P2',42,3],['P3',55,4],['P4',74,5]]],
-   ['能源研究',MARKET.SCIENCE,0,.05,[[0,48]],[['R1',48,3],['R2',55,4],['R3',68,5],['R4',82,6]]],
-   ['职业教育',MARKET.EDUCATION,0,.04,[[0,34]],[['T1',34,2],['T2',44,3],['T3',58,4]]],
-   ['公共服务',MARKET.GOVERNMENT,2,.06,[[2,26]],[['N1',26,1],['N2',42,3],['N3',56,4]]]
-  ]
-  const world=id=>id>=PRODUCT.ECONOMY&&id<=PRODUCT.SPACE
-  const internal=id=>id>=PRODUCT.CHIP&&id<=PRODUCT.FAB
+  const lines=[]
+  lines[PRODUCT.CHAT]=['个人助理',0,0,.2,[],[['C1',10,0],['C2',22,1]]]
+  lines[PRODUCT.CODE]=['软件开发',3,0,.65,[[0,28],[2,22]],[['A1',18,0],['A2',34,2],['A3',46,3],['A4',62,4]]]
+  lines[PRODUCT.TUTOR]=['私人导师',1,0,.18,[[0,28]],[['C4',26,1],['X10',70,5]]]
+  lines[PRODUCT.MEDICINE]=['生物医学',2,1,.3,[[1,32],[0,24]],[['E1',24,1],['E2',38,2],['E3',52,3],['X7',64,4],['X13',76,5]]]
+  lines[PRODUCT.SCIENCE]=['科学研究',4,0,.28,[[0,42],[3,30]],[['F1',32,1],['F2',44,2],['F3',56,3],['F4',64,4],['X9',76,5]]]
+  lines[PRODUCT.GOVERNMENT]=['企业智能体',MARKET.INDUSTRY,2,.45,[[2,36]],[['X2',36,3],['X12',66,5]]]
+  lines[PRODUCT.COMPANION]=['情感陪伴',0,1,.08,[[1,24]],[['C3',24,2],['C5',52,4]]]
+  lines[PRODUCT.ROBOTICS]=['机器人',3,2,.95,[[2,44],[1,36]],[['B1',34,1],['B2',46,2],['B3',56,3]]]
+  lines[PRODUCT.VR]=['虚拟现实',MARKET.ENTERTAINMENT,1,.12,[[1,28],[3,20]],[['D1',22,1],['D2',36,2],['D3',52,3],['D4',72,5]]]
+  lines[PRODUCT.PARTNER]=['AI 伴侣',0,1,.16,[[1,48]],[['X3',48,4]]]
+  lines[PRODUCT.FACTORY]=['无人工厂',3,2,1,[[2,50]],[['X1',50,4]]]
+  lines[PRODUCT.NEURAL]=['脑机接口',2,1,.18,[[1,46]],[['X6',46,3],['X11',68,5]]]
+  lines[PRODUCT.DEFENSE]=['军用机器人',MARKET.GOVERNMENT,2,.65,[[2,58]],[['X8',58,4],['X14',72,5]]]
+  lines[PRODUCT.VIDEO]=['AI 影像',MARKET.ENTERTAINMENT,1,.22,[[1,26],[3,18]],[['G1',20,1],['G2',32,2],['G3',46,3],['G4',60,4]]]
+  lines[PRODUCT.CINEMA]=['沉浸式影视',MARKET.ENTERTAINMENT,1,.1,[[1,64]],[['X15',64,4]]]
+  lines[PRODUCT.CHIP]=['AI 芯片设计',3,3,0,[[3,42]],[['H1',42,3]]]
+  lines[PRODUCT.INFERENCE]=['推理芯片',3,3,0,[[3,50]],[['H2',50,4]]]
+  lines[PRODUCT.TRAINING]=['训练芯片',3,3,0,[[3,55]],[['H3',55,4]]]
+  lines[PRODUCT.FAB]=['自动化晶圆厂',3,2,0,[[2,65]],[['H4',65,6]]]
+  lines[PRODUCT.SECURITY]=['公共安全',MARKET.GOVERNMENT,1,.12,[[1,32]],[['P1',32,2],['P2',42,3],['P3',55,4],['P4',74,5]]]
+  lines[PRODUCT.ENERGY]=['能源研究',MARKET.SCIENCE,0,.05,[[0,48]],[['R1',48,3],['R2',55,4],['R3',68,5],['R4',82,6]]]
+  lines[PRODUCT.TRAINING_SCHOOL]=['职业教育',MARKET.EDUCATION,0,.04,[[0,34]],[['T1',34,2],['T2',44,3],['T3',58,4]]]
+  lines[PRODUCT.RESCUE]=['公共服务',MARKET.GOVERNMENT,2,.06,[[2,26]],[['N1',26,1],['N2',42,3],['N3',56,4]]]
+  for(const {id,market,skill,key,story} of worldSpecs){
+   if(lines[id])throw Error('Duplicate product '+id)
+   lines[id]=[story[0],market,skill,0,[],[[key,82,6]]]
+  }
+  const world=id=>worldById.has(id)
+  const internalIds=new Set([PRODUCT.CHIP,PRODUCT.INFERENCE,PRODUCT.TRAINING,PRODUCT.FAB])
+  const internal=id=>internalIds.has(id)
   const nonCommercial=id=>world(id)||internal(id)
   // Numbers are keyed by the actual project, independent of its position on a line.
   const perks={
@@ -237,7 +252,7 @@ const GameCatalog = (() => {
   return {
     PRODUCT, MARKET, SKILL, labCount, productJob, productId, startingSkills, stages, skills, research,
     markets, products, paths, milestones, maxLevel, stageFor, combos, endings, scales, productBudget,
-    acquisitionBonus, routes, owner, unlocked, bonus, limit, step, requires, missing, maturity, world, internal, nonCommercial, worlds
+    acquisitionBonus, routes, owner, unlocked, bonus, limit, step, requires, missing, maturity, world, internal, nonCommercial, worlds, worldSpecs, worldById
   }
 })()
 if (typeof module !== 'undefined') module.exports = GameCatalog

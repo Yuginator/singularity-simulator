@@ -88,7 +88,7 @@ function civilPanel(){
 function civilConfirm(){
  popup('确认发起终局',finalePicture('supply')+hint('把全国的供应交给 '+g.name+'？')+
   '<p>今天决定物资如何分配。第 '+D.civilization.timeline[1]+' 周出席听证会，第 '+D.civilization.span+' 周议会表决。即使提案被否决，你仍能动用手里的资源。</p>'+
-  (D.law(g,2)?fairMarketWarning:'')+
+  (D.law(g,D.LAW.FAIRNESS)?fairMarketWarning:'')+
   '<p class="civWarning">启动后无法改走其他路线。第三幕结束，本局结算。</p>'+
   B('startCivil','确认启动 · '+D.civilization.span+' 周','primary wide gap',D.civilization.blocked(g))+B('back','再等等','btn wide gap'))
 }
@@ -121,7 +121,7 @@ function civilEvent(q){
   '<div class="finale">'+civilClock()+finalePicture(artKey)+
   (!q.act&&f.firm?'<p class="civWarning">对手已发起终局。'+C.span+' 周后议会表决，你要阻止它拿到 51 票。</p>':'')+
   '<p class="civStory">'+o.story+'</p>'+
-  (q.act?civilVote():row('失业率',round(g.unemployment)+'%')+(D.law(g,2)?fairMarketWarning:''))+
+  (q.act?civilVote():row('失业率',round(g.unemployment)+'%')+(D.law(g,D.LAW.FAIRNESS)?fairMarketWarning:''))+
   '<p class="civQuote"><b>'+g.name+'</b>　“'+o.quote+'”</p>'+
   pair('<b>'+(last?'最后决定 · 选择后结算':'你的决定')+'</b>','<span>现金 '+money(g.cash)+'</span>','civHeading')+
   '<div class="civChoices">'+options+'</div></div>',true)

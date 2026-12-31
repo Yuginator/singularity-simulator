@@ -2,7 +2,6 @@ const assert=require('node:assert/strict')
 const D=require('../../site/genesis.js')
 function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,supply=null,decide=null,hardware=false,agent=null){
  const g=D.fresh(seed)
- D.capacity.configure(g,1)
  const k=g.pool.find(k=>g.candidates[k][5]===0)
  if(agent)agent.init(g,k)
  else assert.ok(D.assign(g,0,k))
@@ -13,7 +12,7 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
   projects.add(node.id)
  }
  if(hardware){want(D.owner.H2);want(D.owner.H4)}
- want(D.owner['W'+(world+1)])
+ want(D.owner[D.worldSpecs[world].key])
  const order=Array.from(projects,D.productJob)
  function buy(i){if(!g.orders?.some(o=>o.kind===i)&&g.cash>D.prices(g)[i]+22)D.purchase(g,i)}
  function act(){
@@ -61,7 +60,7 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
  for(let j=0;j<weeks&&!g.end;j++){
   act();if(g.end)break
   policy(g)
-  if(claim&&world===0&&D.civilization.launch(g))continue
+  if(claim&&D.worldSpecs[world].flow==='crisis'&&D.civilization.launch(g))continue
   if((!claim||!D.handover(g,D.eligible(g)[0]))&&D.tick(g))observe(g)
  }
  if(agent)agent.done(g)

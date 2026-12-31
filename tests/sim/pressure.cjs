@@ -17,7 +17,7 @@ for(let i=0;i<n;i++){
    if(g.cash<1000)close++
    if(g.markets.some(m=>m.flow?.net<0))squeezed++
   }
- },i%6)
+ },i%D.worldSpecs.length)
  if(end==='won')stats.win++
  snapshots.push({week,squeezed,close,...checkpoint})
 }

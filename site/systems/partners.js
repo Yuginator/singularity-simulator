@@ -2,6 +2,7 @@ function Partners({
   cap, sum, round, researchScore, all, allocation, founders, investor, log, spend,
   project, releaseStalled, rng, intent, motives, values, labCount, departure, requirements, employers, onExit, canDismiss
 }) {
+ const personKey=typeof module!=='undefined'?require('../core/people.js'):People
   const legacyCandidates=[
    ['沈知微',[99,95,46,94,76],'极光研究院前院长','用全院一年的算力，训练出首个跨学科推理模型。'],
    ['陆野',[81,99,94,88,65],'智能编程平台创始人','创办的编程平台曾有百万付费用户。第一版由他独立开发。'],
@@ -92,7 +93,7 @@ function Partners({
    do{
     name=pick(names)+(talentRoll(g)<.53?pick('知时之亦以嘉映若怀沐明书听清思安向文云星子一景'): '')+pick('羽晴川禾遥宁竹舟朔岚辰文朗衡谦秋野越澜语白夏珂弈然青晓冉言乔墨淮望瑜尧洋棠')
    }while(current.some(c=>c[0]===name))
-   do{look=100+Math.floor(talentRoll(g)*900000)}while(current.some(c=>c[4]===look))
+   do{look=100+Math.floor(talentRoll(g)*900000)}while(current.some(c=>c[7]===look||c[4]===look)||g.candidates[k]?.[7]===look)
    const q=cap(.10+.76*attraction(g)+.45*(talentRoll(g)+talentRoll(g)-1),0,1)
    const stats=specialties.map((_,j)=>Math.min(99,Math.round(j===specialty?74+q*23+talentRoll(g)*6:32+q*36+talentRoll(g)*34)))
    // New specialists can be exceptional at their job before they are widely known.
@@ -104,7 +105,7 @@ function Partners({
    const seniority=q>.60
    const firm=pick(employers(g).map((_,j)=>j+1))
    const bio=seniority?senior:'前'+employers(g)[firm-1][0]+' · '+junior
-   g.candidates[k]=[name,stats,bio,seniority?achievement:story,look,specialty,seniority?0:firm]
+   g.candidates[k]=[name,stats,bio,seniority?achievement:story,look,specialty,seniority?0:firm,look]
    g.partners[k]=[aim,Math.round(5+q*15+tags.length),Math.round(8+q*15+tags.length)/20,tags]
    g.pool.push(k)
   }
@@ -114,7 +115,7 @@ function Partners({
    // Original numeric IDs are retained for signed partners, former partners and open notices.
    for(const k of new Set([...g.team,...Object.keys(g.ban).map(Number),...g.queue.filter(q=>q.kind==='quit').map(q=>q.id)])){
     while(g.candidates.length<k){g.candidates.push(null);g.partners.push(null)}
-    g.candidates[k]=structuredClone([...legacyCandidates[k],k])
+    g.candidates[k]=personKey.upgrade(structuredClone([...legacyCandidates[k],k]))
     g.partners[k]=structuredClone(legacyPartners[k])
    }
    while(g.pool.length<5)prospect(g)

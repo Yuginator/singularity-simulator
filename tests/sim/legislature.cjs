@@ -66,6 +66,6 @@ for(let n=worker;n<count;n+=workers){
  if(process.argv[5]==='routes'){
   for(let route=0;route<6;route++)console.log(JSON.stringify(run(seed,route,0,false)))
  }else{
-  for(let mode=0;mode<4;mode++)console.log(JSON.stringify(run(seed,n%6,mode,Math.floor(n/6)%3===0)))
+  for(let mode=0;mode<4;mode++)console.log(JSON.stringify(run(seed,n%D.worldSpecs.length,mode,Math.floor(n/D.worldSpecs.length)%3===0)))
  }
 }

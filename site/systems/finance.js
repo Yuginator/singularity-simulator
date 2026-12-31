@@ -2,6 +2,7 @@ function Finance({
   economic, dominates, modelRank, investor, sum, cap, round, researchScore, quarter,
   relations,unlocked,PRODUCT,tree,rng, prospect, specialties, log, react, post, project, releaseStalled
 }) {
+ const personKey=typeof module!=='undefined'?require('../core/people.js'):People
   // Equity is independent of the AI's willingness to obey. Cash moves on the
   // balance sheet only, never through product sales or quarterly operating profit.
   const funds=[
@@ -73,7 +74,7 @@ function Finance({
   function seatInvestor(g,offer,legacy=false,existing=null){
    const {firm,share,premium,amount,person,terms,term}=offer
    const k=g.candidates.length
-   g.candidates.push(person)
+   g.candidates.push(personKey.upgrade(person))
    g.partners.push([terms[0],0,0,terms[3]])
    g.team.push(k)
    g.morale[k]={value:75,history:[],joined:g.week}

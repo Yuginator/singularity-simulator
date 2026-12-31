@@ -10,7 +10,7 @@ function extend(company,buy){
  for(let j=0;j<260&&!g.end;j++){
   while(g.queue.length&&!g.end)assert.ok([0,1,2,3].some(i=>D.choose(g,i)))
   if(g.end)break
-  if(D.worlds.every((_,i)=>g.lines[D.PRODUCT.ECONOMY+i].lv))six??=j
+  if(D.worldSpecs.every(w=>g.lines[w.id].lv))six??=j
   if(g.lines.every((t,id)=>t.lv===D.limit(id)))break
   if(D.unlocked(g,'H4')&&!g.fabPaused)assert.ok(D.capacity.toggleFab(g))
   if(g.skills[4]<75)D.start(g,4,2,4)
@@ -31,12 +31,12 @@ function extend(company,buy){
   minimum=Math.min(minimum,g.cash)
   assert.ok(D.tick(g))
  }
- if(D.worlds.every((_,i)=>g.lines[D.PRODUCT.ECONOMY+i].lv))six??=g.week-week
- return {buy,weeks:g.week-week,worlds:D.worlds.filter((_,i)=>g.lines[D.PRODUCT.ECONOMY+i].lv).length,six,complete:g.lines.every((t,i)=>t.lv===D.limit(i)),
+ if(D.worldSpecs.every(w=>g.lines[w.id].lv))six??=g.week-week
+ return {buy,weeks:g.week-week,worlds:D.worldSpecs.filter(w=>g.lines[w.id].lv).length,six,complete:g.lines.every((t,i)=>t.lv===D.limit(i)),
   end:g.end,peak,initial,cards,finalCards:g.cards,minimum,final:g.cash,negative,weeksShort,added,paid}
 }
 const count=Number(process.argv[2]||5)
-for(let seed=1;seed<=count;seed++)for(let world=0;world<6;world++){
+for(let seed=1;seed<=count;seed++)for(let world=0;world<D.worldSpecs.length;world++){
  const result={seed,world}
  const [week,end]=play(seed,g=>{
   if(D.canHandover(g)){

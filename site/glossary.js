@@ -163,7 +163,7 @@ function helpBody(key,person){
  const [short,desc]=definition(key)
  if(key==='声望'){
   const h=g.reputation?.[person]
-  const details=h?.events.length&&h.face===g.candidates[person]?.[4]?'<div class="changes">'+h.events.map(e=>
+  const details=h?.events.length&&People.matches(g,person,h)?'<div class="changes">'+h.events.map(e=>
    '<div><span>第 '+e.week+' 周 · '+e.reason+'</span><b class="'+(e.delta>0?'green':'red')+'">'+signed(e.delta)+'</b></div>').join('')+'</div>':''
   const rank=g.candidates[person]?.[1]?.[4]
   return '<b>'+(rank==null?short:D.launches.fame(rank)+' · 声望 '+rank)+'</b><span>'+desc+'</span>'+details
@@ -267,7 +267,13 @@ function installHints(){
   if(el&&['Enter',' '].includes(e.key)){e.preventDefault();el.click()}
   if(e.key==='Escape'&&target&&!target.dataset.tip){e.preventDefault();hide()}
  })
- document.addEventListener('scroll',e=>{if(e.target!==tip)hide()},true)
+ // A pending document scroll can arrive just after pointerover. Keep the
+ // explanation attached only while the pointer still rests on its anchor.
+ document.addEventListener('scroll',e=>{
+  if(!target||e.target===tip)return
+  if(!pinned&&target.isConnected&&target.matches(':hover'))show(target)
+  else hide()
+ },true)
  window.addEventListener('resize',hide)
  dialog.addEventListener('close',hide)
  new MutationObserver(records=>{

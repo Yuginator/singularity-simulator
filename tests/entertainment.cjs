@@ -25,6 +25,7 @@ for(const share of [50,50.1]){
 }
 // Six-market saves should split a mixed portfolio only once, for both sides.
 const old=opening(D,8)
+delete old.schema // untagged release
 old.markets.pop()
 old.firstMarkets.pop()
 const migrated=D.restore(JSON.parse(JSON.stringify(old)))

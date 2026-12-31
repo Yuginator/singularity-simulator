@@ -1,5 +1,6 @@
 // Bilateral agreements live on the counterparty. No extra currency or turn.
 function Cooperation({gov,products,nonCommercial,tree,pricing,round,sum,log,recordMove,economic}){
+ const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const term=26,rate=.2
  // Use the existing research/product and open/closed branches of the value tree.
  const axes=[[0,1],[2,3],[4,5],...tree.issues.map(q=>q.choices)]
@@ -61,7 +62,7 @@ function Cooperation({gov,products,nonCommercial,tree,pricing,round,sum,log,reco
   function offer(kind,id){
    const sell=kind==='sell',source=sell?g.skills:r.skills,target=sell?r.skills:g.skills
    const key=products[id][2]
-   if(sell&&gov.binding(g,'sell')||tree.has(sell?g:r,11))return
+   if(sell&&gov.binding(g,'sell')||tree.has(sell?g:r,IDEA.PRIVATE))return
    if(!sell&&g.foes.some(f=>f.deal?.kind==='buy'))return
    const before=strength(target,key),after=strength(source,key)
    if(after<=before)return
@@ -102,9 +103,9 @@ function Cooperation({gov,products,nonCommercial,tree,pricing,round,sum,log,reco
  function renewal(g,i){
   const r=g.foes[i],d=r?.deal
   if(!d||d.until-g.week>4)return '尚未到续约期'
-  if(d.kind==='buy'&&tree.has(r,11))return '对方已停止对外授权'
+  if(d.kind==='buy'&&tree.has(r,IDEA.PRIVATE))return '对方已停止对外授权'
   if(d.kind==='sell'&&gov.binding(g,'sell'))return gov.binding(g,'sell')
-  if(d.kind==='sell'&&tree.has(g,11))return '公司已停止对外授权'
+  if(d.kind==='sell'&&tree.has(g,IDEA.PRIVATE))return '公司已停止对外授权'
   const a=opinion(g,i)
   if(a.refusal)return a.refusal
   const seller=d.kind==='buy'?r:g,buyer=d.kind==='buy'?g:r

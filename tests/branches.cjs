@@ -10,6 +10,7 @@ for(const id of [SECURITY,ENERGY,school,RESCUE]){
  assert.ok(D.discovered(g,id))
 }
 const old=demo()
+delete old.schema // untagged release
 old.lines.length=SECURITY
 old.books.lines.length=SECURITY+D.labCount
 const restored=D.restore(JSON.parse(JSON.stringify(old)))

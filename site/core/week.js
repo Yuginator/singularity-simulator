@@ -3,7 +3,8 @@
 function WeeklyCycle({
   arrive, halted, releaseStalled, all, launch, advance, deadlines, settleOperations, settleWorld,
   mind, discover, rivalProducts, settleRace, checkMilestones, enterprise, closeQuarter,
-  conversation, log, refreshTalent, update, checkEnd
+  conversation, log, refreshTalent, update, checkEnd,
+  launches, hearing, factions, careers, tree, civilization
 }) {
   function resumePaid(g, jobs) {
     jobs.forEach((t, i) => { if (t.interrupted) launch(g, i) })
@@ -44,7 +45,7 @@ function WeeklyCycle({
     checkEnd(g)
   }
 
-  return function tick(g) {
+  function advanceWeek(g) {
     if (g.queue.length || g.end) return false
     const paused = halted(g)
     releaseStalled(g)
@@ -65,6 +66,26 @@ function WeeklyCycle({
     if (g.week % 13 === 0) closeQuarter(g)
     nextWeek(g, paused)
     return true
+  }
+  // Interactive clients select a launch before advancing. Headless callers
+  // that advance without a selection always take the no-spend option.
+  return function tick(g){
+   if(g.end||g.queue.length)return false
+   while(g.premieres?.length && launches.present(g,g.premieres[0].id,0)){}
+   if(!advanceWeek(g))return false
+   launches.automate(g)
+   if(!g.end){
+    if(hearing.ready(g))hearing.open(g)
+    if(hearing.law(g)!=null){
+     if(g.hearing.due===g.week)log(g,'议会','《国家算力保障法》生效，云卡每周 $2K。')
+     releaseStalled(g)
+    }
+    factions.weekly(g)
+    careers.weekly(g)
+    tree.discover(g,log)
+    civilization.weekly(g)
+   }
+   return true
   }
 }
 if (typeof module !== 'undefined') module.exports = WeeklyCycle

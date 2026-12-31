@@ -5,6 +5,7 @@
 // resolve() freezes the result consumed by content/epilogues.js. To verify all
 // playable paths run node tests/civilization.cjs from the repo root.
 function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,intent,brigades,economic,pricing}){
+ const {LAW,IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const notice=8,span=12,buildWeeks=24
  const timeline=[0,span/2,span]
  const mobilize=seats=>Math.ceil(seats*.42)
@@ -31,11 +32,11 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
   const share=r?m.others[i-1]:m.share,coverage=share*m.use/100
   const progress=g.civil?.progress[i]||0
   const pressure=(r?r.reg:g.reg)>=70
-  const limited=law(g,0),reach=coverage<1?-1:1+Number(coverage>=6)+Number(coverage>=15)
+  const limited=law(g,LAW.AUTOMATION),reach=coverage<1?-1:1+Number(coverage>=6)+Number(coverage>=15)
   const rate=closed||!limit?-4:reach<0?reach:reach-Number(pressure)-Number(limited)
   const delta=cap(progress+rate,0,limit)-progress
   const reason=closed?'已停运':coverage<1?'工商业覆盖率不足 1%':progress>=limit&&need?need:
-   pressure||law(g,0)?[pressure?'监管压力高':'',law(g,0)?'自动化受限':''].filter(Boolean).join('、'):'工商业覆盖越广，推广越快'
+   pressure||law(g,LAW.AUTOMATION)?[pressure?'监管压力高':'',law(g,LAW.AUTOMATION)?'自动化受限':''].filter(Boolean).join('、'):'工商业覆盖越广，推广越快'
   return {i,limit,need,nextLimit,factory,enterprise,share,use:m.use,coverage,pressure,limited,reach,progress,delta,reason,closed,stage,built,ready:!closed&&progress===100&&limit===100&&coverage>=1}
  }
  // Macro firms pay the integration team through their regular research ledger.
@@ -55,7 +56,7 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
  }
  function start(g,firm){
   const c=init(g)
-  const shared=!!firm&&(g.foes[firm-1].ethos.active.includes(2)||law(g,5))
+  const shared=!!firm&&(g.foes[firm-1].ethos.active.includes(IDEA.OPEN)||law(g,LAW.INCOME))
   const s=status(g)
   const factory=s.factory&&!g.premieres?.some(d=>d.id===P.FACTORY&&d.level===1)
   const conversion=factory&&pricing().tier(g.lines[P.FACTORY])?Math.round(economic(g).outputs[MARKET.INDUSTRY].sales*6):0
@@ -131,11 +132,11 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
   const {firm,shared}=f,s=status(g,firm),side=firm?-1:1
   const positions=shared?{business:-2,labour:2,civic:1,research:1,safety:-1,security:-1}:
    {business:2,labour:-2,civic:-1,research:0,safety:-1,security:1}
-  const hardship=Math.round(Math.max(0,g.unemployment-10)*(law(g,5)?.15:.4))
-  const policy=shared?(law(g,5)?4:0)+(law(g,3)?2:0):-hardship-(law(g,0)?4:0)
+  const hardship=Math.round(Math.max(0,g.unemployment-10)*(law(g,LAW.INCOME)?.15:.4))
+  const policy=shared?(law(g,LAW.INCOME)?4:0)+(law(g,LAW.RETRAINING)?2:0):-hardship-(law(g,LAW.AUTOMATION)?4:0)
   const mandate=cap(Math.round((g.support-50)/5),-7,7)
   // Under the Fair Markets Act a large footprint is evidence against exclusivity.
-  const monopoly=law(g,2)
+  const monopoly=law(g,LAW.FAIRNESS)
   const access=monopoly?-Math.min(9,Math.round(s.coverage/4)):cap(Math.round(s.coverage/3),0,9)
   const scrutiny=Math.round((firm?g.foes[firm-1].reg:g.reg)/14)
   const swing=access+policy-scrutiny+side*(mandate+(f.choices[1]?.votes||0))

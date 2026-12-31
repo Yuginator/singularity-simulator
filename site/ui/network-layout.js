@@ -33,13 +33,23 @@ const NetworkLayout=(()=>{
  }
  const effects={drill:[410,1180],press:[300,1045],auto:[1630,301],human:[1640,1855],settlers:[1610,1970],
   feed:[515,1305],drama:[1000,1305],idol:[1290,1305],lesson:[1300,1045]}
- const extras={}
+ const extras={},missing=[]
+ function fallback(key){
+  missing.push(key)
+  console.warn('Missing graph coordinates for '+key)
+  bounds.height+=110
+  return [360,bounds.height]
+ }
+ for(const key of Object.keys(catalog.owner)){
+  if(!key.startsWith('W')&&!pos[key])pos[key]=[...fallback(key),190,64,'#71e6d1']
+ }
  for(const [key,[name,a,x,b,y,lore]] of Object.entries(catalog.combos)){
-  pos[key]=[...effects[key],172,54,'#ffb6de']
+  pos[key]=[...(effects[key]??fallback(key)),172,54,'#ffb6de']
   extras[key]={key,name,lore,combo:true,deps:[catalog.step(a,x-1).key,catalog.step(b,y-1).key]}
  }
- catalog.worlds.forEach((world,i)=>{
-  const key='W'+(i+1),y=[215,445,930,1740,1415,2085][i]
+ const heights={W1:215,W2:445,W3:930,W4:1740,W5:1415,W6:2085}
+ catalog.worldSpecs.forEach(({key,story:world})=>{
+  const y=heights[key]??fallback(key)[1]
   pos[key]=[2170,y,198,78,'#ffda87']
   world.slice(4).forEach(([action,name,lore],j)=>{
    const id=key+(j?'R':'L')
@@ -142,6 +152,6 @@ const NetworkLayout=(()=>{
   const [x,y]=points.at(-1)
   return {points,d:d+' L'+x+' '+y,x,y,angle:{l:0,t:90,b:-90,r:180}[enter]}
  }
- return {pos,rows,lanes,path,extras,bounds}
+ return {missing,pos,rows,lanes,path,extras,bounds}
 })()
 if(typeof module!=='undefined')module.exports=NetworkLayout

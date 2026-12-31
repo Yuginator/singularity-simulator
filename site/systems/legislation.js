@@ -1,17 +1,10 @@
-// Each column describes a policy, not a relationship. New groups without a
+// Positions belong to bills. New groups without a
 // recorded position start neutral. Seats are apportioned by SocialFactions.
 function Legislation({resolve,factions,cap,log,PRODUCT:P,products,POWER,hearing,allocation,unlocked,permit,pricing}){
- const lean={
-  business:[-2,1,-2,-1,-1,-2,1],
-  research:[-1,2,1,0,-1,0,-2],
-  safety:[1,0,0,0,2,0,2],
-  labour:[2,-1,1,2,1,2,0],
-  civic:[1,1,2,1,1,2,-1],
-  security:[-1,0,-1,-1,1,-1,2]
- }
+ const {positions,LAW}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const labels=['坚决反对','倾向反对','中立','倾向支持','坚决支持']
  const opinion=(group,b)=>b.positions?b.positions[group.id]||0:b.plan!=null?hearing.views(b.plan)[group.id]?.[0]||0:
-  (lean[group.id]?.[b.id]||0)*(b.repeal?-1:1)
+  (positions[b.id]?.[group.id]||0)*(b.repeal?-1:1)
  // Allocate swing votes only where persuasion is possible. Core opponents
  // cannot sell a vote. Previews never advance the game RNG.
  function tally(g,b,swing){
@@ -81,11 +74,11 @@ function Legislation({resolve,factions,cap,log,PRODUCT:P,products,POWER,hearing,
    if(firm>=0)add('license','向'+g.foes[firm].profile.brand[0]+'授权推理芯片',{firm})
   }
   switch(row.id){
-   case 'research':if(b.id!==1)license();give();break
+   case 'research':if(b.id!==LAW.COMPUTE)license();give();break
    case 'safety':limit();break
    case 'labour':free(P.TRAINING_SCHOOL);free(P.TUTOR);free(P.CODE);break
-   case 'civic':free(P.MEDICINE);free(P.RESCUE);if(b.id===5||b.id===2)free(P.CHAT);break
-   case 'business':license();if(b.id===1||b.id===6)free(P.CODE);break
+   case 'civic':free(P.MEDICINE);free(P.RESCUE);if(b.id===LAW.INCOME||b.id===LAW.FAIRNESS)free(P.CHAT);break
+   case 'business':license();if(b.id===LAW.COMPUTE||b.id===LAW.LICENCE)free(P.CODE);break
    case 'security':supply();give();break
   }
   return candidates.find(d=>!taken.some(t=>t.kind===d.kind&&(d.kind!=='service'||t.product===d.product))&&available(g,d))

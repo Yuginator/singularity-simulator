@@ -1,6 +1,7 @@
 // Company reach is measured in percentage points of the whole sector.
 // Each promotion needs the same sector(s) to qualify throughout the period.
 function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,recordMove}){
+ const {IDEA}=typeof module!=='undefined'?require('./content/policy.js'):GamePolicy
  // Annualise four weeks of ordinary receipts. Neither capital raises nor
  // one-off grants count. Scale is independent of cash on hand and AI stage.
  const ranks=[
@@ -239,11 +240,11 @@ function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,pos
   const history=c.recent
   if(g.ethos){
    const once=(id,ready)=>!history.includes(id)&&ready&&id
-   const event=once('dream',tree.has(g,13)&&g.ethos.parallel&&c.protocol!=='review')||
-    once('water',tree.has(g,14)&&g.markets.some(m=>m.relief))||
-    once('curfew',tree.has(g,15)&&g.markets.some(m=>m.garrison))||
-    once('twins',tree.has(g,10)&&echoes(g)>=2)||
-    once('nightSchool',tree.has(g,8)&&g.lines[PRODUCT.TUTOR].price===0&&g.week-g.ethos.chosen?.[8]>=8)
+   const event=once('dream',tree.has(g,IDEA.HIVE)&&g.ethos.parallel&&c.protocol!=='review')||
+    once('water',tree.has(g,IDEA.RESCUE)&&g.markets.some(m=>m.relief))||
+    once('curfew',tree.has(g,IDEA.GOVERNOR)&&g.markets.some(m=>m.garrison))||
+    once('twins',tree.has(g,IDEA.INHERIT)&&echoes(g)>=2)||
+    once('nightSchool',tree.has(g,IDEA.ACCESS)&&g.lines[PRODUCT.TUTOR].price===0&&g.week-g.ethos.chosen?.[8]>=8)
    if(event){
     history.push(event)
     return {kind:'story',id:event}

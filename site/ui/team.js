@@ -174,7 +174,7 @@ function profile(k,i=-1){
   s+=B('move '+k+' '+i,refusal||(job<0?'负责':'调任')+title(i),'primary wide',refusal)
  }else{
   if(!D.investor(g,k)){
-   const link=[12,13].find(id=>D.tree.has(g,id))
+   const link=[D.IDEA.SYMBIOSIS,D.IDEA.HIVE].find(id=>D.tree.has(g,id))
    if(link)s+=row('脑机接口',D.tree.accepts(g,k,link)?label(D.tree.nodes[link].name+' · 已连接','green'):'拒绝接入')
   }
   s+=B('jobs '+k,'安排岗位','primary wide')

@@ -1,11 +1,12 @@
 // Positive actions live on the person who earned them. A signed agreement
 // survives a handover, but time spent building relationships does not transfer.
 function PartnerInitiative({founders,post,products,nonCommercial,productId,labCount,title,log,react}){
+ const personKey=typeof module!=='undefined'?require('../core/people.js'):People
  function remember(g,k,headline,detail){
   const m=g.morale[k],name=g.candidates[k][0]
   const note={week:g.week,headline,detail}
   m.contributions=[note,...(m.contributions||[])].slice(0,3)
-  g.teamNews={k,face:g.candidates[k][4],...note}
+  g.teamNews={k,personId:personKey.id(g,k),...note}
   log(g,'团队',name+' · '+headline+'。'+detail)
  }
  function rescue(g,i,t){

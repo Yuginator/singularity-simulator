@@ -1,12 +1,18 @@
 // g.cards is the whole schedulable pool. Deliveries add owned cards only.
 // Leases survive idle weeks, job completion, deliveries and save/load.
 function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity}){
- const {worlds,PRODUCT,products}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
+ const {worldSpecs,worldById,PRODUCT,products}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
  const policies=['研发优先','均衡分配','用户优先']
  const rent=.3,maintenance=.1
  const upkeepRate=g=>maintenance*(unlocked(g,'R4')?.65:unlocked(g,'R2')?.9:1)
  const leased=g=>Math.min(g.cards,g.cloud||0)
  const online=g=>({policy:g.compute?.policy??1})
+ // Record a real shortage only at command/week boundaries, never while quoting.
+ function discover(g,load){
+  if(g.compute)return
+  load??=snapshot(g)
+  if(load.short)g.compute=load.settings
+ }
  function configure(g,policy){
   if(g.end||g.queue.length||!Number.isInteger(policy)||!policies[policy])return false
   g.compute={policy}
@@ -53,9 +59,8 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
  const marketCards=[36,48,72,126,270,540,900]
  const servingFactor=g=>efficiency(g.skills[3])*(unlocked(g,'H2')?.7:1)
  const worldRate=85 // weekly operation per served card in $10k units
- const worldCards=[320,240,440,600,480,280]
  function operation(g,id){
-  const base=worldCards[id-PRODUCT.ECONOMY]
+  const base=worldById.get(id)?.cards
   if(!base)return 0
   const m=g.markets[products[id][1]]
   return Math.ceil(base*(1+m.use*m.share/10000)*servingFactor(g))
@@ -79,8 +84,7 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
   // Internal operations use the same dispatch pool, without acquiring
   // subscribers or billing the market a second time.
   const worldFees=g.lines.map(()=>0)
-  for(let j=0;j<worlds.length;j++){
-   const id=PRODUCT.ECONOMY+j
+  for(const {id} of worldSpecs){
    if(g.lines[id].lv)inference[id]=operation(g,id)
   }
   const users=Math.ceil(Math.round(sum(inference)*10)/10)
@@ -92,8 +96,7 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
   load.reservedFee=load.held*upkeepRate(g)
   load.upkeep=load.owned*upkeepRate(g)
   load.fee=load.rented*hearing.rent(g)
-  for(let j=0;j<worlds.length;j++){
-   const id=PRODUCT.ECONOMY+j
+  for(const {id} of worldSpecs){
    worldFees[id]=inference[id]*load.service*worldRate
   }
   return {...load,contract,worldFees,settings,workers,leaders,self,
@@ -152,6 +155,6 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
   if(hearing.law(g)===3)releaseStalled(g)
   return true
  }
- return {worldRate,operation,production,toggleFab,policies,rent,maintenance,upkeepRate,leased,lease,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}
+ return {discover,worldRate,operation,production,toggleFab,policies,rent,maintenance,upkeepRate,leased,lease,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}
 }
 if(typeof module!=='undefined')module.exports=Capacity

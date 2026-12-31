@@ -46,6 +46,7 @@ assert.ok(D.linked(g,'idol',4))
 // A pre-video save can finish a quarter even if the books were already open.
 const old=opening(D,8)
 D.tick(old)
+delete old.schema // untagged release
 old.lines.length=VIDEO
 old.period.lines.length=VIDEO
 old.books.lines.length=D.productJob(VIDEO)

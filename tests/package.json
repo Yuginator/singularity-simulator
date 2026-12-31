@@ -1,0 +1,11 @@
+{
+  "name": "singularity-simulator-tests",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node run.js",
+    "test:node": "node run.js node",
+    "test:browser": "node run.js browser"
+  },
+  "devDependencies": { "playwright": "1.62.1" }
+}

@@ -1,5 +1,7 @@
 // A wish is optional. Only a signed role commitment reserves a position.
 function Careers({tree,founders,post,labCount,products,nonCommercial,modelRank,react,log,project,gate,title,limit,PRODUCT,commitments,pricing,reputation,step,discovered,milestones}){
+ const personKey=typeof module!=='undefined'?require('../core/people.js'):People
+ const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const goals={
   signature:['成名作','带队开发并主持一次新品发布',[5]],
   industry:['行业第一','带队经营 7 周，从对手手中夺得行业第一',[5,3]],
@@ -17,15 +19,15 @@ function Careers({tree,founders,post,labCount,products,nonCommercial,modelRank,r
  const traits={'野心勃勃':'signature','开源支持者':'open','AI 安全主义者':'safe','人道主义者':'public','技术加速主义者':'handoff'}
  const fields=[['model','weak','open'],['project','signature','fame'],['profit','industry','signature'],['fame','profit','weak'],['safe','public','open']]
  function identity(g,k){
-  const [,,,,face,specialty]=g.candidates[k],tags=g.partners[k][3]
+  const personId=personKey.id(g,k),specialty=g.candidates[k][5],tags=g.partners[k][3]
   const preferred=tags.find(t=>traits[t])
-  const key=preferred?traits[preferred]:fields[specialty??face%5][Math.floor(face/7)%3]
-  const style=face%5===0?'forming':face%3===0?'direct':'private'
-  return {face,key,style}
+  const key=preferred?traits[preferred]:fields[specialty??personId%5][Math.floor(personId/7)%3]
+  const style=personId%5===0?'forming':personId%3===0?'direct':'private'
+  return {personId,key,style}
  }
  function record(g,k){
   const r=g.careers?.[k]
-  return r&&Number.isInteger(r.job)&&r.face===g.candidates[k]?.[4]&&goals[r.key]?r:null
+  return r&&Number.isInteger(r.job)&&personKey.matches(g,k,r)&&goals[r.key]?r:null
  }
  const commercial=i=>i>=labCount&&!nonCommercial(i-labCount)
  const market=(g,i)=>g.markets[products[i-labCount][1]]
@@ -34,14 +36,14 @@ function Careers({tree,founders,post,labCount,products,nonCommercial,modelRank,r
   const i=hint??commitments.active(g,k)?.job??post(g,k)
   const labs=[0,1,2,3].filter(j=>g.skills[j]<100).sort((a,b)=>g.skills[a]-g.skills[b])
   const list=g.lines.flatMap((t,id)=>discovered(g,id)?[id+labCount]:[])
-  const pick=choices=>choices.includes(i)?i:g.candidates[k][5]===1&&choices.includes(labCount+PRODUCT.CODE)?labCount+PRODUCT.CODE:choices.length?choices[g.candidates[k][4]%choices.length]:-1
+  const pick=choices=>choices.includes(i)?i:g.candidates[k][5]===1&&choices.includes(labCount+PRODUCT.CODE)?labCount+PRODUCT.CODE:choices.length?choices[personKey.id(g,k)%choices.length]:-1
   const ready=list.filter(j=>(!gate(g,j)||project(g,j).run)&&project(g,j).p<=.5)
   const sales=ready.filter(commercial)
   switch(key){
    case 'safe':return g.stage<3&&!gate(g,4)?4:-1
    case 'weak':return labs[0]??-1
    case 'model':return modelRank(g)>1?pick(labs):-1
-   case 'open':return tree.has(g,3)?-1:pick(labs)
+   case 'open':return tree.has(g,IDEA.CLOSED)?-1:pick(labs)
    case 'public':return list.includes(PRODUCT.TUTOR+labCount)?PRODUCT.TUTOR+labCount:-1
    case 'project':return pick(ready)
    case 'profit':return pick((g.reports?.[0]?.lines||[]).filter(l=>l.net<0&&!nonCommercial(l.id)).map(l=>l.id+labCount))
@@ -60,7 +62,7 @@ function Careers({tree,founders,post,labCount,products,nonCommercial,modelRank,r
    if(job>=0){key=choice;break}
   }
   if(job<0)return
-  const r={key,job,face:g.candidates[k][4],week:g.week,reason,stage:g.stage,work:0}
+  const r={key,job,personId:personKey.id(g,k),week:g.week,reason,stage:g.stage,work:0}
   if(job>=labCount)r.level=project(g,job).lv
   ;(g.careers??={})[k]=r
   if(reason!=='面试')note(g,k,r,false)
@@ -71,7 +73,7 @@ function Careers({tree,founders,post,labCount,products,nonCommercial,modelRank,r
  }
  function note(g,k,r,done){
   log(g,'目标',g.candidates[k][0]+(done?'完成了':'想要实现')+'「'+goals[r.key][0]+'」')
-  ;(g.careerNews??={})[k]={face:r.face,done}
+  ;(g.careerNews??={})[k]={personId:personKey.ref(r),done}
  }
  function finish(g,k,r){
   if(r.done)return
@@ -138,8 +140,8 @@ function Careers({tree,founders,post,labCount,products,nonCommercial,modelRank,r
    if(r.key==='public'&&r.free>=4||
       r.key==='industry'&&live&&r.weeks>=7&&first(market(g,i))||
       r.key==='profit'&&q?.lines.some(l=>l.id===r.job-labCount&&l.net>0&&l.owner?.k===k&&l.owner.weeks>=7)||
-      r.key==='signature'&&r.delivered&&launch?.host.k===k&&launch.host.face===r.face&&launch.level===r.level+1&&launch.start>=r.week||
-      r.key==='open'&&r.delivered&&tree.has(g,2))finish(g,k,r)
+      r.key==='signature'&&r.delivered&&launch?.host.k===k&&personKey.ref(launch.host)===personKey.ref(r)&&launch.level===r.level+1&&launch.start>=r.week||
+      r.key==='open'&&r.delivered&&tree.has(g,IDEA.OPEN))finish(g,k,r)
    // Retire a missed opportunity quietly. It must not attach to a later version.
    if(!r.done&&(r.key==='safe'&&g.stage>r.stage||
       !r.delivered&&r.level!=null&&project(g,r.job).lv>r.level&&['project','signature','fame','last','handoff'].includes(r.key))){

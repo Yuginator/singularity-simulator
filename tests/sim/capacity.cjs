@@ -5,7 +5,8 @@ const runs=Number(process.argv[2]||100)
 const variants=[false,true].flatMap(cloud=>D.capacity.policies.map((name,p)=>({name,p,cloud})))
 variants.push({name:'均衡分配 + 提前自建 4 卡',p:1,cloud:false,build:true})
 for(const {name,p,cloud,build} of variants){
- const result={name,cloud,runs,agi:0,asi:0,won:0,broke:0,lost:0,unfinished:0}
+ const result={name,cloud,runs,agi:0,asi:0}
+ const endings=require('./outcomes')()
  for(let seed=1;seed<=runs;seed++){
   const [,end,stage]=play(seed,g=>{
    if(g.week!==1)return
@@ -15,7 +16,7 @@ for(const {name,p,cloud,build} of variants){
   })
   if(stage>=1)result.agi++
   if(stage>=2)result.asi++
-  result[end||'unfinished']++
+  endings.add(end)
  }
- console.log(JSON.stringify(result))
+ console.log(JSON.stringify({...result,...endings.report(runs)}))
 }
