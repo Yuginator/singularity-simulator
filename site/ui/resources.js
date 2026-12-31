@@ -82,7 +82,7 @@ function quoteOrder(){
  const q=D.capacity.order(g,kind,n),fee=round(D.prices(g)[kind]*n)
  const units=kind?n*4+' 卡':n+' 人'
  $('orderCost').innerHTML=pair((q.count>n?'合并后共 '+(kind?q.count*4+' 卡':q.count+' 人')+' · ':'')+(q.due-g.week)+' 周'+(kind?'后投用':'后到岗'),
-  '<small>'+(kind?'维护费 ':'周薪 ')+money(-(kind?4*D.capacity.maintenance:.46)*n,true)+(kind?' / 周':'')+'</small>')+
+  '<small>'+(kind?'维护费 ':'周薪 ')+money(-(kind?4*D.capacity.upkeepRate(g):.46)*n,true)+(kind?' / 周':'')+'</small>')+
   B('buy '+kind+' '+n,(fee>g.cash?'资金不足':(kind?'建设 ':'招聘 ')+units)+'　'+dollars(-fee,true),'primary wide',inspectReason()||short(fee))+
   (fee>g.cash?B('shop 0','融资 ›','link gap'):'')
  if(kind===2&&D.unlocked(g,'H1')){

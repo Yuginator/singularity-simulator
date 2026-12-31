@@ -77,6 +77,7 @@ function MarketCompetition({
    if(!firm&&t.referral?.through>=g.week)reach*=1+t.referral.boost/100
    if(!firm)reach=promotion(g,id,reach,score)
    let interest=Math.exp((score-50)/12)*reach*acquisitionBonus(id,t.lv)*terms[3]**sensitivity
+   if((id===PRODUCT.TRAINING_SCHOOL||id===PRODUCT.RESCUE)&&linked(g,'drill',firm))interest*=1.15
    if(id===PRODUCT.COMPANION&&linked(g,'drama',firm))interest*=1.25
    if(id===PRODUCT.TUTOR&&linked(g,'lesson',firm))interest*=1.25
    if(id===PRODUCT.CHAT&&linked(g,'feed',firm))interest*=1.2

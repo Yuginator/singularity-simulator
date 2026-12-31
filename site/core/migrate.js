@@ -10,7 +10,7 @@ function SaveMigration({leadership,
     return Number.isInteger(g.week) && g.week > 0 && Number.isFinite(g.cash) &&
       [g.queue, g.team, g.log, g.rights].every(Array.isArray) && g.rights.length===rights.length &&
       Array.isArray(g.skills) && g.skills.length === skills.length && g.skills.every(Number.isFinite) &&
-      (rows(g.lines, products.length)||rows(g.lines, PRODUCT.CHIP)||rows(g.lines, PRODUCT.VIDEO)) && rows(g.labs, skills.length) &&
+      (rows(g.lines, products.length)||rows(g.lines, PRODUCT.SECURITY)||rows(g.lines, PRODUCT.CHIP)||rows(g.lines, PRODUCT.VIDEO)) && rows(g.labs, skills.length) &&
       (rows(g.markets, markets.length)||rows(g.markets, MARKET.ENTERTAINMENT)) && rows(g.foes, rivalCount)
   }
 

@@ -91,7 +91,7 @@ function ProductLaunches({audience,products, productJob, milestones, maturity, n
     if (!canPublish(g) || g.end || g.cash<0) return
     for (const draft of [...(g.premieres || [])]) {
       if (g.lines[draft.id].manual) continue
-      if(draft.level===1&&draft.price==null&&[PRODUCT.TUTOR,PRODUCT.MEDICINE].includes(draft.id)){
+      if(draft.level===1&&draft.price==null&&[PRODUCT.TUTOR,PRODUCT.MEDICINE,PRODUCT.TRAINING_SCHOOL,PRODUCT.RESCUE].includes(draft.id)){
         if(tree.has(g,8))draft.price=0
         if(tree.has(g,6))draft.price=4
       }

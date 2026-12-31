@@ -5,6 +5,7 @@ const {chromium}=require('playwright')
  try{
   const url=process.env.GAME_URL||'http://localhost:3000/'
   const p=await browser.newPage({viewport:{width:1366,height:768},ignoreHTTPSErrors:process.env.IGNORE_HTTPS==='1'})
+  await require('./continue-unlocks.js')(p)
   p.setDefaultTimeout(5000)
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
@@ -78,7 +79,7 @@ const {chromium}=require('playwright')
   }
   await p.setViewportSize({width:1366,height:800})
   await p.goto(url+'?trial=future#markets')
-  for(const [i,name,lines] of [[6,'娱乐',['虚拟现实','AI 影像','沉浸式影视']],[5,'政府',['军用机器人']],[0,'信息',['个人助理','情感陪伴','AI 伴侣']],[3,'工商业',['软件开发','企业智能体','机器人','无人工厂']]]){
+  for(const [i,name,lines] of [[6,'娱乐',['虚拟现实','AI 影像','沉浸式影视']],[5,'政府',['军用机器人','公共安全','公共服务']],[1,'教育',['私人导师','职业教育']],[4,'科研',['科学研究','能源研究']],[0,'信息',['个人助理','情感陪伴','AI 伴侣']],[3,'工商业',['软件开发','企业智能体','机器人','无人工厂']]]){
    await click('sector '+i)
    assert.equal(await panel.locator('#heading').innerText(),name+'市场')
    assert.deepEqual(await panel.locator('.sectorAction .grow > b').allInnerTexts(),lines)

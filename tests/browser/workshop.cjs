@@ -55,7 +55,7 @@ const {chromium}=require('playwright')
   await click('page 2')
   const tiles=p.locator('.productTile')
   const groups=await p.evaluate(()=>[0,1,2,3].map(j=>D.catalog(g).filter(id=>workGroup(id)===j).map(D.productJob)))
-  assert.deepEqual(groups.map(a=>a.length),[7,4,0,1])
+  assert.deepEqual(groups.map(a=>a.length),[7,8,0,1])
   for(const width of [1366,390,320]){
    await p.setViewportSize({width,height:768})
    for(const [j,group] of groups.entries()){

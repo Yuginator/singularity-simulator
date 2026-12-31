@@ -127,6 +127,15 @@ function factionTrial(D,trial){
  throw Error('无法构建派系试玩档 '+trial)
 }
 function initialCompany(D,trial){
+ if(trial===47){
+  const demo=createCheckpoint(D,8)
+  demo.lines[D.PRODUCT.CHIP].lv=1
+  demo.cards=520
+  demo.unemployment=23
+  demo.speech='急救中心想试用我们的接线系统。'
+  D.discover(demo,true)
+  return demo
+ }
  if(trial===45||trial===46){
   const g=createCheckpoint(D,1,45)
   g.rights[0]=false

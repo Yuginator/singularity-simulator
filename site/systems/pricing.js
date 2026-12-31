@@ -12,7 +12,8 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,
  const sensitivity={
   [PRODUCT.CHAT]:1.35,[PRODUCT.CODE]:.85,[PRODUCT.TUTOR]:1.15,[PRODUCT.MEDICINE]:.25,
   [PRODUCT.SCIENCE]:.5,[PRODUCT.GOVERNMENT]:.4,[PRODUCT.COMPANION]:.55,[PRODUCT.ROBOTICS]:.8,
-  [PRODUCT.VIDEO]:1.2,[PRODUCT.CINEMA]:.85,[PRODUCT.VR]:1.1,[PRODUCT.PARTNER]:.65,[PRODUCT.FACTORY]:.7,[PRODUCT.NEURAL]:.35,[PRODUCT.DEFENSE]:.25
+  [PRODUCT.VIDEO]:1.2,[PRODUCT.CINEMA]:.85,[PRODUCT.VR]:1.1,[PRODUCT.PARTNER]:.65,[PRODUCT.FACTORY]:.7,[PRODUCT.NEURAL]:.35,[PRODUCT.DEFENSE]:.25,
+  [PRODUCT.SECURITY]:.35,[PRODUCT.ENERGY]:.5,[PRODUCT.TRAINING_SCHOOL]:1.25,[PRODUCT.RESCUE]:.45
  }
  // One renewal decision at the new price, before the first bill. Even customers
  // who value quality highly may decline to go from free to paid.

@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals','race','cloud','hearing-start','hearing-star','hearing-giant','hearing-fab','factions','audit','leak','sponsor','coalition','crisis','state-fund','directors']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals','race','cloud','hearing-start','hearing-star','hearing-giant','hearing-fab','factions','audit','leak','sponsor','coalition','crisis','state-fund','directors','branches']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
@@ -11,8 +11,8 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手',33:'全球首次突破',34:'云算力与工程师',35:'初创企业',36:'明星企业',37:'科技巨头',38:'超级企业',39:'国防订单',40:'用途争议',41:'内部举报',42:'联合提案',43:'芯片与选票',44:'紧急质询',45:'国家战略投资',46:'董事会分歧'})[trial]??'创业起点'
-const trialProduct={8:D.PRODUCT.ECONOMY,28:D.PRODUCT.VIDEO,29:D.PRODUCT.CHIP,31:D.PRODUCT.CHAT}[trial]
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手',33:'全球首次突破',34:'云算力与工程师',35:'初创企业',36:'明星企业',37:'科技巨头',38:'超级企业',39:'国防订单',40:'用途争议',41:'内部举报',42:'联合提案',43:'芯片与选票',44:'紧急质询',45:'国家战略投资',46:'董事会分歧',47:'四条新产品线'})[trial]??'创业起点'
+const trialProduct={8:D.PRODUCT.ECONOMY,28:D.PRODUCT.VIDEO,29:D.PRODUCT.CHIP,31:D.PRODUCT.CHAT,47:D.PRODUCT.RESCUE}[trial]
 const trialPage=trial===45||trial===46?4:[4,19,20,30,32].includes(trial)?3:trial===27?5:[24,25,26,35,36,37,38,39,40,41,42,43,44].includes(trial)?6:
  trialProduct!=null||[3,22].includes(trial)?2:0
 function selectTrialProduct(){
@@ -724,6 +724,7 @@ function checkpointPanel(){
   '<a href="?trial=society" class="link wide gap">失业潮 · 订阅缩水 ›</a>'+
   '<a href="?trial=race" class="link wide gap">智能竞赛 · 首个 AGI ›</a>'+
   '<a href="?trial=rivals" class="link wide gap">随机对手 · 行业竞争 ›</a>'+
+  '<a href="?trial=branches" class="link wide gap">产品工坊 · 四条新路线 ›</a>'+
   '<a href="?trial=hardware" class="link wide gap">芯片竞赛 · 星核与矩阵集团 ›</a>'+
   '<a href="?trial=chips" class="link wide gap">'+(devMode?'自研芯片 · 代工还是自建厂':'算力生产')+' ›</a>'+
   '<a href="?trial=cloud" class="link wide gap">云算力与工程师 · 租卡开工 ›</a>'+

@@ -4,6 +4,7 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
  const {worlds,PRODUCT,products}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
  const policies=['研发优先','均衡分配','用户优先']
  const rent=.3,maintenance=.1
+ const upkeepRate=g=>maintenance*(unlocked(g,'R4')?.65:unlocked(g,'R2')?.9:1)
  const leased=g=>Math.min(g.cards,g.cloud||0)
  const online=g=>({policy:g.compute?.policy??1})
  function configure(g,policy){
@@ -49,7 +50,7 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
  const efficiency=skill=>Math.max(.25,1.2-skill/100)
  // Card demand for a full market, by product tier. Efficient models and
  // inference chips help every workload, including completed world projects.
- const marketCards=[36,48,72,126,270,540]
+ const marketCards=[36,48,72,126,270,540,900]
  const servingFactor=g=>efficiency(g.skills[3])*(unlocked(g,'H2')?.7:1)
  const worldRate=85 // weekly operation per served card in $10k units
  const worldCards=[320,240,440,600,480,280]
@@ -88,8 +89,8 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
   const load=split(hearing.total(g)-leased(g),workers+leaders+contract,lab+product,users,settings,leased(g))
   load.held=hearing.held(g)
   load.owned+=load.held
-  load.reservedFee=load.held*maintenance
-  load.upkeep=load.owned*maintenance
+  load.reservedFee=load.held*upkeepRate(g)
+  load.upkeep=load.owned*upkeepRate(g)
   load.fee=load.rented*hearing.rent(g)
   for(let j=0;j<worlds.length;j++){
    const id=PRODUCT.ECONOMY+j
@@ -151,6 +152,6 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
   if(hearing.law(g)===3)releaseStalled(g)
   return true
  }
- return {worldRate,operation,production,toggleFab,policies,rent,maintenance,leased,lease,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}
+ return {worldRate,operation,production,toggleFab,policies,rent,maintenance,upkeepRate,leased,lease,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}
 }
 if(typeof module!=='undefined')module.exports=Capacity

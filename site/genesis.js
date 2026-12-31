@@ -696,9 +696,9 @@ function setPlan(g,enabled,cash,reserve,focus){
 const planner=typeof module!=='undefined'?require('./systems/planner.js'):ResearchPlanner
 const hardware=typeof module!=='undefined'?require('./systems/hardware.js'):Hardware
 const destinations=[
- ['X9','X11','X13'], // research
- ['X12','X1','C5'],  // profit
- ['C5','X3','X10','G3','D4'] // reach
+ ['X9','X11','X13','R4'], // research
+ ['X12','X1','C5','P4'],  // profit
+ ['C5','X3','X10','G3','D4','T3','N3'] // reach
 ]
 const protectedLine=(g,p)=>{
  const t=g.lines[p.id]
@@ -742,7 +742,7 @@ function starPlan(g,f){
   }
   if(tree.has(g,8))goals.push('X10','X13')
   if(tree.has(g,6))goals.push('X12')
-  const motives=[destinations[0],['X10','X13','X3'],destinations[1]]
+  const motives=[destinations[0],['X10','X13','X3','N3','T3'],destinations[1]]
   goals.push(...(g.plan.focus===3?motives[intent(g)]:destinations[target(g)]))
   if(!g.lines.some(t=>t.lv||t.run)&&!waiting.size)goals.unshift('C1')
  }

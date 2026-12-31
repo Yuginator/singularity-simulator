@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 const D=require('../site/genesis.js')
 const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
 const all=Object.values(D.owner)
-assert.equal(all.length,50)
+assert.equal(all.length,64)
 assert.equal(all.filter(p=>!p.deps.length).length,7)
 assert.equal(D.endings.length,12)
 assert.deepEqual(D.products[1][5].map(s=>s[0]),['Coding Agent','Software Factory','AI 员工','AI 管理层'])
@@ -22,8 +22,8 @@ function visit(key,parents=[]){
  for(const dep of p.deps)visit(dep,[...parents,key])
  reached.add(key)
 }
-for(const p of all.filter(p=>D.isWorld(p.id)||["H2","H3","H4"].includes(p.key)))visit(p.key)
-assert.equal(reached.size,all.length,'every project leads to a world or a hardware upgrade')
+for(const p of all.filter(p=>D.isWorld(p.id)||["H2","H3","H4","P4","R4","T3","N3"].includes(p.key)))visit(p.key)
+assert.equal(reached.size,all.length,'every project leads to a world, hardware or service endpoint')
 function lab(){
  const g=D.fresh(111)
  Object.assign(g,{week:40,cash:5e7,people:80,cards:500,skills:[95,95,95,95,95],stage:3,
@@ -124,4 +124,4 @@ for(const [key,[,a,x,b,y]] of Object.entries(D.combos)){
  g.lines[b].lv++
  assert.ok(D.linked(reload(g),key))
 }
-console.log('50 projects, independent gates, cross-line renewal, 6 worlds and 12 choices passed')
+console.log('64 projects, independent gates, cross-line renewal, 6 worlds and 12 choices passed')

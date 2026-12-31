@@ -5,7 +5,7 @@ const {ENTERTAINMENT:ent,INFORMATION:info,GOVERNMENT:gov,INDUSTRY:biz}=D.MARKET
 const {CHAT,VIDEO,VR,CINEMA,DEFENSE,GOVERNMENT:enterprise}=D.PRODUCT
 const lines=i=>D.products.flatMap((p,id)=>p[1]===i&&!D.nonCommercial(id)?[id]:[])
 assert.deepEqual(lines(ent),[VR,VIDEO,CINEMA])
-assert.deepEqual(lines(gov),[DEFENSE])
+assert.deepEqual(lines(gov),[DEFENSE,D.PRODUCT.SECURITY,D.PRODUCT.RESCUE])
 assert.ok(lines(biz).includes(enterprise))
 const g=opening(D,28)
 const before=D.operations(g)

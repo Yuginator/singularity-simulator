@@ -2,7 +2,7 @@
 // save, but re-evaluate eligibility for relief from actual operations.
 function ComputeHearing({legislature,PRODUCT,products,unlocked,audience,tree,log,cap,lobbyPower}){
  const names=['政府原案','否决法案','公共服务豁免','芯片换算力']
- const sectors=[PRODUCT.TUTOR,PRODUCT.MEDICINE]
+ const sectors=[PRODUCT.TUTOR,PRODUCT.MEDICINE,PRODUCT.TRAINING_SCHOOL,PRODUCT.RESCUE]
  const active=g=>g.hearing?.left>0
  const law=g=>g.hearing?.due<=g.week?g.hearing.result:null
  const rent=g=>law(g)!=null ? .2 : .3
@@ -65,7 +65,7 @@ function ComputeHearing({legislature,PRODUCT,products,unlocked,audience,tree,log
    const factory=!!r.hardware?.H4
    const open=tree.has(r,2)||tree.has(r,18)
    const stance=factory?3:publicWork?2:large&&!open?1:0
-   const reason=['依赖云卡','计划扩建机房','经营教育或医疗','自有晶圆厂'][stance]
+   const reason=['依赖云卡','计划扩建机房','提供民生服务','自有晶圆厂'][stance]
    const loan=!g.hearing.deals?.some(d=>d.kind==='license'&&d.firm===i)&&plan===3&&!g.hearing.licensed&&unlocked(g,'H2')&&!r.hardware?.H2&&!(r.chipUntil>g.week)
    const offer=g.hearing.tier<2||r.breachUntil>g.week?'':r.deal?'合作联署':stance===plan?'共同提案':loan?'授权芯片':''
    return [{i,name:r.profile.brand[0],stance,reason,offer,weight:large?2:1}]
@@ -148,6 +148,6 @@ function ComputeHearing({legislature,PRODUCT,products,unlocked,audience,tree,log
   g.queue.shift()
   return true
  }
- return {views,names,active,law,rent,quota,held,total,permit,delivery,rivalFactor,exempt,ready,open,publicLine,fab,options,peers,action,ballot,weekly,confirm}
+ return {publicProducts:sectors,views,names,active,law,rent,quota,held,total,permit,delivery,rivalFactor,exempt,ready,open,publicLine,fab,options,peers,action,ballot,weekly,confirm}
 }
 if(typeof module!=='undefined')module.exports=ComputeHearing

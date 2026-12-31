@@ -8,6 +8,7 @@ const levels=(...keys)=>{
  const map=new Map(keys.map(k=>[D.owner[k].id,D.owner[k].k+1]))
  return id=>map.get(id)||0
 }
+const hardware=require('../site/systems/hardware.js')
 const scores=[80,80,80,80]
 const next=(goals,...keys)=>planner.plan(goals,levels(...keys),scores).front.map(x=>x.node.key)
 assert.deepEqual(next(['X9'],'F4'),['A1','B1'])
@@ -30,8 +31,9 @@ assert.deepEqual(planner.plan(['X1'],levels('A2','B2'),[80,80,47,27]).front[0].g
  const seen=new Set()
  for(;g.week<650;g.week++){
   rivalProducts(g)
+  for(const r of g.foes)if(r.build&&D.isChip(r.build.id))r.business.last={chipWork:1}
   for(const r of g.foes){
-   const lv=id=>r.portfolio.find(t=>t.id===id)?.lv||0
+   const lv=id=>hardware.level(r,id)
    for(const t of r.portfolio){
     assert.ok(!D.nonCommercial(t.id))
     assert.deepEqual(catalog.missing(lv,t.id,t.lv-1),[])

@@ -5,7 +5,7 @@ function futureCanvas(id){
 function futureArt(canvas){
  const project=+canvas.dataset.future
  // Reuse skyline motifs only for matching themes.
- const id=[0,1,2,3,4,5,-1,-1,-1,-1,1,-1,7,5,7,6,-1,-1,4,8,9,-1,-1,-1,-1][project]
+ const id=[0,1,2,3,4,5,-1,-1,-1,-1,1,-1,7,5,7,6,-1,-1,4,8,9,-1,-1,-1,-1][project]??-1
  const {c,r,line,oval,star,sprite}=painter(canvas)
  const [dusk,accent]=[['#144889','#62f5ed'],['#404594','#9abaff'],['#65377c','#4efdeb'],['#126f7e','#94ffbb'],['#682e94','#ffa9fd'],['#423460','#ffdf82'],['#9d3b74','#ffb9d4'],['#ae463d','#ffb044']][id]||['#343171',projectColors[D.productJob(project)]]
  const ink='#0a1028',light='#fff4ce',trim='#454870',metal='#8384a2'

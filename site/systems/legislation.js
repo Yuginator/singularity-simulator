@@ -83,8 +83,8 @@ function Legislation({resolve,factions,cap,log,PRODUCT:P,products,POWER,hearing,
   switch(row.id){
    case 'research':if(b.id!==1)license();give();break
    case 'safety':limit();break
-   case 'labour':free(P.TUTOR);free(P.CODE);break
-   case 'civic':free(P.MEDICINE);if(b.id===5||b.id===2)free(P.CHAT);break
+   case 'labour':free(P.TRAINING_SCHOOL);free(P.TUTOR);free(P.CODE);break
+   case 'civic':free(P.MEDICINE);free(P.RESCUE);if(b.id===5||b.id===2)free(P.CHAT);break
    case 'business':license();if(b.id===1||b.id===6)free(P.CODE);break
    case 'security':supply();give();break
   }

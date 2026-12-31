@@ -35,7 +35,7 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
  // Share of unmet needs covered by actual service, not by announcing a price.
  // Income and in-kind provision are distinct: free care cannot pay a subscription.
  const essentials={
-  [PRODUCT.CHAT]:.12,[PRODUCT.TUTOR]:.38,[PRODUCT.MEDICINE]:.48,
+  [PRODUCT.TRAINING_SCHOOL]:.42,[PRODUCT.RESCUE]:.26,[PRODUCT.CHAT]:.12,[PRODUCT.TUTOR]:.38,[PRODUCT.MEDICINE]:.48,
   [PRODUCT.ROBOTICS]:.48,[PRODUCT.CODE]:.16,[PRODUCT.COMPANION]:.08,
   [PRODUCT.GOVERNMENT]:.14,[PRODUCT.SCIENCE]:0,[PRODUCT.PARTNER]:.08,[PRODUCT.NEURAL]:.2,[PRODUCT.FACTORY]:.4
  }
@@ -66,6 +66,8 @@ function SocialEconomy({PRODUCT,MARKET,products,cap,law,mod,graduates,teaching})
      // As vacancies disappear, even excellent training stops guaranteeing a job.
      if(p.id===PRODUCT.TUTOR&&p.lv>=1)
       retraining+=available*(p.lv>=2?.32:.12)*(1+open*3)*cap((55-g.unemployment)/35,.1,1)
+     if(p.id===PRODUCT.TRAINING_SCHOOL)
+      retraining+=available*[0,.28,.48,.7][Math.min(p.lv,3)]*(1+open*3)*cap((55-g.unemployment)/35,.1,1)
      if(p.id===PRODUCT.MEDICINE&&p.lv>=5)retraining+=available*.1
      if(row.firm)continue
      coverage[p.id]=available

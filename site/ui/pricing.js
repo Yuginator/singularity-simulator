@@ -16,8 +16,14 @@ const businessNote=k=>[
  '每位用户少收四成，更容易吸引新用户。','按行业标准价收费，兼顾收入和用户增长。','模型领先时，更容易让用户接受高价。'
 ][k]
 function serviceNote(id,lv,k){
- if(k>=3)return k===4&&[0,2,3,6].includes(id)?'失业潮中，高价会让更多人放弃订阅。':businessNote(k)
- const reason=[
+ if(k>=3)return k===4&&[0,2,3,6,D.PRODUCT.TRAINING_SCHOOL].includes(id)?'失业潮中，高价会让更多人放弃订阅。':businessNote(k)
+ const programs={
+  [D.PRODUCT.TRAINING_SCHOOL]:'更多失业者能参加培训。岗位越少，转岗越难。',
+  [D.PRODUCT.RESCUE]:'更多地区能负担应急服务，减轻失业对生活的冲击。',
+  [D.PRODUCT.SECURITY]:'更容易获得政府客户，隐私争议仍在。',
+  [D.PRODUCT.ENERGY]:'更多实验室能使用能源研究工具。'
+ }
+ const reason=programs[id]||[
   '更多人用得起信息服务。','企业省下人力成本，更多岗位会消失。',
   lv>=1?'帮失业者转岗。岗位越少，培训越难奏效。':'减轻家庭的教育负担。',
   lv>=5?'更多家庭用得起延寿治疗。':'减轻家庭的医疗负担。',

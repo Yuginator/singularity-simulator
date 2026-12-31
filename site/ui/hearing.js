@@ -69,7 +69,7 @@ function hTerms(p,original=false){
   pair('自有卡超出 100 的部分征用 20%',label(exempt?'已豁免':held?'−'+held+' 卡':'不征用',held?'red':'green'))+
   pair('新建数据中心',label(H.permit(after)?'工期 +50%':'免延长',H.permit(after)?'red':'green'))+
   (p===3?pair('政府优先采购 · '+(h.extra?50:25)+'%',label(fab.delivered?'每周交付 '+fab.delivered+' 卡':'未供货，按原案征用','gold')):'')+
-  (p===2?noteLine(exempt?'免费服务达标，改回收费后恢复征用。':'免费开放私人导师或生物医学，所在行业用户需 ≥1M。'):'')+
+  (p===2?noteLine(exempt?'免费服务达标，改回收费后恢复征用。':'免费开放私人导师、职业教育、生物医学或公共服务中的一项，所在行业用户需 ≥1M。'):'')+
   (held?noteLine('扣除征用后，公司可调配 '+H.total(after)+' 卡。被征用的卡仍需维护。'):'')+
   (p>=2&&h.fast?noteLine('符合豁免条件的企业可按原工期建设。'):'')+'</div>'
 }
@@ -100,7 +100,7 @@ function hearingView(){
  }
  const big=h.tier>=2,plan=h.plan,{yes,rows}=H.ballot(g),amend=plan>=2
  const peers=H.peers(g),ally=peers.find(p=>p.i===h.ally)
- const help=plan===2?[D.PRODUCT.TUTOR,D.PRODUCT.MEDICINE].map(i=>g.lines[i].lv?B('pricing '+i,products[i][0]+' · '+priceName(g.lines[i])+' ›','link'):'').join(''):''
+ const help=plan===2?H.publicProducts.map(i=>g.lines[i].lv?B('pricing '+i,products[i][0]+' · '+priceName(g.lines[i])+' ›','link'):'').join(''):''
  const toggle=(i,on,s)=>B('assembly '+i,(on?'✓ ':'＋ ')+s,'btn compact'+(on?' picked':''))
  const actions=big&&h.signed?'<div class="hTools">'+
   (amend?toggle(2,h.fast,'豁免企业按原工期建设'):'')+
