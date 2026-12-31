@@ -46,10 +46,10 @@ const {chromium}=require('playwright')
   await click('startCivil')
   assert.match(await modal(),/发起者/)
   await p.reload()
-  assert.match(await heading(),/最后一张采购单/)
+  assert.match(await heading(),/最后一份工资/)
   await click('answer 1')
   await click('civil')
-  assert.match(await modal(),/第 164 周/)
+  assert.match(await modal(),/第 162 周/)
   await click('close')
   await p.setViewportSize({width:390,height:844})
   await visit('deadline')
@@ -62,7 +62,7 @@ const {chromium}=require('playwright')
   assert.match(await modal(),/挑战者/)
   await fits()
   await click('answer 1')
-  for(const [act,k] of [[1,2],[2,2],[3,null]]){
+  for(const [act,k] of [[1,0],[2,1]]){
    // Settle unrelated events via the normal engine and open each real decision.
    await p.evaluate(()=>{
     dialog.close()
@@ -76,11 +76,32 @@ const {chromium}=require('playwright')
    if(k!==null)await click('answer '+k)
   }
   assert.match(await heading(),/大胜/)
-  assert.match(await modal(),/替代方案/)
+  assert.match(await modal(),/出资接手全国订单/)
   await p.reload()
   assert.match(await heading(),/大胜/)
   await visit('initiate')
   assert.match(await modal(),/发起者/)
+  for(const [slot,action,expected] of [
+   ['legion','派出机械军团','企业主权'],['counterbid','出资接手全国订单','大胜'],
+   ['kingmakers','请商业联盟动员议员'],['abundance','开放无人工厂']
+  ]){
+   if(slot==='kingmakers')await p.setViewportSize({width:1366,height:820})
+   await visit(slot)
+   await fits()
+   assert.ok(await p.locator('#content .finaleArt').evaluate(c=>c.getContext('2d').getImageData(10,10,1,1).data[3]===255))
+   if(slot==='kingmakers'){
+    await p.locator('.civTrack summary').click()
+    assert.match(await modal(),/51 席通过/)
+    await fits()
+   }
+   await p.locator('#content .civOption').filter({hasText:action}).click()
+   if(expected){
+    assert.ok((await heading()).includes(expected))
+    await fits()
+    await p.reload()
+    assert.ok((await heading()).includes(expected))
+   }else assert.ok(await p.evaluate(a=>g.civil.final.choices.at(-1).title===a,action))
+  }
   assert.deepEqual(errors,[])
   console.log('Civilization race, bid confirmation, challenger takeover, mobile layout and isolated saves passed')
  }finally{await b.close()}

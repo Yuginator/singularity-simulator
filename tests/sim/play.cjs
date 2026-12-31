@@ -22,8 +22,10 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
    const q=g.queue[0]
    if(claim&&q.kind==='civil'&&!q.notice){
     // Keep the supply chain independent and bid against an incumbent if qualified.
-    const choice=g.civil.final.firm?[1,2,2]:[1,1,0]
-    if(D.choose(g,choice[q.act]))continue
+    const options=D.civilization.scene(g).options
+    const priorities=[['open','fund'],['pledge','witness'],['strike','legion',...(g.civil.final.firm?['buyout']:[]),'accept']]
+    const choice=priorities[q.act].map(id=>options.findIndex(o=>o.id===id&&!o.why)).find(i=>i>=0)
+    if(choice!=null&&D.choose(g,choice))continue
    }
    if(!D.choose(g,0)&&!D.choose(g,1))throw Error('stuck')
   }

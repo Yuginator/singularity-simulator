@@ -66,41 +66,115 @@ function drain(g,choices=[],acts=[]){
  assert.ok(D.tick(x))
  assert.ok(!x.civil.bid)
 }
+function nextAct(g){
+ for(let i=0;i<60&&!g.end;i++){
+  if(!g.queue.length)assert.ok(D.tick(g))
+  else if(g.queue[0].kind==='civil')return
+  else assert.ok([0,1,2,3].some(k=>D.choose(g,k)))
+ }
+ assert.fail('no next decision')
+}
+const index=(g,id)=>C.scene(g).options.findIndex(o=>o.id===id)
+function take(g,id){
+ const k=index(g,id)
+ assert.ok(k>=0&&D.choose(g,k),id)
+ if(!g.end)nextAct(g)
+}
 {
  const g=trial(51)
  g.cash=3
- assert.equal(D.choose(g,1),false)
+ assert.equal(D.choose(g,index(g,'fund')),false)
  assert.equal(g.cash,3)
  assert.equal(g.civil.final.choices.length,0)
- assert.ok(D.choose(g,0))
- g.stage=2
- g.civil.final.choices.push(1)
- g.queue.push({kind:'civil',act:2})
- assert.equal(D.choose(g,2),false)
- assert.ok(D.choose(g,0))
+ assert.equal(D.choose(g,index(g,'open')),false)
+ g.cash=g.civil.final.assets.conversion+100
+ take(g,'open')
+ assert.equal(g.lines[P.FACTORY].price,0)
+ assert.equal(D.choose(g,index(g,'pledge')),false)
+ take(g,'speak')
+ assert.equal(D.choose(g,index(g,'buyout')),false)
+ take(g,'accept')
+}
+{
+ const a=trial(53),b=reload(a),c=reload(a)
+ take(a,'speak')
+ assert.ok(!a.civil.final.vote.passed&&index(a,'strike')>=0)
+ take(b,'ally-business')
+ assert.ok(b.civil.final.vote.yes>a.civil.final.vote.yes)
+ assert.equal(index(b,'strike'),-1)
+ take(c,'pledge')
+ assert.ok(c.civil.final.vote.passed)
+ take(a,'strike')
+ assert.equal(a.ending,0)
+}
+{
+ const g=trial(54),total=D.brigades(g)
+ assert.ok(total>0)
+ take(g,'legion')
+ assert.equal(D.brigades(g),0)
+ assert.equal(g.civil.final.deployed,total)
+ const x=trial(54)
+ for(const m of x.markets)m.relief=true
+ assert.equal(index(x,'legion'),-1)
+}
+{
+ const g=trial(51)
+ g.support=10;g.unemployment=6
+ take(g,'contracts')
+ take(g,'speak')
+ assert.ok(g.civil.final.vote.passed)
+ assert.equal(index(g,'buyout'),-1)
+ take(g,'accept')
+ assert.equal(g.end,'defeat')
+}
+{
+ const g=trial(49)
+ assert.ok(C.launch(g))
+ const base=C.forecast(g)
+ g.laws.push(2)
+ assert.ok(C.forecast(g).yes<base.yes)
+ g.civil.final={start:g.week-8,firm:0,choices:[0]}
+ g.queue[0].act=1
+ const first=reload(g)
+ assert.equal(first.queue[0].act,0)
+ assert.equal(reload(first).queue.length,1)
 }
 const outcomes=new Set()
-for(const id of [49,51]){
- const n=id===49?2:3
- for(let a=0;a<n;a++)for(let b=0;b<n;b++)for(let c=0;c<n;c++){
-  let g=trial(id)
-  if(id===49)assert.ok(C.launch(g))
-  const acts=[]
-  for(let t=0;t<24;t++){
-   if(t===8)g=reload(g)
-   drain(g,[a,b,c],acts)
-   assert.ok(D.tick(g))
-  }
-  assert.deepEqual(acts,[0,8,16])
-  assert.deepEqual(g.civil.final.choices,[a,b,c])
-  assert.ok(g.end&&g.civil.final.result)
+let paths=0
+function explore(g){
+ const f=g.civil.final
+ if(g.end){
+  assert.equal(f.choices.length,3)
   assert.equal(g.queue.length,0)
   assert.equal(D.tick(g),false)
   assert.deepEqual(reload(g).civil,g.civil)
-  outcomes.add(g.end==='won'?g.ending:g.end)
+  outcomes.add(g.end==='won'?f.result.kind+g.ending:g.end)
+  paths++
+  return
  }
+ const act=f.choices.length
+ assert.equal(g.week-f.start,act*6)
+ assert.equal(g.queue[0].act,act)
+ assert.equal(!!f.vote,act===2)
+ const v=C.forecast(g)
+ assert.equal(v.rows.reduce((n,r)=>n+r.total,0),100)
+ assert.equal(v.passed,v.yes>=51)
+ C.scene(g).options.forEach((o,k)=>{
+  if(o.why)return
+  const x=reload(g)
+  assert.ok(D.choose(x,k),o.id)
+  assert.equal(x.civil.final.choices[act].id,o.id)
+  assert.ok(Math.abs(g.cash-o.cost-x.cash)<.01)
+  if(act<2)nextAct(x)
+  explore(x)
+ })
 }
-assert.deepEqual(outcomes,new Set([0,1,'joint','independent','deadlock','defeat','collapse']))
+for(const id of [49,51,52,53,54,55]){
+ const g=trial(id)
+ if(id===49)assert.ok(C.launch(g))
+ explore(g)
+}
+for(const kind of ['takeover0','takeover1','sovereign0','independent','joint','treaty','nationalized','collapse'])assert.ok(outcomes.has(kind),kind)
 // A normal rival, with no injected project or countdown, must fund and launch its own bid.
 {
  const g=D.fresh(149)
@@ -114,4 +188,4 @@ assert.deepEqual(outcomes,new Set([0,1,'joint','independent','deadlock','defeat'
  assert.ok(g.civil.final.firm>0)
  assert.equal(payments,24)
 }
-console.log('Progress, two-way race, timeline, all 35 decision paths and 7 outcomes passed')
+console.log('Race, three acts,',paths,'decision paths passed.',[...outcomes])

@@ -394,7 +394,7 @@ function move(g,i,k){
 // Missing values in a pre-expansion company imply no prior orders or conversions.
 const cities=['霓虹港','万卷城','长生湾','熔炉城','天穹站','首都区','星光湾']
 const garrisoned=(g,i)=>!!g.markets[i].garrison
-const brigades=g=>lv(g,PRODUCT.LEGION)>0?Math.max(0,1+Math.floor((g.lines[PRODUCT.LEGION].weeks||0)/3)-g.markets.filter(m=>m.garrison||m.relief).length):0
+const brigades=g=>lv(g,PRODUCT.LEGION)>0&&!g.civil?.final?.deployed?Math.max(0,1+Math.floor((g.lines[PRODUCT.LEGION].weeks||0)/3)-g.markets.filter(m=>m.garrison||m.relief).length):0
 const patients=(g,social)=>lv(g,PRODUCT.MEDICINE)>=2?Math.floor((social||economic(g).social).coverage[PRODUCT.MEDICINE]*10000):0
 // All customer counts use the simulation's existing 10,000-person market sample.
 const faithful=g=>lv(g,PRODUCT.HIVE)>0?Math.min(g.lines[PRODUCT.COMPANION].faithful||0,Math.floor(g.markets[MARKET.INFORMATION].share*g.markets[MARKET.INFORMATION].use)):0
@@ -1289,7 +1289,6 @@ function choose(g,k){
   spend(g,12);g.skills[SKILL.ALIGNMENT]+=8;g.control+=5
  }
  g.queue.shift();discover(g);checkMilestones(g);update(g);releaseStalled(g);checkEnd(g)
- if(q.kind==='bridge')civilization.finish(g)
  return true
 }
 function adopt(g,id){
@@ -1404,7 +1403,7 @@ const council=(typeof module!=='undefined'?require('./systems/legislation.js'):L
 const parliament=(typeof module!=='undefined'?require('./systems/parliament.js'):Parliament)({
  council,factions,hearing,cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove
 })
-const civilization=(typeof module!=='undefined'?require('./systems/civilization.js'):Civilization)({PRODUCT,MARKET,cap,log,spend,law,council,factions,endings})
+const civilization=(typeof module!=='undefined'?require('./systems/civilization.js'):Civilization)({PRODUCT,MARKET,cap,log,spend,law,council,factions,tree,intent,brigades,economic,pricing:()=>pricing})
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
  civilization,audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,hearing,releaseStalled,
  relations:(...args)=>cooperation.relations(...args)
@@ -1454,11 +1453,16 @@ const launches = (typeof module !== 'undefined' ? require('./systems/launches.js
 const enterprise=(typeof module!=='undefined'?require('./enterprise.js'):Enterprise)({
  tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,post,founders,react,leave,title,monopoly,world,products,recordMove
 })
-const restore = (typeof module !== 'undefined' ? require('./core/migrate.js') : SaveMigration)({
+const restoreCompany = (typeof module !== 'undefined' ? require('./core/migrate.js') : SaveMigration)({
   log, openingDate, planDefaults, rights, initTalent, discover, initRivals,
   initPortfolios, maxLevel, initShares, migrateCapital, enterprise, all, title,
   leadership,job, prepareRenewal, releaseStalled, PRODUCT, MARKET, audience, productJob, products, skills, markets, rivalCount
 })
+function restore(data){
+ const g=restoreCompany(data)
+ if(g)civilization.resume(g)
+ return g
+}
 const advanceWeek = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
  arrive:g=>{capacity.arrive(g);capitalWeek(g)}, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
  mind, discover, rivalProducts, settleRace:g=>intelligence.settle(g,recordMove,log), checkMilestones, enterprise, closeQuarter,

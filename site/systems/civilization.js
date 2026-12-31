@@ -1,7 +1,7 @@
 // Firm 0 is the player. Everyone races on the same industrial market.
 // Only this project can enter the finale. A public bid is reversible until launch.
-function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,endings}){
- const notice=8,span=24,buildWeeks=24
+function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,intent,brigades,economic,pricing}){
+ const notice=8,span=12,buildWeeks=24
  const init=g=>g.civil??={progress:[0,...g.foes.map(()=>0)]}
  const name=(g,i)=>i?g.foes[i-1].profile.brand[0]:g.company.name
  function status(g,i=0){
@@ -43,10 +43,25 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,endin
  function start(g,firm){
   const c=init(g)
   const shared=!!firm&&(g.foes[firm-1].ethos.active.includes(2)||law(g,5))
-  c.final={firm,start:g.week,shared,choices:[]}
+  const s=status(g)
+  const factory=s.factory&&!g.premieres?.some(d=>d.id===P.FACTORY&&d.level===1)
+  const conversion=factory&&pricing().tier(g.lines[P.FACTORY])?Math.round(economic(g).outputs[MARKET.INDUSTRY].sales*6):0
+  // Set the scale of both offers now. Spending in act I cannot cheapen the final buyout.
+  c.final={firm,start:g.week,shared,choices:[],reserve:Math.max(100000,Math.round(g.cash)),
+   assets:{factory,conversion,legion:!!g.lines[P.LEGION].lv,companion:g.lines[P.COMPANION].lv>=2,
+    bid:s.stage===3&&s.built&&s.progress>=80,share:g.markets[MARKET.INDUSTRY].share}}
   delete c.bid
   g.queue.push({kind:'civil',act:0})
-  log(g,'终局',name(g,firm)+'启动了全自动经济。24 周后，议会决定谁能接管供应。')
+  log(g,'终局',name(g,firm)+'启动了全自动经济。12 周后，决定全国供应权的归属。')
+ }
+ // Numeric 24-week decisions have no equivalent in the new hearing.
+ // Retain the company and sponsor, and reopen act I once for unfinished games.
+ function resume(g){
+  const f=g.civil?.final
+  if(f&&!f.assets&&!g.end){
+   g.queue=g.queue.filter(q=>q.kind!=='civil')
+   start(g,f.firm)
+  }
  }
  function launch(g){
   if(blocked(g))return false
@@ -58,10 +73,13 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,endin
   const f=g.civil?.final
   if(f){
    g.civil.last=g.week
-   if(f.firm)g.civil.progress[0]+=status(g).delta
    const elapsed=g.week-f.start
-   if(elapsed>=span)return finish(g)
-   if(elapsed===8||elapsed===16)g.queue.push({kind:'civil',act:elapsed/8})
+   if(elapsed>=span&&f.choices.length===2){
+    f.vote=forecast(g)
+    log(g,'终局','全国供给授权案获 '+f.vote.yes+' 票，'+(f.vote.passed?'通过。':'未通过。'))
+    // Insolvency still takes precedence. No routine event can postpone the last decision.
+    g.queue.splice(g.queue[0]?.kind==='bridge'?1:0,0,{kind:'civil',act:2})
+   }else if(elapsed>=span/2&&f.choices.length===1)g.queue.push({kind:'civil',act:1})
    return
   }
   if(!g.civil&&g.lines[P.CODE].lv<3&&!g.foes.some(r=>r.portfolio.some(t=>t.id===P.CODE&&t.lv>=3)))return
@@ -88,50 +106,132 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,endin
    if(!first)g.queue.push({kind:'civil',notice:threshold})
   }
  }
- // All three acts use the same queue as hearings. Option zero is always affordable.
+ const proposal=g=>{
+  const f=g.civil.final
+  return '授权'+name(g,f.firm)+'独家调度全国的工厂和配送网络，'+(f.shared?'基本物资免费领取。':'优先供应付费客户。')
+ }
+ // Existing 100-seat parliament. A friendly faction can mobilize its own
+ // undecided delegates, never buy the votes of a group fundamentally opposed.
+ function forecast(g){
+  const f=g.civil.final
+  if(f.vote)return f.vote
+  const {firm,shared}=f,s=status(g,firm),side=firm?-1:1
+  const positions=shared?{business:-2,labour:2,civic:1,research:1,safety:-1,security:-1}:
+   {business:2,labour:-2,civic:-1,research:0,safety:-1,security:1}
+  const hardship=Math.round(Math.max(0,g.unemployment-10)*(law(g,5)?.15:.4))
+  const policy=shared?(law(g,5)?4:0)+(law(g,3)?2:0):-hardship-(law(g,0)?4:0)
+  const mandate=cap(Math.round((g.support-50)/5),-7,7)
+  // Under the Fair Markets Act a large footprint is evidence against exclusivity.
+  const monopoly=law(g,2)
+  const access=monopoly?-Math.min(9,Math.round(s.coverage/4)):cap(Math.round(s.coverage/3),0,9)
+  const scrutiny=Math.round((firm?g.foes[firm-1].reg:g.reg)/14)
+  const swing=access+policy-scrutiny+side*(mandate+(f.choices[1]?.votes||0))
+  const {rows}=council.tally(g,{positions},swing)
+  for(const r of rows){
+   // A call for help spends the relationship, but the promised delegates stay.
+   const ally=f.choices[1]?.group===r.id
+   const trust=ally?f.choices[1].trust:r.score
+   if(Math.abs(r.dir)<2||ally){
+    const shift=(Math.abs(r.dir)<2?Math.round(trust*r.total/500):0)+(ally?Math.ceil(r.total*.42):0)
+    r.yes=cap(r.yes+side*shift,0,r.total)
+   }
+  }
+  const invalid=s.closed?'发起方已停运':s.coverage<1?'发起方的工商业覆盖率低于 1%':''
+  const yes=invalid?0:rows.reduce((n,r)=>n+r.yes,0)
+  return {yes,passed:yes>=51,invalid,rows,monopoly}
+ }
  function scene(g){
   const f=g.civil.final,rival=f.firm,n=name(g,rival),act=f.choices.length
-  const option=(title,detail,changes={},cost=0,why='')=>({title,detail,changes,cost,why:why||(cost>g.cash?'资金不足':'')})
-  const fund=Math.max(500,Math.round(g.cash*.08))
-  if(!act)return rival?{
-   title:'最后一张采购单',story:n+'要把全国的采购单交给自家模型。老客户打来电话，问你能不能保住第二条供货渠道。',
-   options:[option('要求公开采购记录','争取公民和安全派支持，阻止独家接管。',{civic:20,safety:14,business:-10}),
-    option('接下备用订单','为独立供货做准备。最终竞标仍需奇点和全自动经济。',{business:18,security:14},fund),
-    option('接入对方的供应网','替对方承接订单，争取共同经营。',{business:12,labour:-8})]
-  }:{
-   title:'最后一张采购单',story:'第一批商店交出了采购权。仓库能在一夜之间换成无人值守，工会要求你给夜班工人留条退路。',
-   options:[option('一夜换班','加快接管，失业率上升，工会将反对。',{business:22,labour:-28,civic:-10}),
-    option('出资安置工人','保留人工交接，缓解失业，争取工会支持。',{labour:24,civic:12,business:-10},fund)]
+  const groups=factions.overview(g),relation=id=>groups.find(x=>x.id===id).score
+  const options=[]
+  const add=(id,title,detail,props={})=>{
+   const cost=props.cost||0
+   options.push({id,title,detail,cost,...props,why:cost>0&&cost>g.cash?'资金不足':props.why||''})
   }
-  if(act===1)return rival?{
-   title:'谁来签收',story:n+(f.shared?'答应免费供应基本物资。':'打算把食品和用电绑进同一份付费合约。')+'议会要求你提交证词。',
-   options:[option('公布断供风险','要求保留独立供应商，削弱对手的提案。',{safety:18,civic:14,business:-10}),
-    option('为对手担保','共同承担保供责任，提高对方的通过率。',{business:18,security:12,labour:-10}),
-    option('开放自家调度系统','争取独立竞标的支持，分流对手订单。',{research:24,civic:15},fund)]
-  }:{
-   title:'第一张零元账单',story:'一座城的仓库已经装满，失去工资的人却买不起晚饭。今晚的配送车该开去哪儿？',
-   options:[option('按合同配送','优先付费客户，争取商业联盟支持。失业越高，反对越强。',{business:22,security:10,labour:-16}),
-    option('免费供应基本物资','公司承担配送费。工会支持普惠供应，商业联盟反对。',{labour:24,civic:20,business:-20},fund)]
+  if(act===0){
+   add('contracts',rival?'保住现有订单':'只按合同发货','保留现金和定价权。商业联盟支持你，工会反对。',{changes:{business:18,labour:-20},support:-9})
+   add('fund','替失业家庭付账','用现金补贴食品和电费，保留收费。工会支持你，留给最后谈判的钱会少一些。',
+    {cost:Math.round(f.reserve*.48),changes:{labour:35,civic:15},support:14})
+   if(f.assets.factory)add('open','开放无人工厂',(f.assets.conversion?'买断现有合同，':'')+'基本物资免费。无人工厂停止收费，商业联盟反对。',{cost:f.assets.conversion,changes:{business:-38,labour:35,civic:24},support:18})
+   if(f.assets.companion&&g.markets[MARKET.INFORMATION].share>=15)
+    add('voices','请 AI 伴侣联系用户','让老用户公开声援公司。公民权益联盟质疑你滥用私人对话。',{changes:{civic:-32,safety:-15},support:10})
+   return {title:'最后一份工资',story:rival?n+'申请独家调度全国生产。市长打来电话，问你愿不愿意在他们的网络之外，留一条买得到食物的路。':
+    '最后一批夜班工人领走了遣散费。第二天，流水线照常开工。面包堆到了仓库门口，街对面的超市却一单也没卖出去。',
+    quote:rival?'一旦他们拿到独家授权，我们的订单就得经过他们。':'第一辆车已经装满了。要等付款到账再发车吗？',options}
   }
-  const why=blockedBid(g)
-  return rival?{
-   title:'最后的经营权',story:'议会只会批准一份方案。你可以继续阻止对手，也可以拿出自己的供应方案。',
-   options:[option('要求否决','若对手未获 51 席，保住独立经营权。',{safety:12,civic:10}),
-    option('签署共同经营协议','转而支持对手。通过后保留席位，交出定价权。',{business:12}),
-    option('提交替代方案','沿用对方的分配方式，改用自家模型。票数须过半且领先。',{research:10},0,why)]
-  }:{
-   title:'谁能按下暂停键',story:'最后一座人工调度中心即将关闭。议会要求在合同里写清，一旦系统出错，谁能让它停下来？',
-   options:[option('只交给星核','争取独立接管。未拿到 51 席，接管就会失败。',{business:10,safety:-18}),
-    option('保留公共否决权','更容易通过。即使成功，也须与议会共同治理。',{safety:22,civic:18})]
+  const v=forecast(g)
+  if(act===1){
+   const direction=rival?'反对':'支持'
+   add('speak',rival?'亲自反对独家授权':'亲自为提案辩护','保留资金和人情，接受现有票势。')
+   const loyal=g.team.filter(k=>g.morale[k].value>=75&&!g.boardOnly.includes(k))
+   if(loyal.length){
+    const k=loyal.sort((a,b)=>g.morale[b].value-g.morale[a].value)[0]
+    add('witness','请'+g.candidates[k][0]+'出席作证','合伙人愿意用个人声誉担保。争取摇摆票，满意度下降 20。',{witness:k,votes:5})
+   }
+   for(const r of v.rows.filter(r=>r.score>=40&&(rival?r.dir<2:r.dir>-2)).sort((a,b)=>b.total-a.total).slice(0,3)){
+    const amount=Math.min(rival?r.yes:r.total-r.yes,Math.ceil(r.total*.42))
+    if(!amount)continue
+    const fallback=r.id==='business'&&f.assets.share>=40?'联手签长期合约':r.id==='security'?'请他们介入谈判':''
+    const warning=fallback&&r.score>=50&&r.score<90?'若提案被否决，可能无法再'+fallback+'。':''
+    add('ally-'+r.id,'请'+r.name+'动员议员','争取最多 '+amount+' 票'+direction+'提案。'+warning,
+     {group:r.id,trust:r.score,changes:{[r.id]:-40}})
+   }
+   add('pledge','押上履约保证金','为'+(rival?'独立供应商':'全国配送')+'承担违约损失，争取 7 张摇摆票。保证金不退。',{votes:7,cost:Math.round(f.reserve*.28)})
+   const opening={
+    open:'六周来，超市的小票上，面包的价格一直是零。',
+    contracts:'门外，失业工人举着没能兑现的购物清单。',
+    fund:'听证桌上摊着一叠电费单，付款人全是你。',
+    voices:'会场大屏上，用户的声援和隐私投诉交替滚动。'
+   }[f.choices[0].id]
+   return {title:'国会听证会',story:opening+(rival?'听证席上，'+n+'的代表把全国配送图投上屏幕。图上没有第二家供应商。你还有一次发言机会。':
+    '议长把一把仓库钥匙放到你面前。“今天你可以决定谁先拿到面包。明天，谁有权让你停下来？”'),
+    quote:rival?'我们需要他们投反对票。':'他们在等你找人担保。',options}
   }
+  const pass=v.passed,canRun=!rival||f.assets.bid
+  const cost=Math.round(f.reserve*.65)
+  const army=f.assets.legion&&brigades(g)>0&&!tree.has(g,14)
+  if(rival){
+   add('accept',pass?'签下分包合同':'保留独立经营权',pass?'接受对方定价，从此替他们履约。':'议会拒绝独家授权，你保住了自己的客户。',{outcome:pass?'defeat':'independent'})
+  }else{
+   add('accept',pass?'把钥匙交给'+g.name:'交出调度权',pass?'执行授权案，放弃人类最后的否决权。':'政府接管调度中心，公司退出全国供给。',{outcome:pass?'takeover':'nationalized'})
+   if(pass)add('joint','保留人类否决权','由议会保留停机钥匙，公司继续负责供应。',{outcome:'joint'})
+  }
+  if(rival||!pass){
+   if(canRun&&!pass&&status(g).coverage>=1){
+    add('buyout',rival?'出资接手全国订单':'出资签下特别协议',rival?'兑现备用供货承诺。买下被撤销的合同，交给自家 AI 调度。':'用现金买断供应合同，政府保留监督权，调度权归公司。',{cost,outcome:rival?'takeover':'treaty'})
+    if(f.assets.share>=40&&relation('business')>=50)
+     add('strike','让企业客户集体签约','商业联盟兑现承诺。绕过独家授权，靠长期合约掌握全国订单。',{changes:{business:-50},outcome:'takeover'})
+   }
+   if(relation('security')>=50)
+    add('shield','请国家安全集团介入','动用最后的人情。换取联合经营权，政府持有停机钥匙。',{changes:{security:-50},outcome:'joint'})
+   if(army&&canRun)add('legion','派出机械军团','动用所有待命军团，强行接管调度中心。议会不再有否决权。',{changes:{civic:-80,labour:-55},outcome:'sovereign'})
+   if(canRun&&!pass)add('delegate','让'+g.name+'做最后的决定',['它想公开调度系统，让所有人参与研究。','它想把停机钥匙留在人类手里。','它拒绝交还调度权。各地已准备断开连接。'][intent(g)],{outcome:'delegate'})
+  }
+  return {title:'最后的命令',story:rival?(pass?n+'拿到了独家授权。午夜一过，你的每张订单都必须经过它的系统。':'议长宣布否决。'+n+'的代表离席了，几十家供应商同时拨通了你的电话。'):
+   (pass?'授权书已经送到。议长留下两把钥匙，一把启动全国调度，另一把能让它停下来。':'政府接管令贴上了总部大门。楼下的车队已经熄火，董事们在等你的最后一道命令。'),
+   quote:pass?(rival?'如果签字，以后我们就得听他们的。':'零点到了。你还要留一把钥匙吗？'):'表决结束了。仓库的门还在我们手里。',options}
  }
- function blockedBid(g){
-  const s=status(g)
-  return s.need|| (s.progress<80?'文明进度需达到 80%':s.coverage<1?'工商业覆盖率需达到 1%':'')
+ function resolve(g,o){
+  const f=g.civil.final
+  let kind=o.outcome
+  if(kind==='delegate'){
+   g.control=0
+   kind=intent(g)===0?'commons':intent(g)===1?'joint':'collapse'
+  }
+  if(kind==='sovereign'){
+   f.deployed=brigades(g)
+   g.reg=100;g.support=cap(g.support-35)
+  }
+  const won=kind==='takeover'||kind==='sovereign'
+  f.result={kind,yes:f.vote.yes}
+  if(won){g.ending=Number(kind==='takeover'&&(f.firm?f.choices[0].id==='open':f.shared));g.control=0}
+  g.end=won?'won':kind
+  g.queue=[]
+  log(g,'终局',o.title)
  }
  function answer(g,k){
   const q=g.queue[0]
-  if(q?.kind!=='civil'||g.end)return false
+  if(q?.kind!=='civil'||g.end||!Number.isInteger(k))return false
   if(q.notice){
    if(k!==0)return false
    g.queue.shift()
@@ -139,63 +239,25 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,endin
   }
   const f=g.civil.final
   if(q.act!==f.choices.length)return false
-  if(!Number.isInteger(k))return false
   const o=scene(g).options[k]
   if(!o||o.why)return false
   g.queue.shift()
   if(o.cost)spend(g,o.cost)
-  f.choices.push(k)
-  if(!f.firm&&q.act===1)f.shared=k===1
-  if(!q.act&&!f.firm)g.unemployment=cap(g.unemployment+(k===0?4:-2),2,85)
-  if(q.act===1&&!f.firm)g.support=cap(g.support+(k===1?8:-5))
-  factions.record(g,{week:g.week,type:'memory',label:o.title,changes:o.changes})
-  log(g,'终局',o.title)
+  if(o.support)g.support=cap(g.support+o.support)
+  if(o.witness!=null)g.morale[o.witness].value-=20
+  if(o.changes)factions.record(g,{week:g.week,type:'lasting',label:o.title,changes:o.changes})
+  if(o.id==='open'){
+   pricing().set(g.lines[P.FACTORY],0,g.week,span+1)
+   if(!f.firm)f.shared=true
+  }
+  f.choices.push(o)
+  if(q.act===2)resolve(g,o)
+  else{
+   g.speech=q.act===0?'我记住了。六周后，国会见。':'六周后，议会公布结果。'
+   log(g,'终局',o.title)
+  }
   return true
  }
- // Project the same 100 seats for each side of the proposed transfer.
- function forecast(g){
-  const f=g.civil.final,[first,second,last]=f.choices
-  const rival=f.firm,shared=f.shared
-  const positions=shared?{business:-2,labour:2,civic:1,research:1,safety:0,security:-1}:
-   {business:2,labour:-2,civic:-1,research:0,safety:-1,security:1}
-  const seats=factions.overview(g)
-  const trust=groups=>Math.round(seats.reduce((v,r)=>v+(groups.includes(r.id)?r.score*r.weight/200:0),0))
-  const ally=trust(shared?['labour','civic','research']:['business','security','research'])
-  const opposition=trust(['safety','civic','labour'])
-  const s=status(g,rival)
-  const access=cap(Math.round(s.coverage/3),0,8)-3
-  const hardship=Math.round(Math.max(0,g.unemployment-10)*(law(g,5)?.15:.4))
-  const policy=shared?(law(g,5)?4:0)+(law(g,3)?2:0):-hardship-(law(g,0)?4:0)
-  const mandate=cap(Math.round((g.support-50)/6),-7,7)
-  const influence=rival?(first===0?-4:first===2?4:0)+(second===1?6:second===0?-5:second===2?-3:0)+
-   (last===1?7:last===0?-4:0)-opposition-Math.round(g.foes[rival-1].reg/15):
-   ally+mandate+(first===0?3:0)+(last===1?2:-7)-Math.round(g.reg/15)
-  const ballot=council.tally(g,{positions},access+policy+influence)
-  const yes=s.closed||s.coverage<1?0:ballot.yes
-  // A counterbid first has to displace the incumbent, then win ratification.
-  const counter=rival&&!blockedBid(g)?council.tally(g,{positions},
-   mandate+ally+cap(Math.round(status(g).coverage/3),0,8)-14+policy+(first===1?7:0)+(second===2?6:0)).yes:0
-  return {yes,counter,shared,access,policy,influence,coverage:s.coverage,closed:s.closed}
- }
- // A last-week bridge round has priority over ratification.
- function finish(g){
-  if(g.end||g.cash<0||!g.civil?.final||g.week-g.civil.final.start<span)return
-
-  const f=g.civil.final,[,,last]=f.choices,{yes,counter,shared}=forecast(g)
-  let kind
-  if(f.firm&&last===2&&counter>=51&&counter>yes)kind='takeover'
-  else if(yes>=51)kind=last===1?'joint':f.firm?'defeat':'takeover'
-  else if(f.firm&&last===0)kind='independent'
-  else kind=yes<40?'collapse':'deadlock'
-  f.result={kind,yes,counter}
-  if(kind==='takeover'){
-   g.ending=Number(shared)
-   g.control=0
-   g.end='won'
-  }else g.end=kind
-  g.queue=[]
-  log(g,'终局',kind==='takeover'?endings[g.ending][0]:'接管提案获 '+yes+' 席。')
- }
- return {init,status,name,leaders,blocked,launch,finish,weekly,scene,answer,forecast,investment,notice,span}
+ return {init,status,name,leaders,blocked,launch,resume,weekly,scene,answer,forecast,proposal,investment,notice,span}
 }
 if(typeof module!=='undefined')module.exports=Civilization

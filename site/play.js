@@ -1,5 +1,5 @@
 'use strict'
-const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals','race','cloud','hearing-start','hearing-star','hearing-giant','hearing-fab','factions','audit','leak','sponsor','coalition','crisis','state-fund','directors','branches','economy','initiate','deadline','challenge']
+const trialNames=['','agi','asi','discovery','markets','capital','founding','studio','future','plots','singularity','quarter','launch','interview','negotiation','hire','salary','chronicle','prices','partners','size','debut','workshop','compute','society','parliament','living','ideas','video','chips','hardware','leads','rivals','race','cloud','hearing-start','hearing-star','hearing-giant','hearing-fab','factions','audit','leak','sponsor','coalition','crisis','state-fund','directors','branches','economy','initiate','deadline','challenge','abundance','kingmakers','legion','counterbid']
 const trial=trialNames.indexOf(new URLSearchParams(location.search).get('trial')?.replace(/^god$/,'singularity').replace(/^rivalry$/,'prices'))
 const interviewTrial=({13:4,14:4,15:4,16:3})[trial]
 const saveKey=id=>'adventIV.network.6'+(id>0?'.trial'+id:'')
@@ -11,7 +11,7 @@ let devMode=false
 try{devMode=localStorage.getItem(modeKey)==='1'}catch{}
 const slotName=s=>devMode?s.name:({1:'AGI',2:'ASI',8:'ASI · 多线运营',10:'奇点'})[s.id]
 const trialSlot=checkpoints.find(s=>s.id===trial)
-const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手',33:'全球首次突破',34:'云算力与工程师',35:'初创企业',36:'明星企业',37:'科技巨头',38:'超级企业',39:'国防订单',40:'用途争议',41:'内部举报',42:'联合提案',43:'芯片与选票',44:'紧急质询',45:'国家战略投资',46:'董事会分歧',47:'四条新产品线',48:'推广自动化',49:'发起接管',50:'最后八周',51:'挑战对手'})[trial]??'创业起点'
+const trialTitle=()=>trialSlot?slotName(trialSlot):({3:'新品竞赛',4:'行业竞争',5:'股权融资',9:'总部工位',11:'季度报告',12:'新品发布',13:'合伙人面试',14:'合伙人面试',15:'带队承诺',16:'周薪谈判',17:'世界编年史',18:'价格战',19:'公司合作',20:'企业规模',21:'首次定价',22:'续研受阻',23:'算力告急',24:'失业潮',25:'议会交锋',26:'全民教育',27:'理念分歧',28:'AI 影像',29:'自研芯片',30:'芯片竞赛',31:'谁来带队',32:'随机对手',33:'全球首次突破',34:'云算力与工程师',35:'初创企业',36:'明星企业',37:'科技巨头',38:'超级企业',39:'国防订单',40:'用途争议',41:'内部举报',42:'联合提案',43:'芯片与选票',44:'紧急质询',45:'国家战略投资',46:'董事会分歧',47:'四条新产品线',48:'推广自动化',49:'发起接管',50:'最后八周',51:'挑战对手',52:'全民供给',53:'商业联盟',54:'机械军团',55:'逆转裁决'})[trial]??'创业起点'
 const trialProduct={8:D.PRODUCT.ECONOMY,28:D.PRODUCT.VIDEO,29:D.PRODUCT.CHIP,31:D.PRODUCT.CHAT,47:D.PRODUCT.RESCUE}[trial]
 const trialPage=trial===45||trial===46?4:[4,19,20,30,32].includes(trial)?3:trial===27?5:[24,25,26,35,36,37,38,39,40,41,42,43,44].includes(trial)?6:
  trialProduct!=null||[3,22].includes(trial)?2:0
@@ -57,6 +57,7 @@ const icons={
 const I=k=>'<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
 const art=(id,n=31)=>'<canvas class="pixel" width="18" height="18" data-art="'+id+'" style="width:'+n+'px;height:'+n+'px"></canvas>'
 function draw(root){
+ root.querySelectorAll('[data-finale]').forEach(finaleArt)
  root.querySelectorAll('[data-assembly]').forEach(assemblyScene)
  root.querySelectorAll('[data-future]').forEach(futureArt)
  root.querySelectorAll('[data-art]').forEach(el=>{
@@ -684,7 +685,7 @@ function done(msg=''){
 }
 function next(automatic=false){
  if(!marketAction(D.tick)){stop();return pending()}
- if(g.reports?.[0]?.week===g.week-1)g.unreadQuarter=g.week-1
+ if(!g.civil?.final&&g.reports?.[0]?.week===g.week-1)g.unreadQuarter=g.week-1
  const final=(g.bulletins||[]).find(b=>b.week===g.week-1&&b.i>=D.labCount&&b.level===D.limit(D.productId(b.i)))
  const net=D.economic(g).net
  const danger=net<0&&g.cash<=Math.max(40,-3*net)
@@ -719,6 +720,7 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
+  ['全民供给 · 第一幕','商业联盟 · 第二幕','机械军团 · 第三幕','挑战者 · 最终裁决'].map((s,i)=>'<a class="link wide gap" href="?trial='+trialNames[52+i]+'">终局 · '+s+' ›</a>').join('')+
   ['推进研发','发起终局','最后八周','挑战对手'].map((s,i)=>'<a class="link wide gap" href="?trial='+trialNames[48+i]+'">全自动经济 · '+s+' ›</a>').join('')+
   '<a href="?trial=state-fund" class="link wide gap">国家战略投资 ›</a><a href="?trial=directors" class="link wide gap">董事会分歧 ›</a>'+
   '<a href="?trial=ideas"  class="link wide gap">理念分歧'+(devMode?' · 脑机接口与机械军团':'')+' ›</a>'+

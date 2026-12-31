@@ -155,7 +155,44 @@ function economyTrial(D,trial){
  if(trial>=50)C.weekly(g)
  return g
 }
+// Play the opening acts through the normal queue so cash, votes and history agree.
+function finaleTrial(D,id){
+ const C=D.civilization,P=D.PRODUCT,g=economyTrial(D,id===55?51:49)
+ const remembered=(label,changes)=>D.factions.record(g,{week:g.week-12,type:'lasting',label,changes})
+ if(id===52){
+  g.unemployment=31
+  g.laws=[3,5]
+  remembered('与工会共建转岗学校',{labour:85,civic:44})
+ }else if(id===53){
+  g.unemployment=21;g.support=56
+  const m=g.markets[D.MARKET.INDUSTRY]
+  m.others=m.others.map(v=>v*40/(100-m.share))
+  m.share=60
+  remembered('十二家企业续签供货合同',{business:32,security:65})
+ }else if(id===54){
+  g.support=18;g.reg=92;g.unemployment=48;g.will=[3,2,12]
+  g.lines[P.DEFENSE].lv=D.limit(P.DEFENSE)
+  Object.assign(g.lines[P.LEGION],{lv:1,weeks:6})
+  D.discover(g,true)
+  remembered('军团进驻产业园',{civic:-60,safety:-60})
+ }else{
+  remembered('签署独立供货公约',{civic:65,security:54})
+ }
+ if(id!==55&&!C.launch(g))throw Error('无法发起终局')
+ const act=[0,1,2,2][id-52]
+ for(let t=0;t<90;t++){
+  const q=g.queue[0]
+  if(!q){if(!D.tick(g))break;continue}
+  if(q.kind==='civil'){
+   if(q.act===act)return g
+   const key=q.act===0?'contracts':id===55?'pledge':'speak'
+   if(!D.choose(g,C.scene(g).options.findIndex(o=>o.id===key)))break
+  }else if(![0,1,2,3].some(k=>D.choose(g,k)))break
+ }
+ throw Error('无法构建终局试玩档 '+id)
+}
 function initialCompany(D,trial){
+ if(trial>=52&&trial<=55)return finaleTrial(D,trial)
  if(trial>=48&&trial<=51)return economyTrial(D,trial)
  if(trial===47){
   const demo=createCheckpoint(D,8)

@@ -26,7 +26,7 @@ function WeeklyCycle({
     // Honor existing follow-ups on their promised date. New situations
     // wait for a quiet week and never fill a slot just because time passed.
     conversation(g)
-    if (g.week >= g.nextEvent && (g.company.follow || (!g.queue.length && g.week % 13))) {
+    if (g.week >= g.nextEvent && (g.company.follow || (!g.civil?.final && !g.queue.length && g.week % 13))) {
       const story = enterprise.draw(g)
       if (story) {
         g.queue.push(story)

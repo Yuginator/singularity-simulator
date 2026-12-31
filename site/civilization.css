@@ -3,6 +3,7 @@
 .civTrack{background:linear-gradient(115deg,#233653,#202540);border:1px solid #485678;border-radius:9px;padding:14px 16px;margin:12px 0}
 .civTrack strong,.civClock .past{color:#69ecd0}
 .civTrack strong{font-size:1.2em}
+.civTrack strong.red,.civOption small.red{color:var(--red)}
 .civTrack .bar{height:9px;margin:10px 0}
 .civTrack small,.civOption small,.civClock small,.civNote{font-size:.9em;color:#bbcbe2;font-weight:400}
 .civWarning{color:#ffdb96;background:#3b3040;border-left:3px solid #ffc36c;padding:10px 14px;line-height:1.6}
@@ -51,4 +52,31 @@
  .racePanel li{font-size:.95em;gap:5px;grid-template-columns:14px 1fr auto}
  .racePanel h3{margin-top:11px;padding-top:9px}
  .racePanel .civWarning{font-size:.92em}
+}
+
+/* Three acts, one irreversible choice per act. */
+dialog:has(.finale){width:min(712px,95vw)}
+.finaleArt{display:block;image-rendering:pixelated;width:100%;height:auto;border-radius:6px;margin:10px 0}
+.finale .civClock{margin:10px 0}
+.finale .civClock span{display:flex;justify-content:center;align-items:center;gap:8px;padding:6px 0}
+.finale .civClock small{margin:0}
+.finale .civStory,.civQuote,.civTrack p{margin:9px 0;line-height:1.55}
+.civQuote{color:#cde2fb}
+.civQuote b{color:var(--mint)}
+.civTrack summary{font-size:13px;color:#afcfec;cursor:pointer}
+.civHeading{padding-top:10px;border-top:1px solid #414968;font-size:14px;color:#becce3}
+.civChoices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.civChoices .civOption{margin:0;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
+.civChoices .civOption .between{color:var(--gold);font-size:13px;flex-wrap:wrap;gap:3px}
+.civChoices .civOption b{color:#f5f2ff;font-size:15px}
+.civChoices .civOption small{font-size:13px}
+.civChoices .civOption:last-child:nth-child(odd){grid-column:1/-1}
+.civHistory{font-size:14px;margin:12px 0;color:#d3dcef}
+.civHistory>div{border-top:1px solid #394464;padding:9px 0}
+@media(max-width:570px){
+ .civChoices{grid-template-columns:1fr}
+ .finale .civClock span{display:block}
+ .civTrack p{font-size:14px}
+ .civHeading{flex-wrap:wrap}
+ .civTrack strong{font-size:1em}
 }
