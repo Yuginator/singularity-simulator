@@ -57,6 +57,7 @@ const icons={
 const I=k=>'<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
 const art=(id,n=31)=>'<canvas class="pixel" width="18" height="18" data-art="'+id+'" style="width:'+n+'px;height:'+n+'px"></canvas>'
 function draw(root){
+ root.querySelectorAll('[data-assembly]').forEach(assemblyScene)
  root.querySelectorAll('[data-future]').forEach(futureArt)
  root.querySelectorAll('[data-art]').forEach(el=>{
   const id=el.dataset.art
@@ -443,23 +444,23 @@ function popup(name,body,locked=false,minimizable=locked){
 }
 function goals(){
  const next=[30,60,90,90][g.stage]
- const progress=g.skills.slice(0,4).map((n,i)=>'<div>'+projectIcon(i,24)+'<b>'+skills[i]+'</b><small>'+n+' / '+next+'</small>'+bar(Math.min(100,n/next*100),n>=next?'green':'blue')+'</div>').join('')
+ const progress=g.skills.slice(0,4).map((n,i)=>'<div><b>'+projectIcon(i,21)+skills[i]+'</b><small>'+n+' / '+next+'</small>'+bar(Math.min(100,n/next*100),n>=next?'green':'blue')+'</div>').join('')
  const handoverBlock=D.canHandover(g)?'':g.end?'本局已结束':g.queue.length?'请先处理当前事件':
   g.cash<0?'请先补足资金缺口':g.control<=0?'人类已失去控制权':g.stage<3?'星核达到奇点后才能接管世界':'请先完成一条结局路线'
  const cards=D.worlds.map(([name,lore,deps,q,...choices],j)=>{
   const id=D.PRODUCT.ECONOMY+j
   if(!devMode&&!D.discovered(g,id))return ''
-  if(!j)return '<section class="routeGoal">'+pair('<b>'+appArt(id,24)+' '+name+'</b>',B('civil','文明进度 '+(g.civil?.progress[0]||0)+'% ›','link'))+
-   (lv(g,id)?noteLine('完成推广后，发起接管并争取议会支持。'):B('destination '+id,'查看项目 ›','link'))+'</section>'
+  if(!j)return '<section class="routeGoal">'+pair('<b>'+appArt(id,24)+' '+name+'</b>',
+   B('civil','文明进度 '+(g.civil?.progress[0]||0)+'% ›','link'))+'</section>'
   const done=lv(g,id)
   return '<section class="routeGoal '+(done?'complete':'')+'">'+pair('<b>'+appArt(id,24)+' '+name+'</b>',
    !done?B('destination '+id,'查看项目 ›','link'):label('已完成','green'))+
-   (done&&(devMode||D.canHandover(g))?'<h3>'+q+'</h3>'+choices.map(([action,title],i)=>B('ending '+(2*j+i),action+(devMode?' · '+title:'')+' ›','btn wide gap',handoverBlock)).join(''):projectLinks(id,0))+'</section>'
+   (done&&(devMode||D.canHandover(g))?'<h3>'+q+'</h3>'+choices.map(([action,title],i)=>B('ending '+(2*j+i),action+(devMode?' · '+title:'')+' ›','btn wide gap',handoverBlock)).join(''):!done&&D.missingProjects(g,id,0).length?projectLinks(id,0):'')+'</section>'
  }).join('')
- return pair('<b>'+term(stages[Math.min(3,g.stage+1)])+'</b>',term('人类控制权')+' '+g.control+'%')+
+ return pair('<b>'+(g.stage<3?'迈向 ':'已达到 ')+term(stages[Math.min(3,g.stage+1)])+'</b>','<span>'+term('人类控制权')+' '+g.control+'%</span>')+
   '<div class="goalSkills">'+progress+'</div>'+
   (g.stage<2&&!devMode?B('page 1','研究院 ›','wide gap'):
-   noteLine(g.stage<3?'完成文明级项目，达到奇点后决定它的用途。':'选择已完成的文明项目，决定下一步。')+
+   (cards?'<h3>已发现的文明项目</h3>':noteLine('继续研发产品，发现文明项目。'))+
    '<div class="outcomes">'+cards+'</div>'+B('combos','研发图谱 ›','wide gap'))
 }
 function endingChoice(id){
@@ -997,7 +998,7 @@ function respond(act,i,k,j){
   case 'civil':return civilPanel()
   case 'civilConfirm':return civilConfirm()
   case 'startCivil':if(!D.civilization.launch(g))return;return done()
-  case 'goal':return g.civil?.final?civilPanel():g.end==='won'?victory():popup(g.stage<2&&!devMode?'研发目标':'让 AI 接管世界',goals())
+  case 'goal':return g.civil?.final?civilPanel():g.end==='won'?victory():popup(g.stage<2&&!devMode?'研发目标':'文明项目',goals())
   case 'handover':if(!D.handover(g,i))return;return done()
   case 'project':if(i!==4||D.tree.progress(g).alignment)return projectForm(i);return
   case 'preset':return unitPreset(i)

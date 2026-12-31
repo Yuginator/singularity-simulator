@@ -10,18 +10,20 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,endin
   const closed=!!r?.business.closed,stage=r?r.stage:g.stage
   const built=r?r.integration>=buildWeeks:!!level(P.ECONOMY)
   const factory=level(P.FACTORY)>0,enterprise=level(P.GOVERNMENT)>=2
-  const [limit,need]=level(P.CODE)<3?[0,'推出 AI 员工']:
-   !factory&&!enterprise?[20,'建成无人工厂或推出 AI 自主经营企业']:
-   !factory||!enterprise?[40,factory?'推出 AI 自主经营企业':'建成无人工厂']:
-   !built?[65,'完成「全自动经济」']:stage<3?[85,'模型达到奇点']:[100,'']
-  const coverage=(r?m.others[i-1]:m.share)*m.use/100
+  // The race panel reads the same gates and weekly modifiers as settlement.
+  const [limit,need,nextLimit]=level(P.CODE)<3?[0,'推出 AI 员工',20]:
+   !factory&&!enterprise?[20,'建成无人工厂或推出 AI 自主经营企业',40]:
+   !factory||!enterprise?[40,factory?'推出 AI 自主经营企业':'建成无人工厂',65]:
+   !built?[65,'完成「全自动经济」',stage<3?85:100]:stage<3?[85,'模型达到奇点',100]:[100,'',100]
+  const share=r?m.others[i-1]:m.share,coverage=share*m.use/100
   const progress=g.civil?.progress[i]||0
   const pressure=(r?r.reg:g.reg)>=70
-  const rate=closed||!limit?-4:coverage<1?-1:1+Number(coverage>=6)+Number(coverage>=15)-Number(pressure)-Number(law(g,0))
+  const limited=law(g,0),reach=coverage<1?-1:1+Number(coverage>=6)+Number(coverage>=15)
+  const rate=closed||!limit?-4:reach<0?reach:reach-Number(pressure)-Number(limited)
   const delta=cap(progress+rate,0,limit)-progress
   const reason=closed?'已停运':coverage<1?'工商业覆盖率不足 1%':progress>=limit&&need?need:
    pressure||law(g,0)?[pressure?'监管压力高':'',law(g,0)?'自动化受限':''].filter(Boolean).join('、'):'工商业覆盖越广，推广越快'
-  return {i,limit,need,coverage,progress,delta,reason,closed,stage,built,ready:!closed&&progress===100&&limit===100&&coverage>=1}
+  return {i,limit,need,nextLimit,factory,enterprise,share,use:m.use,coverage,pressure,limited,reach,progress,delta,reason,closed,stage,built,ready:!closed&&progress===100&&limit===100&&coverage>=1}
  }
  // Macro firms pay the integration team through their regular research ledger.
  function investment(g,r,sales){

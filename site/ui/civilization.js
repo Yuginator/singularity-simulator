@@ -11,15 +11,47 @@ function civilShortcut(){
 }
 function civilRace(){
  const C=D.civilization,s=C.status(g),bid=g.civil?.bid
- const rival=C.leaders(g).find(x=>bid?x.i===bid.i:true)
- const change=s.delta?(s.delta>0?'+':'')+s.delta+'% / 周':s.ready?'可发起':'暂停增长'
- const track=(title,who,side)=>'<div class="civTrack">'+pair('<b>'+title+'</b>','<strong>'+who.progress+'%</strong>')+
-  bar(who.progress,who.i?'blue':'green')+pair('<small>工商业覆盖 '+round(who.coverage)+'%</small>','<small>'+side+'</small>')+'</div>'
- return (bid?'<p class="civWarning">'+C.name(g,bid.i)+'将在 '+(bid.due-g.week)+' 周后发起接管。抢先启动，或届时作为挑战者应对。</p>':'')+
-  track('我方 · 文明进度',s,change)+
-  (rival?track(C.name(g,rival.i),rival,bid?'已提交申请':'主要对手'):'')+
-  (s.ready?'':(s.limit<100?row('当前上限',s.limit+'%'):'')+'<p class="civNote">'+
-   [...new Set([s.need,s.reason])].filter(Boolean).join(' · ')+'</p>')
+ const rival=C.leaders(g).find(x=>!bid||x.i===bid.i)
+ const stalled=s.progress>=s.limit&&!s.ready&&s.delta===0&&s.reach>0
+ const signed=n=>(n>0?'+':n<0?'−':'')+Math.abs(n)+'% / 周'
+ const state=s.ready?'可发起终局':stalled?'已达上限':s.delta?signed(s.delta):'暂停增长'
+ const tone=s.reach<0?'down':s.ready||s.delta>0?'up':'hold'
+ const track=(who,title,detail,color)=>'<div class="raceLine '+color+'">'+
+  pair('<b>'+title+'</b><strong>'+who.progress+'%</strong>','<span>'+detail+'</span>')+
+  bar(who.progress,who.i?'blue':'green')+'</div>'
+ const bullet=(mark,text,value,tone)=>'<li class="'+tone+'"><i aria-hidden="true">'+mark+'</i><span>'+text+'</span><b>'+value+'</b></li>'
+ const enough=s.reach>0
+ const tip='工商业份额 '+round(s.share)+'% × 行业普及率 '+round(s.use)+'%。覆盖率达到 1%、6%、15% 时，进度每周分别增加 1%、2%、3%。低于 1% 时，每周倒退 1%。'
+ const coverage='<span role="button" tabindex="0" class="term" data-term="工商业覆盖率" data-tip="'+tip+'">工商业覆盖率</span> '+(enough?'≥':'&lt;')+' 1%'
+ const pct=!enough&&round(s.coverage)===1?'&lt;1%':round(s.coverage)+'%'
+ const reach=bullet(enough?'✓':'!',coverage,pct,enough?'up':'down')
+ const built=s.limit===20?'已推出 AI 员工':s.limit===40?(s.factory?'已建成无人工厂':'已推出 AI 自主经营企业'):
+  s.limit===65?'无人工厂、AI 自主经营企业':s.limit===85?'已完成全自动经济':'全自动经济已完成，模型达到奇点'
+ const gates=(s.limit?bullet('✓',built,s.limit===100?'已就绪':'上限 '+s.limit+'%','up'):'')+
+  (s.need?bullet('◆',s.need,'上限 → '+s.nextLimit+'%','hold'):'')
+ const mods=enough&&s.limit&&!s.ready&&!stalled&&(s.pressure||s.limited)?
+  bullet('+','工商业推广',signed(s.reach),'up')+
+  (s.pressure?bullet('−','公司监管压力 ≥ 70%',signed(-1),'down'):'')+
+  (s.limited?bullet('−','自动化复核法',signed(-1),'down'):''):''
+ const warning=bid?'<div class="civWarning"><b>'+C.name(g,bid.i)+'将在 '+(bid.due-g.week)+' 周后启动终局</b><br>你可以抢先发起，或届时挑战对方。</div>':''
+ return '<section class="racePanel"><canvas data-assembly width="288" height="64" role="img" aria-label="暮色中的无人装配线"></canvas>'+
+  warning+'<div class="raceBars">'+track(s,'我方进度',state,tone)+
+  (rival?track(rival,C.name(g,rival.i),bid?'已提交申请':rival.delta?signed(rival.delta):'暂停增长','foe'):'')+'</div>'+
+  '<h3>推进条件</h3><ul>'+reach+gates+'</ul>'+
+  (mods?'<h3>影响进度的因素</h3><ul>'+mods+'</ul>':'')+'</section>'
+}
+function civilAction(s){
+ const P=D.PRODUCT
+ if(s.ready)return B('civilConfirm','发起终局 ›','primary wide gap',D.civilization.blocked(g))
+ if(s.limit&&s.reach<0&&access().industry)return B('sector '+D.MARKET.INDUSTRY,'查看工商业市场 ›','primary wide gap')
+ if(s.limit===85)return B('page 1','前往研究院 ›','primary wide gap')
+ if(s.limit===100)return B('close','继续经营','primary wide gap')
+ const id=s.limit===65?P.ECONOMY:s.limit===40?(s.factory?P.GOVERNMENT:P.FACTORY):s.limit===0?P.CODE:null
+ if(id!=null&&D.discovered(g,id)){
+  const t=g.lines[id]
+  return B('destination '+id,(t.run?'查看研发进度':id===P.ECONOMY?'前往研发「全自动经济」':'查看'+products[id][0])+' ›','primary wide gap')
+ }
+ return B('page 2','前往产品工坊 ›','primary wide gap')
 }
 function civilClock(){
  const C=D.civilization,f=g.civil.final,t=g.week-f.start
@@ -47,13 +79,7 @@ function civilPanel(){
    noteLine('第 '+(f.start+n*8)+' 周 · '+['确定供货方案','决定分配方式','提交最终方案','议会表决，本局结束'][n])+
    B('close','继续经营','primary wide gap'))
  }
- return popup('全自动经济',civilRace()+
-  noteLine('工商业覆盖 = 份额 × 行业普及率。覆盖低于 1% 时进度倒退。进度满 100% 后可主动发起，对手会提前 8 周公告。')+
-  (s.ready?B('civilConfirm','发起终局 ›','primary wide gap',C.blocked(g)):
-   s.built&&s.stage<3?B('page 1','前往研究院 ›','primary wide gap'):
-   !s.built&&D.discovered(g,D.PRODUCT.ECONOMY)?B('destination '+D.PRODUCT.ECONOMY,'查看全自动经济 ›','primary wide gap'):
-   B('page 2','前往产品工坊 ›','primary wide gap'))+
-  B('goal','查看研发目标 ›','link wide gap'))
+ return popup('全自动经济',civilRace()+civilAction(s))
 }
 function civilConfirm(){
  popup('确认发起终局',hint('把全国的供应交给 '+g.name+'？')+
@@ -64,7 +90,7 @@ function civilConfirm(){
 function civilEvent(q){
  const C=D.civilization
  if(q.notice)return popup(q.notice==='bid'?'对手宣布接管计划':q.notice===100?'可以发起终局了':'全自动经济即将就绪',
-  civilRace()+noteLine('总部 → 全自动经济。先启动的一方提出方案，另一方可以挑战。')+B('answer 0','知道了','primary wide gap'),true)
+  civilRace()+B('answer 0','知道了','primary wide gap'),true)
  const f=g.civil.final,o=C.scene(g)
  return popup('终局 · '+o.title,civilClock()+
   '<p class="civStory">'+o.story+'</p>'+

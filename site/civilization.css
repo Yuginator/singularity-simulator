@@ -26,3 +26,29 @@
  .skyline:has(.civPin:not(:first-child)) .industryBody{max-height:calc(100dvh - var(--hud-height) - var(--dock) - 195px)}
  .skyline:has(.civPin:not(:first-child)) .hello{display:none}
 }
+
+/* The race is a single comparison, followed by the active gates and modifiers. */
+.racePanel canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:6px}
+.raceBars{margin-top:14px;display:grid;gap:12px}
+.raceLine strong{font-size:1.2em;font-variant-numeric:tabular-nums}
+.raceLine span{margin-left:auto;font-size:.9em}
+.raceLine .bar{height:9px;margin-top:5px}
+.raceLine:first-child strong,.racePanel .up i,.racePanel .up b,.raceLine.up span{color:var(--mint)}
+.raceLine.foe strong{color:var(--blue)}
+.raceLine.foe span{color:#afbdd9}
+.racePanel h3{font-size:.9em;color:#afbdd9;margin:16px 0 4px;padding-top:12px;border-top:1px solid #394464}
+.racePanel ul{padding:0;margin:0}
+.racePanel li{display:grid;grid-template-columns:17px 1fr auto;align-items:baseline;gap:8px;padding:5px 0;line-height:1.4}
+.racePanel li i{font-style:normal;font-weight:900;text-align:center}
+.racePanel li b{font-size:.92em;white-space:nowrap}
+.racePanel .hold,.racePanel .hold span{color:var(--gold)}
+.racePanel .down,.racePanel .down span{color:var(--red)}
+.racePanel .civWarning{margin:12px 0;padding:7px 12px}
+.routeGoal .between>b,.goalSkills b{display:inline-flex;align-items:center;gap:7px}
+.goalSkills .pixel{margin-right:0}
+.routeGoal .between>b>.pixel,.goalSkills b>.pixel{display:inline-block}
+@media(max-width:510px){
+ .racePanel li{font-size:.95em;gap:5px;grid-template-columns:14px 1fr auto}
+ .racePanel h3{margin-top:11px;padding-top:9px}
+ .racePanel .civWarning{font-size:.92em}
+}
