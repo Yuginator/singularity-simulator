@@ -18,7 +18,7 @@ function take(g,...ids){
 }
 const demo=()=>require('../site/checkpoints.js').opening(D,27)
 const reveal=g=>V.discover(g,()=>{})
-assert.equal(V.nodes.length,24)
+assert.equal(V.nodes.length,28)
 {
  const g=D.fresh(5)
  assert.ok(!V.available(g)&&!D.adopt(g,4))
@@ -37,7 +37,7 @@ assert.equal(V.nodes.length,24)
  assert.equal(copy.amend,18)
  assert.ok(!D.adopt(copy,3))
 }
-assert.equal(V.issues.length,9)
+assert.equal(V.issues.length,11)
 for(const group of [0,1,2]){
  assert.equal(V.nodes.filter(n=>n.group===group&&!n.issue).length,2)
 }
@@ -51,7 +51,7 @@ for(const group of [0,1,2]){
  g.skills[0]=g.skills[1]=30
  take(g,0)
  g.week=40
- for(let id=6;id<24;id++)assert.ok(!D.adopt(g,id))
+ for(let id=6;id<V.nodes.length;id++)assert.ok(!D.adopt(g,id))
  g.stage=1;reveal(g)
  assert.ok(!D.adopt(g,7))
  g.labs[4].lv=1;reveal(g)
@@ -191,15 +191,10 @@ for(const group of [0,1,2]){
 for(const id of [14,15]){
  const g=demo()
  take(g,id)
- const {support}=g,units=D.brigades(g),living=D.economic(g).social.living
- assert.ok(D.occupy(g,0))
- assert.equal(D.brigades(g),units-1)
- assert.ok(!D.occupy(g,0))
- assert.equal(D.enterprise.draw(g).id,id===14?'water':'curfew')
- if(id===14){
-  assert.ok(g.markets[0].relief&&!g.markets[0].garrison)
-  assert.ok(g.support>support&&D.economic(g).social.living>living)
- }else assert.ok(g.markets[0].garrison&&g.support<support)
+ reveal(g)
+ assert.ok(V.evidence(g,V.nodes[D.IDEA.STATE].issue))
+ assert.ok(!D.occupy)
+ assert.equal(D.civilization.defense.status(g).ideas[1],id)
 }
 // Priorities do not confer an operating permission. Manual projects stay manual.
 for(const id of [6,8]){

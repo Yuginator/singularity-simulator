@@ -50,7 +50,7 @@ function factionSky(id,color){
 const factionSigned=n=>(n>0?'+':n<0?'−':'')+Math.abs(n)
 const factionTone=n=>n>0?'green':n<0?'red':'muted'
 function dealSummary(deal){
- return '<div class="fcDeal">'+pair(art('project10',24)+'<b>国防后勤合同</b>','剩 '+deal.left+' 周')+
+ return '<div class="fcDeal">'+pair(art('project10',24)+'<b>'+D.factions.contractTitle(deal)+'</b>','剩 '+deal.left+' 周')+
   pair('<strong class="green">'+dollars(deal.pay,true)+' / 周</strong>',deal.cards+' 卡 · 已收 '+dollars(deal.received))+'</div>'
 }
 // Shared by hearings and faction events. Compare the real, capped scores.
@@ -116,10 +116,11 @@ function outreachDialog(q){
   if(o.reg)impacts.push(['监管压力',o.reg,true])
   if(o.morale)impacts.push(['人道主义者与 AI 安全主义者满意度',o.morale])
   return B('answer '+i,'<strong>'+o.label+'</strong>'+(o.note?'<small>'+o.note+'</small>':'')+
+   (o.why?'<small class="red">'+o.why+'</small>':'')+
    (o.cash<0&&g.cash<-o.cash?'<small class="red">资金不足</small>':'')+
    (price?'<b class="'+(o.contract?'gold':'red')+'">'+price+'</b>':'')+
    (o.extra?'<small class="red">同时租用 '+o.extra+' 卡，'+dollars(-D.hearing.rent(g)*o.extra)+' / 周，到期需手动退租</small>':'')+
-   forecast+relations+(impacts.length?'<div>'+impacts.map(([name,n,inverse])=>'<span class="'+factionTone(inverse?-n:n)+'">'+name+' '+factionSigned(n)+'</span>').join('')+'</div>':''),'fcOption',o.cash<0&&short(-o.cash))
+   forecast+relations+(impacts.length?'<div>'+impacts.map(([name,n,inverse])=>'<span class="'+factionTone(inverse?-n:n)+'">'+name+' '+factionSigned(n)+'</span>').join('')+'</div>':''),'fcOption',o.why||o.cash<0&&short(-o.cash))
  }).join('')
  popup(title,top+'<p class="fcIntro">'+text+'</p>'+(deal?dealSummary(deal):'')+
   (context?'<small>'+context+' · '+lots+' 个仓库 · 可调算力 '+allocation(g).cards+' 卡</small>':'')+

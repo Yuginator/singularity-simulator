@@ -26,6 +26,8 @@ function EconomyForecast({
     for(const row of o.board)row.choice*=row.firm?1/remaining:load.service/remaining
    }
    o.sales=round(load.service*pricing.revenue(o.board[0],i,base,o.discount)*premium*(i===MARKET.INDUSTRY&&law(g,LAW.AUTOMATION)?.75:1))
+   if(i===MARKET.GOVERNMENT&&g.civil?.final?.route==='defense'&&g.civil.final.choices[0]?.id==='refuse')
+    o.sales=round(o.sales*.5)
    // Larger deployments use longer contexts and more simultaneous sessions.
    o.inference=pricing.inference(o.board[0],i,base*load.service,score,g.skills[SKILL.EFFICIENCY])*(unlocked(g,'H2')?.75:1)
    if(i===MARKET.ENTERTAINMENT&&owns(g,i))o.inference*=.85

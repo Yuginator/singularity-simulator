@@ -32,6 +32,10 @@ function syncGuides(load){
  const known=g.guidance?.known.length
  Unlocks.track(g,guideEntries)
  const pending=g.guidance.pending=g.guidance.pending.filter(id=>!familiar.has(id)&&!g.guidance.viewed?.includes(id))
+ if(pending.length&&D.civilization.defense.active(g)){
+  for(const item of guideEntries)if(pending.includes(item.id))D.log(g,'解锁',item.title+' · '+item.place)
+  pending.length=0
+ }
  delete g.guidance.viewed
  if(guideVisit&&(guideVisit.game!==g||g.end||!pending.length||g.guidance.known.length!==known))guideVisit=null
  const button=$('guideReturn')

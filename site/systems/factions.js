@@ -54,6 +54,11 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
   when(tree.has(g,IDEA.OPEN),'开放模型权重',{research:22,civic:8,security:-12})
   when(tree.has(g,IDEA.CLOSED),'模型闭源',{security:8,research:-12,business:8})
   when(tree.has(g,IDEA.SAFETY),'优先保障 AI 安全',{safety:20,civic:6})
+  when(tree.has(g,IDEA.PEACE),'仅限救援用途',{civic:14,security:-8})
+  when(tree.has(g,IDEA.AUTO_DEFENSE),'自主防御',{security:12,safety:-16})
+  when(tree.has(g,IDEA.HUMAN_COMMAND),'人类授权',{safety:12})
+  when(tree.has(g,IDEA.STATE),'政府保管指挥密钥',{security:10})
+  when(tree.has(g,IDEA.AUTONOMOUS),'拒绝移交指挥密钥',{security:-8,business:12})
   when(tree.has(g,IDEA.OPTIMISM),'优先推进技术突破',{research:10,business:8,safety:-10})
   when(g.rights[POWER.SELF],'授权自主改进',{research:12,safety:-20})
   when(g.rights[POWER.STAFF],'授权 AI 任免负责人',{labour:-12,safety:-8,business:8})
@@ -105,6 +110,25 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
   state(g).journal.unshift({week:g.week,group:story.group,partner,label,paid})
   log(g,'派系',label)
  }
+ function bidBlock(g){
+  const data=g.factions
+  if(g.end||g.civil?.final)return '终局已开始'
+  if(!g.lines[P.DEFENSE].lv||g.premieres?.some(t=>t.id===P.DEFENSE))return '先发布军用机器人'
+  if(!tree.has(g,IDEA.PEACE)&&!tree.has(g,IDEA.NEUTRAL))return '先确定国防订单方针'
+  if(data?.stories.defense?.completed)return '防务合同已履行'
+  if(contract(g))return '专用算力合同还有 '+contract(g).left+' 周'
+  if(['delivery','leak','tender'].includes(data?.stories.logistics?.chapter))return '等待后勤合同续约决定'
+  if(g.queue.length)return '请先处理当前事件'
+  return ''
+ }
+ function bid(g){
+  if(bidBlock(g))return false
+  const story=stories.find(s=>s.id==='defense')
+  state(g).stories.defense={chapter:story.first,due:g.week,lots:story.lots(g)}
+  g.queue.push({kind:'outreach',id:story.id,chapter:story.first})
+  return true
+ }
+ const contractTitle=deal=>stories.find(s=>s.id===deal?.id)?.title||'国防后勤合同'
  function settle(g){
   sponsorship.settle(g)
   const deal=contract(g)
@@ -112,6 +136,8 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
   deal.received+=deal.pay
   if(--deal.left)return
   const story=stories.find(s=>s.id===deal.id)
+  const run=g.factions.stories[deal.id]
+  if(run)run.completed=deal.mode||true
   journal(g,story,story.title+'到期，算力已归还',deal.received)
   delete g.factions.contract
  }
@@ -123,11 +149,12 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
   for(const story of stories){
    let run=data.stories[story.id]
    if(!run){
+    if(g.civil?.final)continue
     // New invitations wait for a quiet week. Existing obligations keep their dates.
     if(g.queue.length||g.bill||g.verdict?.week===g.week-1||g.hearing?.left||g.hearing?.due>=g.week)continue
     if(g.company.tier<1&&!g.race?.[1]?.firms.includes(0))continue
     const score=id=>overview(g).find(r=>r.id===id).score
-    if(!story.eligible(g,{product:P,liveWeeks,score}))continue
+    if(!story.eligible(g,{product:P,liveWeeks,score,bidBlock}))continue
     run=data.stories[story.id]={chapter:story.first,due:g.week,lots:story.lots?.(g)||1}
    }
    if(!run.chapter||run.due>g.week||g.queue.some(q=>q.kind==='outreach'&&q.id===story.id))continue
@@ -155,7 +182,8 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
    // Public reaction scales with the reach of consumer advocates.
    const support=o.support?Math.round(o.support*cap(civic.weight/15,.65,1.6)):0
    const morale=o.morale&&concerned(g).length?o.morale:0
-   return {...o,...(o.cash?{cash:eventCash(g,o.cash)}:{}),contract,extra,support,morale}
+   const why=o.mode==='patrol'&&!tree.has(g,IDEA.NEUTRAL)?'和平主义仅允许救援合同':''
+   return {...o,why,...(o.cash?{cash:eventCash(g,o.cash)}:{}),contract,extra,support,morale}
   })
   return {...chapter,story,group,options,lots}
  }
@@ -165,12 +193,12 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
   const run=g.factions?.stories[q.id]
   if(!run||run.chapter!==q.chapter||run.due>g.week)return false
   const {story,options,title,group}=describe(g,q),o=options[k]
-  if(!o||o.cash<0&&g.cash<-o.cash||o.contract&&contract(g)&&contract(g).id!==story.id)return false
+  if(!o||o.why||o.cash<0&&g.cash<-o.cash||o.contract&&contract(g)&&contract(g).id!==story.id)return false
   if(o.extra&&!lease(g,o.extra))return false
   const paid=o.cancel?contract(g)?.received:0
   if(o.contract){
    const [pay,cards,left]=o.contract
-   g.factions.contract={id:story.id,pay,cards,left,received:contract(g)?.received||0}
+   g.factions.contract={id:story.id,...(o.mode?{mode:o.mode}:{}),pay,cards,left,received:contract(g)?.received||0}
   }else if(o.cancel)delete g.factions.contract
   if(o.relations)g.factions.records.push({week:g.week,label:o.label,type:o.permanent?'lasting':'memory',changes:o.relations})
   if(o.cash)spend(g,-o.cash)
@@ -178,11 +206,12 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
   if(o.reg)g.reg=cap(g.reg+o.reg)
   if(o.morale)react(g,'outreach',concerned(g),o.morale,o.label)
   journal(g,story,title+' · '+o.label,paid,group.id)
+  if(o.evidence)run.evidence=o.evidence
   run.chapter=o.next||null
   run.due=g.week+(o.delay||0)
   g.queue.shift()
   return true
  }
- return {sponsorship,relation,record,visible,groups,overview,weekly,settle,contract,reserved,answer,describe}
+ return {bid,bidBlock,contractTitle,sponsorship,relation,record,visible,groups,overview,weekly,settle,contract,reserved,answer,describe}
 }
 if(typeof module!=='undefined')module.exports=SocialFactions

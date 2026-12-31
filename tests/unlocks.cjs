@@ -60,7 +60,7 @@ for(const [state,why] of [[{reg:29},/监管.*29/],[{support:24},/支持率.*24/]
  Object.assign(g,{stage:3,week:400,skills:[90,90,90,90,80]})
  g.lines.forEach((t,id)=>t.lv=D.limit(id))
  const rows=scan(g)
- for(const id of ['agi','finance','reserves','cashflow','forecast','wide','delegate','brigades','line14',...Object.keys(D.combos)])assert.ok(rows[id],id)
+ for(const id of ['agi','finance','reserves','cashflow','forecast','wide','delegate','defense','line14',...Object.keys(D.combos)])assert.ok(rows[id],id)
  delete g.guidance
  scan(g)
  assert.deepEqual(g.guidance.pending,[])

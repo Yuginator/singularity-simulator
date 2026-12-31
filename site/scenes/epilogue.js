@@ -4,6 +4,11 @@ function epilogueScene(canvas,key,after){
  const {c,r,line,oval,star,sprite}=painter(canvas)
  const ink='#0a0e25',night='#191e3b',slate='#394369',steel='#788db2',paper='#fff0c7',gold='#ffbc68',red='#ff534b',mint='#6effdc'
  const colors={
+  maintenance:['#102951','#428ebb',mint],
+  machine:['#211333','#bd425c',red],watchdog:['#215788','#efb177',mint],
+  deep:['#0b173b','#345584',gold],compact:['#362757','#787cbd',gold],
+  lab:['#241242','#405eb2',mint],refuge:['#113450','#54b2ce',mint],
+  seized:['#161930','#864456',red],pax:['#303958','#c5afb4',paper],
   empire:['#27114b','#bd368a','#ff739d'],abundance:['#084574','#40bba8',mint],
   sovereign:['#3a1837','#ec643e',red],joint:['#132646','#4d80ae','#71d6ff'],
   treaty:['#47214a','#e48955',gold],commons:['#222161','#008fbb',mint],
@@ -12,7 +17,7 @@ function epilogueScene(canvas,key,after){
   broke:['#151632','#524972',gold],lost:['#101336','#505fc8','#96b5ff']
  }
  const [top,haze,neon]=colors[key]
- const day=after&&['abundance','sovereign','independent','nationalized','defeat','commons','treaty'].includes(key)
+ const day=after&&['watchdog','refuge','pax','machine','abundance','sovereign','independent','nationalized','defeat','commons','treaty'].includes(key)
  let seed,t
  const random=n=>{seed=seed*16807%2147483647;return seed%n}
  function glow(x,y,radius,color){
@@ -116,7 +121,39 @@ function epilogueScene(canvas,key,after){
   }
   glow(160,49,36,neon);star(160,49,16,mint);star(160,49,8,paper)
  }
+ // The same civic landmarks appear on both sides of the handover.
+ function desk(two=false){
+  hall();terminal(112,15,96,61);star(160,45,16,neon);glow(160,45,28,neon)
+  person(69,105,steel,3);person(251,105,slate,3)
+  r(26,86,268,37,ink);r(26,86,268,3,gold);r(30,90,260,6,slate)
+  keycard(two?99:136,79,neon);if(two)keycard(173,79,mint)
+ }
+ function dock(daylight){
+  r(0,81,320,47,'#102741')
+  for(let j=0;j<46;j++)r((random(320)+t)%320,83+random(45),5+random(13),1,j%5?slate:neon)
+  const x=daylight?52:(t%225)-20
+  r(x,74,106,11,ink);r(x+6,85,94,5,red);r(x+19,62,34,12,steel)
+  for(let i=0;i<4;i++)person(x+58+11*i,74,gold)
+  r(215,84,105,9,ink);r(220,92,6,36,ink);r(301,92,6,36,ink)
+  if(daylight)for(let i=0;i<6;i++)person(225+16*i,84,i%2?mint:gold)
+  else mech(268,22,1)
+ }
+ function gate(){
+  road(103);mech(72,13,1.6);person(213,113,gold,3)
+  r(142,39,24,77,ink);r(147,46,14,19,slate);r(149,49,10,9,red)
+  glow(154,54,16,red);keycard(159,71,neon)
+ }
  const nightShot={
+  maintenance(){desk();keycard(60,83,mint)},
+  watchdog(){desk();mech(26,55,1);mech(294,55,1)},
+  deep(){desk(true);r(0,5,320,5,ink);for(let i=0;i<9;i++)r(5,12+i*8,80,4,ink)},
+  compact(){desk(true)},
+  machine(){road(98);for(let i=0;i<7;i++)mech(23+46*i,51,.9);mech(160,1,2)},
+  pax(){broadcast();mech(50,38,1.3);mech(270,38,1.3)},
+  seized(){hall();r(30,70,260,52,ink);for(let i=0;i<4;i++)terminal(37+64*i,38,55,49);keycard(132,89,red)},
+  refuge(){dock(false)},
+  lab(){for(let x=26;x<310;x+=52){line(x,95,x+26,54,steel,5);line(x+12,45,x+40,63,neon,4);glow(x+26,54,14,neon)}},
+
   empire(){
     tower(160,20,24,neon)
     for(const x of [24,81,239,296]){tower(x,52,10,neon);line(x,36,160,42,neon)}
@@ -213,6 +250,16 @@ function epilogueScene(canvas,key,after){
   glow(x+40,y+20,28,gold)
  }
  const laterShot={
+  maintenance(){hall();mech(143,1,2);person(205,114,gold,3);glow(118,41,14,red)},
+  watchdog(){road(110);mech(143,12,1.6);for(let j=0;j<6;j++)star(112+j*12,44+Math.abs(3-j)*2,4,j%2?gold:mint);for(let i=0;i<6;i++)person(180+16*i,111,i%2?steel:gold,i?1:2)},
+  machine(){gate()},
+  seized(){gate();person(275,110,steel,2)},
+  deep(){hall();terminal(117,12,86,57);star(160,40,17,gold);glow(160,40,32,gold);r(62,76,196,38,ink);r(62,76,196,4,gold);person(158,126,slate,3)},
+  compact(){road(102);mech(57,36,1.2);for(let j=0;j<12;j++){const x=166+j*13;person(x,114,j%3?slate:steel);if(j%3===0){r(x,86,1,19,ink);r(x-9,78,19,11,paper)}}},
+  pax(){road(108);for(const x of [27,95,225,293])mech(x,44,1);for(let i=0;i<4;i++)person(132+i*19,119,steel)},
+  refuge(){dock(true)},
+  lab(){oval(166,42,35,35,slate);oval(159,39,32,32,ink);glow(194,41,28,mint);for(let i=0;i<9;i++)person(70+i*22,118,i%2?steel:slate)},
+
   empire(){
     hall();terminal(169,9,95,72)
     for(const d of [-1,1])line(216-16,43+16*d,216+16,43-16*d,red,4)

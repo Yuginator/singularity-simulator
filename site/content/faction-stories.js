@@ -2,8 +2,23 @@
 // Relations expire over 104 weeks unless the choice is a lasting public record.
 const FactionStories = [
  {
+  id:'defense',group:'security',title:'联邦防务合同',first:'offer',
+  // The same invitation can also be opened from the product while parliament is busy.
+  eligible:(g,{bidBlock})=>!bidBlock(g),
+  lots:g=>Math.max(1,Math.min(12,Math.round(g.capital.sales.slice(-4).reduce((a,b)=>a+b,0)/4000))),
+  chapters:{offer:{
+   title:'谁来值夜班？',context:'首批军用机器人已交付',
+   text:'采购处要试运行一批机器人。城市应急中心希望它们撤离灾民，基地则想让它们接手夜间巡逻。两份合同共用同一批设备，只能签一份。履约后才有资格申请全国防务计划。',
+   options:[
+    {label:'承担救援与疏散',mode:'rescue',contract:[20,5,16],relations:{security:6,civic:16,safety:8},note:'保留人工停机权，可争取独立监督。'},
+    {label:'承接基地巡防',mode:'patrol',contract:[36,10,16],relations:{security:22,civic:-12,business:8},note:'军方认可你的指挥系统，允许后续申请自主行动。'},
+    {label:'暂缓投标',note:'之后可从产品工坊的国家防务面板重新申请。'}
+   ]
+  }}
+ },
+ {
   id:'logistics', group:'security', title:'国防后勤合同',
-  eligible:(g,{product:P,liveWeeks,score})=>liveWeeks(P.GOVERNMENT)>=4&&g.lines[P.GOVERNMENT].lv>0 &&
+  eligible:(g,{product:P,liveWeeks,score})=>!g.factions?.contract&&liveWeeks(P.GOVERNMENT)>=4&&g.lines[P.GOVERNMENT].lv>0 &&
    !g.premieres?.some(p=>p.id===P.GOVERNMENT) &&
    !g.lines[P.GOVERNMENT].pilotLeft && score('security')>=-20,
   // Quote one to eight depots from the previous four weeks of sales.
@@ -31,8 +46,8 @@ const FactionStories = [
     options:[
      {label:'切断照片接口，重签合同',note:'只保留物资配送，接受独立复查',contract:[6,6,32],relations:{security:-12,safety:12,civic:8},next:'delivery',delay:32},
      {label:'终止合同，通知受影响者',note:'停止收款，立即释放算力',cancel:true,relations:{security:-24,civic:18,safety:6},support:3,next:'notice',delay:8},
-     {label:'隐去姓名，向媒体公开',note:'停止合作，公开采购处的指令',cancel:true,permanent:true,relations:{security:-65,civic:38,safety:24},support:6,next:'testimony',delay:8},
-     {label:'照常交付，不作回应',note:'维持原合同。工程组已留存书面异议',relations:{security:10},morale:-12,next:'leak',delay:32}
+     {label:'隐去姓名，向媒体公开',evidence:'public',note:'停止合作，公开采购处的指令',cancel:true,permanent:true,relations:{security:-65,civic:38,safety:24},support:6,next:'testimony',delay:8},
+     {label:'照常交付，不作回应',evidence:'sealed',note:'维持原合同。工程组已留存书面异议',relations:{security:10},morale:-12,next:'leak',delay:32}
     ]
    },
    delivery:{
@@ -60,7 +75,7 @@ const FactionStories = [
     title:'记者拿到了工单',
     text:'合同刚结清，记者就发来了当初那份书面异议。采购处称从未收到警告。记者只问了一句「你们什么时候知道的？」',
     options:[
-     {label:'承认知情，出资赔偿',cash:-80,support:-8,reg:9,permanent:true,relations:{security:-28,civic:-14,safety:-10},morale:5},
+     {label:'承认知情，出资赔偿',evidence:'public',cash:-80,support:-8,reg:9,permanent:true,relations:{security:-28,civic:-14,safety:-10},morale:5},
      {label:'拒绝回应，继续投标',support:-19,reg:18,permanent:true,relations:{security:12,civic:-42,safety:-30,labour:-16},morale:-16,next:'tender',delay:4}
     ]
    },

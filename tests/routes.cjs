@@ -82,8 +82,8 @@ for(let j=0;j<6;j++){
  g.markets.forEach(m=>m.share=0)
  tick(g)
  assert.equal(D.operations(g).lines[i].income,0)
- assert.deepEqual(D.eligible(g),j?[j*2,j*2+1]:[])
- if(!j)assert.ok(!D.handover(g,0)&&!D.handover(g,1))
+ assert.deepEqual(D.eligible(g),D.worldSpecs[j].flow==='handover'?[j*2,j*2+1]:[])
+ if(j<2)assert.ok(!D.handover(g,2*j)&&!D.handover(g,2*j+1))
  for(const invalid of [{stage:2},{control:0},{cash:-1},{queue:[{kind:'event',id:1}]}]){
   assert.ok(!D.handover({...g,...invalid},j*2))
  }

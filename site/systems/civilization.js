@@ -1,10 +1,10 @@
 // Firm 0 is the player. Everyone races on the same industrial market.
-// Only this project can enter the finale. A public bid is reversible until launch.
+// Defense shares the irreversible final slot. A public bid is reversible until launch.
 // Race and vote live here. economy-acts.js builds the available choices without
 // mutation. Store IDs, never translated titles or button indexes, for branching.
 // resolve() freezes the result consumed by content/epilogues.js. To verify all
 // playable paths run node tests/civilization.cjs from the repo root.
-function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,intent,brigades,economic,pricing}){
+function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,intent,economic,pricing}){
  const {LAW,IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const notice=8,span=12,buildWeeks=24
  const timeline=[0,span/2,span]
@@ -18,6 +18,7 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
  const delegatePlan=g=>plans[intent(g)]
  const init=g=>g.civil??={progress:[0,...g.foes.map(()=>0)]}
  const name=(g,i)=>i?g.foes[i-1].profile.brand[0]:g.company.name
+ const defense=(typeof module!=='undefined'?require('./defense.js'):Defense)({PRODUCT:P,tree,factions,economic,intent,log,init,spend,cap})
  function status(g,i=0){
   const r=g.foes[i-1],m=g.markets[MARKET.INDUSTRY]
   const level=id=>r?r.portfolio.find(t=>t.id===id)?.lv||0:g.lines[id].lv
@@ -85,8 +86,10 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
  function weekly(g){
   if(g.end||g.civil?.last===g.week)return
   const f=g.civil?.final
+  if(!f)defense.weekly(g)
   if(f){
    g.civil.last=g.week
+   if(defense.active(g))return defense.weekly(g)
    const elapsed=g.week-f.start
    if(elapsed>=span&&f.choices.length===2){
     f.vote=forecast(g)
@@ -154,9 +157,10 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
   const yes=invalid?0:rows.reduce((n,r)=>n+r.yes,0)
   return {yes,passed:yes>=51,invalid,rows,monopoly}
  }
- const scene=(typeof module!=='undefined'?require('./economy-acts.js'):EconomyActs)({
-  name,status,forecast,MARKET,factions,brigades,tree,delegatePlan,mobilize
+ const economyScene=(typeof module!=='undefined'?require('./economy-acts.js'):EconomyActs)({
+  name,status,forecast,MARKET,factions,armed:defense.armed,delegatePlan,mobilize
  })
+ const scene=g=>defense.active(g)?defense.scene(g):economyScene(g)
  function resolve(g,o){
   const f=g.civil.final
   let kind=o.outcome
@@ -165,7 +169,6 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
    kind=delegatePlan(g).kind
   }
   if(kind==='sovereign'){
-   f.deployed=brigades(g)
    g.reg=100;g.support=cap(g.support-35)
   }
   const won=kind==='takeover'||kind==='sovereign'
@@ -184,6 +187,7 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
    return true
   }
   const f=g.civil.final
+  if(defense.active(g))return defense.answer(g,k)
   if(q.act!==f.choices.length)return false
   const o=scene(g).options[k]
   if(!o||o.why)return false
@@ -204,6 +208,6 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
   }
   return true
  }
- return {init,status,name,leaders,blocked,launch,resume,weekly,scene,answer,forecast,proposal,investment,notice,span,timeline}
+ return {defense,init,status,name,leaders,blocked,launch,resume,weekly,scene,answer,forecast,proposal,investment,notice,span,timeline}
 }
 if(typeof module!=='undefined')module.exports=Civilization

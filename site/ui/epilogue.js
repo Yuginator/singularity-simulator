@@ -1,10 +1,11 @@
 // Presentation only. Always read the committed outcome, including on replay.
 function civilEnding(page=0){
  const f=g.civil.final
- if(f.result&&!f.vote)return g.end==='won'?victory():popup('全自动经济 · 终局',row('赞成票',f.result.yes+' 席')+B('reset','重新开始','primary wide gap'))
- const {key,name,shots}=economyEpilogue(g)
+ const defense=D.civilization.defense.active(g)
+ if(!defense&&f.result&&!f.vote)return g.end==='won'?victory():popup('全自动经济 · 终局',row('赞成票',f.result.yes+' 席')+B('reset','重新开始','primary wide gap'))
+ const {key,name,shots}=defense?defenseEpilogue(g):economyEpilogue(g)
  const [time,title,story,last]=shots[page]
- const order=f.choices.at(-1)?.title||'全自动经济'
+ const order=f.choices.at(-1)?.title||(defense?'国家防务':'全自动经济')
  const record=f.vote?row(D.civilization.name(g,f.firm)+' · 授权案'+(f.vote.passed?'通过':'否决'),f.vote.yes+' 票赞成'):''
  const controls=page?
   '<details><summary>回顾决策</summary>'+record+civilRecord()+'</details><div class="filmActions">'+

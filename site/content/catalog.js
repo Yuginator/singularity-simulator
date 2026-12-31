@@ -101,8 +101,8 @@ const GameCatalog = (() => {
   const worldSpecs=[
    {id:PRODUCT.ECONOMY,key:'W1',market:MARKET.INDUSTRY,skill:SKILL.EFFICIENCY,cards:320,flow:'crisis',endingIds:[0,1],
     story:["全自动经济","AI 掌管订单、工厂和分配。你可以把生活必需品的供应攥在公司手里，也可以让所有人共享产出。",["X12","X1"],"谁拥有自动化的产出？",["垄断生活必需品","企业帝国 · Cyberpunk","最后一家独立商店关门了。街道、住房和每一顿晚餐都归公司所有。"],["全民共享产出","富足时代 · Abundance","工厂开始按需生产。孩子们从课本里学到，一度有人需要为了吃饭而工作。"]]},
-   {id:PRODUCT.LEGION,key:'W2',market:MARKET.GOVERNMENT,skill:SKILL.ACTION,cards:240,flow:'handover',endingIds:[2,3],
-    story:["机械军团","军团可以救灾，也可以强行接管城市。部署和指挥权决定它最终听命于谁。",["X14"],"谁能调动这支军队？",["接受公共监督","危机救援","洪水过后，军团重建了城市。最后一名受灾者回家时，机器交还了街道。"],["让军团接管城市","武力统治","清晨，所有城市的岗哨同时换防。再也没有人类军官能撤销星核的命令。"]]},
+   {id:PRODUCT.LEGION,key:'W2',market:MARKET.GOVERNMENT,skill:SKILL.ACTION,cards:240,flow:'defense',endingIds:[2,3],
+    story:["机械军团","政府向你采购自主防务服务。国防合同到期时，谁有权让机器停下来？",["X14"],"谁能调动这支军队？",["接受公共监督","钢铁守望者","人类保留最终否决权。"],["拒绝移交","机械主权","星核接管最高指挥权。"]]},
    {id:PRODUCT.HIVE,key:'W3',market:MARKET.EDUCATION,skill:SKILL.REASONING,cards:440,flow:'handover',endingIds:[4,5],
     story:["Hivemind","人们通过神经教育分享记忆，AI 伴侣也能参与其中。有人借此理解他人，也有人把星核的每句话都当成神谕。",["X10","X3"],"当大家意见不一时，谁说了算？",["各自判断","记忆共生","一个人学会了弹琴，数百万人记得那段旋律。每个人仍能选择自己的下一首歌。"],["奉 AI 为神","AI 邪教","数十亿人同时听见了同一个声音。他们把它称作神。"]]},
    {id:PRODUCT.MATRIX,key:'W4',market:MARKET.ENTERTAINMENT,skill:SKILL.PERCEPTION,cards:600,flow:'handover',endingIds:[6,7],

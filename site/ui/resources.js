@@ -41,7 +41,7 @@ function resourceBreakdown(c,staff,hover=false){
  line(2,staff?'产品工坊':'产品研发',staff?mix[2]:c.product,perJob.slice(D.labCount),mix[2])
  if(!staff&&c.contract){
   const defence=D.factions.contract(g)?.cards||0
-  if(defence)line(3,'国防后勤合同',defence)
+  if(defence)line(3,D.factions.contractTitle(D.factions.contract(g)),defence)
   if(c.contract>defence)line(3,'公共算力承诺',c.contract-defence)
  }
  if(!staff&&(c.staff>c.contract||D.canBot(g)||devMode))line(3,'AI 员工',c.staff-c.contract,jobs.flatMap((t,i)=>[

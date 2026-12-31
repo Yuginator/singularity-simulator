@@ -1,5 +1,14 @@
 // The headquarters shortcut and the event queue both open the same live race.
 function civilShortcut(){
+ if(g.end)return ''
+ const route=g.civil?.final
+ if(route?.route==='defense'){
+  const t=g.week-route.start
+  return B('civil','<span>防务交接 · 余 '+Math.max(0,12-t)+' 周'+bar(Math.min(100,t*100/12),'green')+'</span>','skyLink civPin')
+ }
+ return economyShortcut()+(!route&&g.lines[D.PRODUCT.DEFENSE].lv?B('defense','<span>国家防务 '+(g.civil?.defense||0)+'%'+bar(g.civil?.defense||0,'blue')+'</span>','skyLink civPin'):'')
+}
+function economyShortcut(){
  const c=g.civil,f=c?.final
  if(g.end)return ''
  if(!f&&!c?.bid&&g.lines[D.PRODUCT.CODE].lv<3&&!g.lines[D.PRODUCT.ECONOMY].lv&&!(c&&Math.max(...c.progress)>=80))return ''
@@ -72,13 +81,14 @@ function civilVote(){
   '<details><summary>各派赞成票</summary>'+v.rows.map(r=>row(factionMark(r.id,20)+r.name,r.yes+' / '+r.total+' 席')).join('')+'</details>')+'</section>'
 }
 function civilRecord(){
- return '<div class="civHistory">'+g.civil.final.choices.map((o,i)=>pair('第 '+D.civilization.timeline[i]+' 周 · '+o.title,o.cost?money(-o.cost):'')).join('')+'</div>'
+ return '<div class="civHistory">'+g.civil.final.choices.map((o,i)=>pair('第 '+(D.civilization.defense.active(g)?D.civilization.defense.timeline[i]+1:D.civilization.timeline[i])+' 周 · '+o.title,o.cost?money(-o.cost):'')).join('')+'</div>'
 }
 function civilPanel(){
  const C=D.civilization,f=g.civil?.final,s=C.status(g)
  if(f?.result)return civilEnding()
  if(g.end&&f)return pending()
  if(f&&inspecting&&g.queue[0]?.kind==='civil')return respond('resume')
+ if(C.defense.active(g))return defensePanel()
  if(!f)return popup('全自动经济',civilRace()+civilAction(s))
  const n=f.choices.length
  return popup('全自动经济 · 终局',civilClock()+civilVote()+civilRecord()+
@@ -103,7 +113,7 @@ function civilChoice(x,k,groups){
   face=portrait(who,40)
   const score=g.morale[who].value
   change='<span class="fcShift">满意度 '+score+' → <b class="red">'+(score-x.moraleCost)+'</b></span>'
- }else if(x.id==='legion')tag=D.brigades(g)+' 支军团'
+ }else if(x.id==='legion')tag='自主防御'
  const line=change?'<span class="civActor" style="--tint:'+(group?.color||'#e0b8ff')+'">'+face+
   '<span><b>'+x.title+'</b>'+change+'</span></span>':pair('<b>'+x.title+'</b>',tag)
  return B('answer '+k,line+'<small>'+x.detail+'</small>'+
@@ -111,6 +121,8 @@ function civilChoice(x,k,groups){
 }
 function civilEvent(q){
  const C=D.civilization
+ if(q.notice==='defense')return popup('国家防务计划已就绪',finalePicture('hearing')+hint('你可以从总部的「国家防务」发起 12 周指挥权交接。')+B('answer 0','知道了','primary wide gap'),true)
+ if(C.defense.active(g))return defenseEvent(q)
  if(q.notice)return popup(q.notice==='bid'?'对手宣布接管计划':q.notice===100?'可以发起终局了':'全自动经济即将就绪',
   civilRace()+B('answer 0','知道了','primary wide gap'),true)
  const f=g.civil.final,o=C.scene(g),last=q.act===2

@@ -1,7 +1,6 @@
 // Choice builders are pure. Existing saves keep choice IDs. Only answer()
 // in civilization.js settles money, relationships and the terminal result.
-function EconomyActs({name,status,forecast,MARKET,factions,brigades,tree,delegatePlan,mobilize}){
- const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
+function EconomyActs({name,status,forecast,MARKET,factions,armed,delegatePlan,mobilize}){
  const hearing={morale:75,witnessCost:20,witnessVotes:5,allyCost:40,maxAllies:3,pledgeVotes:7}
  const final={allyCost:50,share:40}
  const reserveRates={subsidy:.48,pledge:.28,buyout:.65}
@@ -49,7 +48,7 @@ function EconomyActs({name,status,forecast,MARKET,factions,brigades,tree,delegat
   const groups=factions.overview(g),relation=id=>groups.find(x=>x.id===id).score
   const pass=v.passed,canRun=!rival||f.assets.bid
   const cost=Math.round(f.reserve*reserveRates.buyout)
-  const army=f.assets.legion&&brigades(g)>0&&!tree.has(g,IDEA.RESCUE)
+  const army=f.assets.legion&&armed(g)
   if(rival){
    add('accept',pass?'签下分包合同':'保留独立经营权',pass?'接受对方定价，从此替他们履约。':'议会拒绝独家授权，你保住了自己的客户。',{outcome:pass?'defeat':'independent'})
   }else{
@@ -64,7 +63,7 @@ function EconomyActs({name,status,forecast,MARKET,factions,brigades,tree,delegat
    }
    if(relation('security')>=final.allyCost)
     add('shield','请国家安全集团介入','动用最后的人情。换取联合经营权，政府持有停机钥匙。',{group:'security',changes:{security:-final.allyCost},outcome:'joint'})
-   if(army&&canRun)add('legion','派出机械军团','动用所有待命军团，强行接管调度中心。议会不再有否决权。',{changes:{civic:-80,labour:-55},outcome:'sovereign'})
+   if(army&&canRun)add('legion','派出机械军团','调用自主防御系统，强行接管调度中心。议会不再有否决权。',{changes:{civic:-80,labour:-55},outcome:'sovereign'})
    if(canRun&&!pass)add('delegate','让'+g.name+'做最后的决定',delegatePlan(g).detail,{outcome:'delegate'})
   }
   return {title:'最后的命令',story:rival?(pass?n+'拿到了独家授权。午夜一过，你的每张订单都必须经过它的系统。':'议长宣布否决。'+n+'的代表离席了，几十家供应商同时拨通了你的电话。'):

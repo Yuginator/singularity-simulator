@@ -24,7 +24,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory site
 | 周结算、存档格式与迁移 | `site/core/week.js`、`schema.js`、`saves.js`、`migrate.js` |
 | 经营预测与实际扣费 | `site/systems/economy.js`、`ledger.js` |
 | 法案、派系立场与理念树 | `site/content/policy.js`、`site/values.js`、`site/systems/legislation.js`、`parliament.js` |
-| 文明项目、终局与剧情 | `site/content/catalog.js` 的 `worldSpecs`、`site/systems/civilization.js`、`economy-acts.js` |
+| 文明项目、终局与剧情 | `site/content/catalog.js` 的 `worldSpecs`、`site/systems/civilization.js`、`economy-acts.js`、`defense.js` |
 | 人物身份、头像与历史记录 | `site/core/people.js`、`site/systems/careers.js`、`site/quarterly.js` |
 | 招募、满意度、声望、融资 | `site/systems/partners.js`、`reputation.js`、`finance.js` |
 | 行业容量、增长、留存、单价及推理成本 | `site/systems/audience.js`、`pricing.js` |
@@ -51,7 +51,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory site
 
 | 想增加什么 | 同时检查哪些地方 | 先跑哪些测试 |
 | --- | --- | --- |
-| 产品或文明项目 | 在目录定义稳定键、前置、市场和预算，用 `productJob(id)` 与 `productId(job)` 换算工位。补 `ui/network-layout.js` 坐标、图标、竞品偏好和存档迁移。文明项目另填 `worldSpecs` 的 `flow` 和 `endingIds`，全自动经济走 `crisis`，其他现有项目走 `handover` | `invariants.cjs`、`network.cjs`、`civilization.cjs` |
+| 产品或文明项目 | 在目录定义稳定键、前置、市场和预算，用 `productJob(id)` 与 `productId(job)` 换算工位。补 `ui/network-layout.js` 坐标、图标、竞品偏好和存档迁移。文明项目另填 `worldSpecs` 的 `flow` 和 `endingIds`，全自动经济走 `crisis`，机械军团走 `defense`，其余四项走 `handover` | `invariants.cjs`、`network.cjs`、`civilization.cjs` |
 | 法案或理念 | 用 `LAW`、`IDEA` 引用编号。法案声明每个派系的立场，含中立，另接入议程、表决和生效逻辑。理念在 `values.js` 配置议题、前置和位置，并在对应系统实现效果 | `legislation.cjs`、`parliament.cjs`、`values.cjs` |
 | 按钮或面板 | 沿用 `data-do` 和 `respond`。在商业、资源、团队或议会操作表注册唯一操作名。只读浏览入口按需加入 `browseActions`，写操作保留事件拦截。覆盖禁用原因、返回和手机布局 | `commands.cjs`、`browser/cleanup.cjs` 及对应面板测试 |
 | 独立试玩 | 在 `content/trials.js` 追加唯一的槽号、链接名和初始视图，在 `checkpoints.js` 构造场景。验证重置和重载，未知链接不得读写正式档 | `checkpoints.cjs`、`invariants.cjs` |
@@ -136,3 +136,20 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 - `?trial=factions` 从采购邀约开始，`?trial=audit` 从全单履行 20 周后开始，`?trial=leak` 从未处理违规、合同刚结束时开始。三个档位独立。
 - 在 `site/content/faction-stories.js` 定义事件和分支。已有章节 ID 持久化，选择后的延时按结算周数计算。合同数组按周收入（万美元）、卡数、周数排列。当前支持一份专用算力合同。其他事件不要在这份合同期间发出新订单。
 - `site/systems/factions.js` 管理关系和事件，`site/ui/factions.js` 负责展示。使用 `node tests/factions.cjs` 验证分支和结算，浏览器测试为 `tests/browser/factions.cjs`。
+
+### 机械军团与国家防务
+
+发布军用机器人后，在「文化与理念」讨论国防订单方针，从「国家防务」申请 16 周的联邦防务合同。和平主义允许应急救援，技术中立还允许基地巡防。两种合同都与国防后勤订单共用一个专用算力合同位置。后勤订单的履约、举报和封存记录会影响之后的谈判。
+
+实际覆盖率和履约推进防务进度。完成机械军团、确定三项方针并达到奇点后，进度可达 100%。玩家主动启动后，与全自动经济共用唯一的终局位置。启动时记录晶圆厂、自有算力、需求和星核的倾向。第 1、5、9 周分别决定交接立场、争取哪方支持和最终指令，经过 12 周结算。拒交密钥期间，政府市场销售额减半，推理成本照付。
+
+| 独立试玩档 | 起点 |
+| --- | --- |
+| `?trial=defense` | 首次申请联邦防务合同 |
+| `?trial=guardian` | 救援履约，准备发起 |
+| `?trial=pentagon` | 第一幕，有军方人脉和后勤履约记录 |
+| `?trial=sovereignty` | 第二幕，有晶圆厂和充足自有算力 |
+| `?trial=dossier` | 第二幕，持有采购处工单原件 |
+| `?trial=ultimatum` | 第二幕，缺乏担保且依赖云卡 |
+
+合同写在 `site/content/faction-stories.js`，理念在 `site/values.js`，进度、选择与结算在 `site/systems/defense.js`。界面由 `site/ui/defense.js` 读取同一组条件。新增结局需同步更新 `site/content/defense-epilogues.js` 和 `site/scenes/epilogue.js`。分支与读档测试见 `tests/defense.cjs`，桌面和手机试玩见 `tests/browser/defense.cjs`。

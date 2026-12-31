@@ -19,6 +19,12 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
   while(g.queue.length){
    if(decide&&decide(g,g.queue[0]))continue
    const q=g.queue[0]
+   if(claim&&q.kind==='civil'&&!q.notice&&D.civilization.defense.active(g)){
+    const options=D.civilization.scene(g).options
+    const pick=options.findIndex(o=>!o.why)
+    if(pick<0||!D.choose(g,pick))throw Error('Defense blocked')
+    continue
+   }
    if(claim&&q.kind==='civil'&&!q.notice){
     // Keep the supply chain independent and bid against an incumbent if qualified.
     const options=D.civilization.scene(g).options
@@ -59,6 +65,11 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
  // Allow up to ten years for multi-year deployments. Track the original five-year split too.
  for(let j=0;j<weeks&&!g.end;j++){
   act();if(g.end)break
+  if(D.worldSpecs[world].flow==='defense'){
+   for(const id of [D.IDEA.PEACE,D.IDEA.HUMAN_COMMAND,D.IDEA.STATE])D.adopt(g,id)
+   if(!g.factions?.stories?.defense&&D.factions.bid(g))continue
+   if(claim&&D.civilization.defense.launch(g))continue
+  }
   policy(g)
   if(claim&&D.worldSpecs[world].flow==='crisis'&&D.civilization.launch(g))continue
   if((!claim||!D.handover(g,D.eligible(g)[0]))&&D.tick(g))observe(g)

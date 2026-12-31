@@ -29,7 +29,7 @@ const Unlocks=(()=>{
    for(const issue of D.tree.issues){
     const found=D.tree.evidence(g,issue)
     if(found)add('issue'+issue.key,issue.icon,issue.title,found.reason,
-     ({managers:'决定星核能不能换掉人类负责人。',capacity:'决定算力吃紧时谁先用。',launch:'决定开发节奏和自动发布方式。',jobs:'决定自动化的收入和就业影响。',limits:'决定谁有权暂停研究。',rivals:'决定同行能否继续使用你的模型。',tuition:'这项决定会改变私人导师的定价。',link:'合伙人会自己决定是否接入。',legion:'这项决定会改变军团能执行的任务。'})[issue.key],'文化与理念','page 5')
+     ({managers:'决定星核能不能换掉人类负责人。',capacity:'决定算力吃紧时谁先用。',launch:'决定开发节奏和自动发布方式。',jobs:'决定自动化的收入和就业影响。',limits:'决定谁有权暂停研究。',rivals:'决定同行能否继续使用你的模型。',tuition:'这项决定会改变私人导师的定价。',link:'合伙人会自己决定是否接入。',mandate:'决定可签的国防合同。',legion:'决定谁能下达防御命令。',sovereignty:'决定最高指挥权的归属。'})[issue.key],'文化与理念','page 5')
    }
    if(p.near||p.control)add('mind','project0','AI 偏好',intelligence,
     '查看 AI 最看重什么，以及它会优先做哪些工作。','文化与理念','page 5',true)
@@ -99,8 +99,8 @@ const Unlocks=(()=>{
    if(D.linked(g,key))add(key,'parcel',name,'已完成「'+D.step(a,x-1).name+'」和「'+D.step(b,y-1).name+'」',effect,'产品组合','combos')
   }
   const robot=D.PRODUCT.LEGION
-  if(g.lines[robot].lv)add('brigades','project'+D.productJob(robot),'调遣军团','机械军团已集结',
-   '每座城市可派驻一支军团。','调遣军团','powers '+robot)
+  if(g.lines[robot].lv)add('defense','project'+D.productJob(robot),'国家防务','机械军团已投入运营',
+   '履行防务合同，决定谁有权指挥星核。','查看防务进度','defense')
   if(D.world.canPilot(g,D.PRODUCT.GOVERNMENT))add('pilot','hall','一美元试点','企业智能体已上线，政府开放试点',
    '可以向政府免费开放企业智能体，争取更多用户。','政府合同','pilot '+D.PRODUCT.GOVERNMENT)
   // Keep the feature tied to the current promotion above unrelated discoveries.

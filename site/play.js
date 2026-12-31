@@ -137,7 +137,7 @@ function toast(s){$('toast').textContent=s;clearTimeout(notice);notice=setTimeou
 let inspecting=null,trail=[],parentView=null
 // Keep the live controls, not a copy of the game. Only drill-down actions
 // can push a view. Decisions and purchases always leave the dialog stack.
-const subviews=new Set('civil civilConfirm deals terms exitDeal pricing rivalBook goodNews careerNote interview followPromise offers offer decline repurchase profile lead pool jobs retire fire debate idea manual checkpoints reset firmName project route destination powers plan right pilot sector ledger accounts combos ending goal shop report'.split(' '))
+const subviews=new Set('defense defenseConfirm civil civilConfirm deals terms exitDeal pricing rivalBook goodNews careerNote interview followPromise offers offer decline repurchase profile lead pool jobs retire fire debate idea manual checkpoints reset firmName project route destination plan right pilot sector ledger accounts combos ending goal shop report'.split(' '))
 function captureView(){
  return {name:$('heading').textContent,project:dialog.dataset.project,layer:dialog.dataset.layer,locked:$('close').hidden,
   minimizable:!$('minimize').hidden,nodes:[...$('content').childNodes],scroll:dialog.scrollTop,
@@ -175,7 +175,7 @@ function restoreView(view){
  focus.focus({preventScroll:true})
  dialog.scrollTop=view.scroll
 }
-const browseActions=new Set('civil back party faction deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk debate idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
+const browseActions=new Set('defense civil back party faction deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk debate idea combos destination selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
 function readOnly(root){
  if(!inspecting)return
  for(const b of root.querySelectorAll('button[data-do]')){
@@ -458,6 +458,8 @@ function goals(){
  const cards=D.worldSpecs.map(({id,flow,endingIds,story})=>{
   const [name,,,q,...choices]=story
   if(!devMode&&!D.discovered(g,id))return ''
+  if(flow==='defense')return '<section class="routeGoal">'+pair('<b>'+appArt(id,24)+' '+name+'</b>',
+   B('defense','防务进度 '+(g.civil?.defense||0)+'% ›','link'))+'</section>'
   if(flow==='crisis')return '<section class="routeGoal">'+pair('<b>'+appArt(id,24)+' '+name+'</b>',
    B('civil','文明进度 '+(g.civil?.progress[0]||0)+'% ›','link'))+'</section>'
   const done=lv(g,id)
@@ -484,9 +486,8 @@ function victory(){
   '实验室终于有钱研究那些卖不出的发明。','昨天的发明，今天就送到了用户手中。',
   '学校按月寄出账单。','一旦对齐度跌破红线，实验室同时熄灯。','工人转行时，第一堂课由公司付费。','机器自己决定下一个研究课题。',
   '独立模型继承了相同的价值观。','外部授权合同一份接一份到期。','接入网络的人开始共享彼此的手艺。','星核在合伙人的梦里做实验。',
-  '救援队守着城市的水厂和电网。','军团接管了城市的工厂。'
  ]
- const text=D.tree.active(g).filter(id=>id<12||(id<14?D.tree.linkedPeople(g,id).length:g.markets.some(m=>id===14?m.relief:m.garrison)))
+ const text=D.tree.active(g).filter(id=>id<12||(id<14&&D.tree.linkedPeople(g,id).length))
   .map(k=>noteLine(worlds[k])).join('')
  const ending=D.endings[g.ending]
  popup('大胜 · '+(ending?ending[0]+'结局':'奇点降临'),'<canvas id="worldAI"></canvas>'+
@@ -728,7 +729,8 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
-  ['全民供给 · 第一幕','商业联盟 · 第二幕','机械军团 · 第三幕','挑战者 · 最终裁决'].map((s,i)=>'<a class="link wide gap" href="?trial='+['abundance', 'kingmakers', 'legion', 'counterbid'][i]+'">终局 · '+s+' ›</a>').join('')+
+  Trials.entries.filter(t=>t.defense).map(t=>'<a class="link wide gap" href="?trial='+t.slug+'">机械军团 · '+t.title+' ›</a>').join('')+
+  ['全民供给 · 第一幕','商业联盟 · 第二幕','军团介入 · 第三幕','挑战者 · 最终裁决'].map((s,i)=>'<a class="link wide gap" href="?trial='+['abundance', 'kingmakers', 'legion', 'counterbid'][i]+'">全自动经济 · '+s+' ›</a>').join('')+
   ['推进研发','发起终局','最后八周','挑战对手'].map((s,i)=>'<a class="link wide gap" href="?trial='+['economy', 'initiate', 'deadline', 'challenge'][i]+'">全自动经济 · '+s+' ›</a>').join('')+
   '<a href="?trial=state-fund" class="link wide gap">国家战略投资 ›</a><a href="?trial=directors" class="link wide gap">董事会分歧 ›</a>'+
   '<a href="?trial=ideas"  class="link wide gap">理念分歧'+(devMode?' · 脑机接口与机械军团':'')+' ›</a>'+
@@ -847,14 +849,16 @@ function respond(act,i,k,j){
     if(button)button.scrollIntoView({block:'nearest'})
    }
    return
-  case 'powers':return powerPanel(i)
+  case 'defense':return defensePanel()
+  case 'defenseBid':if(!D.factions.bid(g))return;return done()
+  case 'defenseConfirm':return defenseConfirm()
+  case 'startDefense':if(!D.civilization.defense.launch(g))return;return done()
   case 'clearPriority':
    if(g.plan.priority&&!inspecting&&D.prioritize(g,g.plan.priority)){save();showPlan()}
    return
   case 'combos':return comboPanel()
   case 'destination':return productDestination(i)
   case 'ending':return endingChoice(i)
-  case 'occupy':if(!marketAction(D.occupy,i))return;return done(D.cities[i]+(g.markets[i].relief?'已进驻救援队':'已驻军'))
 
   case 'quarter':{
    const report=g.reports?.find(q=>q.week===i)
@@ -918,6 +922,7 @@ function respond(act,i,k,j){
    stop(true);warned=false;g=opening(D,trial)
    selectTrialProduct();folds.clear();$('view').replaceChildren()
    societyView=scenario?.factions?1:0;groupIndex=partyIndex('security');industryView=industryStart;page=trialPage;window.scrollTo(0,0)
+   if(scenario?.panel==='defense'&&!g.queue.length){done();if(!dialog.open)return respond('defense');return}
    if(scenario?.panel==='prices'){dialog.close();render();return pricePanel(0)}
    if(scenario?.panel==='chronicle'){dialog.close();render();return openChronicle()}
    if(interviewTrial!=null){dialog.close();render();return interview(interviewTrial,-1)}
@@ -1041,6 +1046,7 @@ if(!reducedMotion)setInterval(()=>{
 installHints()
 if(atFounding())page=0
 render();pending()
+if(!dialog.open&&scenario?.panel==='defense'&&!g.end&&!g.queue.length)respond('defense')
 if(!dialog.open&&(scenario?.panel==='economy'||location.hash==='#economy')&&!g.end&&!g.queue.length)respond('civil')
 if(!dialog.open&&scenario?.panel==='prices'&&page===0&&g.week===20)pricePanel(0)
 if(!dialog.open&&scenario?.panel==='chronicle')openChronicle()

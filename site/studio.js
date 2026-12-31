@@ -52,7 +52,7 @@ function headquarters(){
  const p=access()
  const target=[30,60,90,100][g.stage]
  const ready=g.skills.slice(0,4).filter(n=>n>=target).length
- const objective=g.civil?.final?'全自动经济 ›':g.end==='won'?'大胜 · '+(D.endings[g.ending]?.[0]||'奇点'):D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':'胜利目标 ›'
+ const objective=g.civil?.final?(D.civilization.defense.active(g)?'国家防务 ›':'全自动经济 ›'):g.end==='won'?'大胜 · '+(D.endings[g.ending]?.[0]||'奇点'):D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':'胜利目标 ›'
  const alert=D.halted(g)?['project 4','行业停研 · 对齐研究']:f.load.short?['shop 2','算力缺口 '+f.load.short+' 卡']:g.cash<40&&f.net<0?['shop 0','资金告急']:null
  const paused=researchPaused(g,f.load)
  function wing(lab){
@@ -242,7 +242,7 @@ function stageCopy(id,k){
  // Describe the invention without narrating either outcome.
  const brief={
   W1:'从接单到分配商品，整条供应链都交给 AI 调度。',
-  W2:'把军用机器人编成可供调遣的部队。',
+  W2:'履行联邦防务合同，决定谁有权指挥星核。',
   W3:'通过脑机接口，人们可以互相分享记忆和感受。',
   W4:'让上传的意识在虚拟世界里生活。',
   W5:'用数字分身延续一个人的记忆和性格。',
@@ -344,7 +344,7 @@ function productBench(i,line){
  const state=label(tag,paused?'gold':done||t.run?'green':check?.reason?'gold':'muted')
  const heading=pair('<h3>'+stage+'</h3>'+state,duration?'<strong>'+duration+'</strong>':'','stageHead')
  const progress=t.run||t.interrupted?bar(t.p*100,t.wait||paused?'gold':'green',i):''
- const primary=done&&D.isChip(id)?B('shop 2','算力中心 ›','primary grow'):done&&id===D.PRODUCT.ECONOMY?B('civil','文明进度 ›','primary grow'):done&&D.isWorld(id)?commandButton(id)+B('goal',g.stage===3?'决定世界走向 ›':'查看奇点进度 ›','primary grow'):done?commandButton(id)||B('route '+id,'查看研发路线 ›','btn grow'):
+ const primary=done&&D.isChip(id)?B('shop 2','算力中心 ›','primary grow'):done&&id===D.PRODUCT.ECONOMY?B('civil','文明进度 ›','primary grow'):done&&id===D.PRODUCT.LEGION?commandButton(id):done&&D.isWorld(id)?B('goal',g.stage===3?'决定世界走向 ›':'查看奇点进度 ›','primary grow'):done?commandButton(id)||B('route '+id,'查看研发路线 ›','btn grow'):
   check?productBarrier(i,check):B('project '+i,(t.run?'管理项目':t.lv?'继续研发':'开发产品')+' ›','primary grow')
  const control=renewalButton(i,'link')
  const auto=t.wait&&!t.interrupted?'条件满足后自动续研':t.stop?'本阶段后暂停':'自动续研已开启'
@@ -389,14 +389,13 @@ function workbench(lab){
 }
 
 function commandButton(id){
- if(!lv(g,id)||id!==D.PRODUCT.LEGION)return ''
- return B('powers '+id,'调遣军团 · '+D.brigades(g)+' 支待命 ›','primary grow powerAction')
+ if(!lv(g,id)||![D.PRODUCT.DEFENSE,D.PRODUCT.LEGION].includes(id))return ''
+ return B('defense','国家防务 · '+(g.civil?.defense||0)+'% ›','primary grow powerAction')
 }
 function socialImpact(social){
  const med=lv(g,D.PRODUCT.MEDICINE)
  return (med>=2?row(med<5?'精准治疗':term('延寿覆盖'),headcount(D.audience.people(2,D.patients(g,social)))):'')+
-  (lv(g,D.PRODUCT.HIVE)?row(term('教团信徒'),headcount(D.audience.people(0,D.faithful(g)))):'')+
-  (lv(g,D.PRODUCT.LEGION)?row(term('直属军团'),D.brigades(g)+' 支待命'):'')
+  (lv(g,D.PRODUCT.HIVE)?row(term('教团信徒'),headcount(D.audience.people(0,D.faithful(g)))):'')
 }
 function futureStatus(id){
  const level=lv(g,id)
@@ -410,22 +409,6 @@ function futureStatus(id){
  if(id===D.PRODUCT.MEDICINE&&level>=2)body=products[id][5][level-1][0]+' · '+headcount(D.audience.people(2,D.patients(g)))
  if(id===D.PRODUCT.SCIENCE&&level>=5)body='火星 '+headcount(D.colonists(g))+' 人 · '+D.supplyWeeks(g)+' 周后移民 +'+headcount(D.arrivals(g))+' 人'
  if(id===D.PRODUCT.HIVE&&level)body=term('教团信徒')+' '+headcount(D.audience.people(0,D.faithful(g)))+'　游说 +'+D.influence(g)+' 点 / 周'
- if(id===D.PRODUCT.LEGION&&level===D.limit(id))body='已部署 '+g.markets.filter(m=>m.garrison||m.relief).length+' 城 · '+(3-(g.lines[D.PRODUCT.LEGION].weeks||0)%3)+' 周后增编'
+ if(id===D.PRODUCT.LEGION&&level)body='指挥权交接 · '+(g.civil?.defense||0)+'%'
  return body?'<div class="powerReadout">'+body+'</div>':''
-}
-function powerPanel(id){
- if(lv(g,id)!==D.limit(id))return
- if(id===D.PRODUCT.LEGION){
-  const {relief,share:gain,support,reg}=D.deployment(g)
-  const orders=markets.map(([name],i)=>{
-   const m=g.markets[i],open=relief||g.lines.some((t,j)=>t.lv&&!D.nonCommercial(j)&&products[j][1]===i)
-   const why=m.garrison?'已驻军':m.relief?'救援中':!open?'尚未进入该市场':!D.brigades(g)?'没有待命军团':''
-   return order('occupy '+i,D.cities[i]+' · '+name,relief?'heart':'flag','',
-    why?[]:relief?[good('重建水电设施','填补 5% 生活缺口')]:[compare('市场份额',m.share,round(cap(m.share+gain)),'%')],0,why)
-  }).join('')
-  popup(relief?'钢铁救援队':D.tree.has(g,D.IDEA.GOVERNOR)?'机械总督':'私人机械军团',pair(term('直属军团'),D.brigades(g)+' 支待命')+
-   noteLine('每城永久派驻 1 支'+(relief?'':' · 豁免限售和市场公平法'))+
-   effects([(relief?good:bad)(relief?'每次救援':'每次占领','支持 '+signed(support)+' · 监管 '+signed(reg))])+orders)
-
- }
 }

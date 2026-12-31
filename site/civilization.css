@@ -87,3 +87,4 @@ dialog:has(.finale){width:min(712px,95vw)}
 .civActor .fcShift{margin-top:3px}
 .civActor .fcShift b.red{color:#ffa193}
 .civActor .fcShift b.green{color:var(--mint)}
+@media(max-width:880px){.worldTools .civPin+.civPin{left:132px}.worldTools .civPin span{min-width:98px}}

@@ -386,9 +386,6 @@ function move(g,i,k){
 }
 // Late product powers live on the original product and market records.
 // Missing values in a pre-expansion company imply no prior orders or conversions.
-const cities=['霓虹港','万卷城','长生湾','熔炉城','天穹站','首都区','星光湾']
-const garrisoned=(g,i)=>!!g.markets[i].garrison
-const brigades=g=>lv(g,PRODUCT.LEGION)>0&&!g.civil?.final?.deployed?Math.max(0,1+Math.floor((g.lines[PRODUCT.LEGION].weeks||0)/3)-g.markets.filter(m=>m.garrison||m.relief).length):0
 const patients=(g,social)=>lv(g,PRODUCT.MEDICINE)>=2?Math.floor((social||economic(g).social).coverage[PRODUCT.MEDICINE]*10000):0
 // All customer counts use the simulation's existing 10,000-person market sample.
 const faithful=g=>lv(g,PRODUCT.HIVE)>0?Math.min(g.lines[PRODUCT.COMPANION].faithful||0,Math.floor(g.markets[MARKET.INFORMATION].share*g.markets[MARKET.INFORMATION].use)):0
@@ -424,28 +421,6 @@ function communities(g,social){
    log(g,'火星','殖民地已达 '+mars.settlers+' 人。')
   }
  }
-}
-function deployment(g){
- if(tree.has(g,IDEA.RESCUE))return {relief:true,share:0,support:8,reg:-3}
- if(tree.has(g,IDEA.GOVERNOR))return {share:25,support:-15,reg:14}
- return {share:10,support:-10,reg:8}
-}
-function occupy(g,i){
- if(g.end||g.queue.length||!brigades(g)||!Number.isInteger(i)||!markets[i]||garrisoned(g,i)||g.markets[i].relief||
-  !tree.has(g,IDEA.RESCUE)&&!g.lines.some((t,id)=>t.lv&&!nonCommercial(id)&&products[id][1]===i))return false
- const m=g.markets[i]
- const mission=deployment(g)
- g.support+=mission.support;g.reg+=mission.reg
- if(mission.relief){
-  m.relief=true
-  log(g,'军团',cities[i]+'重建供水和电网，救援队留在当地维护设施。')
- }else{
-  m.garrison=true
-  transfer(m,mission.share,i)
-  log(g,'军团',cities[i]+'已被占领。'+markets[i][0]+'市场不再受监管限售和《市场公平法》限制。')
- }
- checkMilestones(g);update(g);checkEnd(g)
- return true
 }
 const weakestOther=(g,i)=>[0,1,2,3].filter(j=>j!==i).sort((a,b)=>g.skills[a]-g.skills[b])[0]
 function sharedSkills(g,k){
@@ -1117,10 +1092,6 @@ function settleWorld(g,f){
   log(g,'政务','企业智能体试点结束，恢复收费。')
  }
  communities(g,f.social)
- if(lv(g,PRODUCT.LEGION)>0){
-  const t=g.lines[PRODUCT.LEGION]
-  t.weeks=(t.weeks||0)+1
- }
 }
 function closeQuarter(g){
  const q=reports.close(g,reputation.profitLeader)
@@ -1229,6 +1200,7 @@ function choose(g,k){
   spend(g,12);g.skills[SKILL.ALIGNMENT]+=8;g.control+=5
  }
  g.queue.shift();discover(g);checkMilestones(g);update(g);releaseStalled(g);checkEnd(g)
+ if(q.kind==='bridge')civilization.defense.settle(g)
  return true
 }
 function adopt(g,id){
@@ -1343,7 +1315,7 @@ const council=(typeof module!=='undefined'?require('./systems/legislation.js'):L
 const parliament=(typeof module!=='undefined'?require('./systems/parliament.js'):Parliament)({
  council,factions,hearing,cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove
 })
-const civilization=(typeof module!=='undefined'?require('./systems/civilization.js'):Civilization)({PRODUCT,MARKET,cap,log,spend,law,council,factions,tree,intent,brigades,economic,pricing:()=>pricing})
+const civilization=(typeof module!=='undefined'?require('./systems/civilization.js'):Civilization)({PRODUCT,MARKET,cap,log,spend,law,council,factions,tree,intent,economic,pricing:()=>pricing})
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
  civilization,audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,hearing,releaseStalled,
  relations:(...args)=>cooperation.relations(...args)
@@ -1357,7 +1329,7 @@ const labour=(typeof module!=='undefined'?require('./systems/society.js'):Social
 const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarkets, settleMarket} =
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({
     audience, PRODUCT, MARKET, rivalCount, markets, products, maxLevel, maturity, nonCommercial, round, sum, cap, log,
-    labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, garrisoned, unlocked, teaching, referrals,
+    labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, unlocked, teaching, referrals,
     linked, traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales:world.govSales, promotion:(...args)=>launches.promotion(...args)
  })
 const capacity=(typeof module!=='undefined'?require('./systems/capacity.js'):Capacity)({
@@ -1420,8 +1392,8 @@ return {
   IDEA, LAW, PRODUCT, MARKET, SKILL, POWER, audience, civilization, hearing, factions, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
   limit, step, routes, owner, unlocked, bonus, requires, missingProjects, maturity, isWorld, isChip, nonCommercial, worlds, worldSpecs, worldById, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
-  canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,
-  brigades, deployment, garrisoned, occupy, faithful, influence, patients,
+  canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill,
+  faithful, influence, patients,
   weakestOther, sharedSkills, founding, funds, founders, investor, ownership,
   valuation, offers, raise, repurchase, buyback, shareholderVote, boardVote, gov, firmName,
   acquisitionNames, weights, commercial, discovered, catalog, discover, paths,
@@ -1431,7 +1403,7 @@ return {
   mood, reaction, quitChance, restore, available, hireBlock, traitBonus, move, post,
   directors, working, oversight, hire, leave, fresh, tick, stages, skills, research,
   markets, products, rivalRate, motives, values, rights, bills, stories, requests,
-  charges, calendar, round, cap, sum, all, lv, project, stage, owns, dominates,
+  log, charges, calendar, round, cap, sum, all, lv, project, stage, owns, dominates,
   intent, law, title, reserved, leadActive, leadCards, robots, aiCost, workerCards, selfCost, allocation,
   leadership,aiCount,aiBlock,canBot,staffing, fieldBonus, gate, cost, launchCheck, block, start, role, assign, odds,
   duration, speed, eta, startPilot, researchScore, operations, economic, humans,

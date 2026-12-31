@@ -131,6 +131,9 @@ function SaveMigration({leadership,
     g.markets.push({use:markets[i][4],share:0,delta:0,others:[...g.foes.map(()=>0),100]})
     g.firstMarkets?.push(false)
    }
+   // Occupations no longer bypass regulation. Preserve earned market shares.
+   for(const m of g.markets){delete m.garrison;delete m.relief}
+   if(g.ethos?.issues?.legion?.reason?.includes('市长请求救援'))delete g.ethos.issues.legion
    g.schema=schema.current
    migrateCapital(g)
    enterprise.init(g)

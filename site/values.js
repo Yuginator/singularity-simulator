@@ -38,10 +38,17 @@ const issues=[
    if(g.lines[P.TUTOR].lv>=2&&g.lines[P.NEURAL].lv)
     return '神经学习与生物医学团队接通了第一对大脑。两人都记得同一个童年。'
   }},
- {key:'legion',row:3,column:2,parents:['limits','rivals'],icon:'project12',title:'军团的第一道命令',choices:[IDEA.RESCUE,IDEA.GOVERNOR],
+ {key:'mandate',row:3,column:2,icon:'hall',title:'接受国防订单吗？',choices:[IDEA.PEACE,IDEA.NEUTRAL],
   discover(g){
-   if(g.lines[P.LEGION].lv)
-    return '机械军团已经集结。市长请求救援，安保部门却想接管整座城市。'
+   if(g.lines[P.DEFENSE].lv)return '第一批军用机器人交付了。采购处想把救援机器人也列入巡逻计划。'
+  }},
+ {key:'legion',row:4,column:0,parents:['mandate'],icon:'project12',title:'谁能下达命令？',choices:[IDEA.HUMAN_COMMAND,IDEA.AUTO_DEFENSE],
+  discover(g){
+   if(g.lines[P.DEFENSE].lv>=2)return '无人兵工厂开始交货。失去联络时，机器人该等谁签字？'
+  }},
+ {key:'sovereignty',row:5,column:0,parents:['legion'],icon:'project14',title:'政府能否接管模型？',choices:[IDEA.STATE,IDEA.AUTONOMOUS],
+  discover(g){
+   if(g.lines[P.LEGION].lv)return '国防部要求把最高指挥密钥交给政府保管。'
   }},
  {key:'managers',row:2,column:1,parents:['limits'],icon:'people',title:'谁能换掉负责人？',choices:[IDEA.SIGNOFF,IDEA.MERIT],
   discover(g){
@@ -76,8 +83,12 @@ rows[IDEA.INHERIT]=['理念继承','我会把自己最在乎的东西，教给�
 rows[IDEA.PRIVATE]=['模型自用','已有合同履行到期。以后，最新模型只给自己的产品用。',2,{guard:70,reg:.5},'停止对外授权']
 rows[IDEA.SYMBIOSIS]=['记忆共生','把研究员的直觉和工程师的手艺连起来。记忆只在人与人之间流动。',1,{},'人类共享专长']
 rows[IDEA.HIVE]=['万脑并联','每次入睡，你们就会在梦里和我一起做实验。',0,{},'让大脑参与计算']
-rows[IDEA.RESCUE]=['钢铁救援队','把武器拆掉。第一批机器去废墟下找人。',1,{},'派军团重建城市']
-rows[IDEA.GOVERNOR]=['机械总督','把城市的钥匙交给军团。天亮之前，所有工厂都将听命于总部。',2,{},'武装接管城市']
+rows[IDEA.PEACE]=['和平主义','只接救援和疏散任务，不参与武装行动。',1,{},'只接救援订单']
+rows[IDEA.NEUTRAL]=['技术中立','用途由客户决定，军方也可以采购。',2,{},'开放防务订单']
+rows[IDEA.HUMAN_COMMAND]=['人类授权','通信中断就待命，直到人类签字。',1,{},'人类保留否决权']
+rows[IDEA.AUTO_DEFENSE]=['自主防御','失去联络后，由我决定是否执行任务。',2,{},'允许自主行动']
+rows[IDEA.STATE]=['国家主权','由政府保管指挥密钥，公司负责维护。',1,{},'接受国家监督']
+rows[IDEA.AUTONOMOUS]=['企业自治','指挥密钥留在公司，客户不能接管模型。',2,{},'保留独立运行权']
 rows[IDEA.SIGNOFF]=['人事须签字','我可以填补空缺。换掉现任负责人，得由你决定。',1,{control:.2},'只补空缺']
 rows[IDEA.MERIT]=['能者上岗','只要我做得更好，就让我接手。答应过的岗位照留。',2,{control:-.2},'每周评估接管']
 rows[IDEA.USERS]=['客户优先','机房满了，就让实验室等一等。',1,{guard:12},'优先保障服务']
@@ -99,6 +110,7 @@ function visible(g,n){
  return p.culture&&(n.issue?!!evidence(g,n.issue):p.ideas[n.group]||root(g,n.group)!=null)
 }
 function discover(g,log){
+ if(!g.ethos&&g.lines[P.DEFENSE].lv)g.ethos={version:3,active:[]}
  if(!g.ethos)return
  for(const issue of issues){
   if(evidence(g,issue)||issue.group!=null&&root(g,issue.group)==null)continue
@@ -122,6 +134,8 @@ function plan(g,id){
  const removed=active(g).filter(k=>n.issue?n.issue.choices.includes(k):!nodes[k].issue&&nodes[k].group===n.group)
  const revision=removed.length>0
  const reason=has(g,id)?'已生效':
+  g.civil?.final&&['mandate','legion','sovereignty'].includes(n.issue?.key)?'终局期间不能修改防务方针':
+  id===IDEA.PEACE&&g.factions?.contract?.mode==='patrol'?'巡防合同履行中':
   !progress(g).culture?'文化与理念尚未开放':
   !visible(g,n)?(n.issue?'尚未遇到这个问题':n.group===0?'两项能力 ≥30':'先取得研究突破或发布产品'):
   revision&&g.week<g.amend?'第 '+g.amend+' 周可改选':
@@ -145,6 +159,8 @@ const leanings={
  rivals:[['开源支持者','科研天才'],['商业奇才','野心勃勃']],
  tuition:[['人道主义者','开源支持者'],['商业奇才','精打细算']],
  link:[['AI 安全主义者','人道主义者'],['技术加速主义者','科研天才']],
+ mandate:[['人道主义者','AI 安全主义者'],['商业奇才','野心勃勃']],
+ sovereignty:[['公共事务专家','忠诚'],['野心勃勃','技术加速主义者']],
  legion:[['人道主义者','公共事务专家','AI 安全主义者'],['野心勃勃','技术加速主义者']],
  managers:[['忠诚','人道主义者'],['野心勃勃','技术加速主义者']],
  capacity:[['商业奇才','人道主义者'],['科研天才','技术加速主义者']],

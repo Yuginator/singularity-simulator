@@ -34,7 +34,7 @@ function Governance({funds,investor,tree,log,sum}){
    term==='human'&&(g.rights[1]||tree.has(g,IDEA.MERIT))||term==='safety'&&g.rights[0]&&g.skills[4]<90||
    term==='jobs'&&(g.aiFirst||tree.has(g,IDEA.AUTOMATION))&&g.unemployment>10
  }
- const strategic=id=>[9,13,15,17,23].includes(id)
+ const strategic=id=>[9,13,IDEA.AUTO_DEFENSE,17,23,IDEA.AUTONOMOUS].includes(id)
  function director(g,k,topic,term){
   const s=investor(g,k),tags=g.partners[k][3],m=g.morale[k].value
   const name=g.candidates[k][0]+(s?' · '+funds[s.firm][0]:'')

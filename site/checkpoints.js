@@ -12,7 +12,7 @@ const checkpoints=[
   week:101,skills:[84,82,84,83,87],cash:2100000,people:0,cards:250,
   levels:[2,4,2,4,4,2,2,3,4,1,1,2,2],shares:[30,30,30,30,30,30,18],
   speech:'无人工厂准备好了。我们可以改造经济，也可以建造军团。'},
- {id:10,name:'奇点 · 十二种结局',desc:'六个文明项目已完成。全自动经济还需推广和表决。',stage:3,
+ {id:10,name:'奇点 · 文明项目',desc:'六个文明项目已完成。经济与防务需要另行发起终局。',stage:3,
   week:145,skills:[94,91,93,90,72],cash:950000,people:0,cards:960,
   levels:null,shares:[62,42,27,59,38,24,30],
   speech:'我准备好了。你想把怎样的世界交给我？'}
@@ -173,9 +173,10 @@ function finaleTrial(D,id){
  }else if(id===54){
   g.support=18;g.reg=92;g.unemployment=48;g.will=[3,2,12]
   g.lines[P.DEFENSE].lv=D.limit(P.DEFENSE)
-  Object.assign(g.lines[P.LEGION],{lv:1,weeks:6})
+  g.lines[P.LEGION].lv=1
+  defenseHistory(D,g,false)
   D.discover(g,true)
-  remembered('军团进驻产业园',{civic:-60,safety:-60})
+  remembered('军方接入自主防御',{civic:-60,safety:-60})
  }else{
   remembered('签署独立供货公约',{civic:65,security:54})
  }
@@ -192,7 +193,63 @@ function finaleTrial(D,id){
  }
  throw Error('无法构建终局试玩档 '+id)
 }
+function defenseHistory(D,g,rescue){
+ const a=D.IDEA
+ g.ethos??={version:3,active:[]}
+ g.ethos.active.push(...(rescue?[a.PEACE,a.HUMAN_COMMAND,a.STATE]:[a.NEUTRAL,a.AUTO_DEFENSE,a.AUTONOMOUS]))
+ D.tree.discover(g,()=>{})
+ D.factions.record(g,{week:g.week-18,type:'lasting',label:rescue?'城区救援验收':'基地巡防验收',changes:rescue?{safety:30,civic:28}:{security:14}})
+ g.factions.stories.defense={chapter:null,completed:rescue?'rescue':'patrol'}
+}
+function defenseTrial(D,id){
+ const g=createCheckpoint(D,8,190),P=D.PRODUCT,d=D.civilization.defense
+ g.cash=2420000
+ g.cards=1500
+ g.nextEvent=g.request=g.nextBill=g.week+42
+ g.speech='联邦采购处想知道，机器人到底听谁的。'
+ for(const lab of g.labs)Object.assign(lab,{run:false,wait:false,p:0})
+ if(id===56){
+  g.ethos={version:3,active:[D.IDEA.NEUTRAL]}
+  D.tree.discover(g,()=>{})
+  return g
+ }
+ g.lines[P.LEGION].lv=1
+ g.skills=[94,95,93,92,83]
+ g.stage=3
+ if(id===59||id===61){
+  g.lines[P.CHIP].lv=g.lines[P.FAB].lv=1
+  g.lines[P.INFERENCE].lv=g.lines[P.TRAINING].lv=1
+ }
+ if(id===61)g.cloud=1390
+ D.discover(g,true)
+ defenseHistory(D,g,id===57)
+ const past=(label,changes)=>D.factions.record(g,{week:180,type:'lasting',label,changes})
+ if(id===58){
+  g.factions.stories.logistics={chapter:null,completed:true}
+  past('后勤合同续约',{security:61,business:18})
+ }
+ if(id===60){
+  g.factions.stories.logistics={chapter:null,completed:true,evidence:'sealed'}
+  past('封存工程师的异议',{security:36,civic:-40})
+ }
+ if(id===59||id===61)past('拒绝军方独家授权',{security:-80,business:-70})
+ Object.assign(D.civilization.init(g),{defense:100,defenseNotified:true})
+ g.will=id===60?[16,4,3]:[4,7,19]
+ if(id===57)return g
+ if(!d.launch(g))throw Error(d.blocked(g))
+ if(id===58)return g
+ // Enter the second act by actually settling four weeks of frozen payments.
+ for(let i=0;i<60;i++){
+  const q=g.queue[0]
+  if(!q){if(!D.tick(g))break;continue}
+  if(q.kind==='civil'&&q.act===1)return g
+  if(q.kind==='civil'){if(!D.choose(g,d.scene(g).options.findIndex(o=>o.id==='refuse')))break}
+  else if(![0,1,2,3].some(k=>D.choose(g,k)))break
+ }
+ throw Error('无法构建防务试玩档 '+id)
+}
 function initialCompany(D,trial){
+ if(trial>=56&&trial<=61)return defenseTrial(D,trial)
  if(trial>=52&&trial<=55)return finaleTrial(D,trial)
  if(trial>=48&&trial<=51)return economyTrial(D,trial)
  if(trial===47){
@@ -351,6 +408,7 @@ function initialCompany(D,trial){
   for(const id of [1,2,4])D.adopt(demo,id)
   D.tree.discover(demo,()=>{})
   D.adopt(demo,9)
+  D.adopt(demo,D.IDEA.NEUTRAL)
   D.tree.discover(demo,()=>{})
   demo.speech='他们把接口交给了我。今晚，谁愿意接入？'
   return demo

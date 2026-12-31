@@ -108,13 +108,11 @@ function take(g,id){
  assert.equal(a.ending,0)
 }
 {
- const g=trial(54),total=D.brigades(g)
- assert.ok(total>0)
+ const g=trial(54)
  take(g,'legion')
- assert.equal(D.brigades(g),0)
- assert.equal(g.civil.final.deployed,total)
+ assert.equal(g.civil.final.result.kind,'sovereign')
  const x=trial(54)
- for(const m of x.markets)m.relief=true
+ x.factions.stories.defense.completed='rescue'
  assert.equal(index(x,'legion'),-1)
 }
 {

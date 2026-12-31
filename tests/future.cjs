@@ -89,23 +89,13 @@ function audience(g,i,share=45){
  g.lines[7].lv=3;g.lines[D.PRODUCT.LEGION].lv=1;g.reg=80;g.laws=[2]
  audience(g,3,54)
  const growth=D.economic(g).growth[7]
- assert.equal(D.brigades(g),1)
- assert.equal(D.occupy(g,1),false)
- assert.ok(D.occupy(g,3))
- assert.equal(g.markets[3].share,64)
- assert.equal(g.support,55);assert.equal(g.reg,88)
- assert.ok(D.economic(g).growth[7]>growth)
+ assert.ok(!D.occupy&&!D.brigades)
+ g.markets[3].garrison=true
+ g.markets[3].relief=true
+ assert.equal(D.economic(g).growth[7],growth)
  const copy=reload(g)
- assert.equal(D.brigades(copy),0)
- assert.ok(D.garrisoned(copy,3))
- step(copy,2);assert.equal(D.brigades(copy),0)
- step(copy);assert.equal(D.brigades(copy),1)
- assert.equal(copy.cards,110)
- assert.equal(D.occupy(copy,3),false)
- copy.lines[2].lv=1
- assert.ok(D.occupy(copy,1))
- for(const m of copy.markets)assert.equal(D.round(D.sum(m.others)+m.share),100)
- copy.queue.push({kind:'event',id:1})
- assert.equal(D.occupy(copy,2),false)
+ assert.ok(!('garrison' in copy.markets[3])&&!('relief' in copy.markets[3]))
+ step(copy,3)
+ assert.equal(copy.lines[D.PRODUCT.LEGION].weeks,undefined)
 }
 console.log('Civilization effects, market retention, deployment and reloads passed')

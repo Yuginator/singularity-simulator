@@ -130,10 +130,6 @@ function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,pos
    ['把实习经费交给夜校',{cash:-90,jobs:-1.5,support:6,care:3}],['让毕业生修复闲置服务器',{cards:6,efficiency:3,science:2}]],
   dream:[0,'谁做了这个梦？','昨晚，星核在两场实验里同时取得了突破。今早，一位合伙人在白板上写出了另一组的全部推导，却认不出自己的笔迹。',
    ['允许合伙人逐次复核',{protocol:'review',control:9,care:4}],['让星核保留梦里的推导',{reason:6,control:-6,science:5}]],
-  water:[0,'水厂的钥匙','救援队修好了最后一条供水管。市长来取钥匙，居民却联名要求由机器人继续值班。',
-   ['交还管理权，救援队留守检修',{reg:-8,support:6,care:3}],['由星核调度全城供水',{efficiency:5,control:-4,market:4}]],
-  curfew:[0,'宵禁后的第一班车','军团接管了工厂，夜班工人却被拦在了路口。市长要求恢复通勤。',
-   ['撤掉路障，恢复夜班',{support:9,reg:-4,care:3}],['让军团接管夜班',{jobs:1.5,act:6,support:-6,market:4}]],
   garage:[0,'房东来涨租','楼下的咖啡店想租下整层楼。房东给了你们一天时间。',
    ['续租两年',{cash:-6,mood:6}],['搬去郊区',{cash:4,mood:-6},'房租便宜了，通勤多了一小时。'],g=>founders(g).length>0],
   nights:[0,'机房的夜班','隔壁实验室愿意对半分夜间电费，条件是两队共用测试结果。',
@@ -241,8 +237,6 @@ function Enterprise({tree,PRODUCT,echoes,audience,rng,log,cap,spend,transfer,pos
   if(g.ethos){
    const once=(id,ready)=>!history.includes(id)&&ready&&id
    const event=once('dream',tree.has(g,IDEA.HIVE)&&g.ethos.parallel&&c.protocol!=='review')||
-    once('water',tree.has(g,IDEA.RESCUE)&&g.markets.some(m=>m.relief))||
-    once('curfew',tree.has(g,IDEA.GOVERNOR)&&g.markets.some(m=>m.garrison))||
     once('twins',tree.has(g,IDEA.INHERIT)&&echoes(g)>=2)||
     once('nightSchool',tree.has(g,IDEA.ACCESS)&&g.lines[PRODUCT.TUTOR].price===0&&g.week-g.ethos.chosen?.[8]>=8)
    if(event){

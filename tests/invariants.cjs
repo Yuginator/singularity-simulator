@@ -40,7 +40,7 @@ for(const w of D.worldSpecs){
  assert.equal(D.owner[w.key].id,w.id)
  assert.ok(w.cards>0)
  assert.equal(w.endingIds.length,w.story.length-4)
- assert.ok(['handover','crisis'].includes(w.flow))
+ assert.ok(['handover','crisis','defense'].includes(w.flow))
  for(const i of w.endingIds)assert.deepEqual(D.endings[i][1],[w.id])
 }
 const issues=D.tree.issues

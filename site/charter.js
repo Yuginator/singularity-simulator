@@ -18,7 +18,7 @@ function nodeEffects(n){
   return [((v>0)!==!!lower?good:bad)(name,(v>0?'+':'')+v+unit)]
  })
 }
-const ideaIcons=['shield','star','people','tower','test','launch','tower','shield','heart','star','people','flag','people','star','heart','flag','people','star','heart','test','launch','shield','people','tower']
+const ideaIcons=['shield','star','people','tower','test','launch','tower','shield','heart','star','people','flag','people','star','heart','flag','people','star','heart','test','launch','shield','people','tower','heart','tower','shield','flag']
 function visibleIdea(id){
  const n=D.tree.nodes[id]
  return !!n&&(devMode||D.tree.visible(g,n))
@@ -33,7 +33,7 @@ function ideaCard(id){
 function debate(id){
  const v=D.tree,n=v.nodes[id],issue=n.issue,ids=issue?.choices||v.rootChoices[n.group]
  const found=issue&&v.evidence(g,issue)
- const action=issue?.key==='legion'?B('powers '+D.PRODUCT.LEGION,'调遣军团 ›','link wide gap'):
+ const action=['legion','sovereignty','mandate'].includes(issue?.key)?B('defense','国家防务 ›','link wide gap'):
   issue?.key==='tuition'?B('pricing 2','查看定价 ›','link wide gap'):
   issue?.key==='link'&&v.has(g,D.IDEA.HIVE)&&!g.rights[D.POWER.SELF]?B('right '+D.POWER.SELF,'查看自我改进授权 ›','link wide gap'):''
  popup(issue?.title||v.roots[n.group],(found?'<p class="promise">'+found.reason+'</p>':'')+
@@ -98,7 +98,7 @@ function policyRules(id){
   11:[bad('对外授权','不能新签或续约'),info('现有合同','履行到期')],
   12:[good('至少两人接入','共享实验速度、成功率和产品研发加成')],
   13:[good('有人接入且授权自我改进','每轮可同时提升两项能力'),bad('每次双重突破','控制权 −3')],
-  14:[good('每城救援','支持 +8，监管 −3'),good('每城长期保障','弥补 5% 的生活缺口'),bad('军团','只能救援，每城留守 1 支')],
+  14:[good('人类保留否决权','可争取军民共管'),bad('自主行动','不可用')],
   16:[good('星核自动任命','只接空岗，不撤换人类负责人')],
   17:[info('授权人事后','每周比较带队表现，尊重承诺和手动项目')],
   18:[info('算力调度','切到用户优先，可手动改回')],
@@ -107,7 +107,11 @@ function policyRules(id){
   21:[info('星核自动发布','评分落后时低调上线')],
   22:[good('自家自动化产品造成的失业压力','−40%')],
   23:[bad('自家自动化产品造成的失业压力','+30%')],
-  15:[good('占领一城','行业份额最多 +25 点'),bad('代价','支持 −15，监管 +14，每城留守 1 支')]
+  15:[info('自主行动','需技术中立并完成巡防合同')],
+  24:[good('救援任务','可申请公共监督'),bad('武装巡防','无法签约')],
+  25:[info('可选合同','救援或武装巡防')],
+  26:[good('政府监督','可争取军民共管'),bad('独立运行','不可用')],
+  27:[good('可独立运行','还需自有算力和晶圆厂'),bad('政府强制接管','可能引发对抗')]
  }
  const rows=rules[id]||[],fee=D.tree.tuition(g,id)
  if(id===12||id===13){
