@@ -1,6 +1,8 @@
 # Singularity Simulator
 
-当前游戏从 `site/index.html` 启动，无构建步骤。仅发布 `site/`。浏览器按域名和试玩槽分开保存进度。
+开发仓库为 [Yuginator/singularity-simulator](https://github.com/Yuginator/singularity-simulator)，生产分支为 `main`。
+
+游戏从 `site/index.html` 启动，无构建步骤。Vercel 仅发布 `site/`，沿用[原游戏地址](https://ai-cult-worldbuilding.vercel.app)。浏览器按域名和试玩槽分开保存进度。
 
 ## 开发入口
 
