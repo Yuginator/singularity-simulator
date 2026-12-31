@@ -10,7 +10,7 @@ function Legislation({resolve,factions,cap,log,PRODUCT:P,products,POWER,hearing,
   security:[-1,0,-1,-1,1,-1,2]
  }
  const labels=['坚决反对','倾向反对','中立','倾向支持','坚决支持']
- const opinion=(group,b)=>b.plan!=null?hearing.views(b.plan)[group.id]?.[0]||0:
+ const opinion=(group,b)=>b.positions?b.positions[group.id]||0:b.plan!=null?hearing.views(b.plan)[group.id]?.[0]||0:
   (lean[group.id]?.[b.id]||0)*(b.repeal?-1:1)
  // Allocate swing votes only where persuasion is possible. Core opponents
  // cannot sell a vote. Previews never advance the game RNG.

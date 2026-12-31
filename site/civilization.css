@@ -1,0 +1,28 @@
+.civPin span{display:block;min-width:105px}
+.civPin .bar{height:4px;margin:5px 0 0}
+.civTrack{background:linear-gradient(115deg,#233653,#202540);border:1px solid #485678;border-radius:9px;padding:14px 16px;margin:12px 0}
+.civTrack strong,.civClock .past{color:#69ecd0}
+.civTrack strong{font-size:1.2em}
+.civTrack .bar{height:9px;margin:10px 0}
+.civTrack small,.civOption small,.civClock small,.civNote{font-size:.9em;color:#bbcbe2;font-weight:400}
+.civWarning{color:#ffdb96;background:#3b3040;border-left:3px solid #ffc36c;padding:10px 14px;line-height:1.6}
+.civClock{display:flex;justify-content:space-between;margin:16px 0;text-align:center}
+.civClock span{flex:1;border-top:4px solid #404e72;padding-top:8px;color:#a0b2cd}
+.civClock .past{border-color:#69ecd0;background:linear-gradient(#22484e88,transparent)}
+.civClock small,.civOption small{display:block;margin-top:4px}
+.civStory{line-height:1.7;color:#f7e3bf}
+.civOption.btn{display:block;text-align:left;white-space:normal;line-height:1.45;height:auto;margin:8px 0;padding:11px 14px}
+.civVote{margin-top:10px}
+.civVote .bar{position:relative}
+.civVote .bar:after{content:"";position:absolute;inset:0 auto 0 51%;width:2px;background:#ffdd95}
+@media(max-width:880px){
+ .worldTools .civPin{position:absolute;top:calc(100% + 5px);left:0}
+ .worldTools:has(.civPin:not(:first-child)) .risk{top:calc(100% + 48px)}
+ .skyline:has(.civPin) .hello{top:100px}
+ .civTrack{padding:10px}
+ .worldTools .civPin:first-child{position:static}
+ .skyline:has(.civPin:not(:first-child)) .industry{top:98px}
+ .skyline:has(.civPin:not(:first-child)):has(.risk) .industry{top:136px}
+ .skyline:has(.civPin:not(:first-child)) .industryBody{max-height:calc(100dvh - var(--hud-height) - var(--dock) - 195px)}
+ .skyline:has(.civPin:not(:first-child)) .hello{display:none}
+}

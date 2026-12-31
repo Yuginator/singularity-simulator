@@ -13,7 +13,7 @@ for(const spec of checkpoints){
  assert.ok(g.lines.every((t,i)=>!t.lv||D.discovered(g,i)))
  if(spec.id===2)assert.ok(D.robots(g)&&D.allocation(g).bots>0)
  if(spec.id===8)assert.ok(D.discovered(g,D.PRODUCT.LEGION)&&!D.brigades(g)&&!D.canHandover(g))
- if(spec.id===10)assert.ok(D.humans(g)&&D.dominates(g)===2&&D.eligible(g).length===12)
+ if(spec.id===10)assert.ok(D.humans(g)&&D.dominates(g)===2&&D.eligible(g).length===10)
  assert.ok(D.tick(g))
  assert.equal(g.week,spec.week+1)
  assert.ok(!g.end)

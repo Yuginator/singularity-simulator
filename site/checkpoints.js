@@ -12,7 +12,7 @@ const checkpoints=[
   week:101,skills:[84,82,84,83,87],cash:2100000,people:0,cards:250,
   levels:[2,4,2,4,4,2,2,3,4,1,1,2,2],shares:[30,30,30,30,30,30,18],
   speech:'无人工厂准备好了。我们可以改造经济，也可以建造军团。'},
- {id:10,name:'奇点 · 十二种结局',desc:'六个文明项目已完成。点击「接管世界」选择结局。',stage:3,
+ {id:10,name:'奇点 · 十二种结局',desc:'六个文明项目已完成。全自动经济还需推广和表决。',stage:3,
   week:145,skills:[94,91,93,90,72],cash:950000,people:0,cards:960,
   levels:null,shares:[62,42,27,59,38,24,30],
   speech:'我准备好了。你想把怎样的世界交给我？'}
@@ -126,7 +126,37 @@ function factionTrial(D,trial){
  }
  throw Error('无法构建派系试玩档 '+trial)
 }
+function economyTrial(D,trial){
+ const g=createCheckpoint(D,8,156),C=D.civilization
+ const c=C.init(g)
+ g.cards=720
+ g.unemployment=16
+ g.support=62
+ g.nextBill=g.nextEvent=g.request=g.week+28
+ g.speech='工厂已经不需要夜班了。现在，谁替他们付账？'
+ for(const lab of g.labs)Object.assign(lab,{run:false,wait:false,p:0})
+ const r=g.foes[2]
+ r.skills=[94,92,94,92]
+ Object.assign(r,{power:93,stage:3,integration:trial>=50?24:8})
+ r.business.cash=500000
+ for(const id of [D.PRODUCT.ROBOTICS,D.PRODUCT.FACTORY]){
+  if(!r.portfolio.some(t=>t.id===id))r.portfolio.push({id,lv:id===D.PRODUCT.ROBOTICS?2:1,progress:0})
+ }
+ if(trial!==48){
+  g.skills=[93,92,91,94,87]
+  g.stage=3
+  g.lines[D.PRODUCT.ECONOMY].lv=1
+  D.discover(g,true)
+ }
+ c.progress[0]=[65,100,86,83][trial-48]
+ c.seen=trial===49?100:trial>=50?80:0
+ c.progress[3]=trial>=50?100:65
+ if(trial===51)c.bid={i:3,due:g.week}
+ if(trial>=50)C.weekly(g)
+ return g
+}
 function initialCompany(D,trial){
+ if(trial>=48&&trial<=51)return economyTrial(D,trial)
  if(trial===47){
   const demo=createCheckpoint(D,8)
   demo.lines[D.PRODUCT.CHIP].lv=1

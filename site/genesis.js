@@ -27,7 +27,7 @@ function linked(g,key,firm=0){
 }
 const missingProjects=(g,id,k=g.lines[id].lv)=>missing(j=>g.lines[j].lv,id,k)
 const endingProgress=(g,id)=>lv(g,endings[id][1][0])
-const eligible=g=>endings.flatMap((_,i)=>endingProgress(g,i)?[i]:[])
+const eligible=g=>g.civil?.final?[]:endings.flatMap((_,i)=>i>=2&&endingProgress(g,i)?[i]:[])
 const ready=(scores,id)=>paths[id].every(([key,n])=>scores[key]>=n)
 const discovered=(g,id)=>!!g.lines[id]&&(!!g.lines[id].discovery||!!g.lines[id].lv||
  !missingProjects(g,id,0).length&&ready(g.skills,id))
@@ -1206,6 +1206,7 @@ function choose(g,k){
  const q=g.queue[0]
  if(!q||g.end)return false
  const i=q.id
+ if(q.kind==='civil')return civilization.answer(g,k)
  if(q.kind==='statement')return parliament.speak(g,[0,1,-1][k])
  if(q.kind==='outreach')return factions.answer(g,k)
  if(q.kind==='summons'||q.kind==='hearingResult')return hearing.confirm(g,k)
@@ -1287,7 +1288,9 @@ function choose(g,k){
   if(g.cash<12)return false
   spend(g,12);g.skills[SKILL.ALIGNMENT]+=8;g.control+=5
  }
- g.queue.shift();discover(g);checkMilestones(g);update(g);releaseStalled(g);checkEnd(g);return true
+ g.queue.shift();discover(g);checkMilestones(g);update(g);releaseStalled(g);checkEnd(g)
+ if(q.kind==='bridge')civilization.finish(g)
+ return true
 }
 function adopt(g,id){
  if(g.end||g.queue.length||!Number.isInteger(id))return false
@@ -1401,8 +1404,9 @@ const council=(typeof module!=='undefined'?require('./systems/legislation.js'):L
 const parliament=(typeof module!=='undefined'?require('./systems/parliament.js'):Parliament)({
  council,factions,hearing,cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove
 })
+const civilization=(typeof module!=='undefined'?require('./systems/civilization.js'):Civilization)({PRODUCT,MARKET,cap,log,spend,law,council,factions,endings})
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
- audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,hearing,releaseStalled,
+ civilization,audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,hearing,releaseStalled,
  relations:(...args)=>cooperation.relations(...args)
 })
 const cooperation=(typeof module!=='undefined'?require('./systems/cooperation.js'):Cooperation)({
@@ -1476,12 +1480,13 @@ function tick(g){
   factions.weekly(g)
   careers.weekly(g)
   tree.discover(g,log)
+  civilization.weekly(g)
  }
  return true
 }
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
-  PRODUCT, MARKET, SKILL, POWER, audience, hearing, factions, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
+  PRODUCT, MARKET, SKILL, POWER, audience, civilization, hearing, factions, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
   limit, step, routes, owner, unlocked, bonus, requires, missingProjects, maturity, isWorld, isChip, nonCommercial, worlds, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill, cities,

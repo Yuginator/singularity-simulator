@@ -19,6 +19,12 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
  function act(){
   while(g.queue.length){
    if(decide&&decide(g,g.queue[0]))continue
+   const q=g.queue[0]
+   if(claim&&q.kind==='civil'&&!q.notice){
+    // Keep the supply chain independent and bid against an incumbent if qualified.
+    const choice=g.civil.final.firm?[1,2,2]:[1,1,0]
+    if(D.choose(g,choice[q.act]))continue
+   }
    if(!D.choose(g,0)&&!D.choose(g,1))throw Error('stuck')
   }
   if(g.end)return
@@ -53,6 +59,7 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
  for(let j=0;j<weeks&&!g.end;j++){
   act();if(g.end)break
   policy(g)
+  if(claim&&world===0&&D.civilization.launch(g))continue
   if((!claim||!D.handover(g,D.eligible(g)[0]))&&D.tick(g))observe(g)
  }
  if(agent)agent.done(g)

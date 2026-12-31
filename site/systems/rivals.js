@@ -17,6 +17,11 @@ function RivalCompanies({
    const squeeze=r.business.pace<1
    if(r.direction&&!done(r.direction)&&(!squeeze||r.review>g.week))return
    const goals=r.profile.goals.filter(k=>!done(k))
+   // Industrial firms pursue the complementary half of the supply chain.
+   if(r.stage>=2&&done('X12')!==done('X1')){
+    const complement=done('X1')?'X12':'X1'
+    if(!goals.includes(complement))goals.unshift(complement)
+   }
    if(!goals.length){delete r.direction;return}
    let best=-Infinity
    for(const key of goals){

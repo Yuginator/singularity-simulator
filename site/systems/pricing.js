@@ -1,6 +1,6 @@
 // Prices are relative to each industry's going rate. Existing products and
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
-function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,hearing,releaseStalled,relations}){
+function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,hearing,releaseStalled,relations}){
  // Keep the shipped price IDs. Retire 1 (the old 25% subsidy) on load.
  const {operatingPlan}=typeof module!=='undefined'?require('./intelligence.js'):Intelligence
  const {rivalBill}=typeof module!=='undefined'?require('./hardware.js'):Hardware
@@ -98,12 +98,15 @@ function Pricing({audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,
   const backing=g.week<=104?grant:0
   const hardware=rivalBill(r,usage,research)
   sales=round(sales);usage=round(hardware.usage*hearing.rivalFactor(g,i)*(r.chipUntil>g.week&&!r.hardware?.H2 ? .75 : 1));research=round(hardware.research)
+  const integration=civilization.investment(g,r,sales)
+  research+=integration
   const chips=round(hardware.fab+hardware.investment)
   const transfer=flow?(flow.kind==='buy'?flow.amount:-flow.amount):0
   const compliance=parliament.fees(g,sales,r.power,r.portfolio.some(p=>p.id===PRODUCT.GOVERNMENT&&p.lv>=2))
   const cost=round(payroll+research+usage+(ai?.compute||0)+chips+compliance+lobby-Math.min(0,transfer))
   const net=round(sales+backing+Math.max(0,transfer)-cost)
   const report={sales,usage,payroll,research,backing,compliance,lobby,cost,net}
+  if(integration)report.integration=integration
   if(ai)report.ai=ai
   if(chips)report.chips=chips
   if(hardware.work)report.chipWork=hardware.work

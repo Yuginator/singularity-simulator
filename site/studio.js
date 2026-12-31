@@ -52,7 +52,7 @@ function headquarters(){
  const p=access()
  const target=[30,60,90,100][g.stage]
  const ready=g.skills.slice(0,4).filter(n=>n>=target).length
- const objective=g.end==='won'?'大胜 · '+(D.endings[g.ending]?.[0]||'奇点'):D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':'胜利目标 ›'
+ const objective=g.civil?.final?'全自动经济 ›':g.end==='won'?'大胜 · '+(D.endings[g.ending]?.[0]||'奇点'):D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':'胜利目标 ›'
  const alert=D.halted(g)?['project 4','行业停研 · 对齐研究']:f.load.short?['shop 2','算力缺口 '+f.load.short+' 卡']:g.cash<40&&f.net<0?['shop 0','资金告急']:null
  const paused=researchPaused(g,f.load)
  function wing(lab){
@@ -74,7 +74,7 @@ function headquarters(){
  const story=g.log.find(([w,k])=>w>=g.week-2&&['组合','授权','新品','首发','主导','市场','议会','自主','世界','融资','回购','教团','军团'].includes(k))
  const news=story?moneyInText(preferenceText(publicNews(story[1],story[2])),dollars):''
  return '<section class="skyline" aria-label="公司总部"><canvas id="city" aria-hidden="true"></canvas>'+
-  '<div class="worldTools">'+B('goal',I('goal')+objective,'skyLink')+
+  '<div class="worldTools">'+(g.civil?.final&&!g.end?'':B('goal',I('goal')+objective,'skyLink'))+civilShortcut()+
   (g.stage?B('plan',I('mind')+(D.autonomous(g)?D.priorities[g.plan.focus]:'自主经营'),'skyLink'):'')+
   (alert?B(alert[0],alert[1],'skyLink risk'):'')+'</div>'+
   '<div class="tower"><canvas id="tower" aria-label="公司办公室"></canvas>'+
@@ -344,7 +344,7 @@ function productBench(i,line){
  const state=label(tag,paused?'gold':done||t.run?'green':check?.reason?'gold':'muted')
  const heading=pair('<h3>'+stage+'</h3>'+state,duration?'<strong>'+duration+'</strong>':'','stageHead')
  const progress=t.run||t.interrupted?bar(t.p*100,t.wait||paused?'gold':'green',i):''
- const primary=done&&D.isChip(id)?B('shop 2','算力中心 ›','primary grow'):done&&D.isWorld(id)?commandButton(id)+B('goal',g.stage===3?'决定世界走向 ›':'查看奇点进度 ›','primary grow'):done?commandButton(id)||B('route '+id,'查看研发路线 ›','btn grow'):
+ const primary=done&&D.isChip(id)?B('shop 2','算力中心 ›','primary grow'):done&&id===D.PRODUCT.ECONOMY?B('civil','文明进度 ›','primary grow'):done&&D.isWorld(id)?commandButton(id)+B('goal',g.stage===3?'决定世界走向 ›':'查看奇点进度 ›','primary grow'):done?commandButton(id)||B('route '+id,'查看研发路线 ›','btn grow'):
   check?productBarrier(i,check):B('project '+i,(t.run?'管理项目':t.lv?'继续研发':'开发产品')+' ›','primary grow')
  const control=renewalButton(i,'link')
  const auto=t.wait&&!t.interrupted?'条件满足后自动续研':t.stop?'本阶段后暂停':'自动续研已开启'
