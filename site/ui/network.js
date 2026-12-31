@@ -144,7 +144,7 @@ function comboPanel(mode=0){
   const blocked=!pinned&&D.priorityBlock(g,p.key)
   const why=blocked&&!devMode&&need.length?'前置研发未完成':blocked
   const button=(!p.action&&!D.isWorld(id)&&!shipped(p)&&g.rights[D.POWER.PRODUCT]&&!inspecting&&!g.end)?
-   '<button class="btn netTarget" data-priority="'+p.key+'" '+(why?'disabled':'')+'>'+(pinned?'★ 取消优先':why||'让星核优先研发')+'</button>':''
+   '<button class="btn netTarget" data-priority="'+p.key+'" '+disabledAttrs(why)+'>'+(pinned?'★ 取消优先':why||'让星核优先研发')+'</button>':''
   const action=done?'goal':'destination '+id
   info.innerHTML='<button class="netClear" aria-label="取消选中">×</button><div class="netCopy"><b>'+p.name+'</b> <span>'+state+'</span> '+
    (reason?'<em>'+reason+'</em>':'')+'<p>'+(p.action?p.lore:stageCopy(id,k)[1])+'</p></div>'+button+

@@ -1,0 +1,80 @@
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+;(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM})
+ try{
+  const url=process.env.GAME_URL||'http://localhost:3000/'
+  const p=await browser.newPage({hasTouch:true,viewport:{width:1366,height:768},ignoreHTTPSErrors:process.env.IGNORE_HTTPS==='1'})
+  p.setDefaultTimeout(5000)
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  const go=id=>p.goto(url+'?trial='+id)
+  const button=act=>p.locator('[data-do="'+act+'"]:visible').first()
+  const click=act=>button(act).click()
+  const tip=p.locator('#explain')
+  async function reason(b,pattern){
+   assert.ok(await b.isDisabled())
+   await b.hover()
+   assert.match(await tip.innerText(),pattern)
+   assert.equal(await tip.innerText(),await b.getAttribute('aria-description'))
+  }
+  await go('factions')
+  const decision=await p.locator('#heading').innerText()
+  const contract=async()=>{
+   await click('page 3')
+   await click('deals 0')
+   await click('terms 0 0 0')
+  }
+  const sign='signDealWithFirm 0 0 0'
+  await click('inspect')
+  await contract()
+  await reason(button(sign),/只读/)
+  assert.ok((await tip.innerText()).includes(decision))
+  const resume=p.locator('#resumeEvent')
+  assert.match(await resume.innerText(),/返回事件/)
+  await p.mouse.move(1,1)
+  for(const width of [390,1366]){
+   await p.setViewportSize({width,height:768})
+   assert.ok(await resume.evaluate(b=>b.scrollWidth<=b.clientWidth&&b.closest('dialog').scrollWidth<=b.closest('dialog').clientWidth))
+   if(width===390){
+    const r=await button(sign).boundingBox()
+    await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)
+    assert.ok((await tip.innerText()).includes(decision))
+   }
+  }
+  await resume.click()
+  assert.equal(await p.locator('#heading').innerText(),decision)
+  assert.ok(await resume.isHidden())
+  assert.equal(await p.locator('dialog .fcOption').count(),3)
+  await click('answer 0')
+  await contract()
+  assert.equal(await button(sign).getAttribute('data-reason'),null)
+  await click(sign)
+  assert.equal(await p.evaluate(()=>g.foes[0].deal.kind),'sell')
+
+  await go('compute')
+  await reason(button('savePower'),/当前策略/)
+  await p.locator('#dispatchPolicy label').first().click()
+  await reason(button('lease 6'),/先应用调度策略/)
+  assert.ok(await button('savePower').isEnabled())
+  assert.equal(await button('savePower').getAttribute('data-reason'),null)
+  await p.locator('#dispatchPolicy label').nth(1).click()
+  await p.evaluate(()=>{g.cash=D.prices(g)[2]*2})
+  await p.locator('#orderQty').fill('100')
+  await reason(button('buy 2 100'),/还差 \$/)
+  await p.locator('#orderQty').fill('1')
+  assert.ok(await button('buy 2 1').isEnabled())
+  await go('leads')
+  for(const act of ['page 1','selectWork 1','project 1','preset 0'])await click(act)
+  await reason(button('adjust 0 -1'),/至少需要/)
+  await click('preset 2')
+  await reason(button('adjust 1 1'),/上限/)
+  await go('prices')
+  await click('previewPrice 0 0')
+  await click('setPrice 0 0')
+  await p.reload()
+  await reason(p.locator('.tariff').first(),/4 周才能调价/)
+  assert.deepEqual(errors,[])
+  console.log('Pending event return, signing, resource limits, cash gaps and pricing hints passed')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

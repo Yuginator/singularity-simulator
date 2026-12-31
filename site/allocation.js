@@ -22,12 +22,14 @@ function unitRow(j){
  const large=max>9
  const first=large?Math.min(max-8,min+Math.floor((value-min)/9)*9):1
  const number=Math.min(9,max-first+1)
- const step=(delta,text)=>B('adjust '+j+' '+delta,text,'step',delta<0?value<=min:value>=max,
+ const floor=title+'至少需要 '+min+' '+unit
+ const step=(delta,text)=>B('adjust '+j+' '+delta,text,'step',
+  delta<0?value<=min&&floor:value>=max&&title+'已达到上限 '+max+' '+unit,
   title+(delta<0?'减少':'增加')+Math.abs(delta)+unit)
  const slots=Array.from({length:number},(_,k)=>{
   const n=first+k,selected=n===value,target=selected?n-1:n
   return B('unit '+j+' '+target,art(icon,19)+(large?'<small>'+n+'</small>':''),
-   'unit'+(n<=value?' filled':'')+(selected?' tip':''),target<min,
+   'unit'+(n<=value?' filled':'')+(selected?' tip':''),target<min&&floor,
    target<min?'最低 '+min+' '+unit:title+'调至 '+target+' '+unit)
  }).join('')
  return '<div class="unitRow '+(j?'cards':'staff')+'">'+

@@ -271,4 +271,5 @@ function showPlan(){
  const {net,load}=D.economic(preview)
  const stats=effects([info('剩余现金',money(preview.cash)),(net<0?bad:good)('调度后公司周净利',money(net,true)),info('空闲工程师',a.people+' 人'),load.short?bad('算力缺口',load.short+' 卡'):info('空闲算力',load.free+' 卡'),...moodChanges(preview)])
  $('trialPlan').innerHTML=routePreview(preview)+stats+(entries.length?entries.reverse().map(([,s])=>'<div>'+moneyInText(s)+'</div>').join(''):noteLine(D.autonomous(preview)?preview.plan.status:'经营决策由你负责。'))
+ readOnly($('trialPlan'))
 }

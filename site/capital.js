@@ -32,7 +32,7 @@ function stockRows(){
   const unvested=s.total>share
   const detail=firm!=null?g.candidates[k][0]:unvested?'待归属 '+stakePct(s.total-share)+' · 第 '+(s.week+Math.max(2,Math.floor((g.week-s.week)/13)+1)*13)+' 周归属下一批':g.team.includes(k)?'已全部归属':'已离职'
   return B('repurchase '+k,portrait(k,32)+'<span class="grow"><b>'+holdingName(s)+'　'+stakePct(share)+'</b><small>'+detail+'</small>'+
-   (s.term?label(D.gov.terms[s.term],'gold'):'')+'</span>'+(unvested?'归属中':q?.left?q.left+' 周后':'回购 ›'),'stake',unvested)
+   (s.term?label(D.gov.terms[s.term],'gold'):'')+'</span>'+(unvested?'归属中':q?.left?q.left+' 周后':'回购 ›'),'stake',unvested?'股份全部归属后才能回购，还需 '+(s.week+104-g.week)+' 周':'')
  }).join('')
 }
 function fundingNote(){
@@ -53,7 +53,8 @@ function capitalPanel(){
  const runway=weeks===null?'':label('按当前收支<b>'+(weeks?'还能撑约 '+weeks+' 周':'不足 1 周')+'</b>',weeks<5?'red':'muted')
  const offers=D.offers(g)
  const amounts=offers.map(o=>o.amount)
- const financing=pending?'融资交割中':!offers.length?'已有 3 家机构，回购后可再融资':inspecting?'处理完当前事件后可融资':
+ const unavailable=g.end?'本局已结束':pending?'融资交割中，还需 '+(pending.due-g.week)+' 周':held.length>=3?'已有 3 家机构，回购后可再融资':!offers.length?'连续救急融资后，没有机构愿意再投资':''
+ const financing=pending?'融资交割中':unavailable?'暂无投资提案':inspecting?'投资提案':
   '<span class="fundFaces">'+offers.map(o=>art('face'+o.person[4],30)).join('')+'</span>'+
   '<span>投资提案 · '+offers.length+' 份</span><b>'+dollars(Math.min(...amounts))+' – '+dollars(Math.max(...amounts))+'</b>'+I('chevron')
  const list=stockRows()
@@ -64,7 +65,7 @@ function capitalPanel(){
   row('技术 · 全球第 '+v.rank,money(v.tech))+row('市场覆盖',money(v.reach))+row('近期收入与增速',money(v.business))+
   row('投资环境','× '+v.climate)+row('加上现金',money(g.cash))+noteLine('估值下限 $1M。')+'</details>'+
   '<span>你的持股 <b class="green">'+founderPct()+'</b></span></div>'+ownership:'')+
-  fundingNote()+B('offers',financing,'primary fundOffers',!offers.length||!!inspecting)+
+  fundingNote()+B('offers',financing,'primary fundOffers',unavailable||inspectReason())+
   (list?'<details class="stakes"><summary>股东与回购 · 机构 '+held.length+' / 3</summary>'+list+'</details>':'')+
   weeklyRanking(weeklyBreakdown(report))+
   B('accounts',I('pulse')+' 收支明细与盈利曲线 '+I('chevron'),'link cashPreview'))
@@ -122,7 +123,7 @@ function offerPanel(i){
   noteLine(term('投资董事','董事职责'))+
   effects([good(o.delay?o.delay+' 周后到账':'立即到账',money(amount,true)),!o.delay&&info('融资后现金',money(copy.cash)),bad('新股东持股',pct(share)),bad('你的持股',change(founderPct(),pct(remaining))),info('13 周后可回购','溢价 '+premium+'%'),...moodChanges(copy)])+
   (remaining<=.5+1e-10?hint('持股 ≤50%，解约董事可能需要其他股东支持。'):remaining<2/3?hint('持股不足 ⅔，无法独自通过重大股东决议。'):'')+(risk?hint('按当前支出，资金可能撑不到交割日。'):'')+
-  (deficit?hint(deficit):'')+B(locked?'answer '+i:'raise '+firm,atFounding()?'接受投资并开局 · '+dollars(copy.cash):'接受投资 · +'+dollars(amount),'primary wide',!!o.block||!!copy.end&&copy.cash<0),locked,true)
+  (deficit?hint(deficit):'')+B(locked?'answer '+i:'raise '+firm,atFounding()?'接受投资并开局 · '+dollars(copy.cash):'接受投资 · +'+dollars(amount),'primary wide',o.block||(copy.end&&copy.cash<0?deficit:'')),locked,true)
 }
 function repurchasePanel(k){
  const stake=D.investor(g,k)
@@ -131,7 +132,7 @@ function repurchasePanel(k){
   if(!q)return
   return popup('回购合伙人股份',wallet(g.candidates[k][0])+row('持股',stakePct(D.gov.grants(g).find(s=>s.k===k).share))+
    row('公司估值',money(q.value))+row('回购后持股',pct(q.after))+noteLine('按现值回购，不影响在职合伙人的岗位。')+
-   B('redeem '+k,q.why||'回购 · −'+dollars(q.price),'primary wide',!!q.why),false,true)
+   B('redeem '+k,q.why||'回购 · −'+dollars(q.price),'primary wide',q.why==='资金不足'?short(q.price):q.why),false,true)
  }
  const {amount,share,premium,week,firm}=stake,q=D.repurchase(g,k),j=post(g,k)
  const copy=structuredClone(g)
@@ -147,5 +148,5 @@ function repurchasePanel(k){
   effects([bad('回购总价',money(-q.price)),info('剩余资金',money(round(g.cash-q.price))),good('你的持股',change(founderPct(),pct(q.after)))])+
   noteLine('回购后，其余股东按比例增持。'+g.candidates[k][0]+' 将离任。'+(j>=0?title(j)+'负责人空缺。':'')+'13 周内可按合伙人条件回聘。')+
   warnings.map(hint).join('')+
-  B('redeem '+k,q.why||'确认回购 · −'+dollars(q.price),'primary wide',!!q.why),false,true)
+  B('redeem '+k,q.why||'确认回购 · −'+dollars(q.price),'primary wide',q.why==='资金不足'?short(q.price):q.why),false,true)
 }

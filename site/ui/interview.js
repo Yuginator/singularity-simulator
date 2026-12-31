@@ -47,7 +47,7 @@ function roleChoices(k,entry,d){
   const incumbent=job>=0&&t.lead!==-1?'<small>现任 '+lead(t)+'</small>':''
   const price=why||dollars(I.quote(d,job)/10)+' / 周'
   return B('talkrole '+k+' '+job,(job<0?'':projectIcon(job,27))+'<b>'+head+'</b>'+incumbent+
-   '<strong>'+price+'</strong>','talkOption',!!why)
+   '<strong>'+price+'</strong>','talkOption',why)
  }).join('')
  return '<div class="interviewPitch">“'+intro+'”</div>'+goalBadge(k)+
   '<div class="talkList">'+buttons+'</div>'+noteLine('答应带队后，'+termsFor()+'中途撤换算失约。')
@@ -80,8 +80,8 @@ function payPanel(k,d,entry,bid,idx=0){
   '<span>周净利 '+change(money(now),money(net))+'</span><span>'+(net<0?'现金可撑 '+Math.floor(ghost.cash/-net)+' 周':'签约后现金 '+money(ghost.cash))+'</span></div>':''
  const levels=[...new Set([d.low,Math.max(d.low,ask-1),ask,d.high])].sort((a,b)=>a-b)
  const options=!bidding?'':'<div class="bidList">'+levels.map(n=>B('bid '+k+' '+n,'<b>'+dollars(n/10)+'</b><small>'+(n===ask?'原价':n===d.low?'试探底线':n<ask?'还价':'加薪')+'</small>','bid'+(price===n?' picked':''))).join('')+'</div>'
- const send=bidding&&price!==ask?B('talkpay '+k+' '+price,why||'报价 '+dollars(price/10)+' / 周','primary grow',!!why):
-  B('signDeal '+k+' '+entry+(idx?' '+idx:''),why||'签约 · 周薪 '+dollars(selected.pay/10),'primary grow',!!why)
+ const send=bidding&&price!==ask?B('talkpay '+k+' '+price,why||'报价 '+dollars(price/10)+' / 周','primary grow',why):
+  B('signDeal '+k+' '+entry+(idx?' '+idx:''),why||'签约 · 周薪 '+dollars(selected.pay/10),'primary grow',why)
  const adjust=final?'':bidding?B('interview '+k+' '+entry,'取消还价'):B('bid '+k+' '+Math.max(d.low,ask-1),ask>d.low?'还价':'加薪')
  return '<div class="interviewPitch">“'+line+'”</div>'+(d.job<0?goalBadge(k):'')+options+contract(d,entry)+contracts+stats+
   '<div class="flex gap">'+adjust+send+'</div>'+(bidding?noteLine('只能报价一次。开价太低，对方可能拒绝。'):'')

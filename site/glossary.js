@@ -198,12 +198,14 @@ function installHints(){
   if(el!==target)hide()
   target=el;pinned=pin
   const k=el.dataset.term||el.dataset.help
-  tip.classList.toggle('exactUSD',!!el.dataset.usd||!!el.dataset.tip)
+  const reason=el.dataset.reason
+  tip.classList.toggle('exactUSD',!!reason||!!el.dataset.usd||!!el.dataset.tip)
   const cash=el.matches('#stock [data-do="shop 0"]')
   tip.classList.toggle('cashHint',cash)
   const stock=el.closest('#stock')
   tip.classList.toggle('loadHint',!!stock&&!cash)
-  if(el.dataset.reward!=null)tip.innerHTML=rewardHelp(Number(el.dataset.reward))
+  if(reason)tip.textContent=reason
+  else if(el.dataset.reward!=null)tip.innerHTML=rewardHelp(Number(el.dataset.reward))
   else if(stock&&!cash){tip.innerHTML=resourceHint(k==='工程师');draw(tip)}
   else if(cash){
    tip.innerHTML='<div class="cashHintTitle">资金　'+dollars(g.cash,false,exactUSD)+'</div>'+
@@ -230,20 +232,29 @@ function installHints(){
  }
  // Keep a tap inside the explanation from blurring the label and hitting a choice below it.
  tip.addEventListener('pointerdown',e=>e.preventDefault())
+ document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('[data-reason]')
+  if(el&&e.pointerType!=='mouse'){
+   // Native disabled controls otherwise shift focus to the dialog and dismiss the hint.
+   e.preventDefault()
+   show(el,true)
+  }
+ })
  document.addEventListener('pointerover',e=>{
-  const el=e.target.closest('[data-usd],[data-term],[data-help],[data-tip]')
+  const el=e.target.closest('[data-reason]')||e.target.closest('[data-usd],[data-term],[data-help],[data-tip]')
   if(el&&el!==target&&e.pointerType==='mouse')show(el)
  })
  document.addEventListener('pointerout',e=>{
   if(target&&!pinned&&target.contains(e.target)&&!target.contains(e.relatedTarget))hide()
  })
  document.addEventListener('focusin',e=>{
-  const el=e.target.closest('[data-usd],[data-term],[data-help],[data-tip]')
+  const el=e.target.closest('[data-reason]')||e.target.closest('[data-usd],[data-term],[data-help],[data-tip]')
   if(el&&el!==target)show(el)
   else if(!el)hide()
  })
  document.addEventListener('focusout',e=>{if(e.target===target)hide()})
  document.addEventListener('click',e=>{
+  if(e.target.closest('[data-reason]'))return
   const el=e.target.closest('[data-term],[data-usd]')
   // Mouse users already have hover. Leave clicks on the surrounding controls intact.
   if(!el||el.dataset.usd&&el.closest('button')&&e.pointerType==='mouse'){hide();return}
@@ -259,5 +270,7 @@ function installHints(){
  document.addEventListener('scroll',e=>{if(e.target!==tip)hide()},true)
  window.addEventListener('resize',hide)
  dialog.addEventListener('close',hide)
- new MutationObserver(()=>{if(target&&!target.isConnected)hide()}).observe(document.body,{subtree:true,childList:true})
+ new MutationObserver(records=>{
+  if(target&&(!target.isConnected||records.some(r=>r.target===target&&r.attributeName==='data-reason')))hide()
+ }).observe(document.body,{subtree:true,childList:true,attributeFilter:['data-reason']})
 }

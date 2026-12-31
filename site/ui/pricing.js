@@ -62,7 +62,7 @@ function pricePanel(id){
   metric('产品上周收入',recent.length?money(recent.at(-1)):'—',recent.length>=5&&diff(incomeChange,money(incomeChange,true)))+'</div>'
  const sensitivity=price.sensitivity[id]
  const sensitive=sensitivity>1?'用户很在意价格':sensitivity<.7?'用户不太在意价格':'用户会权衡价格和性能'
- const locked=wait>0||inspecting||g.end
+ const locked=inspectReason()||(g.end?'本局已结束':wait>0?'还需 '+wait+' 周才能调价':'')
  const modes=price.modes.map(k=>{
   const current=selected===k
   return B('previewPrice '+id+' '+k,'<b>'+price.tiers[k][0]+'</b><small>'+priceRate(k)+'</small>'+

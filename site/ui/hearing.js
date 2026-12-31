@@ -55,7 +55,7 @@ function hChoice(summoned){
  const h=g.hearing
  return '<div class="hChoices">'+D.hearing.options(g).map(i=>{
   const on=h.signed&&h.plan===i
-  return B((summoned?'answer ':'assembly 0 ')+i,'<b>'+(on?'✓ ':'')+hNames[i]+'</b><small>'+hNotes[i]+'</small>','hChoice'+(on?' picked':''),on)
+  return B((summoned?'answer ':'assembly 0 ')+i,'<b>'+(on?'✓ ':'')+hNames[i]+'</b><small>'+hNotes[i]+'</small>','hChoice'+(on?' picked':''),on?'已选择这个立场':'')
  }).join('')+'</div>'
 }
 function hTerms(p,original=false){

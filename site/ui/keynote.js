@@ -52,10 +52,10 @@ function premiereChoice(draft){
   '明星带来曝光，失手会掉声望'
  ]
  const opts=fees.map((fee,mode)=>{
-  const why=mode===2 && host.stage===1?'需 ASI 主持':fee>g.cash?'资金不足':''
+  const why=mode===2&&host.stage===1?'需 ASI 主持':short(fee)
   return B('premiere '+id+' '+mode,'<strong>'+D.launches.modes[mode]+'</strong>'+
    '<b class="'+(fee?'gold':'green')+'">'+(why||(fee?dollars(-fee):'$0'))+'</b>'+
-   '<small>'+copy[mode]+'</small>','keyOption',!!why)
+   '<small>'+copy[mode]+'</small>','keyOption',why)
  }).join('')
  const pending=g.premieres.length
  const tag=(pending>1?' · 还有 '+(pending-1)+' 场':'')

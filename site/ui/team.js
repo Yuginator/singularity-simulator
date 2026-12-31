@@ -168,10 +168,10 @@ function profile(k,i=-1){
  if(!signed){
   const session=D.interviews.current(g,k)
   const why=D.hireBlock(g,k)||(session?.step==='declined'?'对方谢绝了报价':'')
-  s+=B('interview '+k+' '+i,why||(session?'继续面试':'邀请面试')+' ›','primary wide',!!why)
+  s+=B('interview '+k+' '+i,why||(session?'继续面试':'邀请面试')+' ›','primary wide',why)
  }else if(applying){
-  const refusal=D.investor(g,k)&&g.morale[k].value<50
-  s+=B('move '+k+' '+i,refusal?'满意度不足 50，暂不愿带队':(job<0?'负责':'调任')+title(i),'primary wide',refusal)
+  const refusal=D.investor(g,k)&&g.morale[k].value<50?'满意度不足 50，暂不愿带队':''
+  s+=B('move '+k+' '+i,refusal||(job<0?'负责':'调任')+title(i),'primary wide',refusal)
  }else{
   if(!D.investor(g,k)){
    const link=[12,13].find(id=>D.tree.has(g,id))

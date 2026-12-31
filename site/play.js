@@ -74,9 +74,26 @@ function draw(root){
  root.querySelectorAll('[data-firm-sky]').forEach(firmSky)
  root.querySelectorAll('[data-district]').forEach(el=>district(el,+el.dataset.district))
 }
-const B=(act,text,cls='btn',disabled=false,label='')=>'<button data-do="'+act+'" class="'+cls+'" '+(disabled?'disabled ':'')+(label?'aria-label="'+label+'" title="'+label+'"':'')+'>'+text+'</button>'
+// Keep native disabled behavior. Both rendered and live-updated controls
+// expose the same plain-text explanation to hover and assistive technology.
+function disabledAttrs(why){
+ if(!why)return ''
+ const text=why.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
+ return 'disabled data-reason="'+text+'" aria-description="'+text+'" '
+}
+function setDisabled(button,why){
+ button.disabled=!!why
+ if(why){
+  button.dataset.reason=why
+  button.setAttribute('aria-description',why)
+ }else{
+  delete button.dataset.reason
+  button.removeAttribute('aria-description')
+ }
+}
+const B=(act,text,cls='btn',why='',label='')=>'<button data-do="'+act+'" class="'+cls+'" '+disabledAttrs(why)+(label?'aria-label="'+label+'"'+(why?'':' title="'+label+'"'):'')+'>'+text+'</button>'
 for(const key of ['back','minimize','close'])$(key).innerHTML=I(key)
-const tool=(action,icon,tip,style='',disabled=false)=>'<button '+(disabled?'disabled ':'')+'class="tool '+style+'" data-do="'+action+'" aria-label="'+tip+'" data-tip="'+tip+'">'+I(icon)+'</button>'
+const tool=(action,icon,tip,style='')=>'<button class="tool '+style+'" data-do="'+action+'" aria-label="'+tip+'" data-tip="'+tip+'">'+I(icon)+'</button>'
 const trialExit=(caption='')=>'<a href="./" class="exitTrial" aria-label="返回正式存档" data-tip="返回正式存档">'+caption+I('exit')+'</a>'
 const chip=(s,c='')=>'<span class="chip '+c+'">'+s+'</span>'
 const row=(s,v)=>'<div class="row"><span class="muted">'+s+'</span><b>'+v+'</b></div>'
@@ -87,7 +104,7 @@ const stack=(s,c='')=>'<div class="stack '+c+'">'+s+'</div>'
 const hint=s=>'<div class="hint">'+s+'</div>'
 const panel=(s,b,x='',c='')=>'<section class="panel '+c+'">'+(s?'<div class="heading"><h2>'+s+'</h2>'+x+'</div>':'')+b+'</section>'
 const signed=n=>(n>0?'+':'')+round(n)
-const short=n=>g.cash<n?'资金不足':''
+const short=n=>g.cash<n?'资金还差 '+dollars(n-g.cash):''
 const lead=t=>t.lead<0?t.lead===-2?g.name:'指派负责人':g.candidates[t.lead][0]
 const portrait=(k,n)=>art('face'+g.candidates[k][4],n)
 const avatar=(t,n=26)=>t.lead>=0?portrait(t.lead,n):I(t.lead===-2?'mind':'team')
@@ -115,7 +132,16 @@ function captureView(){
   minimizable:!$('minimize').hidden,nodes:[...$('content').childNodes],scroll:dialog.scrollTop,
   animate:modalFrame,draft,focus:document.activeElement}
 }
+const resumeLabel=()=>g.queue.length||inspecting.view.locked?'返回事件':'返回窗口'
+const inspectReason=()=>inspecting?'当前只读，请先处理「'+inspecting.view.name+'」':''
+$('resumeEvent').addEventListener('click',()=>respond('resume'))
 function windowBar(locked,minimizable){
+ const resume=$('resumeEvent')
+ resume.hidden=!inspecting
+ if(inspecting){
+  resume.querySelector('span').textContent=inspectReason()
+  resume.querySelector('b').textContent=resumeLabel()+' ›'
+ }
  const toList=!locked&&!trail.length&&guideVisit?.modal
  $('back').hidden=!trail.length&&!toList
  $('back').classList.toggle('toList',!!toList)
@@ -138,11 +164,14 @@ function restoreView(view){
  focus.focus({preventScroll:true})
  dialog.scrollTop=view.scroll
 }
-const browseActions=new Set('party faction deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk debate idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
+const browseActions=new Set('back party faction deals terms exitDeal pricing rivalBook goodNews chronicle careerNote company bulletin inbox locate cultureDesk debate idea powers combos destination selectWork report boardDesk productDesk labDesk page close resume shop ledger accounts goal project route lead pool profile jobs pilot right plan manual sector trends repurchase quarter'.split(' '))
 function readOnly(root){
  if(!inspecting)return
  for(const b of root.querySelectorAll('button[data-do]')){
-  if(!browseActions.has(b.dataset.do.split(' ')[0]))b.disabled=true
+  if(!b.disabled&&!browseActions.has(b.dataset.do.split(' ')[0])){
+   b.removeAttribute('title')
+   setDisabled(b,inspectReason())
+  }
  }
 }
 // One tab per result, keyed by the week and project so that rapid turns can't
@@ -246,10 +275,11 @@ function head(){
  const turn=$('turn')
  if(inspecting){
   turn.innerHTML='<div class="date"><small>'+D.calendar(g)+'</small>第 '+g.week+' 周</div>'+
-   '<button data-do="resume" data-tip="还原窗口" class="returnDecision" aria-label="还原窗口">'+I('restore')+'<span></span></button>'
+   '<button data-do="resume" class="returnDecision">'+I('restore')+'<span></span></button>'
   const resume=turn.querySelector('.returnDecision')
-  resume.querySelector('span').textContent=inspecting.view.name
-  resume.setAttribute('aria-label','还原窗口 · '+inspecting.view.name)
+  resume.querySelector('span').textContent='只读 · '+resumeLabel()+' ›'
+  resume.dataset.tip=inspectReason()
+  resume.setAttribute('aria-label',resumeLabel()+' · '+inspecting.view.name)
   return
  }
  // Keep the playback buttons mounted across ticks, even at five turns per second.
@@ -274,7 +304,7 @@ function head(){
   button.classList.toggle('lit',j<clock.speed)
   button.setAttribute('aria-pressed',j+1===clock.speed)
  }
- for(const button of turn.querySelectorAll('button:not([data-do=menu])'))button.disabled=!!g.end
+ for(const button of turn.querySelectorAll('button:not([data-do=menu])'))setDisabled(button,g.end?'本局已结束，无法继续推进时间':'')
  paintClock()
 }
 function paintClock(){
@@ -414,13 +444,15 @@ function popup(name,body,locked=false,minimizable=locked){
 function goals(){
  const next=[30,60,90,90][g.stage]
  const progress=g.skills.slice(0,4).map((n,i)=>'<div>'+projectIcon(i,24)+'<b>'+skills[i]+'</b><small>'+n+' / '+next+'</small>'+bar(Math.min(100,n/next*100),n>=next?'green':'blue')+'</div>').join('')
+ const handoverBlock=D.canHandover(g)?'':g.end?'本局已结束':g.queue.length?'请先处理当前事件':
+  g.cash<0?'请先补足资金缺口':g.control<=0?'人类已失去控制权':g.stage<3?'星核达到奇点后才能接管世界':'请先完成一条结局路线'
  const cards=D.worlds.map(([name,lore,deps,q,...choices],j)=>{
   const id=D.PRODUCT.ECONOMY+j
   if(!devMode&&!D.discovered(g,id))return ''
   const done=lv(g,id)
   return '<section class="routeGoal '+(done?'complete':'')+'">'+pair('<b>'+appArt(id,24)+' '+name+'</b>',
    !done?B('destination '+id,'查看项目 ›','link'):label('已完成','green'))+
-   (done&&(devMode||D.canHandover(g))?'<h3>'+q+'</h3>'+choices.map(([action,title],i)=>B('ending '+(2*j+i),action+(devMode?' · '+title:'')+' ›','btn wide gap',!D.canHandover(g))).join(''):projectLinks(id,0))+'</section>'
+   (done&&(devMode||D.canHandover(g))?'<h3>'+q+'</h3>'+choices.map(([action,title],i)=>B('ending '+(2*j+i),action+(devMode?' · '+title:'')+' ›','btn wide gap',handoverBlock)).join(''):projectLinks(id,0))+'</section>'
  }).join('')
  return pair('<b>'+term(stages[Math.min(3,g.stage+1)])+'</b>',term('人类控制权')+' '+g.control+'%')+
   '<div class="goalSkills">'+progress+'</div>'+
@@ -468,7 +500,7 @@ function permission(i,asking=false){
  if(asking)rows.push(info(motives[D.intent(g)]+'偏好','+1'))
  const topic=i===D.POWER.SELF?'self':'staff'
  const vote=!on&&rights[i].board?D.boardVote(g,topic):null
- return (vote?ballot(topic):'')+order(asking?'answer 0':'permit '+i,(on?'收回':'授权')+' · '+term(n),icon,on?'收回星核的这项权限。':s,rows,0,vote&&!vote.passed?'暂不能授权':!on&&!i&&D.halted(g)?'停研中':!on&&!i&&allocation(g).cards<D.selfCost(g)?'需要 '+D.selfCost(g)+' 张空闲卡':'')
+ return (vote?ballot(topic):'')+order(asking?'answer 0':'permit '+i,(on?'收回':'授权')+' · '+term(n),icon,on?'收回星核的这项权限。':s,rows,0,vote&&!vote.passed?vote.block:!on&&!i&&D.halted(g)?'停研中':!on&&!i&&allocation(g).cards<D.selfCost(g)?'需要 '+D.selfCost(g)+' 张空闲卡':'')
 }
 // Derive the choice preview from the same settlement, including caps and the AI's priorities.
 function consequences(k,charge=0){

@@ -254,7 +254,7 @@ function productPath(id){
  const t=g.lines[id]
  if(D.limit(id)===1)return ''
  return '<div class="productPath" role="group" aria-label="研发阶段" style="--steps:'+D.limit(id)+'">'+products[id][5].map(([name],k)=>{
-  if(!visibleStep(id,k))return B('','<i></i>','sealed',true,'尚未发现')
+  if(!visibleStep(id,k))return B('','<i></i>','sealed','完成前置研发后才能查看','尚未发现')
   const done=k<t.lv,current=k===t.lv
   const state=done?'已完成':current?t.run?'研发中':t.wait?'等待续研':'下一阶段':'未解锁'
   return B('route '+id+' '+k,'<i>'+(done?'✓':current?'◆':k+1)+'</i><span>'+(current?'第 '+(k+1)+' 阶段':name)+'</span>',

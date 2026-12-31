@@ -63,7 +63,7 @@ function productGaps(id){
 }
 function nodes(id){
  const t=g.lines[id]
- return '<div class="nodebar">'+products[id][5].map(([name],j)=>!visibleStep(id,j)?B('','·','sealed',true,'尚未发现'):B('route '+id+' '+j,j<t.lv?'✓':j===D.limit(id)-1?'◆':j+1,j<t.lv?'lit':j===t.lv?'active':'',false,name)).join('<span></span>')+'</div>'
+ return '<div class="nodebar">'+products[id][5].map(([name],j)=>!visibleStep(id,j)?B('','·','sealed','完成前置研发后才能查看','尚未发现'):B('route '+id+' '+j,j<t.lv?'✓':j===D.limit(id)-1?'◆':j+1,j<t.lv?'lit':j===t.lv?'active':'',false,name)).join('<span></span>')+'</div>'
 }
 function renewalButton(i,style){
  const t=project(g,i)
@@ -157,9 +157,11 @@ function estimate(){
   net!==null&&(net<0?bad:good)('开工后公司周净利',money(net,true))])+
  (lab?'':noteLine(t.lv<D.limit(D.productId(i))-1?term('自动续研')+' · 开启':'最后一阶段'))
  draft.weeks=weeks
- const btn=dialog.querySelector('[data-do=start]');btn.disabled=!!why||!!inspecting;btn.textContent=shortfall(check)||'开始研发'
+ const btn=dialog.querySelector('[data-do=start]'),gap=shortfall(check)
+ setDisabled(btn,inspectReason()||gap)
+ btn.textContent=gap||'开始研发'
  btn.hidden=!!rent&&net!==null
- $('fix').innerHTML=(btn.hidden?B('rentStart '+rent,'租 '+rent+' 卡并开工　'+money(-rent*D.hearing.rent(g),true)+' / 周','primary wide',!!inspecting):'')+resourceFix(i,check)
+ $('fix').innerHTML=(btn.hidden?B('rentStart '+rent,'租 '+rent+' 卡并开工　'+money(-rent*D.hearing.rent(g),true)+' / 周','primary wide',inspectReason()):'')+resourceFix(i,check)
  readOnly($('fix'))
 }
 function shortfall(check){

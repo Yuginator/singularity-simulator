@@ -91,7 +91,7 @@ function outreachDialog(q){
    (o.cash<0&&g.cash<-o.cash?'<small class="red">资金不足</small>':'')+
    (price?'<b class="'+(o.contract?'gold':'red')+'">'+price+'</b>':'')+
    (o.extra?'<small class="red">同时租用 '+o.extra+' 卡，'+dollars(-D.hearing.rent(g)*o.extra)+' / 周，到期需手动退租</small>':'')+
-   forecast+(impacts.length?'<div>'+impacts.map(([name,n,inverse])=>'<span class="'+factionTone(inverse?-n:n)+'">'+name+' '+factionSigned(n)+'</span>').join('')+'</div>':''),'fcOption',o.cash<0&&g.cash<-o.cash)
+   forecast+(impacts.length?'<div>'+impacts.map(([name,n,inverse])=>'<span class="'+factionTone(inverse?-n:n)+'">'+name+' '+factionSigned(n)+'</span>').join('')+'</div>':''),'fcOption',o.cash<0&&short(-o.cash))
  }).join('')
  popup(title,top+'<p class="fcIntro">'+text+'</p>'+(deal?dealSummary(deal):'')+
   (context?'<small>'+context+' · '+lots+' 个仓库 · 可调算力 '+allocation(g).cards+' 卡</small>':'')+

@@ -54,7 +54,7 @@ function order(act,name,icon,story,stats,price=0,block='',active=false){
  const bill=price?coin(price,true):''
  return B(act,'<span class="emblem">'+(icon.startsWith('<')?icon:emblem(icon))+'</span><span class="orderbody">'+
   '<span class="orderhead"><b>'+name+'</b>'+bill+'</span>'+noteLine(story)+effects(stats)+
-  (block?'<small class="blocked">'+block+'</small>':'')+'</span>','order'+(active?' marked':''),!!block)
+  (block?'<small class="blocked">'+block+'</small>':'')+'</span>','order'+(active?' marked':''),block)
 }
 const marketStats=[
  [good('对齐研究速度','+20%')],[good('产品研发速度','+20%')],[good('公司支持率','+0.6 点 / 周')],
