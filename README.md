@@ -218,3 +218,20 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 - `site/systems/economy-acts.js` 根据第二幕选择和危机场景提供命令。按稳定的选项 ID 关联结局、文案和画面。试玩档由 `site/checkpoints.js` 设置经营条件，通过正常事件队列推进。用 `node tests/civilization.cjs` 验证分支，浏览器测试覆盖手机、独立存档、两段尾声和回看。
 
 用 `node tests/sim/supply.cjs 8 1` 从种子 1 连跑 8 对普通开局。两组都优先开放工厂、拒绝交权，对照组沿用默认的融资和采购，准备组尽量避开限制人事任免的投资条款，尝试授权并提前建设数据中心。多项决策同时变化，只能比较整套策略。单项因果用 `node tests/civilization.cjs` 的同档分支检查。
+
+### 全自动经济 · 最后决定
+
+测试存档里的这一组从第三幕最后一次选择开始。各档单独保存，后日谈中可重看、展开本局足迹或重新试玩。
+
+| 试玩档 | 建议尝试 |
+| --- | --- |
+| `?trial=empire` | 发布更新、删除第二条或移除自己的管理员权限 |
+| `?trial=hostile` | 让财政部读一遍你的收购方案 |
+| `?trial=zero` | 比较免费、消费额度和重新雇人 |
+| `?trial=on-hold` | 向云服务商申诉 |
+| `?trial=dividend` | 把工厂送给全体居民 |
+| `?trial=white-house` | 请总统提交工单 |
+
+`site/content/epilogues.js` 用最终命令和已结算结果选剧本。每个剧本包含当日与后日谈两个镜头。回顾只读取存档。融资到账时由 `site/systems/finance.js` 保留首轮条款，回购另记退出时间和价格。缺少首轮记录时只显示已知轮次，避免从稀释后的股权反推原始合同。
+
+`site/scenes/supply-cinema.js` 提供经济专属镜头，未覆盖的镜头从 `site/scenes/epilogue.js` 依次按剧本、结算类型取用。新增分支时同步检查 `tests/browser/epilogue.cjs` 的双屏幕宽度、镜头唯一性和 `tests/browser/curtain.cjs` 的真实选择、刷新与存档隔离。

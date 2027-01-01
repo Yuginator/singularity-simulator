@@ -723,6 +723,8 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
+  '<details><summary>全自动经济 · 最后决定</summary>'+Trials.entries.filter(t=>t.curtain).map(t=>
+   '<a class="link wide gap" href="?trial='+t.slug+'">'+t.title+' ›</a>').join('')+'</details>'+
   '<details><summary>全自动经济 · 最后通牒</summary>'+Trials.entries.filter(t=>t.crisis).map(t=>
    '<a class="link wide gap" href="?trial='+t.slug+'">'+t.title+' ›</a>').join('')+'</details>'+
   '<details><summary>终局 · 第二幕谈判</summary>'+Trials.entries.filter(t=>t.bargain).map(t=>

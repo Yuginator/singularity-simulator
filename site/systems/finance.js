@@ -119,6 +119,11 @@ function Finance({
    for(const s of grants(g)){s.share*=factor;s.total*=factor}
   }
   function close(g,offer){
+   // Capture the signed terms once. Later dilution and exits change the live cap table.
+   if(!g.capital.round){
+    const {firm,amount,share}=offer
+    g.capital.firstRound={firm,amount,share,week:g.week}
+   }
    scale(g,1-offer.share)
    g.cash=round(g.cash+offer.amount)
    react(g,'fund')
@@ -165,6 +170,8 @@ function Finance({
     log(g,'回购','回购了'+g.candidates[k][0]+'的全部股份。')
     return true
    }
+   const first=g.capital.firstRound
+   if(first?.firm===stake.firm&&first.week===stake.week)first.exit={week:g.week,price:quote.price}
    g.capital.stakes=g.capital.stakes.filter(s=>s!==stake)
    scale(g,1/(1-stake.share))
    const i=post(g,k)

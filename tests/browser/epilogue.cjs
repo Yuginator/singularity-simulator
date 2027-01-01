@@ -15,10 +15,11 @@ const {chromium}=require('playwright')
     const results=[],art=new Set()
     const base=structuredClone(g)
     const defense=['watchdog','compact','machine','pax','seized','deep','lab','refuge','maintenance']
-    for(const outcome of [...defense,'empire','abundance','sovereign','joint','treaty','commons','nationalized','collapse','independent','defeat','lost','broke','update','amend','protocol','ticket','credit']){
+    const variants={treasury:'takeover',buyout:'takeover',jobs:'treaty',trust:'joint',reserve:'treaty',bonds:'nationalized',rescue:'defeat'}
+    for(const outcome of [...defense,...Object.keys(variants),'empire','abundance','sovereign','joint','treaty','commons','nationalized','collapse','independent','defeat','lost','broke','update','amend','protocol','ticket','credit']){
      g=structuredClone(base)
      const f=g.civil.final
-     const kind=['empire','abundance'].includes(outcome)?'takeover':outcome
+     const kind=['empire','abundance'].includes(outcome)?'takeover':variants[outcome]||outcome
      g.end=['takeover','sovereign'].includes(kind)?'won':kind
      g.ending=Number(outcome==='abundance')
      g.queue=[]
@@ -29,7 +30,8 @@ const {chromium}=require('playwright')
       g.end=['machine','watchdog','deep','lab','refuge'].includes(kind)?'won':kind
      }else if(!['lost','broke'].includes(kind)){
       if(['independent','defeat'].includes(kind))f.firm=3
-      f.choices.push({id:kind,title:'决定'})
+      if(outcome==='bonds')f.crisis={scene:'bonds'}
+      f.choices.push({id:outcome==='bonds'?'sell':variants[outcome]?outcome:kind,title:'决定'})
       f.result={kind}
       if(kind==='sovereign')f.deployed=3
      }
@@ -49,9 +51,9 @@ const {chromium}=require('playwright')
     g=base
     return results
    })
-   assert.equal(new Set(rows).size,52)
+   assert.equal(new Set(rows).size,66)
   }
   assert.deepEqual(errors,[])
-  console.log('52 distinct epilogue scenes at desktop and phone widths, no game state changes')
+  console.log('66 distinct epilogue scenes at desktop and phone widths, no game state changes')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

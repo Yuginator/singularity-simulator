@@ -1,6 +1,6 @@
 // Two 320 × 128 compositions per ending. Motion uses the existing room clock.
 // A fixed local seed keeps the skyline stable without touching the simulation.
-function epilogueScene(canvas,key,after){
+function epilogueScene(canvas,key,after,script){
  const {c,r,line,oval,star,sprite}=painter(canvas)
  const ink='#0a0e25',night='#191e3b',slate='#394369',steel='#788db2',paper='#fff0c7',gold='#ffbc68',red='#ff534b',mint='#6effdc'
  const colors={
@@ -145,31 +145,30 @@ function epilogueScene(canvas,key,after){
   r(142,39,24,77,ink);r(147,46,14,19,slate);r(149,49,10,9,red)
   glow(154,54,16,red);keycard(159,71,neon)
  }
- function agreement(revised){
-  hall();terminal(79,8,162,86)
-  r(93,20,133,54,night);star(106,30,6,neon)
-  for(let j=0;j<5;j++)r(j?99:120,29+7*j,j?88+random(29):67,3,j===2?gold:steel)
-  if(revised)r(96,44,122,2,red)
-  r(97,65,125,7,slate);r(97,65,Math.min(125,20+t%140),7,neon)
-  for(let j=0;j<10;j++)person(12+j*33,126,slate,2+j%2)
-  for(let j=0;j<6;j++){
-   const x=24+j*53,y=84+Math.round(3*Math.sin(t/9+j))
-   r(x,y,13,22,ink);r(x+2,y+2,9,17,neon);glow(x+6,y+7,11,neon)
-  }
- }
  const nightShot={
-  update(){agreement(false)},
-  amend(){agreement(true);keycard(136,92,gold)},
-  protocol(){
-   hall();terminal(89,10,142,79);glow(160,44,38,neon)
-   star(160,44,15+Math.floor(3*Math.sin(t/6)),neon)
-   for(let i=0;i<36;i++)r(107+3*i,70,2,4,steel)
-   person(158,129,ink,3)
+  jobs(){
+   road(110)
+   for(let i=0;i<6;i++){
+    const x=25+54*i
+    mech(x,39,1.1);person(x+8,115,[night,slate,steel][i%3],1.4)
+    keycard(x-22,10,neon)
+   }
   },
-  credit(){
-   tower(160,21,17,gold);road(99)
-   for(let i=0;i<12;i++){person(17+i*26,119,slate,2);star(17+i*26,70,5,gold)}
-   keycard(136,69,neon)
+  reserve(){
+   broadcast();road(100)
+   for(let i=0;i<5;i++)truck((i*83+t*4)%415-50,120,gold,true)
+  },
+  rescue(){
+   hall()
+   for(let j=0;j<8;j++){
+    const x=j*41
+    r(x,12,38,85,ink)
+    for(let k=0;k<10;k++){
+     r(x+2,16+k*8,34,6,slate);r(x+5,18+k*8,21,2,ink)
+     r(x+30,18+k*8,3,2,j*10+k<t%100?mint:red)
+    }
+   }
+   road(98);truck((t*3)%390-51,119,neon,true)
   },
   ticket(){
    hall();terminal(70,12,180,80)
@@ -203,11 +202,6 @@ function epilogueScene(canvas,key,after){
      r(x+4,94,51,6,ink)
     }
     for(let i=0;i<9;i++)person(i*38,126,i%2?slate:steel,1.5)
-  },
-  sovereign(){
-    road(98)
-    for(const x of [31,76,244,289])mech(x,44,1)
-    mech(160,0,2);person(110,121,steel);person(210,121,steel)
   },
   independent(){
     for(const d of [-1,1]){
@@ -282,17 +276,28 @@ function epilogueScene(canvas,key,after){
   glow(x+40,y+20,28,gold)
  }
  const laterShot={
-  update(){
-   hall();r(14,9,132,5,paper);r(205,15,14,45,mint);r(190,30,44,14,mint)
-   person(63,112,steel,4);person(171,114,paper,4)
-   oval(114,78,27,14,paper);oval(103,76,8,8,'#ecac84')
-   r(55,90,102,13,steel);terminal(214,58,68,56)
-   for(let j=0;j<2;j++)r(225,73+15*j,45,9,j?slate:neon)
+  jobs(){
+   hall();terminal(89,10,142,53)
+   for(let i=0;i<14;i++)r(102+i*8,33,4,7,i===13&&t%10<5?gold:mint)
+   person(160,90,steel,1.7)
+   for(let j=0;j<3;j++)for(let i=0;i<14;i++){
+    const x=i*24+j%2*12,y=89+j*23
+    if(j===0&&Math.abs(x-160)<22)continue
+    person(x,y,slate,1.35);r(x-11,y-10,22,15,ink);r(x-11,y-10,22,1,gold)
+   }
+  },
+  bonds(){desk(true);terminal(125,18,70,56);keycard(135,31,gold)},
+  rescue(){
+   hall();terminal(98,5,121,79);keycard(136,27,neon)
+   glow(161,37,56,neon)
+   for(let i=0;i<10;i++)person(22+30*i,128-i%2*9,i%3?slate:steel,i%2?2:2.8)
+  },
+  reserve(){
+   road(107);stall(202,54,mint);truck(35,103,paper,true)
+   for(let i=0;i<6;i++)person(107+i*18,114,i%2?gold:mint,1.2)
+   for(let i=0;i<5;i++){r(211+12*i,74,8,14,paper);r(211+12*i,78,8,5,steel)}
   },
   amend(){tower(151,23,49,gold);road(100);truck(15+t%270,118,steel,true);person(255,116,night,3)},
-  protocol(){hall();terminal(131,26,106,68);star(184,59,18,neon);glow(184,59,39,neon);person(91,119,slate,4);keycard(96,89,steel)},
-  credit(){hall();for(let j=0;j<4;j++)for(let i=0;i<10;i++){r(i*15,15+j*18,13,16,j%2?gold:slate);r(i*15+3,19+j*18,7,4,paper)}person(186,118,night,4);terminal(231,43,56,46);keycard(215,89,gold)},
-  ticket(){road(96);truck(32,97,slate);for(let i=0;i<9;i++)person(88+i*25,113,i%2?slate:night,2);terminal(26,61,38,64);star(45,91,9,red)},
   maintenance(){hall();mech(143,1,2);person(205,114,gold,3);glow(118,41,14,red)},
   watchdog(){road(110);mech(143,12,1.6);for(let j=0;j<6;j++)star(112+j*12,44+Math.abs(3-j)*2,4,j%2?gold:mint);for(let i=0;i<6;i++)person(180+16*i,111,i%2?steel:gold,i?1:2)},
   machine(){gate()},
@@ -303,55 +308,11 @@ function epilogueScene(canvas,key,after){
   refuge(){dock(true)},
   lab(){oval(166,42,35,35,slate);oval(159,39,32,32,ink);glow(194,41,28,mint);for(let i=0;i<9;i++)person(70+i*22,118,i%2?steel:slate)},
 
-  empire(){
-    hall();terminal(169,9,95,72)
-    for(const d of [-1,1])line(216-16,43+16*d,216+16,43-16*d,red,4)
-    person(87,107,red,5);r(0,100,320,28,slate);r(0,99,320,3,gold)
-    r(124,75,24,30,paper);r(122,74,28,5,ink);r(124,85,24,11,'#be6652')
-    keycard(178,89,red)
-  },
-  abundance(){
-    hall()
-    for(let x=0;x<320;x+=48)person(x+7,94,[red,mint,steel,gold][x/48%4],x===0?3:2)
-    r(0,90,320,38,'#ad6855');r(0,90,320,3,gold)
-    for(const x of [6,85,164,243]){
-     oval(x,104,36,11,paper);oval(x,101,29,8,'#c87549');oval(x,96,28,10,gold)
-     for(let i=-12;i<=12;i+=12)line(x+i,89,x+i-5,99,paper,3)
-    }
-  },
-  sovereign(){
-    road(102);mech(46,0,2);mech(263,0,2)
-    r(100,48,16,66,ink);r(105,51,6,13,mint);glow(108,60,11,mint)
-    for(let j=0;j<12;j++)r(116+j*9,71,9,6,j%2?paper:red)
-    person(132,113,gold,2);r(118,79,11,7,paper);r(118,79,11,2,red)
-  },
-  joint(){
-    for(let j=0;j<150;j++){
-     const x=random(322),y=(random(128)+t*6)%128
-     line(x,y,x-3,y+7,'#a5dcff88')
-    }
-    for(const x of [68,248]){
-     r(x,12,7,108,ink);r(x,12,1,100,steel);star(x+3,11,3,red)
-     for(let j=-2;j<=2;j++)line(x+3,12,x+40*j,80,ink,2)
-    }
-    r(0,80,146,8,ink);r(180,80,140,8,ink);line(144,80,155,102,ink,5);line(180,80,162,119,ink,6)
-    truck(89,78,gold);truck(19,78,mint);glow(134,76,13,gold)
-  },
   treaty(){
     hall();r(36,80,248,41,ink);r(36,80,248,3,gold)
     for(const x of [55,102,149,196,243]){person(x,78,night,2);r(x-11,90,22,7,paper)}
     for(let j=0;j<5;j++)r(186+j,77-j*3,29,2,paper)
     person(125,132,slate,4);person(86,132,ink,3)
-  },
-  commons(){
-    for(let i=0;i<5;i++){
-     const x=i*74+11,y=73+i%2*12
-     r(x-28,y,56,23,night);r(x-30,y,60,4,'#c45145');r(x-21,y+7,12,12,gold)
-     r(x+7,y-16,3,16,ink);oval(x+6,y-18,13,7,steel);line(x-4,y-30,x+6,y-18,ink,2)
-     star(x-4,y-30,3,mint)
-    }
-    const x=t%86*5-46
-    r(x,114,41,6,ink);r(x+9,107,15,7,paper);r(x+14,96,2,12,ink);r(x+16,97,10,5,red)
   },
   independent(){
     road(105);stall(-5,53,red);stall(120,54,'#4785ba');stall(245,52,'#349c7f')
@@ -399,11 +360,12 @@ function epilogueScene(canvas,key,after){
     for(let j=0;j<6;j++){r(49+40*j,81,26,46,ink);r(50+40*j,82,24,2,steel)}
   },
  }
- const shot=(after?laterShot:nightShot)[key]
+ const fallback=after?laterShot:nightShot
+ const shot=script&&supplyCinema(script,after,{c,r,line,oval,star,person,random,glow,mech,road,truck,ink,night,slate,steel,paper,gold,mint,red})||fallback[script]||fallback[key]
  function paint(frame){
   t=Math.floor(frame/3);seed=11
   city()
-  shot()
+  shot(t)
   for(let i=0;i<18;i++){
    const x=random(320),y=(random(128)+128-t%128)%128
    r(x,y,1,1,'#fffadc90')

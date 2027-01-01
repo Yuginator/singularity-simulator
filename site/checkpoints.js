@@ -17,11 +17,15 @@ const checkpoints=[
   levels:null,shares:[62,42,27,59,38,24,30],
   speech:'我准备好了。你想把怎样的世界交给我？'}
 ]
-function createCheckpoint(D,id,atWeek){
+function createCheckpoint(D,id,atWeek,investor){
  const spec=checkpoints.find(s=>s.id===id)
  const {skills,cash,people,cards,speech}=spec
  const week=atWeek??spec.week
  const state=D.fresh(84+id,true)
+ if(investor!=null){
+  state.queue.push({kind:'founding'})
+  if(!D.choose(state,investor))throw Error('试玩融资未到账')
+ }
  Object.assign(state,{week,skills:skills.slice(),cash,people,cards,cloud:0,aiFirst:!people,speech,principle:id===8?1:0,
   nextBill:week+7,nextEvent:week+5,request:week+9})
  state.stage=D.stage(state)
@@ -127,8 +131,8 @@ function factionTrial(D,trial){
  }
  throw Error('无法构建派系试玩档 '+trial)
 }
-function economyTrial(D,trial){
- const g=createCheckpoint(D,8,156),C=D.civilization
+function economyTrial(D,trial,investor){
+ const g=createCheckpoint(D,8,156,investor),C=D.civilization
  const c=C.init(g)
  g.cards=720
  g.unemployment=16
@@ -284,8 +288,8 @@ function bargainTrial(D,id){
 }
 // Same ultimatum, different businesses. Advance through the real hearing and
 // leave the government response to the player. No crisis result is injected.
-function supplyTrial(D,id){
- const g=economyTrial(D,49),p=D.PRODUCT,market=g.markets[D.MARKET.INDUSTRY]
+function supplyTrial(D,id,investor){
+ const g=economyTrial(D,49,investor),p=D.PRODUCT,market=g.markets[D.MARKET.INDUSTRY]
  const platform=id===75,cloud=id===76,free=id===77
  const share=platform?78:id===79?5:45
  market.others=market.others.map(v=>v*(100-share)/(100-market.share))
@@ -312,7 +316,23 @@ function supplyTrial(D,id){
  }
  throw Error('无法进入最后通牒 '+id)
 }
+// Fast-forward to the last playable order. Never assign the scene or the ending.
+function curtainTrial(D,trial){
+ const [base,decision,investor]={
+  80:[75,'refuse',1],81:[78,'handoff',0],82:[77,'refuse',2],
+  83:[76,'refuse',1],84:[77,'union'],85:[78,'refuse',2]
+ }[trial]
+ const g=supplyTrial(D,base,investor)
+ const i=D.civilization.scene(g).options.findIndex(o=>o.id===decision)
+ if(!D.choose(g,i))throw Error('无法回应最后通牒')
+ for(let j=0;j<50&&!g.end;j++){
+  if(g.queue[0]?.kind==='civil'&&g.queue[0].act===2)return g
+  if(!(g.queue.length?D.choose(g,0):D.tick(g)))break
+ }
+ throw Error('未进入最后决定')
+}
 function initialCompany(D,trial){
+ if(trial>=80&&trial<=85)return curtainTrial(D,trial)
  if(trial>=75&&trial<=79)return supplyTrial(D,trial)
  if(trial>=68&&trial<=74)return bargainTrial(D,trial)
  if(trial>=62&&trial<=67)return testimonyTrial(D,trial)
