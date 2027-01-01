@@ -87,3 +87,47 @@ dialog[data-layer=outreach]{width:min(680px,95vw)}
  .fcOptions{margin-top:10px}
  .fcOptions .fcOption{padding:9px 12px}
 }
+
+/* Side-by-side bids share a term and a single row per affected faction. */
+.bidTerm{font-size:14px;color:var(--peach);margin:0 0 12px}
+.bidGrid{width:100%;table-layout:fixed;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.bidGrid :is(th,td){padding:6px 8px;text-align:center;line-height:1.45}
+.bidGrid th:first-child{text-align:left;width:31%;color:#b5c3df;font-weight:500}
+.bidGrid thead th:not(:first-child){font-size:17px;background:#303b5b;color:#fff}
+.bidGrid td{background:#202943}
+.bidGrid :is(th,td)+:is(th,td){border-left:2px solid #171e35}
+.bidGrid tbody tr:not(.bidDivider){border-bottom:1px solid #34405b}
+.bidGrid .bidDivider th{padding-top:13px;font-size:13px;color:#a6b7d3}
+.bidGrid tbody strong{font-size:18px}
+.bidGrid td small{display:block}
+.bidGrid tfoot td{padding-block:10px}
+.bidGrid .btn{width:100%;min-height:40px;background:#303e60;border:1px solid #8397c4;color:#fff}
+.bidGrid .btn:enabled:is(:hover,:focus-visible){background:#3d527d;border-color:var(--mint)}
+.bidGroup,.bidLater{display:flex;align-items:center;gap:7px}
+.bidGrid .bidGroup{color:#e6ecff}
+.bidLater{margin:10px auto 0;min-height:38px;font-size:15px}
+@media(max-width:540px){
+ .bidGrid{font-size:13px}
+ .bidGrid :is(th,td){padding:5px 3px}
+ .bidGrid th:first-child{width:36%}
+ .bidGrid thead th:not(:first-child),.bidGrid tbody strong{font-size:15px}
+ .bidGrid td b span{display:block;font-size:12px}
+ .bidGroup{gap:3px}
+ .bidTerm,.bidLater small{font-size:12px}
+ .bidGrid .btn{min-height:44px;font-size:13px;padding:4px 0}
+ .bidGrid tfoot td{padding:5px 3px}
+ .bidGrid tbody strong{font-size:14px}
+ .bidLater{margin-top:4px}
+ .fcLetter div{padding:0 12px;background:linear-gradient(90deg,#141931 4%,#141931dd 45%,transparent 90%)}
+}
+@media(max-width:370px){
+ .bidGrid{font-size:12px}
+ .bidGrid th:first-child{width:39%}
+ .bidGrid .bidGroup img,.bidGrid .bidGroup canvas{width:16px;height:16px}
+ .bidGrid .btn{font-size:12px}
+ .bidGrid .bidDivider th{padding-top:6px}
+ .bidGrid tbody strong{font-size:13px}
+ .bidTerm{margin-bottom:7px}
+ #content:has(.bidGrid){padding:10px}
+ #content:has(.bidGrid) .fcIntro{margin:7px 0;line-height:1.5}
+}

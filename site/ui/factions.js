@@ -94,9 +94,46 @@ function factionPage(){
   (history?'<h3>关系记录</h3><ul class="fcHistory">'+history+'</ul>':'')+'</div></div>'
  return '<div class="fcLayout"><section><div class="fcHead"><b>社会派系</b><span data-tip="在社会议题中的相对分量，六方合计 100%。每 1% 影响 1 席。">影响力</span><span data-tip="对公司的态度，范围 −100 至 +100。选择派系查看缘由。">对我方关系</span></div>'+menu+'</section>'+card+'</div>'
 }
+// Compare mutually exclusive initial bids. Keep the original answer indices.
+function contractComparison({options,compare}){
+ const bids=options.map((o,i)=>({...o,i})).filter(o=>o.contract)
+ const groups=D.factions.overview(g)
+ const ids=new Set(bids.flatMap(o=>Object.keys(o.relations||{})))
+ const term=bids[0].contract[2],same=bids.every(o=>o.contract[2]===term)
+ const cells=(fn,tag='td')=>bids.map(o=>'<'+tag+'>'+fn(o)+'</'+tag+'>').join('')
+ const line=(name,fn)=>'<tr><th scope="row">'+name+'</th>'+cells(fn)+'</tr>'
+ const shifts=[...ids].map(id=>{
+  const r=groups.find(p=>p.id===id)
+  return line('<span class="bidGroup">'+art(r.icon,19)+r.name+'</span>',o=>{
+   if(!o.relations?.[id])return '<span class="muted">—</span>'
+   const next=D.factions.relation(r.records,o.relations[id]),delta=next.score-r.score
+   const tip=r.stance+' '+factionSigned(r.score)+' → '+next.stance+' '+factionSigned(next.score)
+   return '<b data-tip="'+tip+'" class="'+factionTone(delta)+'">'+factionSigned(delta)+
+    (r.stance===next.stance?'':' <span>转为'+next.stance+'</span>')+'</b>'
+  })
+ }).join('')
+ const availability=o=>o.why?'<small class="red">'+o.why+'</small>':o.extra?
+  '<small class="gold">加租 '+o.extra+' 卡<br>'+dollars(-D.hearing.rent(g)*o.extra)+' / 周</small>':''
+ const skip=options.map((o,i)=>o.contract?'':B('answer '+i,o.label+'<small>'+o.note+'</small>','link bidLater',o.why)).join('')
+ return '<div class="bidTerm">'+(same?'合同期 '+term+' 周 · ':'')+compare+'</div>'+
+  '<table class="bidGrid"><thead><tr><th>合同</th>'+cells(o=>o.label,'th')+'</tr></thead><tbody>'+
+  (same?'':line('合同期',o=>o.contract[2]+' 周'))+
+  line('每周收入',o=>'<strong class="gold">'+money(o.contract[0],true)+'</strong>')+
+  line('占用算力',o=>o.contract[1]+' 卡'+availability(o))+
+  line('可争取',o=>o.note)+
+  '<tr class="bidDivider"><th colspan="'+(bids.length+1)+'">派系关系变化</th></tr>'+shifts+
+  '</tbody><tfoot><tr><th></th>'+cells(o=>B('answer '+o.i,o.action,'btn',o.why))+'</tr></tfoot></table>'+
+  (bids.some(o=>o.extra&&!o.why)?'<small>签约时自动加租，合同结束后需手动退租。</small>':'')+skip
+}
 function outreachDialog(q){
- const {title,text,group,options,context,lots}=D.factions.describe(g,q),deal=D.factions.contract(g)
+ const event=D.factions.describe(g,q),{title,text,group,options,context,lots}=event,deal=D.factions.contract(g)
  const top='<div class="fcBanner fcLetter">'+factionSky(group.id,group.color)+'<div>'+art(group.icon,32)+group.name+'　'+group.stance+' '+factionSigned(group.score)+'</div></div>'
+ const intro=top+'<p class="fcIntro">'+text+'</p>'
+ if(event.compare){
+  popup(title,intro+contractComparison(event),true)
+  dialog.dataset.layer='outreach'
+  return
+ }
  const base=context?D.economic(g).net:null
  const groups=D.factions.overview(g)
  const opts=options.map((o,i)=>{
@@ -122,7 +159,7 @@ function outreachDialog(q){
    (o.extra?'<small class="red">同时租用 '+o.extra+' 卡，'+dollars(-D.hearing.rent(g)*o.extra)+' / 周，到期需手动退租</small>':'')+
    forecast+relations+(impacts.length?'<div>'+impacts.map(([name,n,inverse])=>'<span class="'+factionTone(inverse?-n:n)+'">'+name+' '+factionSigned(n)+'</span>').join('')+'</div>':''),'fcOption',o.why||o.cash<0&&short(-o.cash))
  }).join('')
- popup(title,top+'<p class="fcIntro">'+text+'</p>'+(deal?dealSummary(deal):'')+
+ popup(title,intro+(deal?dealSummary(deal):'')+
   (context?'<small>'+context+' · '+lots+' 个仓库 · 可调算力 '+allocation(g).cards+' 卡</small>':'')+
   '<div class="fcOptions">'+opts+'</div>',true)
  dialog.dataset.layer='outreach'

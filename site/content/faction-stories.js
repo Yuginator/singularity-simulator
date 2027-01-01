@@ -7,12 +7,12 @@ const FactionStories = [
   eligible:(g,{bidBlock})=>!bidBlock(g),
   lots:g=>Math.max(1,Math.min(12,Math.round(g.capital.sales.slice(-4).reduce((a,b)=>a+b,0)/4000))),
   chapters:{offer:{
-   title:'谁来值夜班？',context:'首批军用机器人已交付',
-   text:'采购处要试运行一批机器人。城市应急中心希望它们撤离灾民，基地则想让它们接手夜间巡逻。两份合同共用同一批设备，只能签一份。履约后才有资格申请全国防务计划。',
+   title:'首批军用机器人派去哪？',compare:'履约后可申请全国防务计划',
+   text:'城里要疏散灾民，基地缺人巡夜。只能选一处。',
    options:[
-    {label:'承担救援与疏散',mode:'rescue',contract:[20,5,16],relations:{security:6,civic:16,safety:8},note:'保留人工停机权，可争取独立监督。'},
-    {label:'承接基地巡防',mode:'patrol',contract:[36,10,16],relations:{security:22,civic:-12,business:8},note:'军方认可你的指挥系统，允许后续申请自主行动。'},
-    {label:'暂缓投标',note:'之后可从产品工坊的国家防务面板重新申请。'}
+    {label:'应急救援',action:'签救援合同',mode:'rescue',contract:[20,5,16],relations:{security:6,civic:16,safety:8},note:'独立监督'},
+    {label:'基地巡防',action:'签巡防合同',mode:'patrol',contract:[36,10,16],relations:{security:22,civic:-12,business:8},note:'军方担保'},
+    {label:'暂缓投标',note:'可在「国家防务」重新申请'}
    ]
   }}
  },
