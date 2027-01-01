@@ -39,7 +39,7 @@ function WeeklyCycle({
     refreshTalent(g)
     update(g)
     if (paused !== halted(g)) {
-      log(g, '世界', paused ? '对齐度恢复，行业可以继续研究。' : '人类优先生效。全行业暂停模型研发，安全团队照常。')
+      log(g, '世界', paused ? '对齐度恢复，团队可以继续研究。' : '人类优先生效。公司暂停模型研发，安全团队照常。')
       releaseStalled(g)
     }
     checkEnd(g)

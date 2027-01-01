@@ -98,9 +98,9 @@ for(const group of [0,1,2]){
  assert.ok(D.start(g,5,2,3))
  g.labs[4].p=.99
  const r=g.foes[0],gen=r.gen
- r.next=g.week
+ r.next=g.week-1;r.pity=100
  assert.ok(D.tick(g))
- assert.equal(r.gen,gen)
+ assert.equal(r.gen,gen+1) // Our own charter cannot freeze another firm.
  assert.equal(g.labs[0].p,.45)
  assert.ok(g.lines[0].p>0)
  assert.equal(g.rec,0)
@@ -118,7 +118,8 @@ for(const group of [0,1,2]){
  const open=ready(),closed=ready()
  for(const g of [open,closed]){
   g.lines[0].lv=2
-  for(const r of g.foes){r.gen=3;r.next=g.week-1}
+  // Isolate the open-weight benefit on a successful release.
+  for(const r of g.foes){r.gen=3;r.next=g.week-1;r.pity=100}
  }
  take(open,2);take(closed,3);reveal(open);reveal(closed);take(open,10);take(closed,11)
  assert.ok(D.economic(open).growth[0]>D.economic(closed).growth[0])

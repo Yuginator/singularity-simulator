@@ -2,6 +2,7 @@
 // Market firm IDs: 0 is the player, 1..6 are rivals. No political currency.
 function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove}){
  const {LAW,IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
+ const rules=typeof module!=='undefined'?require('./model.js'):ModelRules
  const levels=['自由发展','有限监管','严格监管','高度管制','紧急状态']
  const weight=[2,1,1,1,1,2,2]
  function climate(g){
@@ -18,7 +19,9 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
    const jobs=s.byFirm[firm]
    const fallout=Math.min(35,jobs*2+Math.max(0,g.unemployment-8)*(1-s.covered)*jobs/Math.max(1,s.own+s.others))
    let risk=14+dominanceRisk+fallout+Math.max(0,power-45)*.25
-   if(!firm){
+   if(firm){
+    risk+=(r.business.last?.ai?.self?8:0)+Math.max(0,60-(r.control??100))*.35
+   }else{
     risk+=(g.breachWarning?25:0)
     risk+=(g.rights[POWER.SELF]?8:0)+(g.rights[POWER.STAFF]?5:0)
     risk+=Math.max(0,60-g.control)*.35-oversight(g)*3
@@ -33,7 +36,7 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
   return round((law(g,LAW.COMPUTE)&&!exempt?2:0)+(law(g,LAW.RETRAINING)?1.5:0)+
    (law(g,LAW.INCOME)?sales*.08:0)+(law(g,LAW.LICENCE)&&score>=60?Math.max(3,sales*.025):0))
  }
- const researchRate=(g,r)=>(law(g,LAW.COMPUTE)?1.3:1)*(law(g,LAW.SAFETY)&&r.reg>=45?.75:1)
+ const researchRate=(g,r)=>(1+(law(g,LAW.COMPUTE)?.3:0)+(g.openResearch||0)+tree.mod(r,'lab')/100)*(law(g,LAW.SAFETY)&&rules.review(r.alignment??84,r.reg)?.75:1)
  function conditions(g){
   const live=g.foes.filter(r=>!r.business.closed)
   const powers=[researchScore(g),...live.map(r=>r.power)]
@@ -85,9 +88,9 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
    case LAW.COMPUTE:return r.power<45||r.business.pace<1?[1,'需要公共算力']:large?[-1,'保住算力优势']:null
    case LAW.FAIRNESS:return dominance(g,i+1)?[-1,'主力产品会受限']:r.portfolio.length?[1,'争取大平台的客户']:null
    case LAW.RETRAINING:return consumer?[1,'客户重新就业后更容易续订']:industry?[-1,'反对固定缴费']:null
-   case LAW.SAFETY:return r.reg>=45?[-1,'研究会被拖慢']:large||r.power>=45?[1,'已能承担审查成本']:null
+   case LAW.SAFETY:return rules.review(r.alignment??84,r.reg)?[-1,'研究会被拖慢']:large||r.power>=45?[1,'已能承担审查成本']:null
    case LAW.INCOME:return benefit>0?[1,'新增收入能抵掉税款']:benefit<0?[-1,'新增收入抵不上税款']:null
-   case LAW.LICENCE:return r.power>=60&&r.business.last?.net<(r.business.last?.sales||0)*.025?[-1,'许可费会吃掉利润']:large&&r.business.cash>=500?[1,'牌照能挡住追赶者']:r.power>=45?[-1,'许可费会挤占研发预算']:null
+   case LAW.LICENCE:return r.power>=60&&rules.recurring(r.business.last)<(r.business.last?.sales||0)*.025?[-1,'许可费会吃掉利润']:large&&r.business.cash>=500?[1,'牌照能挡住追赶者']:r.power>=45?[-1,'许可费会挤占研发预算']:null
   }
  }
  // Support and opposition use the same choices as the player's company.
@@ -111,7 +114,7 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
   if(!stake)return [dir,reason]
   if(dir===stake[0])return [dir,stake[1]+' · '+reason]
   const f=r.business.last
-  const urgent=r.business.pace<1||r.business.cash<13*Math.max(1,-(f?.net||0))
+  const urgent=r.business.pace<1||r.business.cash<13*Math.max(1,-rules.recurring(f))
   const exposed=id===LAW.FAIRNESS&&dominance(g,i+1)||id===LAW.INCOME&&Math.abs(benefit)>(f?.sales||0)*.06
   if(urgent||exposed||Math.abs(lean)<2)return [stake[0],stake[1]]
   return [dir,reason+' · 理念优先']
@@ -199,7 +202,7 @@ function Parliament({council,factions,hearing,cap,round,rng,log,bills,law,world,
  function campaign(g,d){
   const r=g.foes[d.i],b=r.business
   const fee=Math.max(r.size.tier>=2?1:.5,round((b.last?.sales||0)*.012))
-  const reserve=Math.max(5,-(b.last?.net||0)*4)
+  const reserve=Math.max(5,-rules.recurring(b.last)*4)
   if(b.closed||d.work>=8||b.cash<reserve+fee)return null
   return {fee,points:d.dir*(r.size.tier>=2?.5:.3)}
  }

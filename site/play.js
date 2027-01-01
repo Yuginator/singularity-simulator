@@ -350,7 +350,7 @@ function render(){
  $('status').innerHTML=(p.publicOpinion?'<div class="flex">'+I('pulse')+' 社会反馈</div>'+societyRows():'')+(storageOK?'':'<div class="tiny red">本地存档不可用</div>')
  $('stock').innerHTML=resources(finances)
  const top=[B('goal',I('goal')+' 胜利目标','ghost'),tool('name','edit','修改 AI 名称')+(!g.stage||!p.industry?B('page 3 2','全球模型榜 ›','ghost'):''),'<div class="flex">'+comboButton()+(devMode?B('catalog','完整图鉴','link')+B('goal','十二种结局 ›','link'):'')+'<small>'+term('产品发现')+'</small></div>',page===3?industryTabs():'',g.stage>=2?B('right 0','自我改进 · 董事表决 ›','ghost'):'','',page===6?societyTabs():'',B('chronicle',I('globe')+' 世界编年史 ›','ghost')][page]
- const warning=D.halted(g)?B('project 4','人类优先 · 行业停研。对齐度 ≥80% 时复工 ›','danger wide gap'):allocation(g).cards<0?B('shop 2','缺少 '+(-allocation(g).cards)+' 张算力卡，研发暂停。立即扩建 ›','danger wide gap'):!g.capital.pending&&finances.net<0&&g.cash<8*-finances.net?B('shop 0','现金不足 8 周，查看资金 ›','danger wide gap'):''
+ const warning=D.halted(g)?B('project 4','人类优先 · 暂停训练。对齐度 ≥80% 时复工 ›','danger wide gap'):allocation(g).cards<0?B('shop 2','缺少 '+(-allocation(g).cards)+' 张算力卡，研发暂停。立即扩建 ›','danger wide gap'):!g.capital.pending&&finances.net<0&&g.cash<8*-finances.net?B('shop 0','现金不足 8 周，查看资金 ›','danger wide gap'):''
  document.body.classList.toggle('atHQ',page===0)
  document.body.dataset.stage=g.stage
  const railScroll=document.querySelector('.productRail')?.scrollTop||0

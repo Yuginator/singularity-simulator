@@ -43,7 +43,7 @@ function rivalPricing(competitors,news){
  let banner=''
  if(focus>=0){
   const p=competitors[focus],b=g.foes[news.firm].business
-  const left=access().reserves&&b.last?.net<0?Math.ceil(b.cash/-b.last.net):0
+  const left=access().reserves&&D.model.recurring(b.last)<0?Math.ceil(b.cash/-D.model.recurring(b.last)):0
   banner='<div class="cutNews">'+pair('<b class="gold">对手降价</b>',left?'<small>按上周亏损，现金约够 '+left+' 周</small>':'')+rows.splice(focus,1)[0]+'</div>'
  }
  return banner+(rows.length?'<details class="pricePeers"><summary>同一市场的其他产品 · '+rows.length+'</summary>'+rows.join('')+'</details>':'')
@@ -137,10 +137,11 @@ function rivalBook(i){
  const action=delegate&&D.parliament.campaign(g,delegate)
  const position=delegate&&(action||delegate.work)?row((delegate.dir>0?'支持':'反对')+(g.bill.repeal?'废止':'')+'《'+bills[g.bill.id][0]+'》',
   action?'游说中':delegate.work===8?'游说结束':'暂停游说')+noteLine(delegate.why):''
- const runway=p.reserves&&f?.net<0&&!b.closed?Math.ceil(b.cash/-f.net):0
+ const runway=p.reserves&&D.model.recurring(f)<0&&!b.closed?Math.ceil(b.cash/-D.model.recurring(f)):0
  const details=f?'<details class="firmCosts"><summary>每周成本　'+value(f.cost)+'</summary>'+
   (r.chipUntil>g.week?row('推理芯片授权','余 '+(r.chipUntil-g.week)+' 周'):'')+
-  (f.ai?row('AI 算力',value(f.ai.compute)):'')+row('研发',value(f.research))+row('薪酬与运营',value(f.payroll))+row('推理',value(f.usage))+
+  (f.ai?row('AI 算力',value(f.ai.compute)):'')+row('研发',value(f.research))+
+  (f.training?.opening?row('其中 · 训练开工费（一次性）',value(f.training.opening)):'')+row('薪酬与运营',value(f.payroll))+row('推理',value(f.usage))+
   (f.chips?row('芯片研发与生产',value(f.chips)):'')+
   (f.compliance?row('法定缴费',value(f.compliance)):'')+(f.lobby?row('游说经费',money(f.lobby)):'')+
   (f.cooperation?.transfer<0?row('支付授权费',value(-f.cooperation.transfer)):'')+'</details>':''

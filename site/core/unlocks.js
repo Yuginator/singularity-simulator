@@ -53,11 +53,11 @@ const Unlocks=(()=>{
   if(p.revenue)add('revenue','cash','对手收入估算',p.agi?stage:company,
    '比较各家公司的周收入。',rivals,data,true)
   if(p.agi)add('cashflow','journal','对手收支估算',stage,
-   '查看对手每周花多少钱、赚多少钱。',rivals,data,true)
+   '查看对手的收支和模型训练进度。',rivals,data,true)
   if(p.reserves)add('reserves','cash','对手现金储备',p.asi?stage:'AI 已达到 AGI，推理能力达到 '+g.skills[0]+' 点',
    '查看对手的现金储备和亏损时还能撑几周。',rivals,data,true)
-  if(p.asi)add('forecast','flask','模型发布预测',stage,
-   '估算对手下一款模型的发布时间。','全球模型榜','page 3 2',true)
+  if(p.asi)add('forecast','flask','模型训练预测',stage,
+   '预计对手何时完成训练。验证通过后才会发布。','全球模型榜','page 3 2',true)
   if(p.industry&&p.wide)add('wide','earth','全行业市场份额',p.asi?stage:
    (g.skills[1]<45?company+'，':'')+'感知能力达到 '+g.skills[1]+' 点',
    '比较各家公司在不同行业的市场份额。','全球市场','page 3 1',true)

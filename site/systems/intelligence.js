@@ -42,11 +42,11 @@ const Intelligence=(()=>{
  function operatingPlan(r,payroll,paused){
   if(!r.stage)return
   const {cash,last,pace}=r.business
-  const reserve=Math.max(15,-(last?.net||0)*8)
+  const reserve=Math.max(15,-rules.recurring(last)*8)
   const funded=pace>=1&&cash>=reserve
   const independent=r.stage>=2
   const staff=round(payroll*(independent?.45:.12)*Math.min(1,r.skills[2]/(independent?60:30)))
-  const self=independent&&funded&&!paused&&Math.min(...r.skills)<100
+  const self=independent&&funded&&!paused&&Math.min(...r.skills)<100&&(r.control??100)>rules.rewriteCost
   const team=independent&&rules.seats(r.skills)>=2&&funded&&!!r.expansion
   const compute=round((staff*.45*(r.skills[3]>=60?.5:1)+(self?1.4:0)+(team?2.5:0))*(r.hardware?.H2?.75:1))
   return {staff,compute,self,team}
@@ -57,14 +57,18 @@ const Intelligence=(()=>{
   if(r.rec<8)return
   r.rec=0
   const low=Math.min(...r.skills),k=r.skills.indexOf(low)
-  r.skills[k]=round(Math.min(100,low+2))
+  const tree=typeof module!=='undefined'?require('../values.js'):ValueTree
+  const modifier=key=>tree.mod(r,key)
+  r.skills[k]=round(Math.min(100,low+2+modifier('self')))
+  r.control=Math.max(0,(r.control??100)+modifier('rewriteControl'))
+  r.alignment=Math.max(0,(r.alignment??84)+modifier('recurse'))
   r.power=rules.score(r.skills)
   r.rewrites=(r.rewrites||0)+1
  }
  // An ASI can run a commercial project alongside the main lab. It may
  // diversify once beyond its roadmap, favoring underserved, growing markets.
  function expansion(g,r,owns){
-  if(r.stage<2||rules.seats(r.skills)<2||r.expansion||r.business.pace<1||r.business.last?.net<=0)return
+  if(r.stage<2||rules.seats(r.skills)<2||r.expansion||r.business.pace<1||rules.recurring(r.business.last)<=0)return
   const candidates=planner.plan(r.profile.goals,owns,r.skills).front
   const planned=new Set(candidates.filter(p=>!p.node.k&&!p.gaps.length).map(p=>p.node.id))
   let best=-Infinity,project

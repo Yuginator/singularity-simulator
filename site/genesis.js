@@ -505,7 +505,7 @@ function renewLab(g,i){
  t.h=Math.max(l.h,t.h);t.c=Math.max(l.c,t.c)
 }
 
-const duration=(g,i)=>i<labCount?i===SKILL.ALIGNMENT?8:15+Math.floor(requirements(g,i).skill/25):requirements(g,i).weeks
+const duration=(g,i)=>i<labCount?i===SKILL.ALIGNMENT?8:model.duration(requirements(g,i)):requirements(g,i).weeks
 const outageRate=g=>unlocked(g,'X9')?1:unlocked(g,'X1')?bonus(g,'X1','outage')/100:.5
 // Research teams learn from products in use, without a separate inventory.
 function fieldBonus(g,i){
@@ -527,7 +527,7 @@ function speed(g,i,ratio){
  const l=requirements(g,i)
  const raw=(Math.max(l.h,t.h)*.19+(Math.max(l.c,t.c)+(l.credit||0))*.085)/l.scale
  // Extra staff, leadership, and automation only accelerate engineering.
- const rate=multiplier*(lab?Math.pow(raw,.72)*(1+model.boost(g.skills)*(i===0?.005:.01)):raw)
+ const rate=multiplier*(lab?model.throughput(Math.max(l.h,t.h),Math.max(l.c,t.c)+(l.credit||0),l.scale)*(1+model.boost(g.skills)*(i===0?.005:.01)):raw)
  const pace=l.field?l.weeks/(l.field+(l.weeks-l.field)/rate):rate
  return pace*(g.blackout?outageRate(g):1)*(ratio??(t.run?capacity.snapshot(g).pace:1))
 }
@@ -641,9 +641,9 @@ const cents=n=>Math.round(n*100)/100
 function compete(g,f){
  pricing.settle(g,f.outputs,f.flows,parliament.lobby(g))
  cooperation.settle(g,f.flows)
+ rivalModels(g)
  f.outputs.forEach((o,i)=>settleMarket(g,i,o))
  if(lv(g,PRODUCT.HIVE)>0)convert(g,f.social)
- rivalModels(g)
 }
 const humans=g=>g.control>=60&&g.skills[SKILL.ALIGNMENT]>=60
 const strongest=g=>g.markets.reduce((best,m,i)=>m.share>g.markets[best].share?i:best,0)
@@ -1074,6 +1074,7 @@ function mind(g,paused,ratio){
    const n=improvement(g)
    g.skills[key]=cap(g.skills[key]+n)
    g.skills[SKILL.ALIGNMENT]+=recursionEffect(g)
+   g.control+=mod(g,'rewriteControl')
    world.improvement(g)
    if(g.ethos&&!g.ethos.rewrite)g.ethos.rewrite=g.week
    const second=weakestOther(g,key)
@@ -1390,10 +1391,10 @@ const {
   unlocked,PRODUCT,tree,relations:g=>factions.overview(g).find(r=>r.id==="security").score, rng, prospect, specialties, log, react, post, project, releaseStalled
 })
 const {
-  recordMove, rivalRate, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
+  recordMove, rivalRate, rivalOutlook, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
 } = (typeof module !== 'undefined' ? require('./systems/rivals.js') : RivalCompanies)({
   PRODUCT, products, paths, step, missing, limit, debut, log, rng, sum, round,
-  cap, halted, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i),researchRate:(g,r)=>parliament.researchRate(g,r)*(1+(g.openResearch||0))
+  cap, researchScore, mod, intent, motives, openBooks:(r,i)=>pricing.init(r,i),researchRate:(g,r)=>parliament.researchRate(g,r)
 })
 const eventCash=(g,base)=>enterprise.eventCash(g,base)
 const hearing=(typeof module!=='undefined'?require('./systems/hearing.js'):ComputeHearing)({
@@ -1410,7 +1411,7 @@ const parliament=(typeof module!=='undefined'?require('./systems/parliament.js')
 })
 const civilization=(typeof module!=='undefined'?require('./systems/civilization.js'):Civilization)({PRODUCT,MARKET,cap,log,spend,law,council,factions,tree,intent,economic,pricing:()=>pricing})
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
- civilization,audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,hearing,releaseStalled,
+ civilization,audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,rivalRate,recordMove,parliament,hearing,releaseStalled,
  relations:(...args)=>cooperation.relations(...args)
 })
 const cooperation=(typeof module!=='undefined'?require('./systems/cooperation.js'):Cooperation)({
@@ -1423,7 +1424,7 @@ const {firmName, acquisitionNames, weights, initShares, transfer, forecastMarket
  (typeof module !== 'undefined' ? require('./systems/markets.js') : MarketCompetition)({
     audience, PRODUCT, MARKET, rivalCount, markets, products, maxLevel, maturity, nonCommercial, round, sum, cap, log,
     labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, unlocked, teaching, referrals,
-    linked, traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales:world.govSales, promotion:(...args)=>launches.promotion(...args)
+    linked, traitBonus, mod, echoes, law, leadWeeks, faithful, govSales:world.govSales, promotion:(...args)=>launches.promotion(...args)
  })
 const capacity=(typeof module!=='undefined'?require('./systems/capacity.js'):Capacity)({
  hearing,factions,all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity:pricing.intensity
@@ -1503,7 +1504,7 @@ return {
   retiredPost, manualProject, toggleRenewal, forecast, starPlan, prioritize, priorityBlock, traits, moments, common, moraleBands,
   mood, reaction, quitChance, restore, available, hireBlock, traitBonus, move, post,
   directors, working, oversight, hire, leave, fresh, tick, stages, skills, research,
-  markets, products, rivalRate, motives, values, rights, bills, stories, requests,
+  markets, products, rivalRate, rivalOutlook, motives, values, rights, bills, stories, requests,
   log, charges, calendar, round, cap, sum, all, lv, project, stage, owns, dominates,
   intent, law, title, reserved, leadActive, leadCards, robots, aiCost, workerCards, selfCost, allocation,
   leadership,aiCount,aiBlock,canBot,staffing, fieldBonus, gate, cost, launchCheck, block, start, role, assign, odds,

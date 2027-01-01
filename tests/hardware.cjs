@@ -39,7 +39,8 @@ const forecast=g=>D.forecast(g,full,100,10,1)
  const reloaded=D.restore(JSON.parse(JSON.stringify(g)))
  tick(reloaded)
  assert.deepEqual(reloaded.orders,g.orders)
- for(let j=0;j<70;j++)tick(reloaded)
+ // Test the first autonomous shutdown before demand can rebound or rivals trigger a finale.
+ for(let j=0;j<70&&!reloaded.plan.pausedFab;j++)tick(reloaded)
  assert.ok(D.unlocked(reloaded,'H4'))
  assert.ok(reloaded.fabPaused&&reloaded.plan.pausedFab)
 }

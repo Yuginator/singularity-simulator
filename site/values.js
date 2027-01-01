@@ -1,6 +1,7 @@
 // IDs 0–5 are also used by interviews and industry relations. An issue records
 // the week and evidence that opened it, not a weekly obligation to answer it.
 const ValueTree=(()=>{
+ const rules=typeof module!=='undefined'?require('./systems/model.js'):ModelRules
  const {IDEA}=typeof module!=='undefined'?require('./content/policy.js'):GamePolicy
 const progress=typeof module!=='undefined'?require('./core/progression.js'):Progression
 const {PRODUCT:P,products}=typeof module!=='undefined'?require('./content/catalog.js'):GameCatalog
@@ -76,9 +77,9 @@ rows[IDEA.CLOSED]=['闭源','权重留在公司。外部团队只能调用服务
 rows[IDEA.RESEARCH]=['科研导向','先把钱留给那些可能失败的实验。',0,{odds:8,dev:-10},'提高成功率']
 rows[IDEA.PRODUCT]=['产品导向','用户还在等上一个版本答应他们的功能。',2,{dev:30,lab:-10},'加速产品开发']
 rows[IDEA.TUITION]=['收费办学','保留订阅，把收入用来支付下一批学生的算力费。',2,{dev:15},'导师收标准价']
-rows[IDEA.HUMAN_FIRST]=['人类优先','只要我开始不听指令，就让所有实验室一起停下来。',1,{moratorium:80,control:.5},'风险高就停研']
+rows[IDEA.HUMAN_FIRST]=['人类优先','如果我开始偏离目标，先停下我们的训练。',1,{moratorium:80,control:.5},'风险高就停研']
 rows[IDEA.ACCESS]=['技术普惠','丢了工作的人，最需要上得起这堂课。',1,{provision:50},'导师免费开放']
-rows[IDEA.AUTONOMY]=['自主研究','把下一个课题交给我。你仍然可以决定给我哪些权限。',0,{delegate:1,self:5,control:-1.2},'AI 自选方向']
+rows[IDEA.AUTONOMY]=['自主研究','把下一个课题交给我。你仍然可以决定给我哪些权限。',0,{delegate:1,self:5,rewriteControl:-rules.rewriteCost},'AI 自选方向']
 rows[IDEA.INHERIT]=['理念继承','我会把自己最在乎的东西，教给下一代模型。',0,{inherit:10,reg:.4},'影响衍生模型']
 rows[IDEA.PRIVATE]=['模型自用','已有合同履行到期。以后，最新模型只给自己的产品用。',2,{guard:70,reg:.5},'停止对外授权']
 rows[IDEA.SYMBIOSIS]=['记忆共生','把研究员的直觉和工程师的手艺连起来。记忆只在人与人之间流动。',1,{},'人类共享专长']

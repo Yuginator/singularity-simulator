@@ -1,4 +1,5 @@
 const ideaUnits={
+ rewriteControl:['每次自我改进 · 人类控制权',' 点'],
  lab:['实验速度','%'],dev:['产品研发速度','%'],odds:['实验成功率',' 点'],gain:['每次突破',' 点'],
  recurse:['每次自我改进 · 对齐度',' 点（额外）'],self:['自我改进 · 额外能力',' 点 / 次'],
  reach:['获客能力','%'],pay:['产品收入','%'],guard:['客户流失','%',true],
@@ -10,7 +11,7 @@ function nodeEffects(n){
  return Object.entries(n.mods).flatMap(([key,amount])=>{
   if(key==='displace')return []
   if(key==='delegate')return [good('经营目标 · 自主判断','提前至 AGI 解锁')]
-  if(key==='moratorium')return [bad('对齐度 <'+amount+'%','暂停能力研究和自我改进'),good('竞争对手','同步暂停发布新模型'),info('安全团队、产品开发','照常进行')]
+  if(key==='moratorium')return [bad('对齐度 <'+amount+'%','暂停能力研究和自我改进'),info('安全团队、产品开发','照常进行')]
   if(key==='community')return [bad('开源同行','落后时更快追上你')]
   if(key==='inherit')return [info('开源或模型落后的对手','下次发布时继承首要偏好'),info('求知、关怀、扩张','分别偏重推理、感知、执行'),good('每个偏好一致的衍生模型','获客能力 +'+amount+'%')]
   const [name,unit,lower]=ideaUnits[key]

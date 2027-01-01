@@ -120,9 +120,9 @@ const rivalPolicies={
  2:'更愿意降价，也能跟进开源模型',3:'保护模型优势，倾向反对反垄断法',
  4:'优先训练模型，新产品开发较慢',5:'优先推新品，愿意降价争客户',
  6:'导师按标准价或更高收费',8:'收支平衡时免费，亏损时恢复收费',
- 7:'放慢模型迭代，支持安全审查',9:'加快模型迭代，反对安全审查',
+ 7:'对齐度低于 80% 时暂停训练',9:'每次自我改进额外 +5，控制权 −'+ModelRules.rewriteCost,
  10:'愿意授权模型，支持公共算力',11:'不再对外授权或续约',
- 18:'优先做推理芯片，放慢训练',19:'优先做训练芯片，加快模型迭代',
+ 18:'优先做推理芯片',19:'优先做训练芯片，加快模型迭代',
  20:'更早发布，牺牲部分口碑',21:'推迟上线，换取更好的口碑'
 }
 function firmBeliefs(r){
@@ -134,11 +134,27 @@ function firmBeliefs(r){
  })
  return '<details class="firmBeliefs"><summary>经营理念 · '+active.length+'</summary>'+rows.join('')+'</details>'
 }
+function trainingLabel(t,forecast=false,compact=false){
+ if(compact&&t.reason)return ({budget:'缩减预算',cash:'资金不足',safety:'安全停研',full:'能力已满',closed:'已停运'})[t.reason]
+ const pause={closed:'已停运',full:'能力已满',budget:'预算紧缩',cash:'资金不足',safety:'等待对齐度恢复至 80%'}
+ if(t.reason)return (t.reason==='closed'||t.reason==='full'?'':'暂停 · ')+pause[t.reason]
+ return '训练 '+t.percent+'%'+(forecast?' · 预计 '+t.weeks+' 周后验证':'')
+}
+function trainingReport(r,p){
+ const t=D.rivalOutlook(g,r)
+ if(t.reason==='full')return ''
+ const detail=t.plan?t.plan.teams+' 组 · '+t.plan.jobs+' 岗 · '+t.plan.cards+' 卡':''
+ const review=D.law(g,D.LAW.SAFETY)&&D.model.review(r.alignment??84,r.reg)
+ return row('下一代模型',trainingLabel(t,p.asi))+bar(t.percent,t.reason?'gold':'blue')+
+  (detail?row(t.reason?'暂停前配置':'训练投入',detail):'')+
+  (review?noteLine('前沿模型安全法生效，训练速度 −25%。'):'')+
+  (r.failures?row('累计实验失败',r.failures+' 次'):'')
+}
 function rivalCard(i,a){
  const r=g.foes[i],b=r.business,f=b.last
  const p=access(),contact=knowsFirm(i,a)
- const runway=p.reserves&&f?.net<0?Math.ceil(b.cash/-f.net):Infinity
- const state=runway<=13&&!b.closed?'现金仅够 '+runway+' 周':b.closed||p.agi&&b.pace<1?paceLabel(b):r.profile.brand[2]
+ const runway=p.reserves&&D.model.recurring(f)<0?Math.ceil(b.cash/-D.model.recurring(f)):Infinity
+ const state=runway<=13&&!b.closed?'现金仅够 '+runway+' 周':b.closed?paceLabel(b):p.agi?trainingLabel(D.rivalOutlook(g,r),false,true):r.profile.brand[2]
  const artPanel='<span class="firmBanner"><canvas data-firm-sky="'+i+'" width="176" height="42" aria-hidden="true"></canvas>'+
   art('r'+(i+1),40)+'<span class="firmIdentity"><b>'+r.profile.brand[0]+'</b><small>'+sizeBadge(r)+(b.closed?'':' · '+state)+'</small></span>'+(contact?stanceBadge(a):'')+'</span>'
  const stat=(name,value)=>'<span><small>'+name+'</small><b>'+value+'</b></span>'
@@ -186,11 +202,13 @@ function modelActivity(r,p){
  const ai=r.business.last?.ai
  const model=r.profile.brand[1]+' '+r.gen+'.0'
  let text=row('当前模型',stageTag(r.stage)+model)
- if(!r.stage||r.business.closed)return text
+ if(r.business.closed)return text
+ if(p.agi)text+=trainingReport(r,p)
+ if(!r.stage)return text
  const low=Math.min(...r.skills),focus=skills[r.skills.indexOf(low)]
  const status=low===100?'能力已满':ai?.self?focus+' · '+(r.rec||0)+'/8 周':ai?'暂停':'准备中'
  if(p.agi)text+=row('安全团队',(ai||r.business.last?.safety?(r.business.last?.safety?.h||0)+' 岗 · ':'')+'对齐度 '+(r.alignment??84)+'%')
- if(r.stage>=2)text+=row('自我改进',status+(r.rewrites?' · 累计 '+r.rewrites+' 次':''))
+ if(r.stage>=2)text+=row('自我改进',status+(p.agi?' · 控制权 '+(r.control??100)+'%':''))
  if(r.stage>=2)text+=row('自主经营',!r.expansion?'AI 负责日常运营':ai?.team?'并行开发中':'第二支团队待命')
  if(p.agi&&ai)text+=row('上周节省薪酬',money(rivalEstimate(ai.staff)))+row('上周 AI 算力费',money(rivalEstimate(ai.compute)))
  return text

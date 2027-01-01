@@ -1,9 +1,10 @@
 // Prices are relative to each industry's going rate. Existing products and
 // pre-pricing saves start at standard rates; reading a quote never edits a save.
-function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,halted,recordMove,parliament,hearing,releaseStalled,relations}){
+function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,rivalRate,recordMove,parliament,hearing,releaseStalled,relations}){
  const {IDEA,LAW}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  // Keep the shipped price IDs. Retire 1 (the old 25% subsidy) on load.
  const rules=typeof module!=='undefined'?require('./model.js'):ModelRules
+ const training=typeof module!=='undefined'?require('./research.js'):RivalResearch
  const {operatingPlan}=typeof module!=='undefined'?require('./intelligence.js'):Intelligence
  const {rivalBill}=typeof module!=='undefined'?require('./hardware.js'):Hardware
  const tiers={
@@ -83,12 +84,12 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
   const best=Math.max(0,...o.board.filter(x=>x!==row).map(x=>x.best?.strength||0))
   return revenue(row,m,base,erosion(best))*(m===3&&law(g,LAW.AUTOMATION)?.75:1)
  }
- function rivalSafety(r,pace){
+ function rivalSafety(g,r,pace){
   const level=r.power
   const policy=r.ethos.active.includes(IDEA.HUMAN_FIRST)?1.3:r.ethos.active.includes(IDEA.SAFETY)?1.15:r.ethos.active.includes(IDEA.OPTIMISM)?.72:1
   const h=level<22?0:Math.min(40,Math.ceil(rules.demand(level,r.stage>=2)*policy*pace))
   const c=rules.safetyCards(h)
-  return {h,c,quality:r.ethos.active.includes(IDEA.SAFETY)?1.15:1,cost:round(h*(.46+.25)+c*.2)}
+  return {h,c,quality:(r.ethos.active.includes(IDEA.SAFETY)?1.15:1)*(law(g,LAW.SAFETY)?1.35:1),cost:round(h*(.46+.25)+c*hearing.rent(g))}
  }
  function statement(g,i,outputs,flow,lobby=0){
   const r=g.foes[i],b=r.business,[,fixed,budget,grant]=r.profile.funding
@@ -101,22 +102,25 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
    usage+=inference(row,m,base,r.power,r.skills[3])
   }
   const wages=round(fixed+r.portfolio.length*.5+overhead[r.size.tier])
-  const ai=operatingPlan(r,wages,halted(g)||rules.hold(r))
+  const ai=operatingPlan(r,wages,rules.hold(r))
   const payroll=round(wages-(ai?.staff||0))
-  let research=round((budget*(1+r.power/100)+r.portfolio.length*.65)*b.pace*(halted(g) ? .35 : 1))
+  let research=round((budget+r.portfolio.length*.65)*b.pace)
   const backing=g.week<=104?grant:0
   const hardware=rivalBill(r,usage,research)
   sales=round(sales);usage=round(hardware.usage*hearing.rivalFactor(g,i)*(r.chipUntil>g.week&&!r.hardware?.H2 ? .75 : 1));research=round(hardware.research)
-  const safety=rivalSafety(r,b.pace)
+  const safety=rivalSafety(g,r,b.pace)
   research=round(research+safety.cost)
   const integration=civilization.investment(g,r,sales)
   research+=integration
   const chips=round(hardware.fab+hardware.investment)
   const transfer=flow?(flow.kind==='buy'?flow.amount:-flow.amount):0
   const compliance=parliament.fees(g,sales,r.power,r.portfolio.some(p=>p.id===PRODUCT.GOVERNMENT&&p.lv>=2))
-  const cost=round(payroll+research+usage+(ai?.compute||0)+chips+compliance+lobby-Math.min(0,transfer))
+  const other=round(payroll+research+usage+(ai?.compute||0)+chips+compliance+lobby-Math.min(0,transfer))
+  const funded=training.quote(r,rivalRate(g,r),hearing.rent(g),sales+backing+Math.max(0,transfer)-other)
+  const cost=round(other+funded.cost)
+  research=round(research+funded.cost)
   const net=round(sales+backing+Math.max(0,transfer)-cost)
-  const report={sales,usage,payroll,safety,research,backing,compliance,lobby,cost,net}
+  const report={training:funded,sales,usage,payroll,safety,research,backing,compliance,lobby,cost,net}
   if(integration)report.integration=integration
   if(ai)report.ai=ai
   if(chips)report.chips=chips
@@ -181,15 +185,15 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
    const runway=b.cash/Math.max(1,b.last.cost-b.last.backing)
    const reserve=reserves[r.size.tier]
    const push=(falling||row.share<20)&&runway>reserve&&g.markets[m].use>=18
-   if(old===0||old===2&&b.last.net<0&&!falling)p=standard
+   if(old===0||old===2&&rules.recurring(b.last)<0&&!falling)p=standard
    else if(ahead&&row.share>38&&!falling&&!defend&&old>=standard)p=4
    else if(push&&sensitivity[t.id]>=.7&&!r.portfolio.some(line=>tier(line)===0)&&g.week>=(t.nextSubsidy||0)&&expand){
     p=runway>reserve+11&&(ideas.includes(IDEA.PRODUCT)||cheap)?0:2
     t.nextSubsidy=g.week+48
-   }else if(defend&&runway>reserve&&b.last.net>=0)p=2
+   }else if(defend&&runway>reserve&&rules.recurring(b.last)>=0)p=2
    else if(sensitivity[t.id]>=.5&&(push||cheap&&row.share<28)&&runway>10&&(expand||ideas.includes(IDEA.FIRST)))p=2
   }else if(!urgent&&row.share>50)p=4
-  if(!urgent&&t.id===PRODUCT.TUTOR&&ideas.includes(IDEA.ACCESS)&&b.last.net>=0)p=0
+  if(!urgent&&t.id===PRODUCT.TUTOR&&ideas.includes(IDEA.ACCESS)&&rules.recurring(b.last)>=0)p=0
   if(t.id===PRODUCT.TUTOR&&ideas.includes(IDEA.TUITION))p=Math.max(standard,p)
   if(old===p)return
   recordMove(g,i,'price',t.id,old,p)
@@ -211,8 +215,10 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
    const name=g.foes[i].profile.brand[0]
    b.last=f
    b.cash=round(b.cash+f.net)
+   // A launch fee is a one-off payment, not the ongoing burn rate.
+   const recurring=rules.recurring(f)
    const bridge=r.profile.funding[4]
-   if(bridge&&!b.raised&&b.cash<Math.max(0,-f.net*6)&&r.portfolio.length&&f.sales>0){
+   if(bridge&&!b.raised&&b.cash<Math.max(0,-recurring*6)&&r.portfolio.length&&f.sales>0){
     b.raised=g.week;b.cash=round(b.cash+bridge)
     recordMove(g,i,'finance',bridge)
     log(g,'竞争',name+'获得过桥融资。')
@@ -224,9 +230,9 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
     log(g,'竞争',name+'资金耗尽，产品全部停运。')
     continue
    }
-   const runway=f.net<0?b.cash/-f.net:Infinity
+   const runway=recurring<0?b.cash/-recurring:Infinity
    if(g.week%13===0||runway<10){
-    const pace=runway<5?0:runway<14 ? .5 : f.net>f.cost*.3&&b.cash>f.cost*(reserves[r.size.tier]+12)?1.08:1
+    const pace=runway<5?0:runway<14 ? .5 : recurring>(f.cost-f.training.opening)*.3&&b.cash>(f.cost-f.training.opening)*(reserves[r.size.tier]+12)?1.08:1
     if(pace!==b.pace){
      recordMove(g,i,'pace',pace)
      log(g,'竞争',name+(pace===0?'暂停研发。':pace<1?'削减研发预算。':pace>1?'增加研发预算。':'恢复常规研发。'))

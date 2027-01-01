@@ -49,7 +49,12 @@ const ModelRules=(()=>{
   return low+Math.floor(rng()*(high-low+1))
  }
  const safetyCards=h=>h?Math.ceil(h*(1.3+.18*h)):0
- const hold=r=>r.alignment<80&&r.ethos.active.includes(IDEA.HUMAN_FIRST)
+ const throughput=(h,c,scale)=>Math.pow((h*.19+c*.085)/scale,.72)
+ const duration=l=>15+Math.floor(l.skill/25)
+ const recurring=f=>(f?.net||0)+(f?.training?.opening||0)
+ const hold=r=>(r.alignment??84)<80&&r.ethos?.active?.includes(IDEA.HUMAN_FIRST)
+ const review=(alignment,reg)=>alignment<75||reg>=45
+ const rewriteCost=5
  const demand=(level,self=false)=>Math.max(.8,Math.pow(2,(level-26)/15))*(self?1.35:1)
  const risk=a=>round(1+39*(1-a/100)**2)
  function safety(s,current,people,cards,quality,self){
@@ -77,6 +82,6 @@ const ModelRules=(()=>{
    }
   }
  }
- return {thresholds,score,weakest,stage,gaps,benchmarks,quality,profile,seats,boost,fit,chance,result,safetyCards,hold,demand,safety,risk,exposure}
+ return {recurring,throughput,duration,review,rewriteCost,thresholds,score,weakest,stage,gaps,benchmarks,quality,profile,seats,boost,fit,chance,result,safetyCards,hold,demand,safety,risk,exposure}
 })()
 if(typeof module!=='undefined')module.exports=ModelRules

@@ -5,6 +5,7 @@ const {chromium}=require('playwright')
  try{
   const url=process.env.GAME_URL||'http://localhost:3000/'
   const p=await browser.newPage({viewport:{width:1366,height:768},ignoreHTTPSErrors:process.env.IGNORE_HTTPS==='1'})
+  await require('./continue-unlocks.js')(p)
   p.setDefaultTimeout(5000)
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))

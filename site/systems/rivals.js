@@ -1,9 +1,10 @@
 function RivalCompanies({
   PRODUCT, products, paths, step, missing, limit, debut, log, rng, sum, round,
-  cap, halted, researchScore, mod, intent, motives, openBooks, researchRate
+  cap, researchScore, mod, intent, motives, openBooks, researchRate
 }) {
  const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
   const rules=typeof module!=='undefined'?require('./model.js'):ModelRules
+  const training=typeof module!=='undefined'?require('./research.js'):RivalResearch
   const intelligence=typeof module!=='undefined'?require('./intelligence.js'):Intelligence
   const industry=typeof module!=='undefined'?require('./industry.js'):RivalWorld
   const {stageFor,owner,internal,productBudget}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
@@ -81,6 +82,7 @@ function RivalCompanies({
     if(r.skills)return
     r.seed=(g.seed+Math.imul(i+1,2654435761))>>>0
     trainRival(r,i)
+    r.next=g.week+training.batch(r,1).weeks-1
    })
    intelligence.init(g)
   }
@@ -173,17 +175,16 @@ function RivalCompanies({
    })
   }
   function rivalRate(g,r){
-   if(halted(g)||!r.business.pace||rules.hold(r))return 0
-   const ideas=r.ethos.active
-   const speed=(ideas.includes(IDEA.RESEARCH)?1.22:ideas.includes(IDEA.PRODUCT)?.9:1)*(ideas.includes(IDEA.SAFETY)?.93:ideas.includes(IDEA.OPTIMISM)?1.08:1)*
-    (ideas.includes(IDEA.AUTONOMY)?1.12:ideas.includes(IDEA.HUMAN_FIRST)?.87:1)*(ideas.includes(IDEA.LABS)?1.1:ideas.includes(IDEA.USERS)?.93:1)
-   return round(speed*(1+rules.boost(r.skills)/100)*r.business.pace*researchRate(g,r)*(r.hardware?.H3?1.12:1))
+   if(r.business.closed||!r.business.pace||rules.hold(r))return 0
+   const plan=r.training||training.batch(r,1)
+   return round(plan.pace*(1+rules.boost(r.skills)/100)*r.business.pace*researchRate(g,r))
   }
   // A released fork keeps its original bias until that firm trains a new model.
   const echoes=g=>g.foes.filter(r=>r.inherited===intent(g)).length
+  const rivalOutlook=(g,r)=>training.outlook(g,r,rivalRate(g,r))
   function rivalModels(g){
    g.foes.forEach((r,i)=>{
-    const [name,model,,,period,strength]=r.profile.brand
+    const [name,model]=r.profile.brand
     if(r.business.closed)return
     const before=sum(r.skills)
     const team=r.business.last?.safety
@@ -191,45 +192,46 @@ function RivalCompanies({
     r.alignment=rules.safety(r.skills,a,team?.h||0,team?.c||0,team?.quality||1,!!r.business.last?.ai?.self).next
     intelligence.improve(r)
     rules.exposure(r,sum(r.skills)-before,a,()=>rng(r))
-    const speed=rivalRate(g,r)
+    const {rate:speed,plan}=r.business.last.training
     if(!speed){r.next++;return}
+    r.training=plan
     r.next=round(r.next+1-speed)
     if(g.week<r.next)return
     const community=r.ethos.active.includes(IDEA.OPEN)
-    const derived=community||r.power<researchScore(g)
-    if(derived&&mod(g,'inherit')){
-     r.inherited=intent(g)
-     log(g,'理念',name+' 的新模型继承了「'+motives[r.inherited]+'」偏好。')
-    }else delete r.inherited
+    const inherited=(community||r.power<researchScore(g))&&mod(g,'inherit')?intent(g):undefined
     // Published weights help labs close a gap, never leapfrog the source.
     const growth=cap((101-r.power)/115,.01,r.gen<=2?.40:.56)
     const gap=Math.max(0,researchScore(g)-r.power)
     const diffusion=community?Math.min(gap*.18,mod(g,'community')*growth):0
-    const step=(strength+Math.floor(rng(r)*4))*growth+diffusion
+    delete r.training
     // A release is a portfolio of experiments. Funded teams use the same
     // success curve, failure recovery and outcome distribution as player labs.
     const prev=sum(r.skills)
-    const focus=r.inherited??r.profile.training[0]
+    const focus=inherited??r.profile.training[0]
     const skill=55+5*r.size.tier+(r.ethos.active.includes(IDEA.RESEARCH)?10:0)
-    const odds=rules.chance(r.skills,focus,skill/6,r.pity||0)
+    const odds=rules.chance(r.skills,focus,skill/6+mod(r,'odds'),r.pity||0)
     if(rng(r)*100>=odds){
      r.pity=(r.pity||0)+16
-     r.next+=Math.ceil(period/2)
+     r.next=g.week+training.batch(r,1).weeks
      r.failures=(r.failures||0)+1
      return
     }
+    if(inherited!==undefined){
+     r.inherited=inherited
+     log(g,'理念',name+' 的新模型继承了「'+motives[r.inherited]+'」偏好。')
+    }else delete r.inherited
     r.pity=0
     const gain=rules.result(()=>rng(r),skill)
-    trainRival(r,i,Math.round(step*32*gain/9))
+    trainRival(r,i,Math.round((gain*plan.teams+diffusion)*10))
     rules.exposure(r,sum(r.skills)-prev,a,()=>rng(r))
-    r.next+=period;r.gen++
+    r.released=g.week;r.next=g.week+training.batch(r,1).weeks;r.gen++
     recordMove(g,i,'model',r.gen)
     log(g,'竞争',name+' 发布 '+model+' '+r.gen+'.0')
    })
   }
 
   return {
-    recordMove, rivalRate, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
+    recordMove, rivalRate, rivalOutlook, trainRival, initRivals, initPortfolios, rivalProducts, rivalModels, echoes
   }
 }
 if (typeof module !== 'undefined') module.exports = RivalCompanies

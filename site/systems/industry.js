@@ -1,5 +1,6 @@
 // Company identity lives in the save. Market IDs are stable only within one run.
 const RivalWorld=(()=>{
+ const rules=typeof module!=='undefined'?require('./model.js'):ModelRules
  const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const tree=typeof module!=='undefined'?require('../values.js'):ValueTree
  const {PRODUCT:P,MARKET}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
@@ -89,7 +90,7 @@ const RivalWorld=(()=>{
   const {active,history}=r.ethos
   if(g.week<(history.at(-1)?.week??0)+6)return
   const has=id=>tree.has(r,id),live=id=>r.portfolio.find(t=>t.id===id)?.lv||0
-  const f=r.business.last,losing=f?.net<0
+  const f=r.business.last,losing=rules.recurring(f)<0
   const behind=g.foes.some(o=>!o.business.closed&&o.power>r.power+5)
   const decisions=[
    [IDEA.RESEARCH,IDEA.PRODUCT,r.portfolio.length&&f?.sales>0,losing?'产品有了收入，公司仍在亏损':'产品开始创收',losing?.23:behind?.77:.47],

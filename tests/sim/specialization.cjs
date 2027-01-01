@@ -1,4 +1,8 @@
 // One row per paired run. node tests/sim/specialization.cjs 1 60 260
+// RACE=base|staff|autonomy PORTFOLIO=software|media node tests/sim/specialization.cjs 1 20 260
+// One portfolio gives 100 games (20 seeds × five priorities). Measure milestones, not wins.
+const race=process.env.RACE
+if(race&&!['base','staff','autonomy'].includes(race))throw Error('Unknown RACE strategy')
 const D=require('../../site/genesis.js'),play=require('./play.cjs')
 const [first=1,count=60,weeks=260]=process.argv.slice(2).map(Number)
 for(let seed=first;seed<first+count;seed++)for(let focus=-1;focus<4;focus++){
@@ -9,8 +13,19 @@ for(let seed=first;seed<first+count;seed++)for(let focus=-1;focus<4;focus++){
  const agent={
   init(g,k){D.assign(g,Math.max(0,focus),k)},
   manage(g){
-   if(process.env.SELF==='1'&&g.stage>=2&&!g.rights[D.POWER.SELF]&&g.skills[4]>=70){
-    if(D.permit(g,D.POWER.SELF)&&g.rights[D.POWER.SELF])row.authorized??=g.week
+   if(race&&race!=='base'){
+    const ids=[D.IDEA.RESEARCH,D.IDEA.OPTIMISM]
+    if(race==='autonomy')ids.push(D.IDEA.AUTONOMY)
+    for(const id of ids)if(!D.tree.has(g,id))D.adopt(g,id)
+    if(g.stage>0){
+     if(!g.rights[D.POWER.STAFF])D.permit(g,D.POWER.STAFF)
+     if(g.rights[D.POWER.STAFF])for(const j of [0,1,2,3].sort((a,b)=>g.skills[a]-g.skills[b])){
+      if(g.labs[j].lead===-1&&g.skills[j]<100)D.assign(g,j,-2)
+     }
+    }
+   }
+   if(process.env.SELF==='1'||race==='staff'||race==='autonomy'){
+    if(g.stage>=2&&!g.rights[D.POWER.SELF]&&g.skills[4]>=70&&D.permit(g,D.POWER.SELF)&&g.rights[D.POWER.SELF])row.authorized??=g.week
    }
    const {net,outputs}=D.economic(g)
    // Same response for every route, based only on visible operating losses.
@@ -43,6 +58,9 @@ for(let seed=first;seed<first+count;seed++)for(let focus=-1;focus<4;focus++){
    return false
   },
   done(g){
+   if(race)Object.assign(row,{race,control:g.control,rivals:g.foes.map(r=>({
+    stage:r.stage,closed:r.business.closed||0,failed:r.failures||0,rewrites:r.rewrites||0
+   }))})
    Object.assign(row,{week:g.week,end:g.end,stage:g.stage,skills:g.skills,cash:g.cash,net:D.economic(g).net,load:D.economic(g).load.users,
     products:g.lines.reduce((a,t)=>a+t.lv,0),fails:g.labs.slice(0,4).reduce((a,t)=>a+(t.failures||0),0),checks:g.safetyHistory?.checks||0,flags:g.safetyHistory?.flags||0,
     rival:Math.max(...g.foes.map(x=>D.model.stage(x.skills)))})

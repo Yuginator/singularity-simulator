@@ -1,6 +1,7 @@
 // Only these dated developments cross from the archive into the simulation.
 // Real-world decisions never set a local vote, spend the player's cash or grant AI rights.
 function WorldResponse({reached,PRODUCT,SKILL,law}){
+ const rules=typeof module!=='undefined'?require('./model.js'):ModelRules
  const government=g=>g.lines[PRODUCT.GOVERNMENT]
  const SAFETY=4
  const billOpen=(g,id)=>id!==SAFETY||law(g,id)||g.bill?.id===id||
@@ -9,7 +10,7 @@ function WorldResponse({reached,PRODUCT,SKILL,law}){
  function labRate(g,i){
   if(!law(g,SAFETY))return 1
   if(i===SKILL.ALIGNMENT)return 1.35
-  return g.skills[SKILL.ALIGNMENT]<75||g.reg>=45?.75:1
+  return rules.review(g.skills[SKILL.ALIGNMENT],g.reg)?.75:1
  }
  const canPilot=(g,id)=>id===PRODUCT.GOVERNMENT&&!!government(g).lv&&!government(g).pilot&&reached(g,'pilot')
  function govSales(g){

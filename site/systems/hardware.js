@@ -1,5 +1,6 @@
 // Hardware is internal infrastructure. It never enters a product market.
 const Hardware=(()=>{
+ const rules=typeof module!=='undefined'?require('./model.js'):ModelRules
  const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const {productBudget,owner,internal,step}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
  const buildCost=key=>{
@@ -11,7 +12,7 @@ const Hardware=(()=>{
  const margin=.08
  function rivalGoal(r,i){
   const {last:f,cash,closed,pace}=r.business
-  if(closed||!f||pace<1||f.net<=0||r.power<35)return
+  if(closed||!f||pace<1||rules.recurring(f)<=0||r.power<35)return
   const h=r.hardware||{}
   const ideas=r.ethos.active
   const preferred=ideas.includes(IDEA.LABS)?'H3':ideas.includes(IDEA.USERS)?'H2':null
@@ -22,9 +23,9 @@ const Hardware=(()=>{
    const cost=buildCost(key)+design
    // Conservative firms require a longer operating reserve. Large fabs
    // need sustained industrial demand and cash to finish construction.
-   const spare=cash-f.cost*(ideas.includes(IDEA.SAFETY)?18:10)
+   const spare=cash-(f.cost-(f.training?.opening||0))*(ideas.includes(IDEA.SAFETY)?18:10)
    if(spare<cost||key==='H4'&&(r.power<55||f.usage<(ideas.includes(IDEA.PRODUCT)?8500:11000)))continue
-   const saving=key==='H4'?f.usage*margin-4.8:key==='H2'?f.usage*.25:f.research*.2
+   const saving=key==='H4'?f.usage*margin-4.8:key==='H2'?f.usage*.25:(f.research-(f.training?.opening||0))*.2
    if(saving*(key==='H3'?180:52)>cost)return key
   }
  }
@@ -51,7 +52,7 @@ const Hardware=(()=>{
   const {cash,reserve}=g.plan
   const done=k=>g.lines[owner[k].id].lv
   const budget=g.cash-cash
-  if(budget<buildCost('H1')||f.net<=0)return
+  if(budget<buildCost('H1')||rules.recurring(f)<=0)return
   const design=done('H1')?0:buildCost('H1')
   const usage=f.outputs.reduce((n,o)=>n+o.inference,0)
   const recent=(g.plan.batches||[]).filter(([w])=>w>g.week-13)

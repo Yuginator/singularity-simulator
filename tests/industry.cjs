@@ -55,8 +55,11 @@ function market(share=32){
  assert.deepEqual(copy.foes,g.foes)
  for(const r of copy.foes)delete r.moves
  const legacy=D.restore(JSON.parse(JSON.stringify(copy)))
- while(legacy.queue.length)assert.ok(D.choose(legacy,0)||D.choose(legacy,1))
- assert.ok(D.tick(legacy))
- assert.ok(legacy.foes.some(r=>r.moves))
+ // A restored history should collect the next actual public move.
+ for(let j=0;j<13&&!legacy.foes.some(r=>r.moves);j++){
+  while(legacy.queue.length)assert.ok(D.choose(legacy,0)||D.choose(legacy,1))
+  assert.ok(D.tick(legacy))
+ }
+ assert.ok(legacy.foes.some(r=>r.moves?.length))
 }
 console.log('Rival attitudes, price reactions, funding limits and recent moves passed')

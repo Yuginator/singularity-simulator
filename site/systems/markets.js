@@ -2,7 +2,7 @@ function MarketCompetition({
   audience,
   PRODUCT, MARKET, rivalCount, markets, products, maxLevel, maturity, nonCommercial, round, sum, cap, log,
   labour, pricing, cooperation, commercial, acquisitionBonus, monopoly, unlocked, teaching, referrals,
-  linked, traitBonus, mod, echoes, law, leadWeeks, halted, faithful, govSales, promotion
+  linked, traitBonus, mod, echoes, law, leadWeeks, faithful, govSales, promotion
 }) {
  const {LAW}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
   // Index 0 is our firm, 1–6 are the labs, and the final bucket is older specialist software.
@@ -203,7 +203,7 @@ function MarketCompetition({
    m.shareHistory??=[]
    m.shareHistory.push([g.week,...rows.map(r=>r.share)])
    const best=Math.max(...rows.map(r=>r.score))
-   const releasing=halted(g)?[]:rows.filter(r=>r.items.length&&r.firm>0&&g.foes[r.firm-1].next<=g.week)
+   const releasing=rows.filter(r=>r.items.length&&r.firm>0&&g.foes[r.firm-1].released===g.week)
    const total=audience.total(i,m.use)
    const exits=rows.map(r=>Math.max(0,r.users-Math.round(total*r.billable/100)))
    const moving=rows.map((row,k)=>{
