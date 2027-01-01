@@ -221,7 +221,7 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
   }
  }
  function settle(g,outputs,flows=[],lobby=[]){
-  allocateCloud(g,outputs)
+  allocateCloud.allocate(g,outputs)
   // All firms use the same pre-switch market snapshot.
   for(const [i,r] of g.foes.entries()){
    const b=r.business
@@ -239,7 +239,7 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
     log(g,'竞争',name+'获得过桥融资。')
    }
    if(b.cash<=0){
-    b.closed=g.week;b.pace=0;r.cloud=0;delete r.cloudDeal
+    b.closed=g.week;b.pace=0;r.cloud=0
     recordMove(g,i,'closed')
     r.portfolio=[];delete r.build;delete r.expansion;delete r.inherited
     log(g,'竞争',name+'资金耗尽，产品全部停运。')
@@ -260,6 +260,6 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
    }
   }
  }
- return {set,sectorSale,tiers,modes,standard,sensitivity,cancellations,tier,wait,change,stance,revenue,inference,intensity,workload,erosion,init,settle}
+ return {openCloud:allocateCloud.open,set,sectorSale,tiers,modes,standard,sensitivity,cancellations,tier,wait,change,stance,revenue,inference,intensity,workload,erosion,init,settle}
 }
 if(typeof module!=='undefined')module.exports=Pricing

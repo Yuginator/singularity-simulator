@@ -32,68 +32,63 @@ function tick(g){
 }
 {
  const g=D.fresh(1)
- const before=structuredClone(g),free=M.view(g).free
- assert.ok(!C.lease(g,free+1))
+ const before=structuredClone(g),{available,free}=M.view(g)
+ assert.ok(available>0&&available<free)
+ assert.ok(!C.lease(g,available+1))
  assert.deepEqual(g,before)
- assert.ok(C.lease(g,free))
- const cards=g.cards
- tick(g)
- assert.equal(g.cards,cards)
- assert.equal(M.view(g).free,0)
- assert.ok(g.foes.some(r=>r.business.last.training.reason==='supply'))
- assert.ok(g.foes.every(r=>!r.cloud))
- assert.ok(C.lease(g,-free))
- tick(g)
- assert.ok(g.foes.some(r=>r.cloud>0&&r.business.last.training.rate>0))
- assert.ok(M.view(g).used<=M.view(g).stock)
+ assert.ok(C.lease(g,available-1))
+ const saved=D.restore(JSON.parse(JSON.stringify(g)))
+ assert.equal(M.view(saved).available,1)
+ assert.ok(C.lease(saved,1))
+ assert.ok(!C.lease(saved,1))
+ const cards=saved.cards
+ tick(saved)
+ assert.equal(saved.cards,cards)
+ assert.ok(saved.foes.every(r=>r.cloud>0))
+ assert.ok(M.view(saved).used<=M.view(saved).stock)
+ assert.ok(C.lease(saved,-available))
 }
 {
- let g=D.fresh(9)
- const s=M.init(g),before=g.cards
- assert.ok(!C.reserve(g,1))
- s.lots=[{count:9,due:g.week+2}]
- const r=g.foes[0]
- r.rack={owned:0,need:15}
- assert.ok(C.reserve(g,6))
- assert.ok(!C.reserve(g,2))
- assert.ok(M.book(g,r,3,.3,true))
- assert.ok(M.book(g,g.foes[1],3,.3,true))
- assert.equal(C.offer(g).pending,12)
- assert.equal(g.cards,before)
- assert.equal(M.locked(g),0)
- g=D.restore(JSON.parse(JSON.stringify(g)))
- g.week+=2
- M.arrive(g,D.log)
- const n=M.locked(g)
- assert.equal(n,5)
- assert.equal(n+g.foes.reduce((a,r)=>a+M.locked(r),0),9)
- assert.equal(g.cards,before+n)
- assert.ok(!C.lease(g,-before-1))
- assert.ok(C.lease(g,-before))
- assert.equal(C.snapshot(g).fee,n*.27)
- assert.equal(M.fee(g,.2),n*.2)
- g.week+=25
- M.arrive(g,D.log)
- assert.ok(!C.lease(g,-1))
- g.week++
- M.arrive(g,D.log)
- assert.equal(g.cards,n)
- assert.ok(C.lease(g,-n))
- assert.equal(g.cards,0)
+ assert.deepEqual(M.allot([20,20,20],12,2),[4,4,4])
+ assert.deepEqual(M.allot([20,2,20],12,2),[5,2,5])
+ assert.deepEqual(M.allot([3,2,1],12,2),[3,2,1])
+ // The player rents instantly. Competition is resolved at settlement, with
+ // the same tie-break as a simultaneous order, even for indivisible cards.
+ for(const stock of [1,2,4,5,12,14]){
+  const wins=[0,0,0]
+  for(let week=1;week<=3;week++){
+   const g=D.fresh(2)
+   g.week=week
+   const s=M.init(g)
+   s.stock=M.view(g).used+stock
+   M.open(g,[30,30])
+   const us=M.view(g).available
+   if(us)assert.ok(C.lease(g,us))
+   assert.ok(!C.lease(g,1))
+   const split=[us,...M.close(g,[30,30])]
+   assert.deepEqual(split,M.allot([30,30,30],stock,week))
+   split.forEach((n,i)=>wins[i]+=n)
+  }
+  assert.deepEqual(wins,[stock,stock,stock])
+ }
+ const g=D.fresh(6),s=M.init(g)
+ s.stock=M.view(g).used+12
+ M.open(g,[10,10])
+ assert.ok(C.lease(g,2))
+ assert.deepEqual(M.close(g,[10,10]),[5,5])
 }
 {
  const g=D.fresh(6),s=M.init(g)
- assert.ok(C.lease(g,M.view(g).free))
- for(let i=0;i<4;i++){M.sample(g,40);g.week++}
- assert.equal(M.rate(g),.4)
- assert.equal(s.lots[0].due,g.week+11)
- assert.ok(C.reserve(g,4,true))
- const owned=g.cards
- g.week=s.lots[0].due
- M.arrive(g,D.log)
- assert.equal(g.cards,owned+4)
- assert.equal(s.managed||0,0)
- g.week+=26
- M.arrive(g,D.log)
- assert.equal(s.managed,4)
+ s.stock=M.view(g).used
+ const cards=g.cards
+ for(let i=0;i<4;i++){M.sample(g);g.week++}
+ assert.equal(M.rate(g),.45)
+ const lot=s.lots[0]
+ assert.equal(lot.due,g.week+11)
+ g.week=lot.due
+ M.arrive(g)
+ assert.equal(M.view(g).free,lot.count)
+ assert.equal(g.cards,cards)
+ assert.equal(M.fee(g,.2),cards*.2)
 }
+console.log('Lead tenure, weekly cloud sharing, rotation and expansion passed')

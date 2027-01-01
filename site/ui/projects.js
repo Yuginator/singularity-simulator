@@ -152,8 +152,8 @@ function estimate(){
  setDisabled(btn,inspectReason()||gap)
  btn.textContent=gap||'开始研发'
  btn.hidden=!!rent&&net!==null
- const stock=D.capacity.cloud.view(g).free
- $('fix').innerHTML=(rent>stock?noteLine('云端仅余 '+stock+' 卡，仍缺 '+(rent-stock)+' 卡。'):'')+(btn.hidden?B('rentStart '+rent,'租 '+rent+' 卡并开工　'+money(-rent*D.hearing.rent(g),true)+' / 周','primary wide',inspectReason()):'')+resourceFix(i,check)
+ const stock=D.capacity.cloud.view(g).available
+ $('fix').innerHTML=(rent>stock?noteLine('本周可租 '+stock+' 卡，仍缺 '+(rent-stock)+' 卡。'):'')+(btn.hidden?B('rentStart '+rent,'租 '+rent+' 卡并开工　'+money(-rent*D.hearing.rent(g),true)+' / 周','primary wide',inspectReason()):'')+resourceFix(i,check)
  readOnly($('fix'))
 }
 function shortfall(check){

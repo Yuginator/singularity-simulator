@@ -31,14 +31,15 @@ function weeks(g,n){
  assert.ok(g.queue.some(x=>x.kind==='hearingResult'))
  weeks(g,7)
  assert.equal(C.snapshot(g).fee,24*.3)
- assert.ok(D.purchase(g,2))
+ g.cash+=16*D.prices(g)[2] // Isolate the existing permit from the new minimum capital requirement.
+ assert.ok(D.purchase(g,2,16))
  const due=g.orders[0].due
  weeks(g,1)
  assert.equal(g.week,g.hearing.due)
  assert.equal(H.held(g),0)
  assert.equal(C.snapshot(g).fee,24*.2)
  assert.equal(g.orders[0].due,due)
- assert.equal(C.order(g,2,1).due,g.week+6)
+ assert.equal(C.order(g,2,16).due,g.week+15)
  assert.ok(!H.action(g,'position',1))
 }
 {
@@ -102,11 +103,11 @@ function weeks(g,n){
  assert.equal(H.law(g),3)
  assert.equal(H.held(g),0)
  assert.equal(C.production(g).output,24)
- assert.equal(C.order(g,2,1).due,g.week+4)
+ assert.equal(C.order(g,2,16).due,g.week+10)
  assert.ok(C.toggleFab(g))
  assert.equal(H.held(g),H.quota(g))
  assert.equal(C.production(g).output,0)
- assert.equal(C.order(g,2,1).due,g.week+6)
+ assert.equal(C.order(g,2,16).due,g.week+15)
  assert.ok(C.toggleFab(g))
  const restored=resume(g)
  assert.equal(H.held(restored),0)

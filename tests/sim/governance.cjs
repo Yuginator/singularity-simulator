@@ -31,7 +31,7 @@ for(let n=shard;n<count;n+=threads)for(let mode=0;mode<6;mode++){
   init(g,k){
    hire(g,k,0)
    if(mode===2||mode===0&&n%3===0){
-    D.purchase(g,0,4); D.purchase(g,2,3)
+    D.purchase(g,0,4); D.capacity.lease(g,12)
    }
    if(mode===2||mode===4)hire(g,g.pool.find(x=>x!==k),5)
   },

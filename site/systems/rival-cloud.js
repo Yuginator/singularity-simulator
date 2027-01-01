@@ -23,31 +23,36 @@ function RivalCloud({hearing,intensity,rivalRate,rivalSafety}){
   rack.train=quote.plan?.cards||0
   rack.need=rack.users+safety.c+rack.train
   const target=Math.max(0,rack.need-rack.owned)
-  r.cloud=Math.max(cloud.locked(r),Math.min(r.cloud||0,target))
+  r.cloud=Math.min(r.cloud||0,target)
   return Math.max(0,target-r.cloud)
  }
  function procure(g,r,tight,spot){
   const a=r.rack,b=r.business
   const room=b.cash-Math.max(0,-rules.recurring(b.last))*8
-  const gap=Math.max(0,a.need-a.owned-(r.cloudDeal?.count||0)-(a.order?.count||0))
-  if(!gap||room<100||b.pace<1)return
-  if(tight&&!r.cloudDeal&&gap>=8){
-   const count=Math.min(cloud.offer(g,r,spot).max,Math.ceil(gap/2))
-   if(count&&room>count*spot*cloud.term*2&&cloud.book(g,r,count,spot,true))return
-  }
-  if(a.order||r.hardware?.H4||!(a.short||spot>.3&&gap>=20))return
-  const n=Math.min(100,Math.floor(room/32),Math.ceil((a.short||gap*.3)/4),Math.ceil(gap/4))
-  if(!n)return
-  const oem=r.hardware?.H1&&n>=5
-  a.order={count:n*4,due:g.week+2+Math.ceil(2*Math.sqrt(n))+(oem?4:0)}
-  a.capex=n*(oem?10.4:16)
+  const gap=Math.max(0,a.need-a.owned)
+  // A full site needs sustained utilization. Outsourced chips can be
+  // ordered in smaller runs after the firm designs its own hardware.
+  if(a.order||room<100||b.pace<1||r.hardware?.H4&&gap<=12)return
+  const oem=r.hardware?.H1&&gap>=20
+  const min=oem?5:cloud.minimum/cloud.group
+  if(gap<(oem?20:cloud.minimum*((tight||a.short) ? .5 : .8)))return
+  const cost=oem?10.4:16
+  const n=Math.min(100,Math.floor(room/(cost*1.5)),Math.max(min,Math.ceil(gap/cloud.group)))
+  if(n<min||!a.short&&gap*spot<=n*cloud.group*.1)return
+  a.order={oem:!!oem,count:n*cloud.group,due:g.week+cloud.buildWeeks(n)+(oem?4:0)}
+  a.capex=n*cost
  }
- return function allocate(g,outputs){
+ const requests=(g,outputs)=>g.foes.map((r,i)=>demand(g,r,i,outputs))
+ function open(g,outputs){
+  cloud.open(g,requests(g,outputs))
+ }
+ function allocate(g,outputs){
   cloud.init(g)
-  const wants=g.foes.map((r,i)=>demand(g,r,i,outputs))
-  const grants=cloud.allot(wants,cloud.view(g).free,g.week)
+  const wants=requests(g,outputs)
+  // Include the player's unused allowance. Re-quote after midweek changes.
   const market=cloud.view(g)
-  const tight=market.used+wants.reduce((a,b)=>a+b,0)>=market.stock*.8
+  const grants=cloud.close(g,wants)
+  const tight=market.used+wants.reduce((a,b)=>a+b,0)>=market.stock*.9
   g.foes.forEach((r,i)=>{
    if(r.business.closed)return
    const a=r.rack
@@ -58,5 +63,6 @@ function RivalCloud({hearing,intensity,rivalRate,rivalSafety}){
    procure(g,r,tight,hearing.rent(g))
   })
  }
+ return {open,allocate}
 }
 if(typeof module!=='undefined')module.exports=RivalCloud

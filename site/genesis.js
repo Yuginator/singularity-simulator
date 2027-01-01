@@ -120,6 +120,7 @@ function fresh(seed=Date.now(),reference=false){
  initShares(g)
  enterprise.init(g)
  g.lines[PRODUCT.CHAT].discovery={source:'start',week:0}
+ pricing.openCloud(g,forecastMarkets(g).outputs)
  return g
 }
 const rng=g=>(g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0)/4294967296
@@ -927,26 +928,13 @@ function procure(g,order,open,f){
   }
  }
  if(g.queue.length)return
- // Finance may return only its own spare leases. Protect the player's
- // reservations even while a new lab or data centre is under construction.
- const pool=capacity.cloud,market=pool.view(g),q=capacity.offer(g)
- const spare=Math.min(g.supply?.managed||0,pool.flexible(g),load.free,free-sum(next))
+ // Only return spare leases acquired by the finance agent.
+ const pool=capacity.cloud,market=pool.view(g)
+ const spare=Math.min(g.supply?.managed||0,load.rented,load.free,free-sum(next)-load.users)
  if(spare>0&&capacity.lease(g,-spare))dispatchNote(g,'退还闲置云算力 '+spare+' 卡')
- let booked=g.cloudDeal&&!g.cloudDeal.until?g.cloudDeal.count:0
- const forecast=Math.max(0,gap-booked-(fab.output||0)*8)
- if(market.ratio>=.8&&forecast>=4&&q.max&&room>0){
-  const n=Math.min(q.max,Math.ceil(forecast/2),Math.floor(room/(2*q.price*q.term)))
-  if(n>0&&capacity.reserve(g,n,true)){
-   booked=n
-   dispatchNote(g,'预订 '+n+' 卡 · 第 '+q.lot.due+' 周分配')
-  }
- }
- const rent=Math.min(market.free,Math.ceil(urgent),Math.floor(room/(8*hearing.rent(g))))
- if(rent>0&&(pending||load.short||urgent<=8||market.ratio>=.8)&&capacity.lease(g,rent)){
-  g.supply.managed=(g.supply.managed||0)+rent
-  dispatchNote(g,'临时租用 '+rent+' 卡')
-  if(urgent<=8&&gap<=8)return
- }
+ const managed=g.supply?.managed||0
+ const required=Math.max(urgent,Math.min(Math.max(0,gap+incoming),market.ratio>=.9?16:0))
+ rentForStar(g,required,room)
  if(pending)return
  const supply=g.fabPaused||room<fab.cost?0:fab.potential-hearing.delivery(g,fab.potential)
  const first=need[0],fee=first==null||project(g,first).interrupted?0:cost(g,first)
@@ -955,16 +943,24 @@ function procure(g,order,open,f){
   return
  }
  // Avoid buying a permanent card to serve a project ending before delivery.
- const shortage=Math.max(gap-8*supply,urgent-release-2*supply)-booked
- if(shortage<=0||!next.length&&load.demand<=hearing.total(g))return
- const batch=n=>Math.min(100,Math.ceil(n*25/(100-g.plan.reserve)))
- const bulk=batch(shortage),rush=batch(Math.max(0,urgent-release-2*supply-booked))
- const contract=unlocked(g,'H1')&&bulk>=5&&(!rush||!load.short&&rush<bulk/2)
- const kind=contract?6:2
- const count=Math.min(contract?bulk:rush||bulk,Math.floor((room-fee)/prices(g)[kind]))
- if(count<(contract?5:1)||!purchase(g,kind,count))return
+ const shortage=Math.max(gap-8*supply,urgent-release-2*supply)+managed
+ if(shortage<=0)return
+ const bulk=Math.min(100,Math.ceil(shortage*25/(100-g.plan.reserve)))
+ const rush=urgent>market.available+release+2*supply
+ const contract=unlocked(g,'H1')&&bulk>=5&&(!rush||shortage<pool.minimum/2)
+ if(!contract&&shortage<pool.minimum*(rush||market.ratio>=.9 ? .5 : .8))return
+ const kind=contract?6:2,min=contract?5:pool.minimum/pool.group
+ const count=Math.min(Math.max(min,bulk),Math.floor((room-fee)/prices(g)[kind]))
+ if(count<min||!purchase(g,kind,count))return
  const price=round(prices(g)[kind]*count)
- dispatchNote(g,(contract?'提前代工 ':rush?'紧急采购 ':'扩建机房 ')+count*4+' 卡 · '+(g.orders.at(-1).due-g.week)+' 周 · −'+price+' 万')
+ dispatchNote(g,(contract?'提前代工 ':'建设数据中心 ')+count*4+' 卡 · '+(g.orders.at(-1).due-g.week)+' 周 · −'+price+' 万')
+}
+function rentForStar(g,required,room){
+ const rent=Math.min(capacity.cloud.view(g).available,Math.ceil(required),Math.floor(room/(8*hearing.rent(g))))
+ if(rent>0&&capacity.lease(g,rent)){
+  g.supply.managed=(g.supply.managed||0)+rent
+  dispatchNote(g,'租用云算力 '+rent+' 卡')
+ }
 }
 function forecast(g,...settings){
  const copy=structuredClone(g)
@@ -1230,7 +1226,7 @@ function settleWorld(g,f){
  factions.settle(g)
  boardWeek(g)
  compete(g,f)
- capacity.cloud.sample(g,f.load.demand)
+ capacity.cloud.sample(g)
  politics(g)
  hearing.weekly(g)
  launches.settle(g,f.outputs)
@@ -1411,7 +1407,8 @@ function purchase(g,i,count=1){
    capacity.schedule(g,i,count);break
   case 7:if(!unlocked(g,'H4')||g.orders?.some(o=>o.kind===7))return false
    capacity.schedule(g,i,count);break
-  case 2:capacity.schedule(g,i,count);break
+  case 2:if(count*capacity.cloud.group<capacity.cloud.minimum)return false
+   capacity.schedule(g,i,count);break
   case 3:return false // Equity requires a selected offer.
   default:return false
  }
@@ -1531,7 +1528,16 @@ function restore(data){
  return g
 }
 const tick = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
- arrive:g=>{capacity.arrive(g);capacity.cloud.arrive(g,log);capitalWeek(g)}, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
+ arrive:g=>{capacity.arrive(g);capacity.cloud.arrive(g);capitalWeek(g);pricing.openCloud(g,forecastMarkets(g).outputs)}, halted, releaseStalled, all, launch, advance,
+ settleOperations(g){
+  // Take the same weekly allowance as a manual renter before rivals
+  // receive the unused portion. No new lease outside the finance mandate.
+  if(autonomous(g)&&allowed(g,POWER.FINANCE)){
+   const f=economic(g)
+   if(f.load.short)rentForStar(g,f.load.short,g.cash-g.plan.cash-Math.max(0,-f.net)*4)
+  }
+  return settleOperations(g)
+ }, settleWorld, deadlines:commitments.deadlines,
  maintain, trackGrowth(g,before,a){
   const delta=sum(g.skills.slice(0,4))-before
   if(delta<=0)return

@@ -12,8 +12,8 @@ const D=require('../site/genesis.js')
  assert.ok(!D.purchase(g,0,100))
  assert.deepEqual(g,before)
  g.markets[3].share=55
- assert.ok(D.purchase(g,2,5))
- assert.equal(g.cash,482)
+ assert.ok(D.purchase(g,2,20))
+ assert.equal(g.cash,338)
 }
 {
  let previous=[0,0,0,0]
@@ -82,16 +82,18 @@ console.log('40 weeks, same prices. Weak vs strong share:',weak.share,strong.sha
 {
  const g=D.fresh(35)
  g.stage=2;g.skills=[80,81,81,81,89]
- g.cards=10;g.people=0;g.lines[1].lv=3
+ g.cards=g.cloud=10;g.people=0;g.lines[1].lv=3
  g.cash=22500
  const tasks=[2,4]
  const forecast=D.forecast(g,tasks,100,20,0)
  assert.equal(g.cards,10)
- assert.equal(forecast.cards,10)
- assert.equal(forecast.orders[0].count,8)
+ assert.ok(forecast.cards>10)
+ assert.equal(forecast.cards-10,forecast.supply.managed)
+ assert.equal(forecast.orders[0].kind,2)
+ assert.ok(forecast.orders[0].count>=16)
  assert.ok(!forecast.labs[0].run)
  assert.ok(D.allocation(forecast).cards>=D.buffer(forecast))
- assert.equal(forecast.cash,22500-8*16)
+ assert.equal(forecast.cash,22500-forecast.orders[0].count*D.prices(g)[2])
  const reserved=D.forecast(g,tasks,600,20,0)
  assert.equal(reserved.cash,22500)
  assert.equal(reserved.cards,10)

@@ -205,10 +205,9 @@ function modelActivity(r,p){
  if(r.business.closed)return text
  if(p.agi)text+=trainingReport(r,p)
  if(p.agi&&r.rack){
-  const a=r.rack,d=r.cloudDeal
+  const a=r.rack
   text+=row('算力 · 自有 / 云租',a.owned+' / '+r.cloud+' 卡'+(a.short?' · 缺 '+a.short+' 卡':''))
-  if(d)text+=row(d.until?'长约保障':'预订长约',d.count+' 卡 · 第 '+(d.until||d.due)+' 周'+(d.until?'到期':'分配'))
-  if(a.order)text+=row('自建机房',a.order.count+' 卡 · 第 '+a.order.due+' 周投用')
+  if(a.order)text+=row(a.order.oem?'委托代工':'建设数据中心',a.order.count+' 卡 · 第 '+a.order.due+' 周投用')
  }
  if(!r.stage)return text
  const low=Math.min(...r.skills),focus=skills[r.skills.indexOf(low)]

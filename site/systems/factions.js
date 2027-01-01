@@ -177,7 +177,7 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
   const parties=overview(g),group=parties.find(p=>p.id===(chapter.group||story.group))
   const civic=parties.find(p=>p.id==='civic')
   const lots=g.factions.stories[story.id].lots
-  const free=cloud.view(g).free
+  const free=cloud.view(g).available
   const options=chapter.options.map(o=>{
    const contract=o.contract?.map((n,i)=>i===2?n:n*lots)
    const extra=contract?Math.max(0,contract[1]-(g.factions.contract?.cards||0)-allocation(g).cards):0

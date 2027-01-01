@@ -66,7 +66,7 @@ for(let i=0;i<4;i++)assert.ok(results[0][i]<results[1][i]&&results[1][i]<results
  assert.equal(g.rec,0)
  assert.equal(g.labs[0].p,0)
  assert.deepEqual(D.allocation(g),before)
- assert.ok(C.lease(g,50))
+ assert.ok(C.lease(g,C.cloud.view(g).available))
  tick(g)
  assert.ok(g.labs[0].p>0&&g.rec>0)
 }
@@ -75,12 +75,12 @@ for(let i=0;i<4;i++)assert.ok(results[0][i]<results[1][i]&&results[1][i]<results
  assert.deepEqual([1,5,10,25,50].map(n=>C.order(g,0,n).due-g.week),[1,3,5,7,10])
  g.cash=2000
  for(let i=0;i<10;i++)assert.ok(D.purchase(g,0,1))
- assert.ok(D.purchase(g,2,1))
- assert.deepEqual(g.orders.map(o=>[o.kind,o.count,o.due]),[[0,10,6],[2,1,5]])
+ assert.ok(D.purchase(g,2,16))
+ assert.deepEqual(g.orders.map(o=>[o.kind,o.count,o.due]),[[0,10,6],[2,16,11]])
  const saved=D.restore(JSON.parse(JSON.stringify(g)))
- for(let j=1;j<=6;j++){
+ for(let j=1;j<=10;j++){
   tick(saved)
-  assert.equal(saved.cards,j>=4?18:14)
+  assert.equal(saved.cards,j>=10?78:14)
   assert.equal(saved.people,j>=5?18:8)
  }
  assert.ok(!saved.orders)

@@ -12,7 +12,7 @@ function company(stage=1){
  return g
 }
 function tick(g){
- while(g.queue.length)assert.ok(D.choose(g,1)||D.choose(g,0))
+ while(g.queue.length)assert.ok(D.choose(g,1)||D.choose(g,0)||g.queue[0].kind==='outreach'&&D.choose(g,2))
  assert.ok(D.tick(g))
  const a=D.allocation(g)
  assert.ok(a.cards>=0&&a.people>=0)

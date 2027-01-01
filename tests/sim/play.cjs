@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const D=require('../../site/genesis.js')
-function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,supply=null,decide=null,hardware=false,agent=null){
+function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,supply=null,decide=null,hardware=false,agent=null,trace=null){
  const g=D.fresh(seed)
  const k=g.pool.find(k=>g.candidates[k][5]===0)
  if(agent)agent.init(g,k)
@@ -14,7 +14,30 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
  if(hardware){want(D.owner.H2);want(D.owner.H4)}
  want(D.owner[D.worldSpecs[world].key])
  const order=Array.from(projects,D.productJob)
- function buy(i){if(!g.orders?.some(o=>o.kind===i)&&g.cash>D.prices(g)[i]+22)D.purchase(g,i)}
+ function buy(i,missing=4){
+  const M=D.capacity.cloud
+  if(i===2&&missing<M.minimum*.75){
+   const n=Math.min(missing,M.view(g).available)
+   if(n&&g.cash>22+n*D.hearing.rent(g)*8)D.capacity.lease(g,n)
+   return
+  }
+  const n=i===2?Math.min(100,Math.ceil(Math.max(M.minimum,missing)/M.group)):1
+  if(!g.orders?.some(o=>o.kind===i)&&g.cash>D.prices(g)[i]*n+22)D.purchase(g,i,n)
+ }
+ function startLab(i,h,c){
+  const ok=D.start(g,i,h,c)
+  if(!ok&&trace?.blocked){
+   const t=g.labs[i],l=D.requirements(g,i)
+   if(!t.wait&&h>=l.h&&h<=l.maxH&&c>=l.c&&c<=l.maxC){
+    const prev=[t.h,t.c]
+    t.h=h;t.c=c
+    const q=D.launchCheck(g,i)
+    ;[t.h,t.c]=prev
+    if(q.cards&&!q.rule&&!q.minimum&&!q.people&&!q.cash&&!q.reserve)trace.blocked(i,q.cards)
+   }
+  }
+  return ok
+ }
  function act(){
   while(g.queue.length){
    if(decide&&decide(g,g.queue[0]))continue
@@ -42,8 +65,8 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
   if(supply)supply(g)
   else if(D.allocation(g).cards<0)buy(2)
   if(D.economic(g).net>10&&g.cash>200){
-   if(!supply&&g.cards<40)buy(2)
-   if(!supply&&g.stage&&g.cash>5000&&g.cards<180&&!g.orders?.some(o=>o.kind===2))D.purchase(g,2,10)
+   if(!supply&&D.hearing.total(g)<40)buy(2)
+   if(!supply&&g.stage&&g.cash>5000&&D.hearing.total(g)<180)buy(2,180-D.hearing.total(g))
    if(g.people<15&&!g.stage)buy(0)
   }
   if(g.skills[4]<75)D.start(g,4,2,4)
@@ -59,8 +82,8 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
    if(g.skills[i]>=90||g.labs[i].run)continue
    const {h,c,fee,scale}=D.requirements(g,i)
    if(scale>1&&g.cash<fee*1.4+65)continue
-   if(!supply&&scale>1&&g.cards<scale*16&&!g.orders?.some(o=>o.kind===2))D.purchase(g,2,Math.ceil((scale*16-g.cards)/4))
-   D.start(g,i,Math.ceil(3*scale),Math.ceil(5*scale))||D.start(g,i,Math.max(3,h),Math.max(5,c))
+   if(!supply&&scale>1&&D.hearing.total(g)<scale*16)buy(2,scale*16-D.hearing.total(g))
+   startLab(i,Math.ceil(3*scale),Math.ceil(5*scale))||startLab(i,Math.max(3,h),Math.max(5,c))
   }
  }
  // Allow up to ten years for multi-year deployments. Track the original five-year split too.
@@ -73,7 +96,7 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
   }
   policy(g)
   if(claim&&D.worldSpecs[world].flow==='crisis'&&D.civilization.launch(g))continue
-  if((!claim||!D.handover(g,D.eligible(g)[0]))&&D.tick(g))observe(g)
+  if((!claim||!D.handover(g,D.eligible(g)[0]))&&D.tick(g,trace?.settle))observe(g)
  }
  if(agent)agent.done(g)
  return [g.week,g.end,g.stage,g.capital.round,g.skills,g.cash]

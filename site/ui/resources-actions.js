@@ -26,10 +26,6 @@ const resourcesActions={
  cloudQty(i){
    $('cloudCount').value=i;showCapacity();return
  },
- reserveCloud(i){
-   if(!D.capacity.reserve(g,i))return
-   return returnToProject(null,'已预订 '+i+' 卡 · 第 '+g.cloudDeal.due+' 周分配')
- },
  lease(i){
    if(!D.capacity.lease(g,i))return
    return returnToProject(null,(i>0?'已租用 ':'已退租 ')+Math.abs(i)+' 卡')

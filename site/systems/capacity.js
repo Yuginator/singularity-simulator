@@ -3,8 +3,6 @@
 function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity}){
  const {worldSpecs,worldById,PRODUCT,products}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
  const cloud=typeof module!=='undefined'?require('./cloud.js'):CloudMarket
- const offer=g=>cloud.offer(g,g,hearing.rent(g))
- const reserve=(g,n,auto=false)=>cloud.book(g,g,n,hearing.rent(g),auto)
  const policies=['研发优先','均衡分配','用户优先']
  const rent=.3,maintenance=.1
  const upkeepRate=g=>maintenance*(unlocked(g,'R4')?.65:unlocked(g,'R2')?.9:1)
@@ -26,7 +24,7 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
   const bundled=signing&&delta>0&&g.queue[0]?.kind==='outreach'
   if(g.end||g.queue.length&&!bundled||!Number.isSafeInteger(delta)||!delta||count<0||count>1000000&&delta>0)return false
   if(delta<0&&hearing.total(g)+delta<factions.reserved(g))return false
-  if(delta>cloud.view(g).free||-delta>cloud.flexible(g))return false
+  if(delta>cloud.view(g).available)return false
   const pool=cloud.init(g)
   if(delta<0)pool.managed=Math.max(0,(pool.managed||0)+delta)
   if(hearing.total(g)+delta<factions.reserved(g)+selfCards(g))g.selfPaused=true
@@ -113,7 +111,7 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
   const hiring=kind===0,prev=g.orders?.find(o=>o.kind===kind&&o.start===g.week)
   const n=(prev?.count||0)+count
   const org=Math.max(0,...g.team.map(k=>g.candidates[k][1][3]))
-  const weeks=hiring?Math.ceil(1.4*Math.sqrt(n)-.4):2+Math.ceil(2*Math.sqrt(n))
+  const weeks=hiring?Math.ceil(1.4*Math.sqrt(n)-.4):cloud.buildWeeks(n)
   const duration=kind===7?20:kind===6?weeks+4:kind===2&&hearing.permit(g)?Math.ceil(weeks*1.5):hiring?Math.max(1,Math.ceil(weeks*(1-org*.0035))):weeks
   return {kind,count:n,start:g.week,due:g.week+duration}
  }
@@ -161,6 +159,6 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
   if(hearing.law(g)===3)releaseStalled(g)
   return true
  }
- return {cloud,offer,reserve,discover,worldRate,operation,production,toggleFab,policies,rent,maintenance,upkeepRate,leased,lease,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}
+ return {cloud,discover,worldRate,operation,production,toggleFab,policies,rent,maintenance,upkeepRate,leased,lease,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}
 }
 if(typeof module!=='undefined')module.exports=Capacity

@@ -32,13 +32,18 @@ function tick(g){
 }
 {
  const g=D.fresh(11)
- assert.ok(D.purchase(g,2))
- assert.equal(g.orders[0].due,5)
- for(let n=0;n<4;n++)tick(g)
- assert.deepEqual([g.cards,g.cloud,D.economic(g).power],[18,14,4.6])
+ g.cash=2000
+ const before=structuredClone(g)
+ for(const n of [1,5,15])assert.ok(!D.purchase(g,2,n))
+ assert.deepEqual(g,before)
+ assert.ok(D.purchase(g,2,16))
+ assert.equal(g.cash,before.cash-256)
+ assert.equal(g.orders[0].due,11)
+ for(let n=0;n<10;n++)tick(g)
+ assert.deepEqual([g.cards,g.cloud,D.economic(g).power],[78,14,10.6])
  assert.ok(C.lease(g,-14))
  assert.ok(!C.lease(g,-1))
- assert.equal(D.economic(g).power,.4)
+ assert.equal(D.economic(g).power,6.4)
 }
 {
  const g=D.fresh(42)

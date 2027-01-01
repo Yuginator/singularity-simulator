@@ -45,7 +45,7 @@ function WeeklyCycle({
     checkEnd(g)
   }
 
-  function advanceWeek(g) {
+  function advanceWeek(g, onSettlement) {
     if (g.queue.length || g.end) return false
     const paused = halted(g)
     releaseStalled(g)
@@ -55,6 +55,7 @@ function WeeklyCycle({
 
     const before = g.skills.slice(0,4).reduce((x,y)=>x+y,0), alignment=g.skills[4]
     const accounts = settleOperations(g)
+    onSettlement?.(g,accounts)
     maintain(g,accounts.load.pace)
     settleWorld(g, accounts)
     finishProjects(g, jobs, waiting, accounts.load.pace)
@@ -72,10 +73,10 @@ function WeeklyCycle({
   }
   // Interactive clients select a launch before advancing. Headless callers
   // that advance without a selection always take the no-spend option.
-  return function tick(g){
+  return function tick(g, onSettlement){
    if(g.end||g.queue.length)return false
    while(g.premieres?.length && launches.present(g,g.premieres[0].id,0)){}
-   if(!advanceWeek(g))return false
+   if(!advanceWeek(g, onSettlement))return false
    launches.automate(g)
    if(!g.end){
     if(hearing.ready(g))hearing.open(g)

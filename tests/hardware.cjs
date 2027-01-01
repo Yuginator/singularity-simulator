@@ -22,7 +22,15 @@ const forecast=g=>D.forecast(g,full,100,10,1)
  assert.notEqual(D.starPlan(low).focus,'H4')
  const rush=structuredClone(g)
  rush.cards=40
- assert.equal(forecast(rush).orders[0].kind,2)
+ const immediate=forecast(rush)
+ assert.ok(immediate.cloud>0)
+ assert.equal(immediate.orders[0].kind,6)
+ const market=D.capacity.cloud
+ market.init(rush).stock=market.view(rush).used
+ const urgent=forecast(rush)
+ assert.equal(urgent.cloud,0)
+ assert.equal(urgent.orders[0].kind,2)
+ assert.ok(urgent.orders[0].count>=16)
  const extra=structuredClone(g)
  extra.cards=600
  assert.ok(!forecast(extra).orders)

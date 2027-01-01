@@ -33,7 +33,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory site
 | 随机对手、经营理念、合作与游说 | `site/systems/industry.js`、`cooperation.js`、`parliament.js` |
 | 智能阶段、全球首次突破、对手自我改进与并行研发 | `site/systems/intelligence.js`、`site/ui/industry.js` |
 | 竞品发布、市场份额、成本归属 | `site/systems/rivals.js`、`markets.js`、`ledger.js` |
-| 算力分配、租用、招聘与扩建 | `site/systems/capacity.js`、`site/ui/resources.js` |
+| 算力分配、租用、招聘与扩建 | `site/systems/cloud.js`、`site/systems/rival-cloud.js`、`site/systems/capacity.js`、`site/ui/resources.js` |
 | 就业、消费能力、定价与公众反应 | `site/systems/society.js`、`site/ui/society.js` |
 | 季度快照和回看 | `site/quarterly.js`、`site/quarter-view.js` |
 | 人物、项目界面 | `site/ui/team.js`、`site/ui/projects.js` |
@@ -105,7 +105,7 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 
 `early` 统计进入任一行业前四周内份额过半的局数。`promotions` 依次记录每个阶段的达成局数和达成周数中位数。`majority` 按行业记录过半局数和从获客到过半所需周数中位数。未达成的局不计入中位数。用 `?trial=markets#markets` 查看各行业的实际用户数和上周流动。
 
-`node tests/sim/capacity.cjs 100` 用相同的 100 个开局比较三种算力策略、额外长租 4 卡和提前扩建，共 700 局。每局最多 520 周，区分破产、失控、获胜和未结束。脚本使用同一套扩张打法，不能据此推断普通玩家的胜率。浏览器可用 `?trial=compute` 在同一周对比研发工期、服务和净利。
+`node tests/sim/capacity.cjs 100` 用相同的 100 个开局比较三种算力策略、额外按周租 4 卡和首次可负担时自建 64 卡，共 700 局。每局最多 520 周，区分破产、失控、获胜和未结束。脚本使用同一套扩张打法，不能据此推断普通玩家的胜率。浏览器可用 `?trial=compute` 在同一周对比研发工期、服务和净利。
 
 `node tests/sim/society.cjs 200` 按公司达到的最高智能阶段统计失业率峰值。用 `?trial=society` 进入「失业潮」独立试玩，查看七个市场的需求变化、调价和再就业基金。
 
@@ -117,9 +117,14 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 
 用 `?trial=race` 从全球首次 AGI 突破开始试玩。运行 `node tests/sim/intelligence.cjs 1`，将起始种子依次换成 101 和 201，合计观察 300 局各 208 周的智能竞赛。参数 0 另跑 100 局允许触发结局的对照组，沿用 `play.cjs` 的固定经营策略。
 
-`node tests/sim/cloud.cjs cloud 60` 比较保留人类工程师和尽早改用 AI。把策略名换成 `build`、`bridge`，分别测试扩容只靠自建和建设期间租卡过渡。三组使用相同的 60 个种子，每局 260 周，继续经营到时限的对局记为未完成。退租、切换团队和裁员都是模拟玩家主动操作。
+### 云算力与自建
 
-用 `?trial=cloud` 直接试租卡开工、退租和切换工程团队。云卡每卡每周 $3K，退租前持续计费。标准价自建 4 卡需 $160K，单组建设 4 周，投用后每卡每周维护费 $1K。模拟输出中的 `bill156` 为前三年自建投入、维护费、云租金和人类工程师工资之和（万美元，未计临时折扣）。`short156` 为同期总需求超过容量的周数，包含部分降速的周。
+用 `?trial=cloud` 试租卡开工、退租和切换工程团队。已租的卡持续按周付费。每 4 周根据平均利用率调整价格和扩容计划，扩容需要 12 周。常规周租每卡 $3K、$3.5K 或 $4.5K，国家算力保障法可以另行限价。自建至少 64 卡，基础造价 $2.56M，工期 10 周，每卡每周维护费 $1K。自研芯片后可选 20 卡起的代工。界面数量按卡输入，`purchase` 的建设和代工参数仍按每组 4 卡传入。
+
+- 周初核算同行新增需求，按公司均分空卡，满足小额需求后重分剩余，零头按周轮换。玩家和星核共享一份额度。周末其他公司可以使用玩家没用完的额度。
+- `capacity.cloud.view(g).free` 为全球空闲卡数。`available` 为玩家当前可租上限，项目开工、合同、手动租用和星核都用它。采购缺口按 `load.total` 计算，自有可调用量为 `load.owned - load.held`。
+- 运行 `node tests/sim/cloud.cjs cloud 36`，再将策略名换成 `build`（首座投产后只扩建）、`bridge`（租卡过渡）、`star`（可授权后委托财务）、`rotate`（现租并频繁换负责人）。每组 36 个种子分别保留或替换人类工程师，每局至多 260 周。
+- `singularity` 记录首次达到奇点的周数。未达到时省略。`blockedWeeks` 记录核心实验仅因缺卡开不了工的周数，`short` 记录运行需求超过可调容量的周数，二者可重叠。`workLost` 和 `serviceLost` 分别累加每周研发减速和服务损失的比例。`bill156` 为前三年自建投入、维护费、云租金和人类工程师工资之和（万美元，未计临时折扣）。
 
 ### 国家算力保障法
 

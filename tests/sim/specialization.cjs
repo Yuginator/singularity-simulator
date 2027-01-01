@@ -34,7 +34,9 @@ for(let seed=first;seed<first+count;seed++)for(let focus=-1;focus<4;focus++){
    }
    if(g.cash>200&&net>8){
     const target=Math.min(1200,Math.max(24,Math.ceil(g.cash/50)))
-    if(g.cards<target&&!g.orders?.some(o=>o.kind===2))D.purchase(g,2,Math.min(30,Math.ceil((target-g.cards)/4)))
+    const gap=target-D.hearing.total(g),market=D.capacity.cloud
+    if(gap>=market.minimum&&!g.orders?.some(o=>o.kind===2))D.purchase(g,2,Math.min(30,Math.ceil(gap/market.group)))
+    else if(gap>0&&gap<market.minimum)D.capacity.lease(g,Math.min(gap,market.view(g).available))
     if(g.people<16&&!g.orders?.some(o=>o.kind===0))D.purchase(g,0)
    }
    const iSafety=Math.min(24,Math.ceil(D.safety(g).need))
