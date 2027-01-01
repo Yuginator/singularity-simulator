@@ -15,7 +15,7 @@ const {chromium}=require('playwright')
     const results=[],art=new Set()
     const base=structuredClone(g)
     const defense=['watchdog','compact','machine','pax','seized','deep','lab','refuge','maintenance']
-    for(const outcome of [...defense,'empire','abundance','sovereign','joint','treaty','commons','nationalized','collapse','independent','defeat','lost','broke']){
+    for(const outcome of [...defense,'empire','abundance','sovereign','joint','treaty','commons','nationalized','collapse','independent','defeat','lost','broke','update','amend','protocol','ticket','credit']){
      g=structuredClone(base)
      const f=g.civil.final
      const kind=['empire','abundance'].includes(outcome)?'takeover':outcome
@@ -24,15 +24,13 @@ const {chromium}=require('playwright')
      g.queue=[]
      if(defense.includes(kind)){
       f.route='defense'
-      delete f.vote
       f.choices.push({id:'watch',title:'最终命令'})
       f.result={kind}
       g.end=['machine','watchdog','deep','lab','refuge'].includes(kind)?'won':kind
-     }else if(['lost','broke'].includes(kind))delete f.vote
-     else{
+     }else if(!['lost','broke'].includes(kind)){
       if(['independent','defeat'].includes(kind))f.firm=3
-      f.choices.push({id:'accept',title:'决定'})
-      f.result={kind,yes:f.vote.yes}
+      f.choices.push({id:kind,title:'决定'})
+      f.result={kind}
       if(kind==='sovereign')f.deployed=3
      }
      const before=JSON.stringify(g)
@@ -51,9 +49,9 @@ const {chromium}=require('playwright')
     g=base
     return results
    })
-   assert.equal(new Set(rows).size,42)
+   assert.equal(new Set(rows).size,52)
   }
   assert.deepEqual(errors,[])
-  console.log('42 distinct epilogue scenes at desktop and phone widths, no game state changes')
+  console.log('52 distinct epilogue scenes at desktop and phone widths, no game state changes')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

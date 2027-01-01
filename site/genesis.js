@@ -1477,7 +1477,7 @@ const council=(typeof module!=='undefined'?require('./systems/legislation.js'):L
 const parliament=(typeof module!=='undefined'?require('./systems/parliament.js'):Parliament)({
  council,factions,hearing,cap,round,rng,log,bills,law,world,products,MARKET,tree,taxPositions,POWER,oversight,researchScore,recordMove
 })
-const civilization=(typeof module!=='undefined'?require('./systems/civilization.js'):Civilization)({PRODUCT,MARKET,cap,log,spend,law,council,factions,tree,intent,economic,pricing:()=>pricing})
+const civilization=(typeof module!=='undefined'?require('./systems/civilization.js'):Civilization)({PRODUCT,MARKET,POWER,ownership,cap,log,spend,law,factions,tree,intent,economic,pricing:()=>pricing})
 const pricing=(typeof module!=='undefined'?require('./systems/pricing.js'):Pricing)({
  civilization,audience,PRODUCT,products,nonCommercial,markets,cap,round,sum,log,law,rivalRate,recordMove,parliament,hearing,releaseStalled,
  relations:(...args)=>cooperation.relations(...args)

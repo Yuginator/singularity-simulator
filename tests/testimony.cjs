@@ -17,7 +17,7 @@ function take(g,id){
 }
 const scripts=[
  ['inspect','compact','compact'],['alone','proposal','refuge'],['security','proposal','pax'],
- ['speak','publish','commons'],['speak','safeguard','joint'],['speak','hold','collapse']
+ ['refuse','publish','commons'],['refuse','safeguard','joint'],['refuse','hold','collapse']
 ]
 for(const [i,[second,third,result]] of scripts.entries()){
  let g=opening(D,62+i)
@@ -54,9 +54,9 @@ for(const [i,[second,third,result]] of scripts.entries()){
  assert.equal(g.civil.final.result.kind,result)
  assert.equal(g.factions.records.filter(r=>r.label.includes('作证 · ')).length,3)
  if(i===4){
-  take(other,'public-civic')
-  assert.ok(other.civil.final.vote.passed)
-  assert.deepEqual(C.scene(other).options.map(o=>o.id),['publish','safeguard'])
+  take(other,'handoff')
+  assert.equal(other.civil.final.crisis.scene,'bonds')
+  assert.deepEqual(C.scene(other).options.map(o=>o.id),['sell','safeguard'])
   take(other,'safeguard')
   assert.equal(other.civil.final.result.kind,'joint')
  }
@@ -69,4 +69,4 @@ const peaceful=opening(D,57)
 assert.ok(C.defense.launch(peaceful)&&D.choose(peaceful,0))
 next(peaceful)
 assert.equal(peaceful.civil.final.testimony.rounds[0].flag,'veto')
-console.log('Independent hearing, 6 personalities/routes, challenger, testimony replay and vote reversal passed')
+console.log('Independent hearing, 6 personalities/routes, challenger, testimony replay and government handoff passed')

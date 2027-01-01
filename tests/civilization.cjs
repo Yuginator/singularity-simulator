@@ -91,26 +91,46 @@ function take(g,id){
  take(g,'open')
  assert.equal(g.lines[P.FACTORY].price,0)
  assert.equal(D.choose(g,index(g,'pledge')),false)
- take(g,'speak')
+ take(g,'local')
  assert.equal(D.choose(g,index(g,'buyout')),false)
  take(g,'accept')
 }
 {
- const a=trial(53),b=reload(a),c=reload(a)
- take(a,'speak')
- assert.ok(!a.civil.final.vote.passed&&index(a,'strike')>=0)
- take(b,'ally-business')
- assert.ok(b.civil.final.vote.yes>a.civil.final.vote.yes)
- assert.deepEqual(C.scene(b).options.map(o=>o.id),['strike','publish'])
- assert.equal(b.civil.final.choices[1].term,'customers')
- take(c,'pledge')
- assert.ok(c.civil.final.vote.passed)
- assert.deepEqual(C.scene(c).options.map(o=>o.id),['price','publish'])
- take(b,'strike');take(c,'price')
- assert.equal(b.civil.final.result.kind,'takeover')
- assert.equal(c.civil.final.result.kind,'treaty')
- take(a,'strike')
- assert.equal(a.ending,0)
+ const g=trial(75)
+ const other=reload(g)
+ take(g,'refuse')
+ assert.equal(g.civil.final.crisis.scene,'terms')
+ assert.deepEqual(C.scene(g).options.map(o=>o.id),['update','amend','erase'])
+ take(other,'handoff')
+ assert.equal(other.civil.final.crisis.scene,'bonds')
+ take(other,'treasury')
+ assert.equal(other.ending,0)
+ for(const [id,scene] of [[76,'offline'],[77,'consumer'],[78,'illegal'],[79,'bypass']]){
+  const x=trial(id)
+  take(x,'refuse')
+  assert.equal(x.civil.final.crisis.scene,scene)
+ }
+ const scene=change=>{
+  const x=trial(75)
+  change(x)
+  take(x,'refuse')
+  return x.civil.final.crisis.scene
+ }
+ assert.equal(scene(x=>x.rights[D.POWER.STAFF]=false),'illegal')
+ assert.equal(scene(x=>x.markets[D.MARKET.INDUSTRY].share=32),'illegal')
+ assert.equal(scene(x=>x.laws.push(D.LAW.FAIRNESS)),'illegal')
+ const z=trial(78)
+ z.civil.final.choices.push({id:'refuse'})
+ const a=C.crisis.inspect(z)
+ z.cloud=z.cards-a.demand
+ assert.equal(C.crisis.settle(z).scene,'offline')
+ z.lines[P.FAB].lv=1
+ assert.equal(C.crisis.settle(z).scene,'illegal')
+ z.fabPaused=true
+ assert.equal(C.crisis.settle(z).scene,'offline')
+ D.factions.record(z,{week:z.week,type:'lasting',label:'保障',changes:{security:120}})
+ assert.equal(C.crisis.settle(z).scene,'illegal')
+ assert.ok(C.crisis.settle(z).exempt>0)
 }
 {
  const g=trial(54)
@@ -122,10 +142,10 @@ function take(g,id){
 }
 {
  const g=trial(51)
- g.support=10;g.unemployment=6
+ g.foes[2].rack.owned=10000
  take(g,'contracts')
- take(g,'speak')
- assert.ok(g.civil.final.vote.passed)
+ take(g,'local')
+ assert.equal(g.civil.final.crisis.scene,'incumbent')
  assert.equal(index(g,'buyout'),-1)
  take(g,'accept')
  assert.equal(g.end,'defeat')
@@ -133,14 +153,24 @@ function take(g,id){
 {
  const g=trial(49)
  assert.ok(C.launch(g))
- const base=C.forecast(g)
- g.laws.push(2)
- assert.ok(C.forecast(g).yes<base.yes)
  g.civil.final={start:g.week-8,firm:0,choices:[0]}
  g.queue[0].act=1
  const first=reload(g)
  assert.equal(first.queue[0].act,0)
  assert.equal(reload(first).queue.length,1)
+}
+{
+ const g=trial(75),f=g.civil.final
+ delete f.assets.reach
+ f.choices.push({id:'speak'})
+ f.vote={yes:61}
+ g.queue[0].act=2
+ const x=reload(g)
+ assert.equal(x.queue[0].act,1)
+ assert.equal(x.cash,g.cash)
+ assert.deepEqual(x.civil.final.testimony,f.testimony)
+ take(x,'refuse')
+ assert.equal(x.civil.final.crisis.scene,'terms')
 }
 const outcomes=new Set()
 let paths=0
@@ -158,10 +188,9 @@ function explore(g){
  const act=f.choices.length
  assert.equal(g.week-f.start,act*6)
  assert.equal(g.queue[0].act,act)
- assert.equal(!!f.vote,act===2)
- const v=C.forecast(g)
- assert.equal(v.rows.reduce((n,r)=>n+r.total,0),100)
- assert.equal(v.passed,v.yes>=51)
+ assert.equal(!!f.crisis,act===2)
+ assert.ok(!('vote' in f))
+ assert.deepEqual(C.scene(reload(g)),C.scene(g))
  const choices=C.scene(g).options
  assert.ok(choices.length<=3&&choices.filter(o=>!o.why).length>=2)
  if(act===2)assert.equal(new Set(choices.map(o=>o.outcome)).size,choices.length)
@@ -175,13 +204,13 @@ function explore(g){
   explore(x)
  })
 }
-for(const id of [49,51,52,53,54,55,65,66,67]){
+for(const id of [49,51,52,53,54,55,65,66,67,75,76,77,78,79]){
  const g=trial(id)
  if(id===49)assert.ok(C.launch(g))
  if(id>=65)nextAct(g)
  explore(g)
 }
-for(const kind of ['takeover0','takeover1','sovereign0','independent','joint','treaty','nationalized','collapse'])assert.ok(outcomes.has(kind),kind)
+for(const kind of ['takeover0','takeover1','sovereign0','independent','joint','treaty','nationalized','collapse','protocol','credit'])assert.ok(outcomes.has(kind),kind)
 // A normal rival, with no injected project or countdown, must fund and launch its own bid.
 {
  const g=D.fresh(149)

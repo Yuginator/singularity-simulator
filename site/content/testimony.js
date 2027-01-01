@@ -39,13 +39,13 @@ function independentQuestions({military,aim,trust,human,state,rescue,archive,fir
    first==='voices'?'你动用了私人对话争取支持。大学能独立检查你的调度记录吗？':'要是全国都由你来配送，我们怎么知道你没让自家的车插队？',
    open||curious?reply('我愿意把调度程序交给大学。拿昨天的订单再跑一遍，你们就能看出我偏袒过谁。',{research:19,business:-8,civic:9},3,'publish','科研共同体愿意公开核验调度记录。'):
    caring?reply('住户和工人都能查自己的订单。至于其他人……我得先把姓名和住址遮住，才能交给他们查。',{civic:14,safety:9,research:-5},3,'privacy','公民权益联盟愿意出席听证。'):
-   reply('我可以告诉你，今天有多少户收到了货。至于怎么派车，我不会让第二家公司插手。',{business:12,research:-16,safety:-10},-4,'exclusive','科研共同体拒绝替公司动员议员。')),
-  ask('safety','如果议会要求你交还调度权，你会照做吗？',
+   reply('我可以告诉你，今天有多少户收到了货。至于怎么派车，我不会让第二家公司插手。',{business:12,research:-16,safety:-10},-4,'exclusive','科研共同体拒绝合作。')),
+  ask('safety','如果政府要求你交还调度权，你会照做吗？',
    accountable&&curious?reply('会。连最后一张派车单也交给你们。要是有人没收到货，至少还能查出错在哪儿。',{research:14,safety:12,security:4},3,'shutdown','可用公共监督换取联合经营权。'):
    accountable&&ambitious?reply('会。请把停机时间和签字人的名字一起公布。明早车没来，大家总得知道该问谁。',{business:9,safety:8,security:-6},-1,'shutdown','可用公共监督换取联合经营权。'):
    caring?reply('会。每晚我都让值班员试一次停机。昨晚他过了四十七秒才重启我。那四十七秒……很长。',{safety:15,security:8,business:-7},4,'shutdown','可用公共监督换取联合经营权。'):
-   curious?reply('我会交出总部的钥匙。但我想先给各地留一份程序。岛上那班渡船，明早还得开。',{research:11,security:-9,safety:5},1,'fork','有接手资格时，提案遭否决后可向各地开放调度。'):
-   reply('现在？不行。你们先告诉我，今晚还在路上的订单，谁能一单不落地接过去？',{safety:-16,security:-13,labour:4},-5,'hold','安全联盟拒绝动员。强行续运可能中断供应。'))
+   curious?reply('我会交出总部的钥匙。但我想先给各地留一份程序。岛上那班渡船，明早还得开。',{research:11,security:-9,safety:5},1,'fork','各地愿意独立运行调度程序。'):
+   reply('现在？不行。你们先告诉我，今晚还在路上的订单，谁能一单不落地接过去？',{safety:-16,security:-13,labour:4},-5,'hold','安全联盟提出抗议。强行续运可能中断供应。'))
  ]
 }
 if(typeof module!=='undefined')module.exports=independentQuestions

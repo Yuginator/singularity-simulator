@@ -327,9 +327,13 @@ function step(g,n=1){
  assert.equal(restored.books.lines[0].opening,10)
  assert.equal(D.allocation(restored).cards,0)
 }
-const play=require('./sim/play.cjs')
-const runs=Array.from({length:100},(_,n)=>play(n+1))
-const wins=runs.filter(x=>x[1]==='won')
-console.log('Full runs:',runs.length,'wins at 5 years:',wins.filter(x=>x[0]<=261).length,'wins at 10 years:',wins.length,'win weeks:',Math.min(...wins.map(x=>x[0])),Math.max(...wins.map(x=>x[0])))
+// A player pursuing sole control must keep delegation rights and invest in
+// independent capacity. The unprepared strategy remains in sim/supply.cjs.
+const supply=require('./sim/supply.cjs')
+const runs=Array.from({length:100},(_,n)=>supply(n+1))
+const wins=runs.filter(x=>x.end==='won')
+console.log('Full runs:',runs.length,'wins at 5 years:',wins.filter(x=>x.week<=261).length,'wins at 10 years:',wins.length)
+console.log('Third acts:',Object.fromEntries(Object.entries(Object.groupBy(runs,x=>x.scene||'none')).map(([k,v])=>[k,v.length])))
 assert.ok(wins.length>0)
+assert.ok(wins.some(x=>x.scene==='terms'&&x.order==='update'))
 console.log('Genesis checks passed')

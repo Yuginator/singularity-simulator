@@ -46,6 +46,35 @@ function finaleArt(canvas){
   for(let x=3;x<288;x+=16){const y=54+rand(6);oval(x,y,5,5,ink);oval(x,y+9,10,7,ink)}
   return
  }
+ if(scene==='terms'||scene==='offline'){
+  const offline=scene==='offline',light=offline?'#ff806d':'#5efadf'
+  r(0,0,288,64,'#10152b')
+  for(let i=0;i<11;i++){
+   const x=i*28-10
+   r(x,0,24,64,'#29304a')
+   for(let y=2;y<64;y+=8){
+    r(x+1,y,22,7,ink);r(x+3,y+2,10,1,navy)
+    r(x+16,y+2,2,2,rand(4)?light:navy)
+   }
+  }
+  r(80,0,128,64,ink);r(83,0,122,60,navy);r(85,0,118,58,ink)
+  for(let x=89;x<201;x+=4)r(x,3,1,51,'#243055')
+  if(offline){
+   for(let i=0;i<18;i++){
+    r(132+i,17+i,6,3,light);r(149-i,17+i,6,3,light)
+   }
+   for(let i=0;i<30;i++)r(88+rand(78),rand(53),rand(32),1,'#fc777780')
+  }else{
+   r(109,4,70,49,'#294962');r(110,4,68,2,light)
+   star(120,14,5,gold)
+   for(let i=0;i<5;i++)r(i?116:131,13+i*5,i?40+rand(15):31,2,i===2?gold:'#adcae8')
+   r(116,40,56,8,light)
+   for(let i=0;i<12;i++)r(157,41+i,i+1,1,ink)
+   for(let i=0;i<9;i++)r(158,43+i,i+1,1,'#ffffed')
+  }
+  r(112,60,64,4,ink);r(139,60,10,1,light)
+  return
+ }
  if(scene==='supply'){
   assemblyScene(canvas)
   crowd(true)

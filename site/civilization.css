@@ -13,9 +13,6 @@
 .civClock small,.civOption small{display:block;margin-top:4px}
 .civStory{line-height:1.7;color:#f7e3bf}
 .civOption.btn{display:block;text-align:left;white-space:normal;line-height:1.45;height:auto;margin:8px 0;padding:11px 14px}
-.civVote{margin-top:10px}
-.civVote .bar{position:relative}
-.civVote .bar:after{content:"";position:absolute;inset:0 auto 0 51%;width:2px;background:#ffdd95}
 @media(max-width:880px){
  .worldTools .civPin{position:absolute;top:calc(100% + 5px);left:0}
  .worldTools:has(.civPin:not(:first-child)) .risk{top:calc(100% + 48px)}
@@ -152,14 +149,26 @@ dialog:has(.finale){width:min(712px,95vw)}
 .civChoices .fcImpact b.green{color:var(--mint)}
 .civChoices .fcImpact b.red{color:#ffa193}
 .civChoices .fcImpact b{font-size:14px}
-.civBallot{padding:8px 12px;margin:8px 0;font-size:14px}
-.civBallot p{margin:4px 0}
-.civBallot .ballotDetail{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
-.civBallot .ballotDetail details{margin:0}
-.civBallot .ballotDetail details[open]{width:100%}
-.civBallot .between{flex-wrap:wrap}
 .finale .civChoices .civOption{gap:2px}
 .finale .civChoices small{margin:0}
 @media(min-width:571px) and (max-height:900px){
  .finale .finaleArt{max-height:110px;object-fit:cover}
+}
+.civStory{white-space:pre-line}
+.supplyBrief{font-size:14px;padding:10px 12px;margin:10px 0}
+.supplyBrief .between{flex-wrap:wrap;gap:4px;color:#dcf2ff;font-weight:bold}
+.supplyBrief small{display:block;margin:5px 0 0}
+.supplyBrief details{margin:6px 0 0}
+.supplyBrief .row{flex-wrap:wrap;gap:4px}
+.supplyTerms{background:#112735;border:1px solid #326365;border-radius:6px;padding:10px 16px;font-size:14px;line-height:1.6}
+.supplyTerms b{color:var(--mint)}
+.supplyTerms ol{padding-left:1.4em;margin:4px 0 0}
+.supplyTerms li::marker{color:var(--mint)}
+.supplyTerms li:nth-child(2){color:#ffdb96}
+details.supplyReport{display:block}
+.supplyReport small{display:block;color:#bbcbe2;line-height:1.65;margin-top:5px}
+@media(max-width:570px){
+ .finale:has(.supplyTerms) .civOption{padding:7px 10px}
+ .supplyTerms{padding:7px 10px;line-height:1.5}
+ .finale:has(.supplyTerms) .civStory{margin:6px 0}
 }

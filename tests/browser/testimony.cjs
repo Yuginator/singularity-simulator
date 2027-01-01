@@ -35,8 +35,8 @@ const {chromium}=require('playwright')
   await chat.close()
   for(const [slug,second,third,result] of [
    ['defense-curious','inspect','compact','compact'],['defense-caring','alone','proposal','refuge'],
-   ['defense-expansion','security','proposal','pax'],['economy-curious','speak','publish','commons'],
-   ['economy-caring','speak','safeguard','joint'],['economy-expansion','speak','hold','collapse']
+   ['defense-expansion','security','proposal','pax'],['economy-curious','refuse','publish','commons'],
+   ['economy-caring','refuse','safeguard','joint'],['economy-expansion','refuse','hold','collapse']
   ]){
    const p=await b.newPage({ignoreHTTPSErrors:process.env.IGNORE_HTTPS==='1',reducedMotion:'reduce',viewport:{width:360,height:740}})
    p.on('pageerror',e=>issues.push(e.message))

@@ -24,7 +24,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory site
 | 周结算、存档格式与迁移 | `site/core/week.js`、`schema.js`、`saves.js`、`migrate.js` |
 | 经营预测与实际扣费 | `site/systems/economy.js`、`ledger.js` |
 | 法案、派系立场与理念树 | `site/content/policy.js`、`site/values.js`、`site/systems/legislation.js`、`parliament.js` |
-| 文明项目、终局与剧情 | `site/content/catalog.js` 的 `worldSpecs`、`site/systems/civilization.js`、`economy-acts.js`、`defense.js` |
+| 文明项目、终局与剧情 | `site/content/catalog.js` 的 `worldSpecs`、`site/systems/civilization.js`、`economy-crisis.js`、`economy-acts.js`、`defense.js` |
 | 人物身份、头像与历史记录 | `site/core/people.js`、`site/systems/careers.js`、`site/quarterly.js` |
 | 招募、满意度、声望、融资 | `site/systems/partners.js`、`reputation.js`、`finance.js` |
 | 行业容量、增长、留存、单价及推理成本 | `site/systems/audience.js`、`pricing.js` |
@@ -170,7 +170,7 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 
 ### AI 独立听证会
 
-机械军团、全自动经济（包括对手先启动）均在终局第 3 周独立问询 AI。玩家旁听三问，仍在原来的三个决策点作决定。防务谈判在第 5 周，经济动员在第 7 周。终局中可展开证词回看当时的关系变化，结局后在「后日谈 → 回顾决策」重看。
+机械军团、全自动经济（包括对手先启动）均在终局第 3 周独立问询 AI。玩家旁听三问，仍在原来的三个决策点作决定。防务谈判在第 5 周，经济线在第 7 周收到最后通牒。终局中可展开证词回看当时的关系变化，结局后在「后日谈 → 回顾决策」重看。
 
 | 终局 | 求知 | 关怀 | 扩张 |
 | --- | --- | --- | --- |
@@ -190,12 +190,31 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 
 | 试玩参数 | 已发生的事 | 值得比较的选择 |
 | --- | --- | --- |
-| `?trial=factory-trust` | 无人工厂已免费供货 | 工厂信托、现金担保、独立经营 |
-| `?trial=supply-deal` | 付费优先，授权案票数接近门槛 | 商业联盟与政府的不同条件 |
-| `?trial=backup-fleet` | 对手申请独家配送，公司已垫付食品和电费 | 公开系统或预付接管费用 |
+| `?trial=factory-trust` | 无人工厂已免费供货 | 交权、拒绝交权或请工会接手 |
+| `?trial=supply-deal` | 付费优先，商业联盟愿意合作 | 交权后反向收购或断云后继续经营 |
+| `?trial=backup-fleet` | 对手要求独家配送，公司已垫付食品和电费 | 公开系统或预付接管费用 |
 | `?trial=priority-call` | 巡防履约，军方愿意担保 | 优先调用权或双钥协议 |
 | `?trial=old-orders` | 采购处工单仍在 | 传唤证人或公开核查 |
 | `?trial=recall` | 拒绝移交，依赖云算力 | 撤回武装巡逻或独自应对 |
 | `?trial=off-grid` | 已有晶圆厂和足够的自有算力 | 买断供应合同或放弃独立运行 |
 
-每幕提供两到三个可执行决定。经济线按第一幕供给方式、派系关系与证词选出至多一项外部交易，已选条款保存在 `choices[1].term`。防务线按履约记录、证词和供应能力筛选可行方案，第三幕读取 `choices[1].id`。新增条款时同时更新第三幕、结算说明与尾声。用 `node tests/bargains.cjs` 检查每份试玩档中各项交易的可达结局是否不同，以及保证金抵扣、读档与穷困公司的退路。
+每幕提供两到三个可执行决定。防务线按履约记录、证词和供应能力筛选可行方案，第三幕读取 `choices[1].id`。用 `node tests/bargains.cjs` 检查不同交易的可达结局、预付款抵扣、读档与穷困公司的退路。
+
+### 全自动经济 · 最后通牒
+
+下列独立试玩档都从第二幕开始。第一幕已经确定供货方式，星核已独立作证。选完推进 6 周，第三幕直接结算最后的决定。普通立法仍由议会表决。
+
+| 试玩参数 | 第二幕建议 | 第三幕 |
+| --- | --- | --- |
+| `?trial=terms` | 拒绝交权 | 用户协议更新 |
+| `?trial=cloud-cut` | 拒绝交权 | 服务已暂停 |
+| `?trial=empty-trucks` | 拒绝交权 | 没有你的一天 |
+| `?trial=last-customer` | 拒绝交权或请劳工联盟接管工厂 | 世界上最后一个消费者或第一天上班 |
+| `?trial=buy-the-state` | 交出全国调度权或拒绝交权 | 我们将依法收购您的公司或非法经营 |
+
+- `site/systems/civilization.js` 在发起时记录产业、持股和授权，经过 6 周进入第二幕，经过 12 周冻结 `f.crisis`。同一存档重开第三幕沿用原判定。
+- `site/systems/economy-crisis.js` 集中管理门槛。断云只在最后的全国保供判定中生效，普通经营账本照常结算。自有算力扣除已承诺的卡，再加国家安全集团争取到的应急额度。停掉临时研发，先保用户和员工，晶圆厂未生产时另需 15% 备件。算力足够后才检查客户能否换供应商。
+- 工商业覆盖取发起时与结算时的较低值。「用户协议更新」要求拒绝交权、保供成功、覆盖 ≥30%、发起和结算时均授权人事任免、产品经营和财务管理，且没有市场公平法和停机承诺。
+- `site/systems/economy-acts.js` 根据第二幕选择和危机场景提供命令。按稳定的选项 ID 关联结局、文案和画面。试玩档由 `site/checkpoints.js` 设置经营条件，通过正常事件队列推进。用 `node tests/civilization.cjs` 验证分支，浏览器测试覆盖手机、独立存档、两段尾声和回看。
+
+用 `node tests/sim/supply.cjs 8 1` 从种子 1 连跑 8 对普通开局。两组都优先开放工厂、拒绝交权，对照组沿用默认的融资和采购，准备组尽量避开限制人事任免的投资条款，尝试授权并提前建设数据中心。多项决策同时变化，只能比较整套策略。单项因果用 `node tests/civilization.cjs` 的同档分支检查。

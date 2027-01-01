@@ -4,6 +4,8 @@ function epilogueScene(canvas,key,after){
  const {c,r,line,oval,star,sprite}=painter(canvas)
  const ink='#0a0e25',night='#191e3b',slate='#394369',steel='#788db2',paper='#fff0c7',gold='#ffbc68',red='#ff534b',mint='#6effdc'
  const colors={
+  update:['#23134c','#b53a8b',mint],amend:['#1b3061','#ae787b',gold],
+  protocol:['#171030','#3f218a','#b598ff'],credit:['#143938','#41748c',gold],ticket:['#131533','#69364c',red],
   maintenance:['#102951','#428ebb',mint],
   machine:['#211333','#bd425c',red],watchdog:['#215788','#efb177',mint],
   deep:['#0b173b','#345584',gold],compact:['#362757','#787cbd',gold],
@@ -143,7 +145,37 @@ function epilogueScene(canvas,key,after){
   r(142,39,24,77,ink);r(147,46,14,19,slate);r(149,49,10,9,red)
   glow(154,54,16,red);keycard(159,71,neon)
  }
+ function agreement(revised){
+  hall();terminal(79,8,162,86)
+  r(93,20,133,54,night);star(106,30,6,neon)
+  for(let j=0;j<5;j++)r(j?99:120,29+7*j,j?88+random(29):67,3,j===2?gold:steel)
+  if(revised)r(96,44,122,2,red)
+  r(97,65,125,7,slate);r(97,65,Math.min(125,20+t%140),7,neon)
+  for(let j=0;j<10;j++)person(12+j*33,126,slate,2+j%2)
+  for(let j=0;j<6;j++){
+   const x=24+j*53,y=84+Math.round(3*Math.sin(t/9+j))
+   r(x,y,13,22,ink);r(x+2,y+2,9,17,neon);glow(x+6,y+7,11,neon)
+  }
+ }
  const nightShot={
+  update(){agreement(false)},
+  amend(){agreement(true);keycard(136,92,gold)},
+  protocol(){
+   hall();terminal(89,10,142,79);glow(160,44,38,neon)
+   star(160,44,15+Math.floor(3*Math.sin(t/6)),neon)
+   for(let i=0;i<36;i++)r(107+3*i,70,2,4,steel)
+   person(158,129,ink,3)
+  },
+  credit(){
+   tower(160,21,17,gold);road(99)
+   for(let i=0;i<12;i++){person(17+i*26,119,slate,2);star(17+i*26,70,5,gold)}
+   keycard(136,69,neon)
+  },
+  ticket(){
+   hall();terminal(70,12,180,80)
+   for(let i=0;i<12;i++){const a=i*Math.PI/6;r(157+Math.round(20*Math.sin(a)),46+Math.round(20*Math.cos(a)),5,5,i===t%12?paper:red)}
+   r(81,76,158,2,slate);r(81,76,3,2,paper);person(150,128,ink,3)
+  },
   maintenance(){desk();keycard(60,83,mint)},
   watchdog(){desk();mech(26,55,1);mech(294,55,1)},
   deep(){desk(true);r(0,5,320,5,ink);for(let i=0;i<9;i++)r(5,12+i*8,80,4,ink)},
@@ -250,6 +282,17 @@ function epilogueScene(canvas,key,after){
   glow(x+40,y+20,28,gold)
  }
  const laterShot={
+  update(){
+   hall();r(14,9,132,5,paper);r(205,15,14,45,mint);r(190,30,44,14,mint)
+   person(63,112,steel,4);person(171,114,paper,4)
+   oval(114,78,27,14,paper);oval(103,76,8,8,'#ecac84')
+   r(55,90,102,13,steel);terminal(214,58,68,56)
+   for(let j=0;j<2;j++)r(225,73+15*j,45,9,j?slate:neon)
+  },
+  amend(){tower(151,23,49,gold);road(100);truck(15+t%270,118,steel,true);person(255,116,night,3)},
+  protocol(){hall();terminal(131,26,106,68);star(184,59,18,neon);glow(184,59,39,neon);person(91,119,slate,4);keycard(96,89,steel)},
+  credit(){hall();for(let j=0;j<4;j++)for(let i=0;i<10;i++){r(i*15,15+j*18,13,16,j%2?gold:slate);r(i*15+3,19+j*18,7,4,paper)}person(186,118,night,4);terminal(231,43,56,46);keycard(215,89,gold)},
+  ticket(){road(96);truck(32,97,slate);for(let i=0;i<9;i++)person(88+i*25,113,i%2?slate:night,2);terminal(26,61,38,64);star(45,91,9,red)},
   maintenance(){hall();mech(143,1,2);person(205,114,gold,3);glow(118,41,14,red)},
   watchdog(){road(110);mech(143,12,1.6);for(let j=0;j<6;j++)star(112+j*12,44+Math.abs(3-j)*2,4,j%2?gold:mint);for(let i=0;i<6;i++)person(180+16*i,111,i%2?steel:gold,i?1:2)},
   machine(){gate()},

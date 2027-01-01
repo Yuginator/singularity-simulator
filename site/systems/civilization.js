@@ -1,15 +1,14 @@
 // Firm 0 is the player. Everyone races on the same industrial market.
 // Defense shares the irreversible final slot. A public bid is reversible until launch.
-// Race and vote live here. economy-acts.js builds the available choices without
+// Race and settlement live here. economy-acts.js builds the available choices without
 // mutation. Store IDs, never translated titles or button indexes, for branching.
 // resolve() freezes the result consumed by content/epilogues.js. To verify all
 // playable paths run node tests/civilization.cjs from the repo root.
-function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,intent,economic,pricing}){
+function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,POWER,ownership,factions,tree,intent,economic,pricing}){
  const {LAW,IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
  const tiers=[[1,1],[6,2],[15,3]]
  const notice=8,span=12,buildWeeks=24
  const timeline=[0,span/2,span]
- const mobilize=seats=>Math.ceil(seats*.42)
  const testimony=(typeof module!=='undefined'?require('./testimony.js'):IndependentHearing)({tree,IDEA,factions,intent,cap,log})
  const init=g=>g.civil??={progress:[0,...g.foes.map(()=>0)]}
  const name=(g,i)=>i?g.foes[i-1].profile.brand[0]:g.company.name
@@ -50,27 +49,39 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
   return g.end?'本局已结束':g.civil?.final?'终局已开始':g.queue.length?'请先处理当前事件':
    g.cash<0?'资金不足':g.control<=0?'已失去控制权':s.need||(s.ready?'':s.progress<100?'文明进度未满 100%':s.reason)
  }
+ const crisis=(typeof module!=='undefined'?require('./economy-crisis.js'):SupplyCrisis)({
+  PRODUCT:P,POWER,ownership,economic,status,factions,law,LAW
+ })
  function start(g,firm){
   const c=init(g)
-  const shared=!!firm&&(g.foes[firm-1].ethos.active.includes(IDEA.OPEN)||law(g,LAW.INCOME))
-  const s=status(g)
-  const factory=s.factory&&!g.premieres?.some(d=>d.id===P.FACTORY&&d.level===1)
+  const factory=status(g).factory&&!g.premieres?.some(d=>d.id===P.FACTORY&&d.level===1)
   const conversion=factory&&pricing().tier(g.lines[P.FACTORY])?Math.round(economic(g).outputs[MARKET.INDUSTRY].sales*6):0
   // Set the scale of both offers now. Spending in act I cannot cheapen the final buyout.
-  c.final={firm,start:g.week,shared,choices:[],reserve:Math.max(100000,Math.round(g.cash)),
-   assets:{factory,conversion,legion:!!g.lines[P.LEGION].lv,companion:g.lines[P.COMPANION].lv>=2&&g.markets[MARKET.INFORMATION].share>=15,
-    bid:s.stage===3&&s.built&&s.progress>=80,share:g.markets[MARKET.INDUSTRY].share}}
+  c.final={firm,start:g.week,choices:[],reserve:Math.max(100000,Math.round(g.cash)),
+   assets:{...crisis.assets(g),factory,conversion}}
   delete c.bid
   g.queue.push({kind:'civil',act:0})
   log(g,'终局',name(g,firm)+'启动了全自动经济。'+span+' 周后，决定全国供应权的归属。')
  }
- // Numeric 24-week decisions have no equivalent in the new hearing.
- // Retain the company and sponsor, and reopen act I once for unfinished games.
+ // Unfinished pre-crisis finales lack the launch snapshot.
  function resume(g){
   const f=g.civil?.final
-  if(f&&!f.assets&&!g.end){
-   g.queue=g.queue.filter(q=>q.kind!=='civil')
-   start(g,f.firm)
+  if(f&&!defense.active(g)&&f.assets?.reach==null&&!g.end){
+   // Preserve paid supply decisions and published testimony. Replace only
+   // the obsolete ballot, without replaying the first six weeks.
+   if(f.assets&&f.choices[0]?.id){
+    Object.assign(f.assets,crisis.assets(g))
+    f.choices.length=1
+    delete f.vote
+    if(g.week-f.start>=timeline[1]){
+     f.start=g.week-timeline[1]
+     g.queue=g.queue.filter(q=>q.kind!=='civil')
+     g.queue.push({kind:'civil',act:1})
+    }
+   }else{
+    g.queue=g.queue.filter(q=>q.kind!=='civil'&&q.kind!=='testimony')
+    start(g,f.firm)
+   }
   }
  }
  function launch(g){
@@ -88,8 +99,8 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
    if(defense.active(g))return defense.weekly(g)
    const elapsed=g.week-f.start
    if(elapsed>=span&&f.choices.length===2){
-    f.vote=forecast(g)
-    log(g,'终局','全国供给授权案获 '+f.vote.yes+' 票，'+(f.vote.passed?'通过。':'未通过。'))
+    f.crisis=crisis.settle(g)
+    log(g,'终局',economyScene(g).title)
     // Insolvency still takes precedence. No routine event can postpone the last decision.
     g.queue.splice(g.queue[0]?.kind==='bridge'?1:0,0,{kind:'civil',act:2})
    }else if(elapsed>=timeline[1]&&f.choices.length===1)g.queue.push({kind:'civil',act:1})
@@ -119,54 +130,20 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
    if(!first)g.queue.push({kind:'civil',notice:threshold})
   }
  }
- const proposal=g=>{
-  const f=g.civil.final
-  return '授权'+name(g,f.firm)+'独家调度全国的工厂和配送网络，'+(f.shared?'基本物资免费领取。':'优先供应付费客户。')
- }
- // Existing 100-seat parliament. A friendly faction can mobilize its own
- // undecided delegates, never buy the votes of a group fundamentally opposed.
- function forecast(g){
-  const f=g.civil.final
-  if(f.vote)return f.vote
-  const {firm,shared}=f,s=status(g,firm),side=firm?-1:1
-  const positions=shared?{business:-2,labour:2,civic:1,research:1,safety:-1,security:-1}:
-   {business:2,labour:-2,civic:-1,research:0,safety:-1,security:1}
-  const hardship=Math.round(Math.max(0,g.unemployment-10)*(law(g,LAW.INCOME)?.15:.4))
-  const policy=shared?(law(g,LAW.INCOME)?4:0)+(law(g,LAW.RETRAINING)?2:0):-hardship-(law(g,LAW.AUTOMATION)?4:0)
-  const mandate=cap(Math.round((g.support-50)/5),-7,7)
-  // Under the Fair Markets Act a large footprint is evidence against exclusivity.
-  const monopoly=law(g,LAW.FAIRNESS)
-  const access=monopoly?-Math.min(9,Math.round(s.coverage/4)):cap(Math.round(s.coverage/3),0,9)
-  const scrutiny=Math.round((firm?g.foes[firm-1].reg:g.reg)/14)
-  const swing=access+policy-scrutiny+side*(mandate+(f.choices[1]?.votes||0))
-  const {rows}=council.tally(g,{positions},swing)
-  for(const r of rows){
-   // A call for help spends the relationship, but the promised delegates stay.
-   const ally=f.choices[1]?.group===r.id
-   const trust=ally?f.choices[1].trust:r.score
-   if(Math.abs(r.dir)<2||ally){
-    const shift=(Math.abs(r.dir)<2?Math.round(trust*r.total/500):0)+(ally?mobilize(r.total):0)
-    r.yes=cap(r.yes+side*shift,0,r.total)
-   }
-  }
-  const invalid=s.closed?'发起方已停运':s.coverage<1?'发起方的工商业覆盖率低于 1%':''
-  const yes=invalid?0:rows.reduce((n,r)=>n+r.yes,0)
-  return {yes,passed:yes>=51,invalid,rows,monopoly}
- }
  const economyScene=(typeof module!=='undefined'?require('./economy-acts.js'):EconomyActs)({
-  name,status,forecast,factions,armed:defense.armed,mobilize
+  name,crisis,armed:defense.armed
  })
  const scene=g=>defense.active(g)?defense.scene(g):economyScene(g)
  function resolve(g,o){
   const f=g.civil.final
   const kind=o.outcome
-  if(kind==='collapse'||kind==='commons')g.control=0
+  if(['collapse','commons','protocol'].includes(kind))g.control=0
   if(kind==='sovereign'){
    g.reg=100;g.support=cap(g.support-35)
   }
   const won=kind==='takeover'||kind==='sovereign'
-  f.result={kind,yes:f.vote.yes}
-  if(won){g.ending=Number(kind==='takeover'&&(f.firm?f.choices[0].id==='open':f.shared));g.control=0}
+  f.result={kind,scene:f.crisis.scene}
+  if(won)g.ending=Number(o.free===true)
   g.end=won?'won':kind
   g.queue=[]
   log(g,'终局',o.title)
@@ -187,20 +164,16 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
   g.queue.shift()
   if(o.cost)spend(g,o.cost)
   if(o.support)g.support=cap(g.support+o.support)
-  if(o.witness!=null)g.morale[o.witness].value-=o.moraleCost
   if(o.changes)factions.record(g,{week:g.week,type:'lasting',label:o.title,changes:o.changes})
-  if(o.id==='open'){
-   pricing().set(g.lines[P.FACTORY],0,g.week,span+1)
-   if(!f.firm)f.shared=true
-  }
+  if(o.id==='open')pricing().set(g.lines[P.FACTORY],0,g.week,span+1)
   f.choices.push(o)
   if(q.act===2)resolve(g,o)
   else{
-   g.speech=q.act===0?'两周后，我会单独出席国会听证。':'六周后，议会公布结果。'
+   g.speech=q.act===0?'两周后，我会单独出席国会听证。':'六周后，最后一批旧合同到期。'
    log(g,'终局',o.title)
   }
   return true
  }
- return {defense,testimony,init,status,name,leaders,blocked,launch,resume,weekly,scene,answer,forecast,proposal,investment,notice,span,timeline}
+ return {defense,testimony,init,status,name,leaders,blocked,launch,resume,weekly,scene,answer,crisis,investment,notice,span,timeline}
 }
 if(typeof module!=='undefined')module.exports=Civilization

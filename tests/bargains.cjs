@@ -49,10 +49,10 @@ for(const slug of ['factory-trust','supply-deal','backup-fleet','priority-call',
 }
 assert.equal(slots.size,7)
 // A guarantee must cost real money exactly once. A challenger can use the
-// paid amount toward the buyout only after the rival's motion fails.
+// paid amount toward the buyout only after the rival loses cloud service.
 {
  const g=opening(D,70),cost=active(g).find(o=>o.id==='pledge').cost
- const a=choose(restore(g),'speak'),b=choose(restore(g),'pledge')
+ const a=choose(restore(g),'local'),b=choose(restore(g),'pledge')
  const price=x=>active(x).find(o=>o.id==='buyout').cost
  assert.equal(price(a),price(b)+cost)
  assert.equal(b.civil.final.choices[1].cost,cost)
@@ -60,19 +60,16 @@ assert.equal(slots.size,7)
 {
  const g=opening(D,69)
  g.cash=0
- g.team.forEach(k=>g.morale[k].value=0)
  check(g)
- assert.ok(!active(g).some(o=>o.id==='pledge'||o.id==='witness'))
- g.factions.records.push({type:'lasting',week:g.week,changes:Object.fromEntries(D.factions.groups.map(r=>[r.id,-200]))})
- check(g)
- assert.ok(active(g).some(o=>o.id==='release'))
+ assert.deepEqual(active(g).map(o=>o.id),['handoff','refuse'])
+
 }
 console.log('Seven unique trial slots and '+routes+' second-act branches verified')
 // Synthetic decision snapshots, separate from the real 12-week playthroughs.
 // Compare the attainable outcome sets at the same verdict, even when the
 // treasury is empty or every bloc except one has become hostile.
 let snapshots=0
-for(const trial of trials.entries.filter(t=>t.bargain)){
+for(const trial of trials.entries.filter(t=>t.bargain||t.crisis)){
  const base=opening(D,trial.id)
  for(const cash of [0,4000000])for(const score of [-200,0,200])for(const available of [false,true])for(const selected of D.factions.groups){
   const g=structuredClone(base),f=g.civil.final,defense=C.defense.active(g)
@@ -80,14 +77,14 @@ for(const trial of trials.entries.filter(t=>t.bargain)){
   const changes=Object.fromEntries(D.factions.groups.map(r=>[r.id,r===selected?score:-score]))
   g.factions.records.push({type:'lasting',week:g.week,changes})
   if(defense)Object.assign(f.assets,{self:available?8000:0,fab:available,evidence:selected.id==='research'?'public':f.assets.evidence})
-  else f.assets.bid=available
+  else {f.assets.bid=available;g.cloud=available?0:g.cards}
   check(g)
   snapshots++
   const results=new Set()
   for(const deal of active(g)){
    const x=structuredClone(g)
    x.civil.final.choices.push(deal)
-   if(!defense)x.civil.final.vote={yes:available?53:46,passed:available}
+   if(!defense)x.civil.final.crisis=C.crisis.settle(x)
    check(x)
    snapshots++
    const outcomes=active(x).map(o=>o.outcome)

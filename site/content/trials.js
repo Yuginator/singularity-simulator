@@ -57,7 +57,7 @@ const Trials=(()=>{
   {id:52, slug:'abundance', page:0, title:'全民供给'},
   {id:53, slug:'kingmakers', page:0, title:'商业联盟'},
   {id:54, slug:'legion', page:0, title:'机械军团'},
-  {id:55, slug:'counterbid', page:0, title:'逆转裁决'},
+  {id:55, slug:'counterbid', page:0, title:'接手订单'},
   {id:56, slug:'defense', page:0, title:'首份防务合同', defense:true, panel:'defense'},
   {id:57, slug:'guardian', page:0, title:'救援与监督', defense:true, panel:'defense'},
   {id:58, slug:'pentagon', page:0, title:'军方的承诺', defense:true},
@@ -71,12 +71,17 @@ const Trials=(()=>{
   {id:66, slug:'economy-caring', page:0, title:'经济 · 关怀', testimony:true},
   {id:67, slug:'economy-expansion', page:0, title:'经济 · 扩张', testimony:true},
   {id:68, slug:'factory-trust', page:0, title:'工厂归谁', bargain:'全自动经济'},
-  {id:69, slug:'supply-deal', page:0, title:'大客户的条件', bargain:'全自动经济'},
-  {id:70, slug:'backup-fleet', page:0, title:'挑战独家授权', bargain:'全自动经济'},
+  {id:69, slug:'supply-deal', page:0, title:'商业联盟的支持', bargain:'全自动经济'},
+  {id:70, slug:'backup-fleet', page:0, title:'全国备用车队', bargain:'全自动经济'},
   {id:71, slug:'priority-call', page:0, title:'军方的条件', bargain:'机械军团'},
   {id:72, slug:'old-orders', page:0, title:'证人与工单', bargain:'机械军团'},
   {id:73, slug:'recall', page:0, title:'撤回巡逻队', bargain:'机械军团'},
   {id:74, slug:'off-grid', page:0, title:'独立供给', bargain:'机械军团'},
+  {id:75, slug:'terms', page:0, title:'星核全权经营', crisis:true},
+  {id:76, slug:'cloud-cut', page:0, title:'租来的帝国', crisis:true},
+  {id:77, slug:'last-customer', page:0, title:'免费的面包', crisis:true},
+  {id:78, slug:'buy-the-state', page:0, title:'财政部来电', crisis:true},
+  {id:79, slug:'empty-trucks', page:0, title:'自建机房，小市场', crisis:true},
  ]
  const aliases=new Map([['god','singularity'],['rivalry','prices']])
  const find=slug=>entries.find(e=>e.slug===(aliases.get(slug)??slug))

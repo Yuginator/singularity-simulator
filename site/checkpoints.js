@@ -156,7 +156,7 @@ function economyTrial(D,trial){
  if(trial>=50)C.weekly(g)
  return g
 }
-// Play the opening acts through the normal queue so cash, votes and history agree.
+// Play the opening acts through the normal queue so cash, testimony and history agree.
 function finaleTrial(D,id){
  const C=D.civilization,P=D.PRODUCT,g=economyTrial(D,id===55?51:49)
  const remembered=(label,changes)=>D.factions.record(g,{week:g.week-12,type:'lasting',label,changes})
@@ -187,7 +187,7 @@ function finaleTrial(D,id){
   if(!q){if(!D.tick(g))break;continue}
   if(q.kind==='civil'){
    if(q.act===act)return g
-   const key=q.act===0?'contracts':id===55?'pledge':'speak'
+   const key=q.act===0?'contracts':id===55?'pledge':'refuse'
    if(!D.choose(g,C.scene(g).options.findIndex(o=>o.id===key)))break
   }else if(![0,1,2,3].some(k=>D.choose(g,k)))break
  }
@@ -255,7 +255,7 @@ function testimonyTrial(D,id){
  const g=military?defenseTrial(D,58,will):economyTrial(D,49)
  if(!military){
   g.will=will
-  g.support=35 // The vote can swing on testimony and the player's next move.
+  g.support=35
   if(!D.civilization.launch(g))throw Error('无法启动供给听证')
  }
  const opening=military?'refuse':'contracts'
@@ -282,7 +282,38 @@ function bargainTrial(D,id){
  }
  throw Error('无法进入第二幕 '+id)
 }
+// Same ultimatum, different businesses. Advance through the real hearing and
+// leave the government response to the player. No crisis result is injected.
+function supplyTrial(D,id){
+ const g=economyTrial(D,49),p=D.PRODUCT,market=g.markets[D.MARKET.INDUSTRY]
+ const platform=id===75,cloud=id===76,free=id===77
+ const share=platform?78:id===79?5:45
+ market.others=market.others.map(v=>v*(100-share)/(100-market.share))
+ market.share=share
+ g.will=platform?[2,3,18]:[12,3,4]
+ g.cash=2400000
+ if(platform){
+  for(const i of [D.POWER.STAFF,D.POWER.FINANCE,D.POWER.PRODUCT])g.rights[i]=true
+  g.lines[p.CHIP].lv=g.lines[p.FAB].lv=1
+  D.discover(g,true)
+ }
+ if(cloud){
+  g.cloud=g.cards-24
+ }
+ if(free)g.unemployment=38
+ const changes=free?{labour:90,civic:50}:platform?{business:45}:cloud?{security:-55}:id===79?{business:-70}:{business:35}
+ D.factions.record(g,{week:g.week-18,type:'lasting',label:free?'免费供应计划':cloud?'拒绝政府采购':id===79?'企业客户解约':'企业长期供货协议',changes})
+ if(!D.civilization.launch(g))throw Error('无法启动经济危机')
+ const first=free?'open':'contracts'
+ if(!D.choose(g,D.civilization.scene(g).options.findIndex(o=>o.id===first)))throw Error('未完成供给决策')
+ for(let i=0;i<50&&!g.end;i++){
+  if(g.queue[0]?.kind==='civil'&&g.queue[0].act===1)return g
+  if(!(g.queue.length?D.choose(g,0):D.tick(g)))break
+ }
+ throw Error('无法进入最后通牒 '+id)
+}
 function initialCompany(D,trial){
+ if(trial>=75&&trial<=79)return supplyTrial(D,trial)
  if(trial>=68&&trial<=74)return bargainTrial(D,trial)
  if(trial>=62&&trial<=67)return testimonyTrial(D,trial)
  if(trial>=56&&trial<=61)return defenseTrial(D,trial)
