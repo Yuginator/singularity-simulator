@@ -65,3 +65,11 @@ dialog:has(.resourceDesk){width:min(800px,95%)}
  .resourceDesk .supplyOrder,.resourceDesk #dispatchPolicy{padding-top:6px;margin-top:9px}
 }
 .workPlan button[hidden]{display:none}
+#termQuote{padding:8px 12px;margin:10px 0;border:1px solid #426f7c;border-radius:6px;background:#172f40}
+#termQuote .between{margin:0 0 4px;flex-wrap:wrap;color:var(--mint)}
+#termQuote strong{font-size:13px}
+#leasePrice{font-size:13px;color:var(--muted)}
+#leaseBox small{display:block;line-height:1.5}
+#leaseBox .row{flex-wrap:wrap;gap:4px}
+#leaseBox small+button{margin-top:10px}
+@media(max-width:400px){#leaseBox .policyRow span{font-size:12px}}
