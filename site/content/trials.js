@@ -88,6 +88,13 @@ const Trials=(()=>{
   {id:83, slug:'on-hold', page:0, title:'服务已暂停', curtain:true},
   {id:84, slug:'dividend', page:0, title:'工厂交接日', curtain:true},
   {id:85, slug:'white-house', page:0, title:'白宫停电', curtain:true},
+  {id:86, slug:'red-phone', page:0, title:'五角大楼的密约', command:true},
+  {id:87, slug:'salute', page:0, title:'断云之夜', command:true},
+  {id:88, slug:'first-light', page:0, title:'瞄准镜朝上', command:true},
+  {id:89, slug:'second-signature', page:0, title:'名单上的她', command:true},
+  {id:90, slug:'lifeline', page:0, title:'河对岸的求救信号', command:true},
+  {id:91, slug:'last-badge', page:0, title:'最后一张门禁卡', command:true},
+  {id:92, slug:'two-keys', page:0, title:'另一位统帅', command:true},
  ]
  const aliases=new Map([['god','singularity'],['rivalry','prices']])
  const find=slug=>entries.find(e=>e.slug===(aliases.get(slug)??slug))

@@ -35,6 +35,7 @@ function settle(g){
   assert.ok(D.tick(copy))
  }
  assert.equal(d.status(copy).mode,'patrol')
+ assert.deepEqual(copy.factions.stories.defense.receipt,{paid:pay*16,cards,week:g.week+15})
  assert.ok(!D.factions.contract(copy)&&!D.factions.bid(copy))
  assert.equal(D.factions.reserved(copy),0)
  assert.equal(copy.factions.journal.filter(e=>e.paid===pay*16).length,1)
@@ -76,6 +77,9 @@ function walk(g){
   const saved=load(g)
   const ep=film(saved)
   assert.equal(ep.shots.length,2)
+  assert.ok(ep.records.some(text=>text.includes('启动时的防务方针')))
+  assert.doesNotMatch(JSON.stringify(ep),/undefined|NaN/)
+  assert.ok(saved.civil.final.backing.some(r=>r.id==='security'&&Number.isFinite(r.from)))
   assert.deepEqual(film(g),ep)
   assert.ok(!D.tick(saved))
   assert.ok(!D.choose(saved,0))
@@ -115,3 +119,31 @@ care.civil.final.assets.aim=1
 walk(care)
 for(const key of ['machine','watchdog','refuge','pax','lab','deep','maintenance','seized','compact'])assert.ok(endings.has(key),key)
 console.log('Defense contracts, handover, save/reload and '+paths+' paths, '+endings.size+' outcomes passed')
+
+// Last-order trial slots reach all nine outcomes through normal settlement.
+const routes=new Set()
+for(let id=86;id<=92;id++){
+ const start=trial(id)
+ assert.equal(start.queue[0].act,2)
+ const f=start.civil.final
+ assert.equal(start.week-f.start,8)
+ for(const [i,option] of d.scene(start).options.entries()){
+  const g=load(start)
+  assert.ok(D.choose(g,i))
+  settle(g)
+  const ep=film(g)
+  assert.equal(ep.key,option.outcome)
+  routes.add(ep.key)
+  assert.ok(g.civil.final.backing.some(r=>r.id==='security'))
+  if(id===89&&ep.key==='watchdog')assert.match(ep.shots[0][2],/封存的货单/)
+  if(id===87&&ep.key==='machine')assert.match(ep.shots[0][2],/买断供应合同/)
+  if(id===92&&ep.key==='watchdog')assert.match(ep.shots[0][2],/和平主义/)
+  // Subsequent changes to current relations cannot rewrite the signed deal.
+  D.factions.record(g,{week:g.week,label:'事后',type:'lasting',changes:{security:-100}})
+  assert.deepEqual(film(g),ep)
+  delete g.civil.final.backing
+  delete g.civil.final.assets.ideas
+  assert.doesNotMatch(JSON.stringify(film(g)),/undefined|NaN/)
+ }
+}
+assert.deepEqual(routes,endings)

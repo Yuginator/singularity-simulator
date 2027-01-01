@@ -6,11 +6,12 @@ function Defense({PRODUCT:P,tree,factions,economic,intent,log,init,spend,cap}){
  const timeline=[0,4,8],span=12
  const active=g=>g.civil?.final?.route==='defense'
  const pairs=[[A.PEACE,A.NEUTRAL],[A.HUMAN_COMMAND,A.AUTO_DEFENSE],[A.STATE,A.AUTONOMOUS]]
+ const doctrines=g=>pairs.map(pair=>pair.find(i=>tree.has(g,i)))
  const record=g=>g.factions?.stories?.defense
  const armed=g=>record(g)?.completed==='patrol'&&[A.NEUTRAL,A.AUTO_DEFENSE,A.AUTONOMOUS].every(id=>tree.has(g,id))
  function status(g){
   const run=record(g),built=!!g.lines[P.LEGION].lv
-  const ideas=pairs.map(pair=>pair.find(i=>tree.has(g,i)))
+  const ideas=doctrines(g)
   const coverage=g.lines[P.DEFENSE].lv?100*economic(g).social.coverage[P.DEFENSE]:0
   const progress=g.civil?.defense||0
   const delivering=g.factions?.contract?.id==='defense'
@@ -37,7 +38,7 @@ function Defense({PRODUCT:P,tree,factions,economic,intent,log,init,spend,cap}){
   if(blocked(g))return false
   const c=init(g),logistics=g.factions.stories.logistics
   // Freeze prerequisites before act I. Delivery during the crisis cannot unlock a new offer.
-  const assets={armed:armed(g),company:tree.has(g,A.AUTONOMOUS),human:tree.has(g,A.HUMAN_COMMAND),
+  const assets={ideas:doctrines(g),armed:armed(g),company:tree.has(g,A.AUTONOMOUS),human:tree.has(g,A.HUMAN_COMMAND),
    mode:record(g).completed,evidence:logistics?.evidence,delivered:!!logistics?.completed,
    ...supply(g),trust:g.skills[4],aim:intent(g)}
   c.final={route:'defense',start:g.week,assets,choices:[],reserve:Math.round(g.cash)}
@@ -135,6 +136,13 @@ function Defense({PRODUCT:P,tree,factions,economic,intent,log,init,spend,cap}){
   g.queue.shift()
   if(o.cost)spend(g,o.cost)
   if(o.support)g.support=cap(g.support+o.support)
+  // Store the actual political price at signing, before further weekly drift.
+  if(q.act===1){
+   f.backing=factions.overview(g).filter(r=>r.id==='security'||o.changes?.[r.id]).map(r=>{
+    const next=factions.relation(r.records,o.changes?.[r.id]||0)
+    return {id:r.id,from:r.score,to:next.score,stance:r.stance}
+   })
+  }
   if(o.changes)factions.record(g,{week:g.week,type:'lasting',label:o.title,changes:o.changes})
   f.choices.push(o)
   log(g,'终局',o.title)

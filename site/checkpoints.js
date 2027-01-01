@@ -331,7 +331,29 @@ function curtainTrial(D,trial){
  }
  throw Error('未进入最后决定')
 }
+// Stop before the final order. The same four weeks of handover still follow.
+const commandScenarios={
+ 86:[58,'security'],87:[59,'isolate'],88:[60,'inspect'],89:[60,'evidence'],
+ 90:[63,'civilian'],91:[61,'alone'],92:[57,'safety']
+}
+function commandTrial(D,trial){
+ const [base,backer]=commandScenarios[trial]
+ const g=base===63?testimonyTrial(D,base):defenseTrial(D,base)
+ const d=D.civilization.defense
+ if(!d.active(g)&&!d.launch(g))throw Error(d.blocked(g))
+ for(let step=0;step<60&&!g.end;step++){
+  const q=g.queue[0]
+  if(!q){if(!D.tick(g))break;continue}
+  if(q.kind==='civil'&&!q.notice){
+   if(q.act===2)return g
+   const id=q.act===1?backer:base===57?'joint':'refuse'
+   if(!D.choose(g,d.scene(g).options.findIndex(o=>o.id===id)))break
+  }else if(![0,1,2,3].some(k=>D.choose(g,k)))break
+ }
+ throw Error('无法进入军团第三幕 '+trial)
+}
 function initialCompany(D,trial){
+ if(commandScenarios[trial])return commandTrial(D,trial)
  if(trial>=80&&trial<=85)return curtainTrial(D,trial)
  if(trial>=75&&trial<=79)return supplyTrial(D,trial)
  if(trial>=68&&trial<=74)return bargainTrial(D,trial)

@@ -139,6 +139,7 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
   const story=stories.find(s=>s.id===deal.id)
   const run=g.factions.stories[deal.id]
   if(run)run.completed=deal.mode||true
+  if(run&&deal.id==='defense')run.receipt={week:g.week,paid:deal.received,cards:deal.cards}
   journal(g,story,story.title+'到期，算力已归还',deal.received)
   delete g.factions.contract
  }

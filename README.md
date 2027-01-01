@@ -166,11 +166,27 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 | `?trial=dossier` | 第二幕，持有采购处工单原件 |
 | `?trial=ultimatum` | 第二幕，缺乏担保且依赖云卡 |
 
-合同写在 `site/content/faction-stories.js`，理念在 `site/values.js`，进度、选择与结算在 `site/systems/defense.js`。界面由 `site/ui/defense.js` 读取同一组条件。新增结局需同步更新 `site/content/defense-epilogues.js` 和 `site/scenes/epilogue.js`。分支与读档测试见 `tests/defense.cjs`，桌面和手机试玩见 `tests/browser/defense.cjs`。
+合同写在 `site/content/faction-stories.js`，理念在 `site/values.js`，进度、选择与结算在 `site/systems/defense.js`。界面由 `site/ui/defense.js` 读取同一组条件。新增结局需同步更新 `site/content/defense-epilogues.js`、`site/content/settlements.js` 和 `site/scenes/legion-cinema.js`。分支与读档测试见 `tests/defense.cjs`，桌面和手机试玩见 `tests/browser/defense.cjs`。
+
+### 机械军团 · 最后命令
+
+这组独立存档从第 9 周开始。确认最终命令后再推进 4 周。按「后日谈 → 本局足迹与决策」查看合同、方针、派系变化、三幕选择和听证记录。
+
+| 试玩档 | 已达成的交易 |
+| --- | --- |
+| `?trial=red-phone` | 接受军方担保，可签秘密协定、拒绝最后通牒或批准永久停战 |
+| `?trial=salute` | 买断合同，靠晶圆厂和自建机房独立运行 |
+| `?trial=first-light` | 公开出动记录，科研共同体已完成核查 |
+| `?trial=second-signature` | 交出封存的货单，启动独立调查 |
+| `?trial=lifeline` | 公民监督，星核提出跨境救援 |
+| `?trial=last-badge` | 拒绝交权，无人担保 |
+| `?trial=two-keys` | 应急救援出身，安全联盟保管密钥 |
+
+`site/systems/factions.js` 在防务合同履约时记录实际回款和归还的算力。`site/systems/defense.js` 在启动时保留三项方针，在第二幕保存交易当时的相关派系分数。旧存档缺少的记录不展示。试玩档预设履约背景，通过正常决策队列推进到第三幕。用 `tests/browser/legion-cinema.cjs` 检查交接和刷新，用 `tests/browser/epilogue.cjs` 检查所有镜头。
 
 ### AI 独立听证会
 
-机械军团、全自动经济（包括对手先启动）均在终局第 3 周独立问询 AI。玩家旁听三问，仍在原来的三个决策点作决定。防务谈判在第 5 周，经济线在第 7 周收到最后通牒。终局中可展开证词回看当时的关系变化，结局后在「后日谈 → 回顾决策」重看。
+机械军团、全自动经济（包括对手先启动）均在终局第 3 周独立问询 AI。玩家旁听三问，仍在原来的三个决策点作决定。防务谈判在第 5 周，经济线在第 7 周收到最后通牒。终局中可展开证词回看当时的关系变化，结局后在「后日谈 → 本局足迹与决策」重看。
 
 | 终局 | 求知 | 关怀 | 扩张 |
 | --- | --- | --- | --- |

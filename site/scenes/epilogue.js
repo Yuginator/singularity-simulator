@@ -130,21 +130,6 @@ function epilogueScene(canvas,key,after,script){
   r(26,86,268,37,ink);r(26,86,268,3,gold);r(30,90,260,6,slate)
   keycard(two?99:136,79,neon);if(two)keycard(173,79,mint)
  }
- function dock(daylight){
-  r(0,81,320,47,'#102741')
-  for(let j=0;j<46;j++)r((random(320)+t)%320,83+random(45),5+random(13),1,j%5?slate:neon)
-  const x=daylight?52:(t%225)-20
-  r(x,74,106,11,ink);r(x+6,85,94,5,red);r(x+19,62,34,12,steel)
-  for(let i=0;i<4;i++)person(x+58+11*i,74,gold)
-  r(215,84,105,9,ink);r(220,92,6,36,ink);r(301,92,6,36,ink)
-  if(daylight)for(let i=0;i<6;i++)person(225+16*i,84,i%2?mint:gold)
-  else mech(268,22,1)
- }
- function gate(){
-  road(103);mech(72,13,1.6);person(213,113,gold,3)
-  r(142,39,24,77,ink);r(147,46,14,19,slate);r(149,49,10,9,red)
-  glow(154,54,16,red);keycard(159,71,neon)
- }
  const nightShot={
   jobs(){
    road(110)
@@ -175,16 +160,6 @@ function epilogueScene(canvas,key,after,script){
    for(let i=0;i<12;i++){const a=i*Math.PI/6;r(157+Math.round(20*Math.sin(a)),46+Math.round(20*Math.cos(a)),5,5,i===t%12?paper:red)}
    r(81,76,158,2,slate);r(81,76,3,2,paper);person(150,128,ink,3)
   },
-  maintenance(){desk();keycard(60,83,mint)},
-  watchdog(){desk();mech(26,55,1);mech(294,55,1)},
-  deep(){desk(true);r(0,5,320,5,ink);for(let i=0;i<9;i++)r(5,12+i*8,80,4,ink)},
-  compact(){desk(true)},
-  machine(){road(98);for(let i=0;i<7;i++)mech(23+46*i,51,.9);mech(160,1,2)},
-  pax(){broadcast();mech(50,38,1.3);mech(270,38,1.3)},
-  seized(){hall();r(30,70,260,52,ink);for(let i=0;i<4;i++)terminal(37+64*i,38,55,49);keycard(132,89,red)},
-  refuge(){dock(false)},
-  lab(){for(let x=26;x<310;x+=52){line(x,95,x+26,54,steel,5);line(x+12,45,x+40,63,neon,4);glow(x+26,54,14,neon)}},
-
   empire(){
     tower(160,20,24,neon)
     for(const x of [24,81,239,296]){tower(x,52,10,neon);line(x,36,160,42,neon)}
@@ -298,16 +273,6 @@ function epilogueScene(canvas,key,after,script){
    for(let i=0;i<5;i++){r(211+12*i,74,8,14,paper);r(211+12*i,78,8,5,steel)}
   },
   amend(){tower(151,23,49,gold);road(100);truck(15+t%270,118,steel,true);person(255,116,night,3)},
-  maintenance(){hall();mech(143,1,2);person(205,114,gold,3);glow(118,41,14,red)},
-  watchdog(){road(110);mech(143,12,1.6);for(let j=0;j<6;j++)star(112+j*12,44+Math.abs(3-j)*2,4,j%2?gold:mint);for(let i=0;i<6;i++)person(180+16*i,111,i%2?steel:gold,i?1:2)},
-  machine(){gate()},
-  seized(){gate();person(275,110,steel,2)},
-  deep(){hall();terminal(117,12,86,57);star(160,40,17,gold);glow(160,40,32,gold);r(62,76,196,38,ink);r(62,76,196,4,gold);person(158,126,slate,3)},
-  compact(){road(102);mech(57,36,1.2);for(let j=0;j<12;j++){const x=166+j*13;person(x,114,j%3?slate:steel);if(j%3===0){r(x,86,1,19,ink);r(x-9,78,19,11,paper)}}},
-  pax(){road(108);for(const x of [27,95,225,293])mech(x,44,1);for(let i=0;i<4;i++)person(132+i*19,119,steel)},
-  refuge(){dock(true)},
-  lab(){oval(166,42,35,35,slate);oval(159,39,32,32,ink);glow(194,41,28,mint);for(let i=0;i<9;i++)person(70+i*22,118,i%2?steel:slate)},
-
   treaty(){
     hall();r(36,80,248,41,ink);r(36,80,248,3,gold)
     for(const x of [55,102,149,196,243]){person(x,78,night,2);r(x-11,90,22,7,paper)}
@@ -361,10 +326,12 @@ function epilogueScene(canvas,key,after,script){
   },
  }
  const fallback=after?laterShot:nightShot
- const shot=script&&supplyCinema(script,after,{c,r,line,oval,star,person,random,glow,mech,road,truck,ink,night,slate,steel,paper,gold,mint,red})||fallback[script]||fallback[key]
+ const palette={c,r,line,oval,star,person,random,glow,mech,road,truck,ink,night,slate,steel,paper,gold,mint,red}
+ const legion=!script&&legionCinema(key,after,palette)
+ const shot=legion||script&&supplyCinema(script,after,palette)||fallback[script]||fallback[key]
  function paint(frame){
   t=Math.floor(frame/3);seed=11
-  city()
+  if(!legion||frame===0)city()
   shot(t)
   for(let i=0;i<18;i++){
    const x=random(320),y=(random(128)+128-t%128)%128
