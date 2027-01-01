@@ -53,7 +53,8 @@ function defenseEvent(q){
  const choices=o.options.map((x,k)=>{
   const shifts=Object.entries(x.changes||{}).map(([id,n])=>{
    const p=groups.find(r=>r.id===id)
-   return '<span class="fcImpact">'+factionMark(id,20)+p.name+' '+relationShift(p,n)+'</span>'
+   const next=D.factions.relation(p.records,n),delta=next.score-p.score
+   return '<span class="fcImpact">'+factionMark(id,20)+p.name+' <b class="'+factionTone(delta)+'">'+factionSigned(delta)+(next.stance!==p.stance?' 转为'+next.stance:'')+'</b></span>'
   }).join('')
   const delta=x.support?'　公众支持 '+factionSigned(x.support):''
   return B('answer '+k,pair('<b>'+x.title+'</b>',x.cost?money(-x.cost):'›')+
@@ -61,7 +62,7 @@ function defenseEvent(q){
  }).join('')
  popup(['第一幕','第二幕','第三幕'][q.act]+' · '+o.title,
   '<div class="finale">'+defenseClock()+finalePicture(['hearing','nationalized','crisis'][q.act])+
-  '<p class="civStory">'+o.story+'</p><p class="civQuote"><b>'+g.name+'</b>　“'+o.quote+'”</p>'+
-  (q.act?civilRecord():noteLine('第 3 周，'+g.name+'将独立作证。你无法替它回答。'))+pair('<b>'+(a.mode==='patrol'?'基地巡防':'应急救援')+' · 已履约</b>','现金 '+money(g.cash),'civHeading')+
-  '<div class="civChoices">'+choices+'</div></div>',true)
+  previousDeal(g.civil.final)+'<p class="civStory">'+o.story+'</p><p class="civQuote"><b>'+g.name+'</b>　“'+o.quote+'”</p>'+
+  (q.act?'':noteLine('第 3 周，'+g.name+'将独立作证。你无法替它回答。'))+pair('<b>'+(a.mode==='patrol'?'基地巡防':'应急救援')+' · 已履约</b>','现金 '+money(g.cash),'civHeading')+
+  '<div class="civChoices">'+choices+'</div>'+transcript()+'</div>',true)
 }

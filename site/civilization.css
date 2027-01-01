@@ -148,3 +148,18 @@ dialog:has(.finale){width:min(712px,95vw)}
  .skyline:has(.racePin:not(:first-child)) .industry{top:119px}
  .skyline:has(.racePin:not(:first-child)):has(.risk) .industry{top:157px}
 }
+.civDeal{display:flex;align-items:center;gap:7px;color:var(--mint);font-size:14px;margin-top:10px}
+.civChoices .fcImpact b.green{color:var(--mint)}
+.civChoices .fcImpact b.red{color:#ffa193}
+.civChoices .fcImpact b{font-size:14px}
+.civBallot{padding:8px 12px;margin:8px 0;font-size:14px}
+.civBallot p{margin:4px 0}
+.civBallot .ballotDetail{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.civBallot .ballotDetail details{margin:0}
+.civBallot .ballotDetail details[open]{width:100%}
+.civBallot .between{flex-wrap:wrap}
+.finale .civChoices .civOption{gap:2px}
+.finale .civChoices small{margin:0}
+@media(min-width:571px) and (max-height:900px){
+ .finale .finaleArt{max-height:110px;object-fit:cover}
+}

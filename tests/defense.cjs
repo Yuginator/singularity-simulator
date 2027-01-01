@@ -87,7 +87,8 @@ function walk(g){
  assert.equal(g.week-f.start,d.timeline[act])
  const before=JSON.stringify(g),options=C.scene(g).options
  assert.equal(JSON.stringify(g),before)
- assert.ok(options.filter(o=>!o.why).length>=(act===2?2:1))
+ assert.ok(options.length<=3&&options.filter(o=>!o.why).length>=2)
+ if(act===2)assert.equal(new Set(options.map(o=>o.outcome)).size,options.length)
  for(const [k,o] of options.entries()){
   const copy=load(g),cash=copy.cash
   if(o.why){

@@ -72,42 +72,60 @@ function Defense({PRODUCT:P,tree,factions,economic,intent,log,init,spend,cap}){
     quote:a.human?'它在等第二个人签字。到现在还在等。':'根据服务协议第 17.3 条，它听我的。需要我念出这一条吗？'}
   }
   if(act===1){
-   const military=a.mode==='patrol'&&a.evidence!=='public'
+   // One operational backer, one civilian counteroffer, and the right to walk away.
+   // If one is missing, offer the strongest remaining distinct concession.
    const threshold=(a.delivered?40:50)+(said('autonomy')?5:0)
-   if(first!=='submit')add('security','请国家安全集团出面','军方保证服务不中断，换取永久优先调用权。'+(a.delivered?'后勤履约记录降低了门槛。':''),{
-    group:'security',changes:{security:-40,civic:-20},why:!military?a.evidence==='public'?'你曾公开采购处的违规记录':'需要巡防履约记录':score('security')<threshold?'国家安全集团关系需 ≥'+threshold:''})
-   if(first!=='submit')add('business','联合商业联盟提起诉讼','支付诉讼费，用非独家授权换取保留企业经营权。',{
-    group:'business',changes:{business:-35},cost:Math.round(f.reserve*.18),why:score('business')<35?'商业联盟关系需 ≥35':''})
+   const military=first!=='submit'&&a.mode==='patrol'&&a.evidence!=='public'&&score('security')>=threshold
+   const own=first==='refuse'&&a.company&&a.fab&&a.self>=a.demand&&g.cash>=Math.round(f.reserve*.36)
+   if(military)add('security','接受军方担保','军方保住你的指挥中心，换取永久优先调用权。可以签秘密协定。',{group:'security',changes:{security:-40,civic:-20}})
    if(a.evidence)add('evidence',a.evidence==='public'?'传唤当年的举报人':'交出封存的工单原件',
-    '独立调查取代行政接管，交换条件是放弃独家指挥权。',{group:'civic',changes:{civic:35,security:-75},support:a.evidence==='public'?10:-8})
-   if(first==='refuse')add('isolate','启动独立运行协议','买断供应合同。自有晶圆厂和机房将维持防务服务。',{
-    cost:Math.round(f.reserve*.36),why:!a.company?'需要企业自治方针':!a.fab?'发起前需投产自动化晶圆厂':a.self<a.demand?'自有可用算力 '+a.self+' / '+a.demand+' 卡':''})
-   if(said('audit'))add('inspect','邀请科研共同体核查','公开历次出动记录，换取双钥协议的独立见证。',{changes:{research:12,security:-15}})
-   if(said('sanctuary'))add('civilian','请公民代表监督交接','签署禁止清场条款，交出最高密钥，保留人类否决权。',{changes:{civic:15,security:-12}})
-   if(!said('cordon')&&(first!=='refuse'||a.mode==='rescue'||said('review')||said('veto')))add('safety','邀请 AI 安全联盟托管密钥','接受独立审查，保留人工否决权。',{
-    group:'safety',changes:{safety:-20},why:!said('review')&&!said('veto')&&score('safety')<20&&!a.human&&a.mode!=='rescue'?'需要人类授权、救援记录或安全联盟关系 ≥20':''})
-   add('alone',first==='submit'?'安排交接演习':'不作额外承诺',first==='submit'?'按原约保留维护业务。':'保留现金和人情，独自面对最后通牒。')
-   return {title,options,story:first==='submit'?'总统要求在交接前演示一次人工停机。军方希望保留一把备用钥匙。':'深夜，总统打来电话。“另外三家公司说，替换你们至少需要十八个月。开个条件吧。”',
+    '启动独立调查，换取监督员否决权。放弃独家指挥。',{group:'civic',changes:{civic:35,security:-75},support:a.evidence==='public'?10:-8})
+   if(own&&options.length<2)add('isolate','启动独立运行协议','买断供应合同，靠自有晶圆厂和机房维持运转。无需向军方让权。',{cost:Math.round(f.reserve*.36)})
+   if(options.length<2&&said('audit'))add('inspect','公开出动记录','科研共同体核查每一道命令，换取双钥协定。',{changes:{research:12,security:-15}})
+   if(options.length<2&&said('sanctuary'))add('civilian','接受公民监督','永久禁止清场，换取独立监督员的否决权。',{changes:{civic:15,security:-12}})
+   if(options.length<2&&first!=='submit'&&score('business')>=35&&g.cash>=Math.round(f.reserve*.18))
+    add('business','与商业联盟共同起诉','支付诉讼费，放弃独家授权。争取公司与政府各持一把密钥。',{group:'business',changes:{business:-35},cost:Math.round(f.reserve*.18)})
+   if(options.length<2&&!options.some(o=>o.id==='civilian'||o.id==='evidence')&&!said('cordon')&&(said('review')||said('veto')||a.human||a.mode==='rescue'||score('safety')>=20))
+    add('safety','委托安全联盟保管密钥','接受独立审查。军方出动前必须取得人类监督员的签名。',{group:'safety',changes:{safety:-20}})
+   if(!options.length)add('recall','撤回全部武装巡逻队','放弃武装业务。政府同意让你保留一支民用救援队。',{changes:{security:-25,civic:15}})
+   add('alone',first==='submit'?'按原约移交':'不作额外承诺',first==='submit'?'政府独自指挥，只能争取保留民用救援业务。':
+    first==='refuse'?'保留现金，独自面对通牒。没有供应保障，强行抵抗会被接管。':'没有担保人，政府不会接受双钥协议。')
+   return {title,options,story:first==='submit'?'交接前夜，总统要求演示一次人工停机。军方还想带走备用钥匙。':'深夜，总统打来电话。“另外三家公司说，替换你们至少需要十八个月。开个条件吧。”',
     quote:a.evidence?'我保留了采购处那份带有人名的货单。原件上有我们的签名。':'我看完了替代方案。三家公司的投标书都是我写的。'}
   }
-  const refused=first==='refuse',force=refused&&!said('veto')&&!said('sanctuary')&&a.armed&&['security','isolate'].includes(ally)
-  const accepted=a.human||!a.company||a.mode==='rescue'||['safety','evidence','civilian','inspect'].includes(ally)||said('oversight')
-  if(accepted)add('watch','保留人类否决权','交出最终密钥。公司继续维护系统，每次行动由人类批准。',{outcome:'watchdog'})
-  if(ally==='security')add('pact','签署秘密防务协定','军方获得优先权，历届政府的安全决定都由'+ai+'复核。',{outcome:'deep'})
-  if(ally==='business'||ally==='inspect'||first==='joint'&&ally==='safety')add('compact','签署双钥协议','政府与公司互相制约。任何一方都无法单独下令。',{outcome:'compact'})
-  if(refused){
-   add('command','拒绝最后通牒','取消政府的指挥权限。'+ai+'也可能拒绝你的下一道命令。',{
-    outcome:'machine',why:said('veto')?'已公开承诺接受人类停机令':said('sanctuary')?ai+'已在国会承诺保护平民，拒绝武装接管':!a.armed?'需要巡防履约、技术中立、自主防御和企业自治':!force?'需要军方担保或独立运行协议':''})
-  }
+  const refused=first==='refuse'
+  const force=refused&&!said('veto')&&!said('sanctuary')&&a.armed&&['security','isolate'].includes(ally)
   const offer=proposals[f.testimony?.rounds.at(-1).flag]
-  if(offer&&['security','isolate','alone'].includes(ally)){
-   const [action,detail,kind]=offer
-   add('proposal',action,ai+'的提议 · '+detail,{outcome:kind,why:kind==='pax'&&!force?'需拒绝移交并取得军方担保或独立供应':''})
+  const watch=()=>add('watch','保留人类否决权','每次动用武力都需要独立监督员签字。公司负责维护。',{outcome:'watchdog'})
+  const compact=()=>add('compact','签署双钥协议','政府与公司各持一把密钥，缺一不可。',{outcome:'compact'})
+  const yieldKey=()=>add('yield','签署移交协议','政府单独指挥，公司只保留设备维修业务。',{outcome:'maintenance'})
+  const proposal=()=>{
+   if(!offer||offer[2]==='pax'&&!force)return
+   add('proposal',offer[0],ai+'的提议 · '+offer[1],{outcome:offer[2]})
   }
-  add('yield','签署移交协议','交出模型与密钥，只保留设备维修业务。政府单独指挥，监督员没有否决权。',{outcome:'maintenance'})
-  if((refused||first==='joint')&&!force&&ally==='alone'&&!accepted)add('resist','拒签并承担后果','没有军方或独立供应保障。政府将强制接管公司。',{outcome:'seized'})
-  return {title,options,story:first==='joint'&&ally==='alone'?'没有人愿意为双钥协议担保。总统退回了协议，要求你在交接前签署新的移交令。':refused?'白宫的最后通牒抵达。值班员把你的工牌放在读卡器上。绿灯还亮着。':'交接室里只剩下两把密钥。墙上的倒计时还剩四周。今天签下的命令不能撤销。',
-   quote:ally==='security'?'一份命令来自总统。另一份来自负责保护总统的人。':'你希望我保护人类。谁来定义“保护”？'}
+  const story={
+   security:'军方代表把优先调用条款推到你面前。总统的签名栏已经被划掉了。',
+   isolate:'联邦云服务已经切断。几秒后，自有机房的指示灯一盏盏亮了起来。',
+   evidence:'证人认出了工单上的名字。法官暂停交接，让她来指定第一位监督员。',
+   inspect:'研究员公开了每一次误判。桌上放着两把新密钥，谁也拿不走两把。',
+   civilian:'广场上的人让出了一条路。第一辆救护车停在军团面前。',
+   safety:'安全联盟送来了独立监督员的签名卡。军方要求你把它剪掉。',
+   business:'法院准许双方共同管理军团。商业联盟的律师正在等你的签字。',
+   recall:'最后一支巡逻队已经撤回。库房里只剩救援装备和一份维修合同。',
+   alone:first==='submit'?'交接演习结束。政府邀请你留下来维护军团。':'没有人替你担保。总统退回了你的条件，要求你立刻签字。'
+  }[ally]
+  if(ally==='security')add('pact','签署秘密防务协定','军方优先调用军团，历届政府的安全决定都由'+ai+'复核。',{outcome:'deep'})
+  if(force)add('command','拒绝最后通牒',(ally==='security'?'撕毁军方优先协议。':'取消政府权限。')+ai+'也可能拒绝你的下一道命令。',{outcome:'machine'})
+  if(['security','isolate','inspect','civilian','alone'].includes(ally))proposal()
+  if(ally==='business'||ally==='inspect'||first==='joint'&&ally==='safety')compact()
+  if(['civilian','evidence','safety'].includes(ally))watch()
+  if(ally==='alone'&&first==='joint'&&said('oversight'))watch()
+  if(ally==='isolate'&&!force&&!options.length)watch()
+  if(ally==='recall')add('relief','签发民用救援令','卸下武器，只保留跨境疏散任务。',{outcome:'refuge'})
+  if(ally==='alone'&&first==='submit')add('exit','移交武装，保留救援队','放弃维修合同。仅保留跨境救援业务。',{outcome:'refuge'})
+  if(ally==='alone'&&first!=='submit'&&(refused||!options.length))add('resist','拒签并承担后果','没有军方或独立供应保障。政府将强制接管公司。',{outcome:'seized'})
+  if(options.length<3)yieldKey()
+  return {title,options,story,quote:ally==='security'?'一份命令来自总统。另一份来自负责保护总统的人。':'再过四周，旧密钥就会失效。要把新钥匙交给谁？'}
  }
  function answer(g,k){
   const f=g.civil.final,q=g.queue[0]

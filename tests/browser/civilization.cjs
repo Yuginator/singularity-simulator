@@ -91,7 +91,7 @@ const {chromium}=require('playwright')
   assert.match(await modal(),/发起者/)
   for(const [slot,action,expected] of [
    ['legion','派出机械军团','企业主权'],['counterbid','出资接手全国订单','大胜'],
-   ['kingmakers','请商业联盟动员议员'],['abundance','开放无人工厂']
+   ['kingmakers','接受商业联盟的条件'],['abundance','开放无人工厂']
   ]){
    if(slot==='kingmakers')await p.setViewportSize({width:1366,height:820})
    await visit(slot)
@@ -100,9 +100,9 @@ const {chromium}=require('playwright')
    if(slot==='kingmakers'){
     const actors=p.locator('.civActor')
     assert.equal(await actors.locator('canvas').count(),await actors.count())
-    assert.equal(await actors.filter({hasText:'请科研共同体联署'}).count(),1)
-    assert.match(await actors.nth(0).innerText(),/满意度 .* → /)
-    assert.match(await actors.nth(1).innerText(),/支持 \+68 → 友好 \+28/)
+    assert.equal(await p.locator('.civOption').count(),3)
+    assert.equal(await actors.count(),1)
+    assert.match(await actors.first().innerText(),/支持 \+68 → 友好 \+28/)
     await p.locator('.civTrack summary').click()
     assert.match(await modal(),/51 席通过/)
     await fits()

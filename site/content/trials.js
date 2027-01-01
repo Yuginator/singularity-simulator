@@ -70,6 +70,13 @@ const Trials=(()=>{
   {id:65, slug:'economy-curious', page:0, title:'经济 · 求知', testimony:true},
   {id:66, slug:'economy-caring', page:0, title:'经济 · 关怀', testimony:true},
   {id:67, slug:'economy-expansion', page:0, title:'经济 · 扩张', testimony:true},
+  {id:68, slug:'factory-trust', page:0, title:'工厂归谁', bargain:'全自动经济'},
+  {id:69, slug:'supply-deal', page:0, title:'大客户的条件', bargain:'全自动经济'},
+  {id:70, slug:'backup-fleet', page:0, title:'挑战独家授权', bargain:'全自动经济'},
+  {id:71, slug:'priority-call', page:0, title:'军方的条件', bargain:'机械军团'},
+  {id:72, slug:'old-orders', page:0, title:'证人与工单', bargain:'机械军团'},
+  {id:73, slug:'recall', page:0, title:'撤回巡逻队', bargain:'机械军团'},
+  {id:74, slug:'off-grid', page:0, title:'独立供给', bargain:'机械军团'},
  ]
  const aliases=new Map([['god','singularity'],['rivalry','prices']])
  const find=slug=>entries.find(e=>e.slug===(aliases.get(slug)??slug))

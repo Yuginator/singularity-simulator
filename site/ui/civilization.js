@@ -94,20 +94,25 @@ function civilAction(s){
 function civilClock(){
  const C=D.civilization,f=g.civil.final,t=g.week-f.start
  return pair('<b>'+(f.firm?'挑战者 · 对手是 '+C.name(g,f.firm):'发起者 · '+g.name)+'</b>','<strong>'+(t>=C.span?'最终裁决':'余 '+(C.span-t)+' 周')+'</strong>')+
-  '<div class="civClock">'+['供给危机','独立问询','争取选票','最终裁决'].map((s,i)=>'<span class="'+(t>=[0,C.testimony.day,C.timeline[1],C.span][i]?'past':'')+'">'+s+'<small>第 '+[1,C.testimony.day+1,C.timeline[1]+1,C.span][i]+' 周</small></span>').join('')+'</div>'
+  '<div class="civClock">'+['供给危机','独立问询','谈条件','最终裁决'].map((s,i)=>'<span class="'+(t>=[0,C.testimony.day,C.timeline[1],C.span][i]?'past':'')+'">'+s+'<small>第 '+[1,C.testimony.day+1,C.timeline[1]+1,C.span][i]+' 周</small></span>').join('')+'</div>'
 }
 const finalePicture=key=>'<canvas width="288" height="64" class="finaleArt" data-finale="'+key+'" aria-hidden="true"></canvas>'
 const fairMarketWarning='<p class="civWarning">《市场公平法》限制独家合约。覆盖越广，反对票越多。</p>'
-function civilVote(){
+function civilVote(compact=false){
  const C=D.civilization,f=g.civil.final,v=C.forecast(g)
  const lead=f.vote?v.passed?'通过':'否决':v.passed?'预计通过':'预计否决'
  const gap=v.yes-51
- return '<section class="civTrack">'+pair('<b>全国供给授权案</b>','<strong class="'+(v.passed?'':'red')+'">'+lead+'</strong>')+
+ const tally='<details><summary>各派赞成票</summary>'+v.rows.map(r=>row(factionMark(r.id,20)+r.name,r.yes+' / '+r.total+' 席')).join('')+'</details>'
+ const tone=(v.passed===!!f.firm?'red':'green')
+ if(compact)return '<section class="civTrack civBallot">'+
+  pair('<b>全国供给授权案</b>','<b class="'+tone+'">'+lead+' · '+v.yes+' 票赞成</b>')+
+  '<p>'+C.proposal(g)+'</p>'+(v.invalid||'<div class="ballotDetail"><small>51 席通过'+
+   (f.vote?'':f.firm?' · 阻止对手获批':gap<0?' · 还差 '+(-gap)+' 票':'')+'</small>'+tally+'</div>')+'</section>'
+ return '<section class="civTrack">'+pair('<b>全国供给授权案</b>','<strong class="'+tone+'">'+lead+'</strong>')+
   '<p>'+C.proposal(g)+'</p>'+
   (v.monopoly?fairMarketWarning:'')+
   (v.invalid?v.invalid:pair('<b>'+(f.vote?'赞成':'预计赞成')+' '+v.yes+' / 100 席</b>','<small>51 席通过'+(gap<0?' · '+(f.vote?'差 ':'还差 ')+(-gap)+' 票':'')+'</small>')+
-  '<div class="civVote">'+bar(v.yes,v.passed?'green':'blue')+'</div>'+
-  '<details><summary>各派赞成票</summary>'+v.rows.map(r=>row(factionMark(r.id,20)+r.name,r.yes+' / '+r.total+' 席')).join('')+'</details>')+'</section>'
+  '<div class="civVote">'+bar(v.yes,v.passed?'green':'blue')+'</div>'+tally)+'</section>'
 }
 function civilRecord(){
  return '<div class="civHistory">'+g.civil.final.choices.map((o,i)=>pair('第 '+(D.civilization.defense.active(g)?D.civilization.defense.timeline[i]+1:Math.min(D.civilization.span,D.civilization.timeline[i]+1))+' 周 · '+o.title,o.cost?money(-o.cost):'')).join('')+'</div>'+transcript()
@@ -122,7 +127,7 @@ function civilPanel(){
  const n=f.choices.length
  return popup('全自动经济 · 终局',civilClock()+civilVote()+civilRecord()+
   (!f.testimony?noteLine('第 '+(f.start+C.testimony.day)+' 周 · '+g.name+'独立接受问询'):'')+
-  noteLine('第 '+(f.start+C.timeline[n])+' 周 · '+['处理供给危机','出席国会听证会','公布表决结果，做最后决定'][n])+
+  noteLine('第 '+(f.start+C.timeline[n])+' 周 · '+['处理供给危机','决定是否接受担保','公布表决结果，做最后决定'][n])+
   B('close','继续经营','primary wide gap'))
 }
 function civilConfirm(){
@@ -131,6 +136,10 @@ function civilConfirm(){
   (D.law(g,D.LAW.FAIRNESS)?fairMarketWarning:'')+
   '<p class="civWarning">启动后无法改走其他路线。第三幕结束，本局结算。</p>'+
   B('startCivil','确认启动 · '+D.civilization.span+' 周','primary wide gap',D.civilization.blocked(g))+B('back','再等等','btn wide gap'))
+}
+function previousDeal(f){
+ const deal=f.choices[1]
+ return deal?'<div class="civDeal">'+(deal.group||deal.sponsor?factionMark(deal.group||deal.sponsor,20):'')+'第二幕 · '+deal.title+'</div>':''
 }
 function civilChoice(x,k,groups){
  const group=groups.find(r=>r.id===(x.group||x.sponsor))
@@ -160,12 +169,12 @@ function civilEvent(q){
  const groups=D.factions.overview(g)
  const options=o.options.map((x,k)=>civilChoice(x,k,groups)).join('')
  return popup(['第一幕','第二幕','第三幕'][q.act]+' · '+o.title,
-  '<div class="finale">'+civilClock()+finalePicture(artKey)+
+  '<div class="finale">'+(q.act?pair('<b>'+(f.firm?'挑战者 · 对手是 '+C.name(g,f.firm):'发起者 · '+g.name)+'</b>',last?'最终裁决':'距表决 6 周'):civilClock())+finalePicture(artKey)+
   (!q.act&&f.firm?'<p class="civWarning">对手已发起终局。'+C.span+' 周后议会表决，你要阻止它拿到 51 票。</p>':'')+
-  '<p class="civStory">'+o.story+'</p>'+
-  (q.act?civilVote()+transcript():row('失业率',round(g.unemployment)+'%')+(D.law(g,D.LAW.FAIRNESS)?fairMarketWarning:''))+
-  '<p class="civQuote"><b>'+g.name+'</b>　“'+o.quote+'”</p>'+
+  previousDeal(f)+'<p class="civStory">'+o.story+'</p>'+
+  (q.act?civilVote(true):row('失业率',round(g.unemployment)+'%')+(D.law(g,D.LAW.FAIRNESS)?fairMarketWarning:''))+
+  (q.act===1?'':'<p class="civQuote"><b>'+g.name+'</b>　“'+o.quote+'”</p>')+
   (q.act?'':noteLine('第 3 周，'+g.name+'将独立作证。你无法替它回答。'))+
   pair('<b>'+(last?'最后决定 · 选择后结算':'你的决定')+'</b>','<span>现金 '+money(g.cash)+'</span>','civHeading')+
-  '<div class="civChoices">'+options+'</div></div>',true)
+  '<div class="civChoices">'+options+'</div>'+transcript()+'</div>',true)
 }

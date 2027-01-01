@@ -267,7 +267,23 @@ function testimonyTrial(D,id){
  }
  throw Error('无法构建独立听证试玩档')
 }
+// Reach each offer through the live queue, including all testimony reactions.
+function bargainTrial(D,id){
+ const g=id===68?finaleTrial(D,52):id===69?finaleTrial(D,53):
+  id===70?economyTrial(D,51):defenseTrial(D,{71:58,72:60,73:61,74:59}[id])
+ for(let n=0;n<60&&!g.end;n++){
+  const q=g.queue[0]
+  if(!q){if(!D.tick(g))break;continue}
+  if(q.kind==='civil'&&!q.notice){
+   if(q.act===1)return g
+   const first=id===68?'open':id===70?'fund':'refuse'
+   if(!D.choose(g,D.civilization.scene(g).options.findIndex(o=>o.id===first)))break
+  }else if(!D.choose(g,0))break
+ }
+ throw Error('无法进入第二幕 '+id)
+}
 function initialCompany(D,trial){
+ if(trial>=68&&trial<=74)return bargainTrial(D,trial)
  if(trial>=62&&trial<=67)return testimonyTrial(D,trial)
  if(trial>=56&&trial<=61)return defenseTrial(D,trial)
  if(trial>=52&&trial<=55)return finaleTrial(D,trial)

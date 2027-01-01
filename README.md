@@ -183,3 +183,19 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 - `site/systems/testimony.js` 只生成一次问答。每轮公开时结算一次关系和支持，保存分数快照。事件队列里的 `testimony` 只接受继续旁听，不能替模型选择。默认每局只有一场，不占用玩家的三幕决定。
 - `site/systems/defense.js` 和 `site/systems/economy-acts.js` 决定后续提案、担保和限制。新结局在 `site/content/settlements.js` 补上公司、模型和社会的实际变化，再配套两段尾声。回放只读取已结算的结果。
 - 验证用 `node tests/testimony.cjs`、`node tests/defense.cjs`、`node tests/civilization.cjs` 和 `node tests/run.js browser`。浏览器回归覆盖了听证中读档、手机布局、证词回看和最终命令。
+
+### 从第二幕试玩终局
+
+在测试存档里展开「终局 · 第二幕谈判」。各档独立保存，选择「重置当前测试档」可以比较另一项交易。第一幕及星核三次证词已通过游戏内事件队列结算。
+
+| 试玩参数 | 已发生的事 | 值得比较的选择 |
+| --- | --- | --- |
+| `?trial=factory-trust` | 无人工厂已免费供货 | 工厂信托、现金担保、独立经营 |
+| `?trial=supply-deal` | 付费优先，授权案票数接近门槛 | 商业联盟与政府的不同条件 |
+| `?trial=backup-fleet` | 对手申请独家配送，公司已垫付食品和电费 | 公开系统或预付接管费用 |
+| `?trial=priority-call` | 巡防履约，军方愿意担保 | 优先调用权或双钥协议 |
+| `?trial=old-orders` | 采购处工单仍在 | 传唤证人或公开核查 |
+| `?trial=recall` | 拒绝移交，依赖云算力 | 撤回武装巡逻或独自应对 |
+| `?trial=off-grid` | 已有晶圆厂和足够的自有算力 | 买断供应合同或放弃独立运行 |
+
+每幕提供两到三个可执行决定。经济线按第一幕供给方式、派系关系与证词选出至多一项外部交易，已选条款保存在 `choices[1].term`。防务线按履约记录、证词和供应能力筛选可行方案，第三幕读取 `choices[1].id`。新增条款时同时更新第三幕、结算说明与尾声。用 `node tests/bargains.cjs` 检查每份试玩档中各项交易的可达结局是否不同，以及保证金抵扣、读档与穷困公司的退路。

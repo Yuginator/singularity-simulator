@@ -58,7 +58,7 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
   const conversion=factory&&pricing().tier(g.lines[P.FACTORY])?Math.round(economic(g).outputs[MARKET.INDUSTRY].sales*6):0
   // Set the scale of both offers now. Spending in act I cannot cheapen the final buyout.
   c.final={firm,start:g.week,shared,choices:[],reserve:Math.max(100000,Math.round(g.cash)),
-   assets:{factory,conversion,legion:!!g.lines[P.LEGION].lv,companion:g.lines[P.COMPANION].lv>=2,
+   assets:{factory,conversion,legion:!!g.lines[P.LEGION].lv,companion:g.lines[P.COMPANION].lv>=2&&g.markets[MARKET.INFORMATION].share>=15,
     bid:s.stage===3&&s.built&&s.progress>=80,share:g.markets[MARKET.INDUSTRY].share}}
   delete c.bid
   g.queue.push({kind:'civil',act:0})
@@ -154,7 +154,7 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
   return {yes,passed:yes>=51,invalid,rows,monopoly}
  }
  const economyScene=(typeof module!=='undefined'?require('./economy-acts.js'):EconomyActs)({
-  name,status,forecast,MARKET,factions,armed:defense.armed,mobilize
+  name,status,forecast,factions,armed:defense.armed,mobilize
  })
  const scene=g=>defense.active(g)?defense.scene(g):economyScene(g)
  function resolve(g,o){

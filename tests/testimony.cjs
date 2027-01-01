@@ -56,8 +56,9 @@ for(const [i,[second,third,result]] of scripts.entries()){
  if(i===4){
   take(other,'public-civic')
   assert.ok(other.civil.final.vote.passed)
-  take(other,'accept')
-  assert.equal(other.civil.final.choices[2].changes.safety,-40)
+  assert.deepEqual(C.scene(other).options.map(o=>o.id),['publish','safeguard'])
+  take(other,'safeguard')
+  assert.equal(other.civil.final.result.kind,'joint')
  }
 }
 const challenger=opening(D,51)

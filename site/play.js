@@ -723,6 +723,8 @@ function checkpointPanel(){
    '<span><b>'+slotName(s)+'</b><small>'+(devMode?s.desc:'第 '+s.week+' 周')+'</small><strong>'+progress+' ›</strong></span></a>'
  }).join('')
  popup('测试存档','<div class="slotList">'+slots+'</div>'+
+  '<details><summary>终局 · 第二幕谈判</summary>'+Trials.entries.filter(t=>t.bargain).map(t=>
+   '<a class="link wide gap" href="?trial='+t.slug+'">'+t.bargain+' · '+t.title+' ›</a>').join('')+'</details>'+
   Trials.entries.filter(t=>t.testimony).map(t=>'<a class="link wide gap" href="?trial='+t.slug+'">独立听证 · '+t.title+' ›</a>').join('')+
   Trials.entries.filter(t=>t.defense).map(t=>'<a class="link wide gap" href="?trial='+t.slug+'">机械军团 · '+t.title+' ›</a>').join('')+
   ['全民供给 · 第一幕','商业联盟 · 第二幕','军团介入 · 第三幕','挑战者 · 最终裁决'].map((s,i)=>'<a class="link wide gap" href="?trial='+['abundance', 'kingmakers', 'legion', 'counterbid'][i]+'">全自动经济 · '+s+' ›</a>').join('')+

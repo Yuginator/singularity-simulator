@@ -5,7 +5,7 @@ function endingFacts(g,key){
  const cause={
   safety:'安全联盟接管了密钥。',civilian:'你接受了公民代表的监督。',inspect:'科研共同体公开核查了指挥记录。',
   evidence:'采购处的旧工单促成了独立调查。',security:'国家安全集团替公司担保。',isolate:'晶圆厂和自有算力让公司撑过了断供。',
-  business:'商业联盟为你赢得了谈判席位。',alone:'你独自面对交接。'
+  business:'商业联盟为你赢得了谈判席位。',recall:'你提前撤回了武装巡逻队。',alone:'你独自面对交接。'
  }[witness?.id]||''
  const betrayal=order?.id==='accept'&&order.changes?.safety<0?'你撤回了停机承诺，安全联盟退出合作。':''
  const verdict=f.vote?'独家供给案获 '+f.vote.yes+' 票，'+(f.vote.passed?'议会批准。':'未获通过。'):''
@@ -32,7 +32,19 @@ function endingFacts(g,key){
   broke:'在交接完成前，公司已无力付款。服务器被拍卖，'+ai+'停止运行，最后的计划未能实施。',
   lost:'交接前，人类控制权降至零。'+ai+'撤销了董事会的权限，你失去了决定公司未来的资格。'
  }
+ const terms={
+  customers:'商业联盟的长约锁定了优先续签权。',trust:'工会要求把工厂交给居民。',source:'科研共同体要求开放调度记录。',review:'你在听证会上承诺接受居民监督。',state:'政府以保留停机权为条件提供了担保。',bond:'公司押上了履约保证金。'
+ }
+ const specific={
+  trust:'公共信托接收工厂，居民共同持有。公司负责调度，工人有权否决停产。',
+  reserve:'对手拿到全国授权。保证金换来了地方豁免，公司仍能独立经营本地配送。',
+  freight:'你保住了企业客户的专用货运线，政府决定运价。其余订单转交全国调度中心。',
+  emergency:'保证金保住了应急配送业务，运价由政府决定。你失去了全国调度权。',
+  price:'公司获得全国调度权，调价前必须取得政府批准。',
+  license:'大学取得逐单核查权，议会保管停机钥匙，公司继续调度。',
+  safeguard:witness?.term==='review'?'公司负责配送，居民代表随时可以叫停危险指令。':''
+ }
  const failed=['broke','lost','seized','collapse','defeat','nationalized'].includes(key)
  const result=g.end==='won'?'胜利':failed?'失败':key==='pax'?'失控':'妥协'
- return {result,text:(!order?'':f.route==='defense'?cause:verdict+betrayal)+facts[key]}
+ return {result,text:(!order?'':f.route==='defense'?cause:verdict+(terms[witness?.term]||'')+betrayal)+(specific[order?.id]||facts[key])}
 }

@@ -101,9 +101,14 @@ function take(g,id){
  assert.ok(!a.civil.final.vote.passed&&index(a,'strike')>=0)
  take(b,'ally-business')
  assert.ok(b.civil.final.vote.yes>a.civil.final.vote.yes)
- assert.equal(index(b,'strike'),-1)
+ assert.deepEqual(C.scene(b).options.map(o=>o.id),['strike','publish'])
+ assert.equal(b.civil.final.choices[1].term,'customers')
  take(c,'pledge')
  assert.ok(c.civil.final.vote.passed)
+ assert.deepEqual(C.scene(c).options.map(o=>o.id),['price','publish'])
+ take(b,'strike');take(c,'price')
+ assert.equal(b.civil.final.result.kind,'takeover')
+ assert.equal(c.civil.final.result.kind,'treaty')
  take(a,'strike')
  assert.equal(a.ending,0)
 }
@@ -157,7 +162,10 @@ function explore(g){
  const v=C.forecast(g)
  assert.equal(v.rows.reduce((n,r)=>n+r.total,0),100)
  assert.equal(v.passed,v.yes>=51)
- C.scene(g).options.forEach((o,k)=>{
+ const choices=C.scene(g).options
+ assert.ok(choices.length<=3&&choices.filter(o=>!o.why).length>=2)
+ if(act===2)assert.equal(new Set(choices.map(o=>o.outcome)).size,choices.length)
+ choices.forEach((o,k)=>{
   if(o.why)return
   const x=reload(g)
   assert.ok(D.choose(x,k),o.id)
@@ -167,9 +175,10 @@ function explore(g){
   explore(x)
  })
 }
-for(const id of [49,51,52,53,54,55]){
+for(const id of [49,51,52,53,54,55,65,66,67]){
  const g=trial(id)
  if(id===49)assert.ok(C.launch(g))
+ if(id>=65)nextAct(g)
  explore(g)
 }
 for(const kind of ['takeover0','takeover1','sovereign0','independent','joint','treaty','nationalized','collapse'])assert.ok(outcomes.has(kind),kind)
