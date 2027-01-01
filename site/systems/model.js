@@ -43,8 +43,8 @@ const ModelRules=(()=>{
   return Math.min(98,Math.max(25,Math.round(base+Math.min(24,bonus)+s[0]*.08))+pity)
  }
  // A lead shifts the distribution, but neither the grade nor the exact gain is guaranteed.
- function result(rng,skill,gifted=false){
-  const roll=rng(),top=.015+skill*.0006+(gifted?.08:0)
+ function result(rng,skill,gifted=0){
+  const roll=rng(),top=.015+skill*.0006+.08*gifted
   const [low,high]=roll<top?[15,20]:roll<.22+skill*.004?[10,14]:roll<.74+skill*.002?[6,9]:[3,5]
   return low+Math.floor(rng()*(high-low+1))
  }

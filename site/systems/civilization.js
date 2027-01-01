@@ -6,6 +6,7 @@
 // playable paths run node tests/civilization.cjs from the repo root.
 function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,intent,economic,pricing}){
  const {LAW,IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
+ const tiers=[[1,1],[6,2],[15,3]]
  const notice=8,span=12,buildWeeks=24
  const timeline=[0,span/2,span]
  const mobilize=seats=>Math.ceil(seats*.42)
@@ -27,12 +28,12 @@ function Civilization({PRODUCT:P,MARKET,cap,log,spend,law,council,factions,tree,
   const share=r?m.others[i-1]:m.share,coverage=share*m.use/100
   const progress=g.civil?.progress[i]||0
   const pressure=(r?r.reg:g.reg)>=70
-  const limited=law(g,LAW.AUTOMATION),reach=coverage<1?-1:1+Number(coverage>=6)+Number(coverage>=15)
+  const limited=law(g,LAW.AUTOMATION),reach=tiers.findLast(([min])=>coverage>=min)?.[1]??-1
   const rate=closed||!limit?-4:reach<0?reach:reach-Number(pressure)-Number(limited)
   const delta=cap(progress+rate,0,limit)-progress
   const reason=closed?'已停运':coverage<1?'工商业覆盖率不足 1%':progress>=limit&&need?need:
    pressure||law(g,LAW.AUTOMATION)?[pressure?'监管压力高':'',law(g,LAW.AUTOMATION)?'自动化受限':''].filter(Boolean).join('、'):'工商业覆盖越广，推广越快'
-  return {i,limit,need,nextLimit,factory,enterprise,share,use:m.use,coverage,pressure,limited,reach,progress,delta,reason,closed,stage,built,ready:!closed&&progress===100&&limit===100&&coverage>=1}
+  return {i,rate,tiers,limit,need,nextLimit,factory,enterprise,share,use:m.use,coverage,pressure,limited,reach,progress,delta,reason,closed,stage,built,ready:!closed&&progress===100&&limit===100&&coverage>=1}
  }
  // Macro firms pay the integration team through their regular research ledger.
  function investment(g,r,sales){

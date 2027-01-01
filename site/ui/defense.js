@@ -27,14 +27,14 @@ function defensePanel(){
  const name=s.mode==='patrol'?'基地巡防':'应急救援'
  const order=s.mode?row('联邦防务合同','✓ '+name+'已履约'):s.delivering?dealSummary(deal):
   s.ideas[0]!=null?B('defenseBid','查看联邦防务合同 ›','primary wide gap',D.factions.bidBlock(g)):''
- const rate=s.delta?factionSigned(s.delta)+'% / 周':''
+ const rate=raceState(s)
  const link=!g.lines[D.PRODUCT.LEGION].lv&&D.discovered(g,D.PRODUCT.LEGION)?B('destination '+D.PRODUCT.LEGION,'查看机械军团 ›','link wide gap'):''
  popup('国家防务',finalePicture('hearing')+
-  '<section class="civTrack">'+pair('<b>全国防务计划</b>','<strong>'+s.progress+'%</strong>')+bar(s.progress)+
-  pair('军用机器人覆盖率 '+round(s.coverage)+'%',rate)+
-  (s.ready?'':noteLine((s.limit<100?'上限 '+s.limit+'% · ':'')+s.reason))+'</section>'+
+  '<section class="civTrack racePanel">'+pair('<b>全国防务计划　'+s.progress+'%</b>','<b class="'+(s.delta<0?'red':s.delta||s.ready?'green':'gold')+'">'+rate+'</b>')+bar(s.progress)+
+  (s.limit?raceFactors(s,true):'')+
+  (s.need?noteLine('上限 '+s.limit+'% · '+s.need):'')+'</section>'+
   order+policy+link+(s.ready?B('defenseConfirm','发起全国自主防御计划 ›','primary wide gap',d.blocked(g)):
-   '<details class="gap"><summary>进度如何增长？</summary>'+noteLine('履约期间每周 +4%。军用机器人实际覆盖率 ≥5% 再加 4%，≥0.5% 加 2%，低于 0.5% 减 1%。完成合同、军团、三项方针和奇点研究后可达 100%。')+'</details>'))
+   s.limit&&access().industry?B('sector '+D.MARKET.GOVERNMENT,'查看政府市场 ›','link wide gap'):''))
 }
 function defenseConfirm(){
  const d=D.civilization.defense,s=d.status(g),a=d.supply(g)

@@ -5,7 +5,23 @@ function nextBenchmark(){
  return '<div class="benchmarks">'+list.map(([k,n,goal])=>'<div>'+pair('<span>'+k+'</span>','<b>'+n+' / '+goal+'</b>')+
   bar(Math.min(100,100*n/goal),n>=goal?'green':'blue')+'</div>').join('')+'</div>'
 }
+function starTabs(){
+ return '<div class="industryTabs starTabs" role="group" aria-label="模型与研发">'+
+  ['模型属性','研究院'].map((name,i)=>'<button data-do="page 1 '+i+'" aria-pressed="'+(researchView===!!i)+'">'+name+
+   (i&&g.labs.some(t=>t.wait)?' · 待处理':'')+'</button>').join('')+'</div>'
+}
+function attributes(){
+ const ids=wingProjects(g,true)
+ return '<div class="attributes">'+ids.map(i=>{
+  const value=g.skills[i],desc=i===4?'安全团队持续投入，维持对齐度':D.research[i][2]
+  const effect=i===4?'预计稳定在 '+D.safety(g).stable+'%':abilitySummary(i)+(!g.stage&&(i===1||i===2)?' · AGI 后生效':'')
+  return B('selectWork '+i,projectIcon(i,30)+'<span class="attributeMeter">'+
+   pair('<b>'+skills[i]+'</b>','<strong>'+value+(i===4?'%':'')+'</strong>')+bar(value,'blue')+'</span>'+
+   '<span class="attributeEffect">'+effect+'<small>'+desc+'</small></span><span class="attributeLink">'+(i===4?'安全投入':value>=100?'查看':'研究')+' ›</span>','attribute')
+ }).join('')+'</div>'
+}
 function labs(){
+ if(researchView)return workbench(true)
  const p=access()
  const meta=[p.near||p.control?belief(D.intent(g)):'',p.control?term('人类控制权')+' '+g.control+'%':''].filter(Boolean)
  const heading=pair('<b class="gold">'+stages[g.stage]+(g.stage<3?'　→　'+stages[g.stage+1]:'')+'</b>','<span>'+meta.join('　')+'</span>')
@@ -13,11 +29,11 @@ function labs(){
   '<small>综合智能取推理、感知、执行的平均值。三项都需达到单项门槛。</small></div></div>'
  const mind=meta.length?'<details class="starWill"><summary>'+g.name+'的偏好</summary>'+noteLine(ideals[D.intent(g)][2])+
   motives.map((n,i)=>row(belief(i),g.will[i])+bar(g.will[i]/D.sum(g.will)*100,tones[i])).join('')+'</details>':''
- return portrait+commandBar()+mind+workbench(true)
+ return portrait+attributes()+commandBar()+mind+(!g.stage||!p.industry?B('page 3 2','全球模型榜 ›','link gap'):'')
 }
 function abilitySummary(i,state=g){
  const slots=D.model.seats(state.skills)
- return ['其他实验 +'+D.model.boost(state.skills)+'%','影像与陪伴',slots?'带队上限 '+(slots===Infinity?'不限':slots+' 组'):'执行 30 可带队',
+ return ['其他实验提速 +'+D.model.boost(state.skills)+'%','AI 负责人商业能力 '+D.leadership(state).business,slots?'带队上限 '+(slots===Infinity?'不限':slots+' 组'):'执行 30 可带队',
   '推理算力 −'+Math.round(100*(1-D.capacity.efficiency(state.skills[3])/D.capacity.efficiency(0)))+'%',
   state.labs[4].run?'维护中':'未投入'][i]
 }

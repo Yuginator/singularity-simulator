@@ -1,25 +1,23 @@
-// node tests/sim/cloud.cjs cloud|build|bridge|star|rotate 36
+// node tests/sim/cloud.cjs cloud|build|bridge|star 36 fixed|rotate|strategic|team [firstSeed]
 // Compare the same product path, launches, hiring and seeds for each policy.
 const assert=require('node:assert/strict')
 const D=require('../../site/genesis.js'),play=require('./play.cjs')
-const [policy='cloud',count=36]=process.argv.slice(2)
+const {staffing}=require('./research-leads.cjs')
+const [policy='cloud',count=36,leads=policy==='rotate'?'rotate':'fixed',first=1]=process.argv.slice(2)
 assert.ok(['cloud','build','bridge','star','rotate'].includes(policy))
-for(let seed=1;seed<=+count;seed++)for(const replace of [false,true]){
+for(let seed=+first;seed<+first+(+count);seed++)for(const replace of [false,true]){
+ const researchers=staffing(leads)
  let agi,asi,singularity,switched,week52,bill156,short156,capital=0,rent=0,upkeep=0,salaries=0,short=0,low=Infinity
  const market=D.capacity.cloud
- let exhausted=0,starWeeks=0,starShort=0,denials=0,rivalOrders=0,pressure=0,rivalShort=0,starRent=0,handovers=0
+ let exhausted=0,starWeeks=0,starShort=0,denials=0,rivalOrders=0,pressure=0,rivalShort=0,starRent=0
  const blocked=new Map()
  let blockedWeeks=0,slowWeeks=0,workLost=0,serviceWeeks=0,serviceLost=0,missedCards=0,builds=0,heldWeeks=0,preASIShort=0
  let lastOrder=0,retry=0
  function supply(g){
+  researchers.manage(g)
   if(policy==='star'&&D.authority(g,D.POWER.FINANCE)){
    if(!g.rights[D.POWER.FINANCE])D.permit(g,D.POWER.FINANCE)
    if(g.rights[D.POWER.FINANCE]){starWeeks++;staff(g);return}
-  }
-  // Same person and resources, with repeated handovers between two labs.
-  if(policy==='rotate'&&g.week%8===0){
-   const i=g.labs[0].lead>=0?0:1,k=g.labs[i].lead
-   if(k>=0&&D.move(g,1-i,k))handovers++
   }
   const f=D.economic(g),load=f.load
   // Cover current customers and a research reserve. Expand only when the
@@ -52,9 +50,11 @@ for(let seed=1;seed<=+count;seed++)for(const replace of [false,true]){
   }
  }
  const trace={
+  calendar:true,
   blocked:(i,cards)=>blocked.set(i,cards),
   settle(g,f){
    const l=f.load
+   researchers.settle(g,l)
    if(!market.view(g).available)exhausted++
    assert.equal(l.total,l.owned+l.rented-l.held)
    assert.ok(l.free>=0&&l.owned>=0&&D.allocation(g).cards>=0)
@@ -104,5 +104,5 @@ for(let seed=1;seed<=+count;seed++)for(const replace of [false,true]){
   if(g.week===53)week52=g.cash
   if(g.week===157){bill156=capital+rent+upkeep+salaries;short156=short}
  },0,260,true,supply,null,false,null,trace)
- console.log(JSON.stringify({policy,seed,replace,week,end,stage,cash,exhausted,denials,builds,singularity,blockedWeeks,slowWeeks,workLost,serviceWeeks,serviceLost,heldWeeks,missedCards,preASIShort,rivalOrders,pressure,rivalShort,starRent,starWeeks,starShort,handovers,agi,asi,switched,week52,bill156,short156,capital,rent,upkeep,salaries,short,low}))
+ console.log(JSON.stringify({policy,seed,replace,week,end,stage,cash,exhausted,denials,builds,singularity,blockedWeeks,slowWeeks,workLost,serviceWeeks,serviceLost,heldWeeks,missedCards,preASIShort,rivalOrders,pressure,rivalShort,starRent,starWeeks,starShort,leads,...researchers.stats,agi,asi,switched,week52,bill156,short156,capital,rent,upkeep,salaries,short,low}))
 }

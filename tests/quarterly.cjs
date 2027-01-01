@@ -127,7 +127,9 @@ function check(g,[income,cost]=[0,0]){
  g.candidates[k][1][4]=48
  assert.ok(D.start(g,0,3,6))
  assert.ok(D.toggleRenewal(g,0))
+ // The same scientist led the work represented by the fixture's initial progress.
  g.labs[0].p=.999
+ g.labs[0].mix={skill:D.labSkill(g,0),gifted:Number(D.traitBonus(g,k,'lab')>=.3),odds:D.role(g,0)[2]}
  play(g,1)
  assert.equal(g.stage,1)
  assert.equal(g.candidates[k][1][4],58)

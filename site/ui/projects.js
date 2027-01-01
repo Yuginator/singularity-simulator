@@ -167,7 +167,7 @@ function resourceFix(i,check){
  if(!why)return ''
  if(i<4&&D.halted(g))return B('project 4','调整安全团队 ›','link gap')
  if(why.startsWith('已预留'))return B('plan','调整经营授权 ›','link gap')
- if(!project(g,i).interrupted&&gate(g,i))return (i>=D.labCount&&productGaps(D.productId(i)))||B('page 1','研究院 ›','link gap')
+ if(!project(g,i).interrupted&&gate(g,i))return (i>=D.labCount&&productGaps(D.productId(i)))||B('page 1 1','研究院 ›','link gap')
  const canHire=check.people||check.cards&&check.extra&&!robots(g)
  return '<div class="fixLinks">'+(canHire?B('shop 1','招人 ›','link'):'')+
   (check.cards?B('shop 2','算力中心 ›','link'):'')+(check.cash?B('shop 0','融资 ›','link'):'')+'</div>'

@@ -22,6 +22,7 @@ const {chromium}=require('playwright')
    await p.goto((process.env.GAME_URL||'http://localhost:3000/')+'?trial='+slug)
    await check()
    if(slug==='defense'){
+    assert.match(await p.locator('.racePanel').innerText(),/每周进度来源[\s\S]*军用机器人覆盖率/)
     await click('defenseBid')
     await click('answer 1')
     await p.reload()

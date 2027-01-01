@@ -1,6 +1,6 @@
 'use strict'
 function industryTabs(){
- if(!access().industry)return B('page 1','研究院 ›','link')
+ if(!access().industry)return B('page 1 1','研究院 ›','link')
  const tabs=['对手动态','全球市场','模型排行']
  return '<div class="industryTabs" role="group" aria-label="行业竞争">'+tabs.map((name,i)=>
   '<button data-do="page 3 '+i+'" aria-pressed="'+(industryView===i)+'">'+

@@ -34,3 +34,27 @@
  .starBanner{margin:6px 0}
  .topics .station{padding:7px 3px}
 }
+#view[data-page="1"] .pageTitle{flex-wrap:wrap}
+#view[data-page="1"] h1{display:flex;align-items:center;gap:6px}
+.attributes{border:1px solid #414d71;border-radius:10px;overflow:hidden;background:#182039;margin:12px 0}
+.attribute{width:100%;display:grid;grid-template-columns:32px minmax(120px,25%) 1fr auto;align-items:center;gap:22px;text-align:left;background:none;border:0;padding:12px 18px;color:inherit}
+.attribute+.attribute{border-top:1px solid #35415e}
+.attribute:hover,.attribute:focus-visible{background:#2b3d60}
+.attributeMeter strong{color:#b2d6ff;font-variant-numeric:tabular-nums}
+.attributeMeter .bar{height:5px;margin-top:6px}
+.attributeEffect{font-size:15px;color:var(--mint);font-weight:700}
+.attributeEffect small{display:block;color:#b6c4df;font-weight:400;margin-top:3px;font-size:13px}
+.attributeLink{font-size:14px;color:var(--gold)}
+@media(max-width:760px){
+ .attribute{grid-template-columns:26px 1fr auto;padding:10px 12px;gap:6px 12px}
+ .attributeEffect{grid-row:2;grid-column:2/-1;font-size:13px}
+ .attributeEffect small{font-size:12px}
+ .attributeLink{font-size:12px}
+ .attributeMeter .bar{margin-top:3px}
+ .attributeMeter .between{font-size:14px}
+ .topics .station em{display:block;font-size:12px}
+}
+@media(min-width:971px) and (max-height:870px){
+ .attribute{padding:8px 16px}
+ .attributes{margin:8px 0}
+}

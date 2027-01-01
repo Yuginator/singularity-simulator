@@ -138,3 +138,13 @@ dialog:has(.finale){width:min(712px,95vw)}
 @media(max-width:540px){.civClock{font-size:13px}.civClock span{min-width:0}}
 .witnessScores>.between>span:first-child{display:inline-flex;gap:6px;align-items:center}
 .witnessScores>.between>span:last-child{white-space:nowrap}
+.racePin small{display:block;margin-top:4px;font-size:12px;font-weight:700}
+.raceAdvice{color:#c3d6ee;font-size:.9em;line-height:1.5;margin-top:6px}
+.racePanel li span{overflow-wrap:anywhere}
+@media(max-width:880px){
+ .worldTools .racePin{padding:5px 7px}
+ .worldTools .racePin small{font-size:11px;margin-top:2px}
+ .worldTools:has(.racePin) .risk{top:calc(100% + 68px)}
+ .skyline:has(.racePin:not(:first-child)) .industry{top:119px}
+ .skyline:has(.racePin:not(:first-child)):has(.risk) .industry{top:157px}
+}

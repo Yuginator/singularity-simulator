@@ -475,15 +475,28 @@ function labSkill(g,i){
  const k=g.labs[i].lead
  return k===-1?0:k===-2?Math.min(100,g.skills[0]):model.fit(i,sharedSkills(g,k))
 }
-function gain(g,i){
- const t=g.labs[i]
- return model.result(()=>rng(g),labSkill(g,i),traitBonus(g,t.lead,'lab')>=.3)+mod(g,'gain')+bonus(g,'X9','gain')
+// Average over actual work, not elapsed time. A retry keeps the same mix
+// on the retained fraction. A preview assigns only the remaining work to today's lead.
+function experimentMix(g,i,work){
+ const t=g.labs[i],past=t.mix
+ if(!work)return past??{skill:0,gifted:0,odds:0}
+ const weight=work/(t.p+work)
+ const blend=(key,value)=>value+((past?.[key]||0)-value)*(1-weight)
+ return {
+  skill:blend('skill',labSkill(g,i)),
+  gifted:blend('gifted',Number(traitBonus(g,t.lead,'lab')>=.3)),
+  odds:blend('odds',role(g,i)[2])
+ }
+}
+function gain(g,mix){
+ return model.result(()=>rng(g),mix.skill,mix.gifted)+mod(g,'gain')+bonus(g,'X9','gain')
 }
 function odds(g,i){
  if(i===SKILL.ALIGNMENT)return 100
  const l=requirements(g,i),t=g.labs[i]
  const extra=Math.max(0,Math.floor((t.c+(l.credit||0))/l.scale)-5)*2
- const bonusPoints=role(g,i)[2]+mod(g,'odds')+bonus(g,'F2','odds')+bonus(g,'C2','odds')+extra+(unlocked(g,'X9')?8:0)
+ const lead=experimentMix(g,i,Math.max(0,1-t.p))
+ const bonusPoints=lead.odds+mod(g,'odds')+bonus(g,'F2','odds')+bonus(g,'C2','odds')+extra+(unlocked(g,'X9')?8:0)
  return model.chance(g.skills,i,bonusPoints,t.pity)
 }
 function safety(g,ratio=1){
@@ -583,13 +596,16 @@ function advance(g,i,ratio){
  const t=project(g,i)
  if(!t.run||!ratio||i===4)return
  const stepSize=speed(g,i,ratio)/duration(g,i)
- if(t.lead>=0)careers.work(g,t.lead,i,Math.min(1-t.p,stepSize))
+ const work=Math.min(1-t.p,stepSize)
+ if(i<4)t.mix=experimentMix(g,i,Math.max(0,work))
+ if(t.lead>=0)careers.work(g,t.lead,i,work)
  if(t.lead>=0)t.tenure=Math.min(20,(t.tenure||0)+1)
  if(i<4&&t.lead>=0)t.reviewWeeks=(t.reviewWeeks||0)+1
  t.p+=stepSize
  commitments.worked(g,i,t.lead,t.p>=1-1e-8)
  if(t.p<1-1e-8)return
- const chance=i<labCount?odds(g,i):0
+ const chance=i<labCount?odds(g,i):0,mix=t.mix
+ delete t.mix
  t.p=0;t.run=false
  if(t.base){
   t.h=t.base[0];t.c=t.base[1]
@@ -600,7 +616,7 @@ function advance(g,i,ratio){
   const rescued=failed&&initiative.rescue(g,i,t)
   delete t.reviewWeeks
   if(rescued){
-   t.pity+=16;t.retry=true;t.run=true;t.p=.75;t.failures=(t.failures||0)+1
+   t.pity+=16;t.retry=true;t.run=true;t.mix=mix;t.p=.75;t.failures=(t.failures||0)+1
    bulletin(g,i,{failed:true,retry:true,rescued:g.candidates[t.lead][0]})
    return
   }
@@ -608,7 +624,7 @@ function advance(g,i,ratio){
    react(g,'fail',[t.lead])
    reputation.failure(g,i,t.lead)
    t.pity+=16;t.failures=(t.failures||0)+1
-   if(unlocked(g,'F2')&&!t.retry){t.retry=true;t.run=true;t.p=.5}
+   if(unlocked(g,'F2')&&!t.retry){t.retry=true;t.run=true;t.mix=mix;t.p=.5}
    else t.retry=false
    g.speech='这次没成功。再让我试一次，好吗？'
    renewLab(g,i)
@@ -620,7 +636,7 @@ function advance(g,i,ratio){
   if(i<4&&g.company.follow?.id==='paper')g.company.follow.published=true
   t.pity=0;t.retry=false;t.lv++
   const old=g.skills[i],oldStage=stage(g),oldRank=modelRank(g)
-  g.skills[i]=cap(old+gain(g,i))
+  g.skills[i]=cap(old+gain(g,mix))
   if(i<4&&unlocked(g,'X9')){
    const j=weakestOther(g,i),before=g.skills[j]
    g.skills[j]=cap(before+bonus(g,'X9','secondary'))
@@ -1104,7 +1120,7 @@ function promoteModel(g){
  g.labs.slice(0,4).forEach((t,i)=>{
   if((t.wait||t.run)&&g.skills[i]>=(t.target||100)){
    t.run=t.wait=false;t.paused=true;t.p=0;t.humans=null
-   delete t.interrupted;delete t.target
+   delete t.interrupted;delete t.mix;delete t.target
   }
  })
  if(g.stage<s){

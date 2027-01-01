@@ -135,7 +135,7 @@ function visitGuide(id){
   const job=Number(args[0])
   const target=job<D.labCount?1:2
   selectedWork[target]=job
-  return respond('page',target)
+  return respond('page',target,1)
  }
  respond(act,...args.map(Number))
  if(id.startsWith('issue')){

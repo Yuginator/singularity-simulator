@@ -56,7 +56,7 @@ function headquarters(){
  const alert=D.halted(g)?['project 4','行业停研 · 安全团队']:f.load.short?['shop 2','算力缺口 '+f.load.short+' 卡']:g.cash<40&&f.net<0?['shop 0','资金告急']:null
  const paused=researchPaused(g,f.load)
  function wing(lab){
-  const action=lab?'labDesk':'productDesk'
+  const action=lab?'page 1 1':'productDesk'
   const name=lab?'研究院':'产品工坊'
   const icon=lab?'flask':'parcel'
   const jobs=wingProjects(g,lab).map(i=>projectActivity(g,i,paused))
@@ -305,7 +305,7 @@ function productBarrier(i,check){
   if(parent)return notice(appArt(parent.id,36),check.rule,fix('destination '+parent.id,'查看前置'))
   if(D.missingProjects(g,id).length)return notice(art('flask',30),check.rule,fix('combos','研发图谱'))
   const gaps=D.productNeeds(g,id).filter(([k,n])=>g.skills[k]<n)
-  if(!gaps.length)return notice(art('flask',30),check.rule,fix('page 1','去研究院'))
+  if(!gaps.length)return notice(art('flask',30),check.rule,fix('page 1 1','去研究院'))
   return gaps.map(([k,n])=>{
    const name=skills[k],lab=g.labs[k]
    const status=lab.run?remaining(k, '研究中 · 还需 '):lab.wait?'研究暂停':''
@@ -369,22 +369,27 @@ function workbench(lab){
   const job=project(g,k)
   const tag=job.wait?'受阻':k===4?(job.run?'维护中':'待配置'):g.skills[k]>=100?'已完成':job.paused||job.run&&paused?'暂停':job.run?remaining(k,'余 '):gate(g,k)?'受阻':'待启动'
   return stationSlot(k,'<button class="station '+(job.wait||job.run&&paused?'waiting':'')+'" data-do="selectWork '+k+'" aria-pressed="'+(k===i)+'">'+
-   '<b>'+projectIcon(k,24)+skills[k]+' '+g.skills[k]+(k===4?'%':'')+'</b><em>'+(k===4?'稳定 '+D.safety(g).stable+'%':abilitySummary(k))+'</em><small>'+tag+'</small>'+
+   '<b>'+projectIcon(k,24)+(k===4?'安全':skills[k])+'</b><em>'+(k===4?job.run?job.h+' 岗':'—':g.skills[k]>=100?'✓':job.run||job.interrupted?Math.floor(job.p*100)+'%':'—')+'</em><small>'+tag+'</small>'+
    (k!==4&&(job.run||job.interrupted)?bar(job.p*100,job.wait||paused?'gold':'green',k):'')+'</button>')
  }).join('')
  const picker='<div class="stationPicker topics">'+choices+'</div>'
  if(i===4)return picker+'<section class="bench"><div class="workScene"><h2>AI 安全团队</h2>'+roomView(i)+headBtn(i)+'</div><div class="workInfo">'+noteLine('持续投入岗位和算力，对齐度会逐周接近稳定值。')+safetyEffects()+(t.wait?hint(stateText(4)):'')+'<div class="workActions">'+B('project 4','调整安全投入 ›','primary wide gap')+'</div></div></section>'
  const why=t.wait?stateText(i):!t.run?gate(g,i):''
  const current=t.run?(paused?'缺算力':remaining(i, '还需 ')):why||(t.paused?'已暂停':'待启动')
- const action=t.wait?why?'查看原因':'项目配置':t.run?'管理团队':why?'查看条件':t.interrupted?'恢复研究':'启动研究'
- const clue=researchLead(i)
+ const action=g.skills[i]>=100?'查看项目':t.wait?why?'查看原因':'项目配置':t.run?'管理团队':why?'查看条件':t.interrupted?'恢复研究':'启动研究'
+ const clue=researchLead(i),used=allocation(g).used[i]
+ const experiment=t.run||t.interrupted
+ const plan=t.stop?'本轮后停止':'持续至 '+(t.target||100)+' 点'
+ const details=g.skills[i]>=100?noteLine('该方向已达上限，可调任负责人。'):
+  effects([info('当前能力',skills[i]+' '+g.skills[i]),experiment&&info('本轮进度',Math.floor(t.p*100)+'%'),
+   info('预计成功率',D.odds(g,i)+'%'),t.run&&info('研发占用',crewCount(used)+' · '+used.cards+' 卡'),
+   (experiment||t.wait)&&info('研究计划',plan),!experiment&&!t.wait&&info('最低配置',D.requirements(g,i).h+' 岗 · '+D.requirements(g,i).c+' 卡')])
  return picker+'<section class="bench"><div class="workScene">'+
   pair('<h2>'+title(i)+'</h2>',label(current,why?'gold':'muted'))+
   B('project '+i,roomView(i),'zoomRoom',false,'查看'+title(i)+'工位和资源')+
   (t.run||t.interrupted?bar(t.p*100,why?'gold':'green',i):'')+
   pair(headBtn(i),B('ledger '+i,report.cost?'周投入 '+dollars(report.cost)+' ›':'项目账单 ›','link'),'crew')+'</div>'+
-  '<div class="workInfo"><h3>'+D.research[i][0]+'</h3>'+noteLine(D.research[i][2].replace('推理开销',term('推理费')))+
-  effects([...researchEffects(i),info('成功率',D.odds(g,i)+'%')])+
+  '<div class="workInfo"><h3>'+D.research[i][0]+'</h3>'+details+leadExperience(i)+
   projectDealLink(i)+(clue?'<div class="clues">'+clue+'</div>':'')+
   (t.wait?noteLine('资源已归还，满足条件后自动复工。'):'')+
   '<div class="flex gap workActions">'+B('project '+i,action+' ›','primary grow')+'</div></div></section>'

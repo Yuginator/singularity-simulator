@@ -6,7 +6,8 @@ function civilShortcut(){
   const t=g.week-route.start
   return B('civil','<span>防务交接 · 余 '+Math.max(0,12-t)+' 周'+bar(Math.min(100,t*100/12),'green')+'</span>','skyLink civPin')
  }
- return economyShortcut()+(!route&&g.lines[D.PRODUCT.DEFENSE].lv?B('defense','<span>国家防务 '+(g.civil?.defense||0)+'%'+bar(g.civil?.defense||0,'blue')+'</span>','skyLink civPin'):'')
+ const defense=!route&&g.lines[D.PRODUCT.DEFENSE].lv?D.civilization.defense.status(g):null
+ return economyShortcut()+(defense?racePin('defense','国家防务',defense,'blue'):'')
 }
 function economyShortcut(){
  const c=g.civil,f=c?.final
@@ -14,47 +15,75 @@ function economyShortcut(){
  if(!f&&!c?.bid&&g.lines[D.PRODUCT.CODE].lv<3&&!g.lines[D.PRODUCT.ECONOMY].lv&&!(c&&Math.max(...c.progress)>=80))return ''
  const rival=c?Math.max(...c.progress.slice(1)):0
  const trailing=rival>=80&&rival>c.progress[0]
- const pct=f?Math.floor((g.week-f.start)*100/D.civilization.span):trailing?rival:c?.progress[0]||0
- const caption=f?'终局 · 余 '+(D.civilization.span+f.start-g.week)+' 周':c?.bid?'对手倒计时 '+(c.bid.due-g.week)+' 周':(trailing?'对手进度 ':'全自动经济 ')+pct+'%'
- return B('civil','<span>'+caption+bar(pct,!f&&trailing?'blue':'green')+'</span>','skyLink civPin')
+ const pct=f?Math.floor((g.week-f.start)*100/D.civilization.span):c?.bid?c.progress[c.bid.i]:rival
+ if(!f&&!c?.bid&&!trailing)return racePin('civil','全自动经济',D.civilization.status(g),'green')
+ const caption=f?'终局 · 余 '+(D.civilization.span+f.start-g.week)+' 周':c?.bid?'对手倒计时 '+(c.bid.due-g.week)+' 周':'对手进度 '+pct+'%'
+ if(f)return B('civil','<span>'+caption+bar(pct,'green')+'</span>','skyLink civPin')
+ const own=D.civilization.status(g)
+ return B('civil','<span>'+caption+bar(pct,'blue')+'<small>我方 '+own.progress+'% · '+raceState(own)+' ›</small></span>','skyLink civPin racePin')
+}
+const weeklyRate=n=>(n>0?'+':n<0?'−':'')+Math.abs(n)+'% / 周'
+function raceState(s){
+ if(s.ready)return '可发起终局'
+ if(s.delta)return weeklyRate(s.delta)
+ return !s.limit?'尚未启动':s.progress>=s.limit&&s.need?'已达上限':'暂停增长'
+}
+function racePin(action,title,s,color){
+ const tone=s.ready||s.delta>0?'green':s.delta<0?'red':'gold'
+ return B(action,'<span>'+title+' '+s.progress+'%'+bar(s.progress,color)+
+  '<small class="'+tone+'">'+raceState(s)+' ›</small></span>','skyLink civPin racePin')
+}
+// Raw rates describe the sources. The weekly projection also respects the cap.
+function raceFactors(s,defense=false){
+ const next=s.tiers.find(([min])=>s.coverage<min)
+ const coverage=next&&round(s.coverage)>=next[0]?'&lt;'+next[0]:round(s.coverage)
+ const name=defense?'军用机器人覆盖率':'工商业覆盖率'
+ const tip=defense?'军用机器人实际服务的人群占比。':'工商业份额 '+round(s.share)+'% × 行业普及率 '+round(s.use)+'%。低于 1% 时进度每周倒退 1%。'
+ const factor=(label,n)=>'<li class="'+(n>0?'up':'down')+'"><i>'+(n>0?'↑':'↓')+'</i><span>'+label+'</span><b>'+weeklyRate(n)+'</b></li>'
+ const label='<span tabindex="0" role="button" class="term" data-term="'+name+'" data-tip="'+tip+'">'+name+'</span> '+coverage+'%'
+ const sources=factor(label,s.reach)+(s.contractRate?factor('联邦防务合同履约中',s.contractRate):'')+
+  (s.pressure&&s.reach>0?factor('公司监管压力 ≥70%',-1):'')+
+  (s.limited&&s.reach>0?factor('自动化复核法',-1):'')
+ const capped=s.progress>=s.limit&&s.need
+ const target=next&&!defense&&s.use?Math.ceil(next[0]*1000/s.use)/10:0
+ const how=defense?'扩大军用机器人的使用范围，保证服务算力。':
+  target>100?'即使独占市场也不够，还需扩大行业普及率。':
+  target?'按当前普及率，工商业份额需 ≥'+target+'%（现有 '+round(s.share)+'%）。':''
+ const advice=next?'覆盖率 ≥'+next[0]+'% 后，基础进度每周 +'+next[1]+'%。'+how:
+  '覆盖率已达最高档，保持 ≥'+s.tiers.at(-1)[0]+'%。'
+ const time=s.rate>0&&s.progress<s.limit?'按当前速度，约 '+Math.ceil((s.limit-s.progress)/s.rate)+' 周达到 '+s.limit+'%。':''
+ const note=s.ready?'已满足启动条件，发起后无法改走其他路线。':
+  capped&&s.rate>=0?'已到当前上限，继续扩大覆盖率也无法推进。':advice+time
+ const market=!defense&&next&&!s.ready&&!capped&&s.reach>0&&s.limit<100&&access().industry&&!g.queue.length?
+  B('sector '+D.MARKET.INDUSTRY,'查看工商业市场 ›','link'):''
+ return '<h3>每周进度来源</h3><ul>'+sources+'</ul><div class="raceAdvice">'+note+'</div>'+market
 }
 function civilRace(){
  const C=D.civilization,s=C.status(g),bid=g.civil?.bid
  const rival=C.leaders(g).find(x=>!bid||x.i===bid.i)
- const stalled=s.progress>=s.limit&&!s.ready&&s.delta===0&&s.reach>0
- const signed=n=>(n>0?'+':n<0?'−':'')+Math.abs(n)+'% / 周'
- const state=s.ready?'可发起终局':stalled?'已达上限':s.delta?signed(s.delta):'暂停增长'
- const tone=s.reach<0?'down':s.ready||s.delta>0?'up':'hold'
+ const state=raceState(s)
+ const tone=s.delta<0?'down':s.ready||s.delta>0?'up':'hold'
  const track=(who,title,detail,color)=>'<div class="raceLine '+color+'">'+
   pair('<b>'+title+'</b><strong>'+who.progress+'%</strong>','<span>'+detail+'</span>')+
   bar(who.progress,who.i?'blue':'green')+'</div>'
  const bullet=(mark,text,value,tone)=>'<li class="'+tone+'"><i aria-hidden="true">'+mark+'</i><span>'+text+'</span><b>'+value+'</b></li>'
- const enough=s.reach>0
- const tip='工商业份额 '+round(s.share)+'% × 行业普及率 '+round(s.use)+'%。覆盖率达到 1%、6%、15% 时，进度每周分别增加 1%、2%、3%。低于 1% 时，每周倒退 1%。'
- const coverage='<span role="button" tabindex="0" class="term" data-term="工商业覆盖率" data-tip="'+tip+'">工商业覆盖率</span> '+(enough?'≥':'&lt;')+' 1%'
- const pct=!enough&&round(s.coverage)===1?'&lt;1%':round(s.coverage)+'%'
- const reach=bullet(enough?'✓':'!',coverage,pct,enough?'up':'down')
  const built=s.limit===20?'已推出 AI 员工':s.limit===40?(s.factory?'已建成无人工厂':'已推出 AI 自主经营企业'):
   s.limit===65?'无人工厂、AI 自主经营企业':s.limit===85?'已完成全自动经济':'全自动经济已完成，模型达到奇点'
  const gates=(s.limit?bullet('✓',built,s.limit===100?'已就绪':'上限 '+s.limit+'%','up'):'')+
   (s.need?bullet('◆',s.need,'上限 → '+s.nextLimit+'%','hold'):'')
- const mods=enough&&s.limit&&!s.ready&&!stalled&&(s.pressure||s.limited)?
-  bullet('+','工商业推广',signed(s.reach),'up')+
-  (s.pressure?bullet('−','公司监管压力 ≥ 70%',signed(-1),'down'):'')+
-  (s.limited?bullet('−','自动化复核法',signed(-1),'down'):''):''
  const warning=bid?'<div class="civWarning"><b>'+C.name(g,bid.i)+'将在 '+(bid.due-g.week)+' 周后启动终局</b><br>你可以抢先发起，或届时挑战对方。</div>':''
  return '<section class="racePanel"><canvas data-assembly width="288" height="64" role="img" aria-label="暮色中的无人装配线"></canvas>'+
   warning+'<div class="raceBars">'+track(s,'我方进度',state,tone)+
-  (rival?track(rival,C.name(g,rival.i),bid?'已提交申请':rival.delta?signed(rival.delta):'暂停增长','foe'):'')+'</div>'+
-  '<h3>推进条件</h3><ul>'+reach+gates+'</ul>'+
-  (mods?'<h3>影响进度的因素</h3><ul>'+mods+'</ul>':'')+'</section>'
+  (rival?track(rival,C.name(g,rival.i),bid?'已提交申请':rival.delta?weeklyRate(rival.delta):'暂停增长','foe'):'')+'</div>'+
+  (s.limit?raceFactors(s):'')+
+  '<h3>进度上限</h3><ul>'+gates+'</ul></section>'
 }
 function civilAction(s){
  const P=D.PRODUCT
  if(s.ready)return B('civilConfirm','发起终局 ›','primary wide gap',D.civilization.blocked(g))
  if(s.limit&&s.reach<0&&access().industry)return B('sector '+D.MARKET.INDUSTRY,'查看工商业市场 ›','primary wide gap')
- if(s.limit===85)return B('page 1','前往研究院 ›','primary wide gap')
- if(s.limit===100)return B('close','继续经营','primary wide gap')
+ if(s.limit===85)return B('page 1 1','前往研究院 ›','primary wide gap')
+ if(s.limit===100)return access().industry&&s.coverage<s.tiers.at(-1)[0]?B('sector '+D.MARKET.INDUSTRY,'查看工商业市场 ›','primary wide gap'):B('close','继续经营','primary wide gap')
  const id=s.limit===65?P.ECONOMY:s.limit===40?(s.factory?P.GOVERNMENT:P.FACTORY):s.limit===0?P.CODE:null
  if(id!=null&&D.discovered(g,id)){
   const t=g.lines[id]

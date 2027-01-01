@@ -123,8 +123,17 @@ for strategy in standard discount premium free; do node tests/sim/growth.cjs "$s
 
 - 周初核算同行新增需求，按公司均分空卡，满足小额需求后重分剩余，零头按周轮换。玩家和星核共享一份额度。周末其他公司可以使用玩家没用完的额度。
 - `capacity.cloud.view(g).free` 为全球空闲卡数。`available` 为玩家当前可租上限，项目开工、合同、手动租用和星核都用它。采购缺口按 `load.total` 计算，自有可调用量为 `load.owned - load.held`。
-- 运行 `node tests/sim/cloud.cjs cloud 36`，再将策略名换成 `build`（首座投产后只扩建）、`bridge`（租卡过渡）、`star`（可授权后委托财务）、`rotate`（现租并频繁换负责人）。每组 36 个种子分别保留或替换人类工程师，每局至多 260 周。
+- 运行 `node tests/sim/cloud.cjs cloud 36`，再将策略名换成 `build`（首座投产后只扩建）、`bridge`（租卡过渡）、`star`（可授权后委托财务）。每组 36 个种子分别保留或替换人类工程师，每局至多 260 周。
 - `singularity` 记录首次达到奇点的周数。未达到时省略。`blockedWeeks` 记录核心实验仅因缺卡开不了工的周数，`short` 记录运行需求超过可调容量的周数，二者可重叠。`workLost` 和 `serviceLost` 分别累加每周研发减速和服务损失的比例。`bill156` 为前三年自建投入、维护费、云租金和人类工程师工资之和（万美元，未计临时折扣）。
+
+### 负责人对照实验
+
+`node tests/sim/cloud.cjs cloud 40 strategic 1` 的四个参数依次为采购策略、种子数量、负责人策略和起始种子。每个种子分别跑保留人类工程师和允许 AI 替代两局。保持其他参数不变，将第三个参数换成以下策略比较。
+
+- `fixed`（默认）让开局的科研合伙人留在推理岗位。`rotate` 让同一人每 8 周在推理和感知间调任。旧命令 `cloud.cjs rotate 36` 等价于 `cloud.cjs cloud 36 rotate` 的经营策略。
+- `strategic` 在当前方向 ≥90 时调去推理、感知、执行中未达 90 的最低项。`team` 从人才市场为其余方向按岗位匹配招人，实际支付签约费和薪酬。此组同时改变人数与成本，不能单独用来衡量磨合。
+- 按 `seed` 和 `replace` 配对，分别统计第 200、260 周达成数、已达成局的周数中位数与实际结局。`handovers` 记录调任次数，`hires` 为额外招募次数。`ledWeeks` 和 `idleWeeks` 逐负责人累计科研工作周和空闲周。
+- `site/genesis.js` 的 `experimentMix` 按实验实际进度加权保存历任负责人的能力、科研天才特质与成功率加成。暂停和读档保留记录，复试沿用保留部分，下一轮重新计算。带队周数只决定速度加成。测试见 `tests/experiment-credit.cjs`。
 
 ### 国家算力保障法
 

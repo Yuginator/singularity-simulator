@@ -87,7 +87,9 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
   }
  }
  // Allow up to ten years for multi-year deployments. Track the original five-year split too.
- for(let j=0;j<weeks&&!g.end;j++){
+ // A launch can open a decision without advancing the calendar.
+ for(let j=0;!g.end&&(trace?.calendar?g.week<=weeks:j<weeks);j++){
+  if(j>weeks*3)throw Error('Calendar stalled at week '+g.week)
   act();if(g.end)break
   if(D.worldSpecs[world].flow==='defense'){
    for(const id of [D.IDEA.PEACE,D.IDEA.HUMAN_COMMAND,D.IDEA.STATE])D.adopt(g,id)

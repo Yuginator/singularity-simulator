@@ -2,6 +2,7 @@
 // operation costs in the usual ledger. Only this module writes defense progress.
 function Defense({PRODUCT:P,tree,factions,economic,intent,log,init,spend,cap}){
  const {IDEA:A}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
+ const tiers=[[.5,2],[5,4]]
  const timeline=[0,4,8],span=12
  const active=g=>g.civil?.final?.route==='defense'
  const pairs=[[A.PEACE,A.NEUTRAL],[A.HUMAN_COMMAND,A.AUTO_DEFENSE],[A.STATE,A.AUTONOMOUS]]
@@ -18,10 +19,11 @@ function Defense({PRODUCT:P,tree,factions,economic,intent,log,init,spend,cap}){
    !built?[75,'完成机械军团']:ideas.includes(undefined)?[85,'确定三项防务方针']:
    g.stage<3?[95,'模型达到奇点']:[100,'']
   // A contract supplies a floor for actual use, not permanent national reach.
-  const rate=(delivering?4:0)+(coverage>=5?4:coverage>=.5?2:-1)
+  const reach=tiers.findLast(([min])=>coverage>=min)?.[1]??-1
+  const contractRate=delivering?4:0,rate=contractRate+reach
   const delta=cap(progress+rate,0,limit)-progress
   const reason=need||(coverage<.5?'军用机器人覆盖率需 ≥0.5%':progress<100?'继续运营军用机器人':'')
-  return {progress,limit,need,reason,coverage,delta,ideas,delivering,mode:run?.completed,ready:!reason}
+  return {progress,limit,need,reason,coverage,tiers,reach,rate,contractRate,delta,ideas,delivering,mode:run?.completed,ready:!reason}
  }
  function blocked(g){
   return g.end?'本局已结束':g.civil?.final?'已有终局进行中':g.queue.length?'请先处理当前事件':

@@ -31,6 +31,7 @@ selectTrialProduct()
 societyView=scenario?.factions?1:0
 groupIndex=partyIndex('security')
 const industryStart=location.hash==='#ranking'||scenario?.ranking?2:location.hash==='#industry'?0:location.hash==='#markets'||showTrends||trial===4?1:0
+let researchView=false
 let industryView=industryStart
 let g,page=['#culture','#charter'].includes(location.hash)?5:location.hash==='#home'?0:location.hash==='#industry'||industryStart?3:trialPage,notice,painting,officeFrame,modalFrame,happy=0,frame=0,storageOK=true
 const slot=createSaveSlot(key,D.restore)
@@ -349,13 +350,13 @@ function render(){
  $('nav').innerHTML=sections.map((n,i)=>!p.nav[i]?'':B('page '+i,art(dockIcons[i],26)+'<span class="long">'+n+'</span><span class="brief">'+shortNames[i]+'</span>'+((i===5&&D.tree.available(g)||i===6&&(g.bill||D.hearing.active(g))||i===4&&g.team.some(k=>g.morale[k].value<50)||i===1&&g.labs.some(t=>t.wait)||i===2&&g.lines.some((t,id)=>t.wait||D.recentProduct(g,id)))?'<span class="badge">●</span>':''),page===i?'current':'')).join('')
  $('status').innerHTML=(p.publicOpinion?'<div class="flex">'+I('pulse')+' 社会反馈</div>'+societyRows():'')+(storageOK?'':'<div class="tiny red">本地存档不可用</div>')
  $('stock').innerHTML=resources(finances)
- const top=[B('goal',I('goal')+' 胜利目标','ghost'),tool('name','edit','修改 AI 名称')+(!g.stage||!p.industry?B('page 3 2','全球模型榜 ›','ghost'):''),'<div class="flex">'+comboButton()+(devMode?B('catalog','完整图鉴','link')+B('goal','十二种结局 ›','link'):'')+'<small>'+term('产品发现')+'</small></div>',page===3?industryTabs():'',g.stage>=2?B('right 0','自我改进 · 董事表决 ›','ghost'):'','',page===6?societyTabs():'',B('chronicle',I('globe')+' 世界编年史 ›','ghost')][page]
+ const top=[B('goal',I('goal')+' 胜利目标','ghost'),starTabs(),'<div class="flex">'+comboButton()+(devMode?B('catalog','完整图鉴','link')+B('goal','十二种结局 ›','link'):'')+'<small>'+term('产品发现')+'</small></div>',page===3?industryTabs():'',g.stage>=2?B('right 0','自我改进 · 董事表决 ›','ghost'):'','',page===6?societyTabs():'',B('chronicle',I('globe')+' 世界编年史 ›','ghost')][page]
  const warning=D.halted(g)?B('project 4','人类优先 · 暂停训练。对齐度 ≥80% 时复工 ›','danger wide gap'):allocation(g).cards<0?B('shop 2','缺少 '+(-allocation(g).cards)+' 张算力卡，研发暂停。立即扩建 ›','danger wide gap'):!g.capital.pending&&finances.net<0&&g.cash<8*-finances.net?B('shop 0','现金不足 8 周，查看资金 ›','danger wide gap'):''
  document.body.classList.toggle('atHQ',page===0)
  document.body.dataset.stage=g.stage
  const railScroll=document.querySelector('.productRail')?.scrollTop||0
  $('view').dataset.page=page
- $('view').innerHTML=page===0?headquarters():(trial>0?'<div class="sampleBar">'+trialTitle()+' 试玩 · 独立存档'+trialExit()+'</div>':'')+warning+pair('<h1>'+(page===1?g.name:page===3&&!p.industry?'全球模型榜':sections[page])+'</h1>',top,'pageTitle')+[headquarters,labs,workshop,industryPage,team,constitution,senate,records][page]()
+ $('view').innerHTML=page===0?headquarters():(trial>0?'<div class="sampleBar">'+trialTitle()+' 试玩 · 独立存档'+trialExit()+'</div>':'')+warning+pair('<h1>'+(page===1?(researchView?'研究院':g.name+tool('name','edit','修改 AI 名称')):page===3&&!p.industry?'全球模型榜':sections[page])+'</h1>',top,'pageTitle')+[headquarters,labs,workshop,industryPage,team,constitution,senate,records][page]()
  if(page===2)positionRail(railScroll)
  draw(document.body)
  painting=$('tower')?mountTower():$('sky')?observatory($('sky'),g.stage,g.skills[4]<60,happy,MindArt.signal(g)):null
@@ -461,7 +462,7 @@ function goals(){
  }).join('')
  return pair('<b>'+(g.stage<3?'迈向 ':'已达到 ')+term(stages[Math.min(3,g.stage+1)])+'</b>','<span>'+term('人类控制权')+' '+g.control+'%</span>')+
   progress+
-  (g.stage<2&&!devMode?B('page 1','研究院 ›','wide gap'):
+  (g.stage<2&&!devMode?B('page 1 1','研究院 ›','wide gap'):
    (cards?'<h3>已发现的文明项目</h3>':noteLine('继续研发产品，发现文明项目。'))+
    '<div class="outcomes">'+cards+'</div>'+B('combos','研发图谱 ›','wide gap'))
 }
@@ -821,7 +822,7 @@ function respond(act,i,k,j){
    g.bulletins=[];save();showBulletins();dialog.close();return
   case 'locate':
    selectedWork[i<D.labCount?1:2]=i
-   return respond('page',i<D.labCount?1:2)
+   return respond('page',i<D.labCount?1:2,1)
   case 'inspect':{
    if(!dialog.open||$('minimize').hidden)return
    inspecting={view:captureView(),trail}
@@ -836,6 +837,7 @@ function respond(act,i,k,j){
    render();return restoreView(saved.view)
   }
   case 'selectWork':
+   if(page===1)researchView=true
    selectedWork[page]=i
    render()
    if(matchMedia('(max-width:720px)').matches){
@@ -890,6 +892,7 @@ function respond(act,i,k,j){
   case 'chronicle':return openChronicle(i,k)
   case 'page':
    if(!availablePage(i,k))return
+   if(i===1)researchView=k===1
    if(i===3)industryView=k??0
    if(i===6){
     societyView=k===1&&D.factions.visible(g)?1:0
@@ -915,7 +918,7 @@ function respond(act,i,k,j){
   case 'new':
    stop(true);warned=false;g=opening(D,trial)
    selectTrialProduct();folds.clear();$('view').replaceChildren()
-   societyView=scenario?.factions?1:0;groupIndex=partyIndex('security');industryView=industryStart;page=trialPage;window.scrollTo(0,0)
+   societyView=scenario?.factions?1:0;groupIndex=partyIndex('security');industryView=industryStart;researchView=false;page=trialPage;window.scrollTo(0,0)
    if(scenario?.panel==='defense'&&!g.queue.length){done();if(!dialog.open)return respond('defense');return}
    if(scenario?.panel==='prices'){dialog.close();render();return pricePanel(0)}
    if(scenario?.panel==='chronicle'){dialog.close();render();return openChronicle()}
