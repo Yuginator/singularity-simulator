@@ -1,6 +1,7 @@
 // Compile the graph once. Strategies name destinations, never a second copy of the edges.
 const ResearchPlanner=(()=>{
  const {owner,products,paths,stageFor,world}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
+ const rules=typeof module!=='undefined'?require('./model.js'):ModelRules
  const routes=new Map(),visiting=new Set()
  function ancestors(key){
   if(routes.has(key))return routes.get(key)
@@ -29,8 +30,7 @@ const ResearchPlanner=(()=>{
     seen.add(p)
     const gaps=new Set()
     for(const [key,n] of needs(p))if(skills[key]<n)gaps.add(key)
-    const floor=30*stageFor(p.id,p.k)
-    for(let j=0;j<4;j++)if(skills[j]<floor)gaps.add(j)
+    for(const j of rules.gaps(skills,stageFor(p.id,p.k)))gaps.add(j)
     front.push({goal,node:p,gaps:[...gaps]})
    }
   }

@@ -66,6 +66,7 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
 {
  const g=setup(1)
  g.lines[0].lv=2
+ g.skills[0]=23
  g.labs[0].pity=50
  assert.ok(D.start(g,0,4,8))
  step(g,D.eta(g,0))
@@ -80,7 +81,7 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
  assert.equal(D.leadWeeks(g,2),13)
  const base=structuredClone(g)
  delete base.lines[2].debut
- assert.equal(D.economic(g).growth[2],D.economic(base).growth[2]*1.5)
+ assert.ok(Math.abs(D.economic(g).growth[2]-D.economic(base).growth[2]*1.5)<1e-10)
  assert.ok(D.economic(g).outputs[1].board[0].choice>D.economic(base).outputs[1].board[0].choice)
  step(g,12);assert.equal(D.leadWeeks(g,2),1)
  step(g);assert.equal(D.leadWeeks(g,2),0)
@@ -134,7 +135,7 @@ const reload=g=>D.restore(JSON.parse(JSON.stringify(g)))
   assert.ok(D.catalog(g).length>=6&&D.catalog(g).every(i=>!D.isWorld(i)))
   orders.add(D.catalog(g).join(','))
   for(const f of g.foes){
-   assert.equal(D.round(D.sum(f.skills)/4),f.power)
+   assert.equal(D.researchScore(f),f.power)
    assert.ok(f.skills.every(n=>n>=0&&n<=100))
   }
  }

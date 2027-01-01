@@ -120,7 +120,7 @@ function hire(g,k,idx){
 }
 {
  const g=D.fresh(88)
- g.stage=1
+ g.stage=2
  g.skills[4]=70
  const k=g.pool[0]
  D.hire(g,k)

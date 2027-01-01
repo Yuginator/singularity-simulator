@@ -24,7 +24,7 @@ for(const [people,cards,cash,stage,missing] of [
 {
  const g=D.fresh(7)
  Object.assign(g,{people:1,cards:5,stage:1})
- g.skills[3]=60;g.rights[1]=true
+ g.skills[2]=30;g.skills[3]=60;g.rights[1]=true
  assert.ok(D.assign(g,1,-2))
  assert.equal(D.launchCheck(g,1).extra,2)
  assert.equal(D.launchCheck(g,1).cards,4)

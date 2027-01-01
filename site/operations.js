@@ -90,19 +90,19 @@ function teamRow(l,paused){
  const owner=D.isChip(id)&&t.lv?B('shop 2','算力中心 ›','link'):B('lead '+i,avatar(t,21)+'<span>'+lead(t)+'</span>','owner'+(t.lead===-1?' vacant':''),false,title(i)+' · '+lead(t)+'，调整负责人')
  const effort=[human&&human+' 人',bots&&bots+' AI',cards&&cards+' 卡'].filter(Boolean).join(' · ')
  const current=!!(t.run||t.wait||!lab&&t.lv||cost||g.books?.lines[i].opening)
- const status=t.wait?label(stateText(i),'gold'):t.run?
+ const status=t.paused?label('已暂停','muted'):i===4&&!t.wait?label(t.run?'维护中':'未投入','muted'):t.wait?label(stateText(i),'gold'):t.run?
   label(paused?'暂停 · 缺算力':(t.stop?'结束后停 · ':'')+remaining(i, '余 '),paused||t.stop?'gold':'muted'):
   t.lead!==-1?projectActivity(g,i,paused).text:!lab&&t.lv===D.limit(id)?'已完成':gate(g,i)||(!lab&&t.lv?'待续研':lab?'成功率 '+D.odds(g,i)+'%':D.recentProduct(g,id)?'新产品':'待开发')
  const metric=lab||D.isChip(id)?cost?dollars(cost):'账单':shortProfit(net)
  const amount=current?B('ledger '+i,metric+' ›','lineCash',false,title(i)+' · 查看项目账单'):
   '<small class="openingCost">开工费 '+money(D.cost(g,i))+'</small>'
- const setup=t.wait?'查看':reserved(t)?'调度':gate(g,i)?'条件':lab?'立项':t.lv?'续研':'开发'
+ const setup=i===4?'调整':t.paused?'继续':t.wait?'查看':reserved(t)?'调度':gate(g,i)?'条件':lab?'立项':t.lv?'续研':'开发'
  const action=!lab&&t.lv===D.limit(id)?'':B('project '+i,setup+' ›','opAction')
  const pilot=lab?'':pilotLink(id,'pilotAction')
  return '<div class="opRow" data-project="'+i+'">'+pair(name,amount)+
   '<div class="opMeta">'+owner+label(status,'workState')+(effort?label(effort,'effort'):'')+
   (t.manual?'<small>手动</small>':'')+pilot+action+'</div>'+
-  (t.run||t.interrupted?bar(t.p*100,t.wait||t.stop?'gold':'green'):'')+'</div>'
+  (i!==4&&(t.run||t.interrupted)?bar(t.p*100,t.wait||t.stop?'gold':'green'):'')+'</div>'
 }
 function department(report,lab){
  const lines=lab?report.lines.slice(0,D.labCount).filter(l=>l.i!==4||D.tree.progress(g).alignment):D.catalog(g).map(id=>report.lines[D.productJob(id)])
@@ -212,7 +212,7 @@ function commandBar(){
  return B('plan',I('mind')+'<b>自主经营</b><span>'+moneyInText(status)+'</span><strong>'+(active?D.priorities[g.plan.focus]:'设置授权')+' ›</strong>','commandBar'+(active?' enabled':''))
 }
 function boardPowers(){
- return [D.POWER.STAFF,D.POWER.SELF].map(i=>B('right '+i,emblem(rights[i].icon)+
+ return [D.POWER.STAFF,D.POWER.SELF].filter(i=>D.authority(g,i)).map(i=>B('right '+i,emblem(rights[i].icon)+
   '<span><b>'+rights[i].name+'</b><small>'+rights[i].detail+'</small></span>'+
   (g.rights[i]?'<strong class="green">已授权 ›</strong>':'<strong class="gold">提请表决 ›</strong>'),'mandate boardPower')).join('')
 }
@@ -266,7 +266,7 @@ function showPlan(){
   g.rights[D.POWER.PRODUCT]&&!tasks.includes(D.POWER.PRODUCT)?'AI 启动的产品将于本阶段结束后停研。':'日常经营从下周开始执行。'
  const btn=dialog.querySelector('[data-do=savePlan]')
  btn.textContent=preview?'保存经营计划':'尝试收回'
- if(!preview){$('trialPlan').innerHTML=noteLine('先研究对齐，把对齐度提高到 60%。');return}
+ if(!preview){$('trialPlan').innerHTML=noteLine('先增加安全投入，把对齐度提高到 60%。');return}
  const a=allocation(preview)
  const entries=preview.plan.history.filter(([w])=>w===g.week)
  const {net,load}=D.economic(preview)

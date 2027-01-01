@@ -1,9 +1,10 @@
-// The race uses the weakest ability, independently of the average on the board.
+// Ranking and qualification share a three-ability benchmark.
 // Firm 0 is the player. The other IDs match the market ledger.
 const Intelligence=(()=>{
  const {products,stages,world,internal,step}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
  const planner=typeof module!=='undefined'?require('./planner.js'):ResearchPlanner
- const stage=g=>Math.min(3,Math.floor(Math.min(...g.skills.slice(0,4))/30))
+ const rules=typeof module!=='undefined'?require('./model.js'):ModelRules
+ const stage=g=>rules.stage(g.skills)
  const round=x=>Math.round(x*10)/10
  function init(g){
   for(const r of g.foes)r.stage=stage(r)
@@ -44,26 +45,26 @@ const Intelligence=(()=>{
   const reserve=Math.max(15,-(last?.net||0)*8)
   const funded=pace>=1&&cash>=reserve
   const independent=r.stage>=2
-  const staff=round(payroll*(independent?.45:.12))
-  const self=funded&&!paused&&Math.min(...r.skills)<100
-  const team=independent&&funded&&!!r.expansion
-  const compute=round((staff*.45+(self?1.4:0)+(team?2.5:0))*(r.hardware?.H2?.75:1))
+  const staff=round(payroll*(independent?.45:.12)*Math.min(1,r.skills[2]/(independent?60:30)))
+  const self=independent&&funded&&!paused&&Math.min(...r.skills)<100
+  const team=independent&&rules.seats(r.skills)>=2&&funded&&!!r.expansion
+  const compute=round((staff*.45*(r.skills[3]>=60?.5:1)+(self?1.4:0)+(team?2.5:0))*(r.hardware?.H2?.75:1))
   return {staff,compute,self,team}
  }
  function improve(r){
   if(!r.business.last?.ai?.self)return
   r.rec=(r.rec||0)+1
-  if(r.rec<6)return
+  if(r.rec<8)return
   r.rec=0
   const low=Math.min(...r.skills),k=r.skills.indexOf(low)
-  r.skills[k]=round(Math.min(100,low+(r.stage>=2?.8:1.6)))
-  r.power=round(r.skills.reduce((v,n)=>v+n,0)/4)
+  r.skills[k]=round(Math.min(100,low+2))
+  r.power=rules.score(r.skills)
   r.rewrites=(r.rewrites||0)+1
  }
  // An ASI can run a commercial project alongside the main lab. It may
  // diversify once beyond its roadmap, favoring underserved, growing markets.
  function expansion(g,r,owns){
-  if(r.stage<2||r.expansion||r.business.pace<1||r.business.last?.net<=0)return
+  if(r.stage<2||rules.seats(r.skills)<2||r.expansion||r.business.pace<1||r.business.last?.net<=0)return
   const candidates=planner.plan(r.profile.goals,owns,r.skills).front
   const planned=new Set(candidates.filter(p=>!p.node.k&&!p.gaps.length).map(p=>p.node.id))
   let best=-Infinity,project

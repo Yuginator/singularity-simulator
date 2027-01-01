@@ -16,6 +16,7 @@ assert.match(graph([-5,7]),/stroke="url\(#profitSign\)"/)
 const settled=[]
 g.nextEvent=g.nextBill=g.nextTalk=g.request=999
 for(let i=1;i<=17;i++){
+ while(g.queue.length)assert.ok(D.choose(g,0)||D.choose(g,1))
  if(i===6)assert.ok(D.start(g,0,4,6))
  settled.push(D.economic(g).net)
  assert.ok(D.tick(g))

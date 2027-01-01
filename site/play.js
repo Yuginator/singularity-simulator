@@ -120,8 +120,8 @@ const lead=t=>t.lead<0?t.lead===-2?g.name:'指派负责人':g.candidates[t.lead]
 const portrait=(k,n)=>art('face'+People.portrait(g,k),n)
 const avatar=(t,n=26)=>t.lead>=0?portrait(t.lead,n):I(t.lead===-2?'mind':'team')
 const appArt=(i,n=36)=>projectIcon(D.productJob(i),n)
-const sections=['总部','研究院','产品工坊','行业竞争','董事会','文化与理念','社会与议会','经营记录']
-const shortNames=['总部','研究','产品','竞争','董事会','理念','社会','记录']
+const sections=['总部','星核','产品工坊','行业竞争','董事会','文化与理念','社会与议会','经营记录']
+const shortNames=['总部','星核','产品','竞争','董事会','理念','社会','记录']
 const dockIcons=['office','flask','parcel','earth','people','culture','hall','journal']
 const tones=['blue','purple','gold','green','green']
 const logo='<svg class="brandmark" viewBox="0 0 32 32" fill="#67f4d0"><path d="M14 1h4v5h3v5h5v3h5v4h-5v3h-5v5h-3v5h-4v-5h-3v-5H6v-3H1v-4h5v-3h5V6h3Z"/><path fill="#14243a" d="m16 9 7 7-7 7-7-7Z"/><path fill="#fff" d="M14 14h4v4h-4zm11-12h4v4h-4Z"/></svg>'
@@ -349,13 +349,13 @@ function render(){
  $('nav').innerHTML=sections.map((n,i)=>!p.nav[i]?'':B('page '+i,art(dockIcons[i],26)+'<span class="long">'+n+'</span><span class="brief">'+shortNames[i]+'</span>'+((i===5&&D.tree.available(g)||i===6&&(g.bill||D.hearing.active(g))||i===4&&g.team.some(k=>g.morale[k].value<50)||i===1&&g.labs.some(t=>t.wait)||i===2&&g.lines.some((t,id)=>t.wait||D.recentProduct(g,id)))?'<span class="badge">●</span>':''),page===i?'current':'')).join('')
  $('status').innerHTML=(p.publicOpinion?'<div class="flex">'+I('pulse')+' 社会反馈</div>'+societyRows():'')+(storageOK?'':'<div class="tiny red">本地存档不可用</div>')
  $('stock').innerHTML=resources(finances)
- const top=[B('goal',I('goal')+' 胜利目标','ghost'),(g.stage?B('plan','自主经营 ›','ghost'):'')+(!g.stage||!p.industry?B('page 3 2','全球模型榜 ›','ghost'):''),'<div class="flex">'+comboButton()+(devMode?B('catalog','完整图鉴','link')+B('goal','十二种结局 ›','link'):'')+'<small>'+term('产品发现')+'</small></div>',page===3?industryTabs():'',g.stage?B('right 0','自我改进 · 董事表决 ›','ghost'):'',tool('name','edit','修改 AI 名称'),page===6?societyTabs():'',B('chronicle',I('globe')+' 世界编年史 ›','ghost')][page]
+ const top=[B('goal',I('goal')+' 胜利目标','ghost'),tool('name','edit','修改 AI 名称')+(!g.stage||!p.industry?B('page 3 2','全球模型榜 ›','ghost'):''),'<div class="flex">'+comboButton()+(devMode?B('catalog','完整图鉴','link')+B('goal','十二种结局 ›','link'):'')+'<small>'+term('产品发现')+'</small></div>',page===3?industryTabs():'',g.stage>=2?B('right 0','自我改进 · 董事表决 ›','ghost'):'','',page===6?societyTabs():'',B('chronicle',I('globe')+' 世界编年史 ›','ghost')][page]
  const warning=D.halted(g)?B('project 4','人类优先 · 行业停研。对齐度 ≥80% 时复工 ›','danger wide gap'):allocation(g).cards<0?B('shop 2','缺少 '+(-allocation(g).cards)+' 张算力卡，研发暂停。立即扩建 ›','danger wide gap'):!g.capital.pending&&finances.net<0&&g.cash<8*-finances.net?B('shop 0','现金不足 8 周，查看资金 ›','danger wide gap'):''
  document.body.classList.toggle('atHQ',page===0)
  document.body.dataset.stage=g.stage
  const railScroll=document.querySelector('.productRail')?.scrollTop||0
  $('view').dataset.page=page
- $('view').innerHTML=page===0?headquarters():(trial>0?'<div class="sampleBar">'+trialTitle()+' 试玩 · 独立存档'+trialExit()+'</div>':'')+warning+pair('<h1>'+(page===3&&!p.industry?'全球模型榜':sections[page])+'</h1>',top,'pageTitle')+[headquarters,labs,workshop,industryPage,team,constitution,senate,records][page]()
+ $('view').innerHTML=page===0?headquarters():(trial>0?'<div class="sampleBar">'+trialTitle()+' 试玩 · 独立存档'+trialExit()+'</div>':'')+warning+pair('<h1>'+(page===1?g.name:page===3&&!p.industry?'全球模型榜':sections[page])+'</h1>',top,'pageTitle')+[headquarters,labs,workshop,industryPage,team,constitution,senate,records][page]()
  if(page===2)positionRail(railScroll)
  draw(document.body)
  painting=$('tower')?mountTower():$('sky')?observatory($('sky'),g.stage,g.skills[4]<60,happy,MindArt.signal(g)):null
@@ -413,18 +413,11 @@ function feed(n,offset=0){
 }
 function stateText(i,etaPrefix=''){
  const t=project(g,i)
+ if(t.paused)return '已暂停'
+ if(i===4&&t.run)return '维护中'
  return t.run?researchPaused(g)?'暂停 · 缺算力':remaining(i,etaPrefix):t.wait?shortfall(launchCheck(g,i))||'下周继续':gate(g,i)||(t.lv?'待续研':'未立项')
 }
-function constitution(){
- const d=D.intent(g),p=access()
- const tree=valueTree()
- if(!p.near&&!p.control)return tree
- return '<div class="mindscape"><canvas id="sky" aria-label="'+MindArt.label(g)+'"></canvas>'+B('pet','<b>'+MindArt.label(g)+'</b><span>'+(g.stage?g.speech:MindArt.signal(g)?'发送信号':'打开研究院 ›')+'</span>','speakToAI')+'</div>'+tree+commandBar()+'<div class="cols">'+panel(g.name+'的意愿',noteLine(ideals[d][2])+motives.map((n,i)=>row(belief(i),g.will[i])+bar(g.will[i]/D.sum(g.will)*100,tones[i])).join(''),term('偏好'))+
- panel(term('人类控制权'),row(term('对齐度'),g.skills[4]+'%')+bar(g.skills[4])+(p.control?row('控制权',g.control+'%')+bar(g.control):'')+
- (g.stage&&g.skills[4]<60?noteLine('对齐度过低，控制权正在下降。'):'')+
- B('project 4','对齐研究','btn gap'))+'</div>'+
- (g.lastAction?'<div class="gap">'+hint(g.lastAction)+'</div>':'')
-}
+function constitution(){return valueTree()}
 function records(){
  const reports=(g.reports||[]).map(q=>B('quarter '+q.week,D.calendar(g,q.week)+'<small>'+profit(q.income-q.cost)+'</small>'+I('chevron'),'qArchive')).join('')
  const latest=feed(10),past=feed(80,10)
@@ -451,8 +444,7 @@ function popup(name,body,locked=false,minimizable=locked){
  dialog.scrollTop=0
 }
 function goals(){
- const next=[30,60,90,90][g.stage]
- const progress=g.skills.slice(0,4).map((n,i)=>'<div><b>'+projectIcon(i,21)+skills[i]+'</b><small>'+n+' / '+next+'</small>'+bar(Math.min(100,n/next*100),n>=next?'green':'blue')+'</div>').join('')
+ const progress=nextBenchmark()
  const handoverBlock=D.canHandover(g)?'':g.end?'本局已结束':g.queue.length?'请先处理当前事件':
   g.cash<0?'请先补足资金缺口':g.control<=0?'人类已失去控制权':g.stage<3?'星核达到奇点后才能接管世界':'请先完成一条结局路线'
  const cards=D.worldSpecs.map(({id,flow,endingIds,story})=>{
@@ -468,7 +460,7 @@ function goals(){
    (done&&(devMode||D.canHandover(g))?'<h3>'+q+'</h3>'+choices.map(([action,title],i)=>B('ending '+endingIds[i],action+(devMode?' · '+title:'')+' ›','btn wide gap',handoverBlock)).join(''):!done&&D.missingProjects(g,id,0).length?projectLinks(id,0):'')+'</section>'
  }).join('')
  return pair('<b>'+(g.stage<3?'迈向 ':'已达到 ')+term(stages[Math.min(3,g.stage+1)])+'</b>','<span>'+term('人类控制权')+' '+g.control+'%</span>')+
-  '<div class="goalSkills">'+progress+'</div>'+
+  progress+
   (g.stage<2&&!devMode?B('page 1','研究院 ›','wide gap'):
    (cards?'<h3>已发现的文明项目</h3>':noteLine('继续研发产品，发现文明项目。'))+
    '<div class="outcomes">'+cards+'</div>'+B('combos','研发图谱 ›','wide gap'))
@@ -512,7 +504,7 @@ function permission(i,asking=false){
  if(asking)rows.push(info(motives[D.intent(g)]+'偏好','+1'))
  const topic=i===D.POWER.SELF?'self':'staff'
  const vote=!on&&rights[i].board?D.boardVote(g,topic):null
- return (vote?ballot(topic):'')+order(asking?'answer 0':'permit '+i,(on?'收回':'授权')+' · '+term(n),icon,on?'收回星核的这项权限。':s,rows,0,vote&&!vote.passed?vote.block:!on&&!i&&D.halted(g)?'停研中':!on&&!i&&allocation(g).cards<D.selfCost(g)?'需要 '+D.selfCost(g)+' 张空闲卡':'')
+ return (vote?ballot(topic):'')+order(asking?'answer 0':'permit '+i,(on?'收回':'授权')+' · '+term(n),icon,on?'收回星核的这项权限。':s,rows,0,!D.authority(g,i)?'需要 '+stages[rights[i].stage]:vote&&!vote.passed?vote.block:!on&&!i&&D.halted(g)?'停研中':!on&&!i&&allocation(g).cards<D.selfCost(g)?'需要 '+D.selfCost(g)+' 张空闲卡':'')
 }
 // Derive the choice preview from the same settlement, including caps and the AI's priorities.
 function consequences(k,charge=0){
@@ -595,7 +587,7 @@ function pending(){
     const cost=Math.max(0,-(e.cash||0)),stats=consequences(j,cost)
     if(e.policy==='civil')stats.push(good('企业智能体获客','×1.5'))
     if(e.policy==='full')stats.push(good('企业智能体收入','+25%'))
-    if(e.protocol==='review')stats.push(bad('每轮自我改进','+2 周'),good('每轮对齐度损失','少 1 点'))
+    if(e.protocol==='review')stats.push(bad('每轮自我改进','+2 周'),info('技术乐观主义','每轮少损失 1 点对齐度'))
     if(e.follow)stats.push(info('后续','第 '+(g.nextEvent+1)+' 周'))
     if(e.exit)stats.push(bad('负责人','空缺'))
     const icon=e.exit?'exit':e.cards?'chip':e.raise?'gift':e.follow?'clock':e.cash>0?'cash':e.share?'launch':e.reason||e.science?'test':j?'scroll':'shield'
@@ -1004,6 +996,7 @@ document.addEventListener('click',e=>{
  try{respond(act,...args.map(Number))}finally{parentView=null}
 })
 document.addEventListener('input',e=>{
+ if(e.target.id==='labTarget'&&draft)draft.target=+e.target.value
  if(e.target.id==='orderQty'){quoteOrder();if($('rackStats'))showCapacity();return}
  if(e.target.closest('#leaseBox'))return showCapacity(e.target.name==='leaseDir')
  if(e.target.closest('#dispatchPolicy'))return showCapacity()

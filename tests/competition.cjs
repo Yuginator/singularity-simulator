@@ -132,7 +132,7 @@ console.log('Competitive choice, adoption, switching, conservation, portfolios a
 {
  const losses=[0,1,2].map(level=>{
   const g=company()
-  g.lines[0].lv=2;g.skills[0]=90;g.cards=1000
+  g.lines[0].lv=2;g.skills[0]=g.skills[2]=100;g.skills[1]=0;g.cards=1000
   g.lines[6].lv=Number(level>0);g.lines[D.PRODUCT.PARTNER].lv=Number(level===2)
   Object.assign(g.markets[0],{use:80,share:40,others:[0,30,30,0,0,0,0]})
   const row=sector(g).board[0]

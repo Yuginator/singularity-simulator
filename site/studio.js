@@ -51,9 +51,9 @@ function headquarters(){
  const {f,lines}=D.operations(g)
  const p=access()
  const target=[30,60,90,100][g.stage]
- const ready=g.skills.slice(0,4).filter(n=>n>=target).length
- const objective=g.civil?.final?(D.civilization.defense.active(g)?'国家防务 ›':'全自动经济 ›'):g.end==='won'?'大胜 · '+(D.endings[g.ending]?.[0]||'奇点'):D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/4':'胜利目标 ›'
- const alert=D.halted(g)?['project 4','行业停研 · 对齐研究']:f.load.short?['shop 2','算力缺口 '+f.load.short+' 卡']:g.cash<40&&f.net<0?['shop 0','资金告急']:null
+ const ready=D.researchScore(g)
+ const objective=g.civil?.final?(D.civilization.defense.active(g)?'国家防务 ›':'全自动经济 ›'):g.end==='won'?'大胜 · '+(D.endings[g.ending]?.[0]||'奇点'):D.canHandover(g)?'接管世界 ›':g.stage<3?'迈向 '+stages[g.stage+1]+'　'+ready+'/'+target:'胜利目标 ›'
+ const alert=D.halted(g)?['project 4','行业停研 · 安全团队']:f.load.short?['shop 2','算力缺口 '+f.load.short+' 卡']:g.cash<40&&f.net<0?['shop 0','资金告急']:null
  const paused=researchPaused(g,f.load)
  function wing(lab){
   const action=lab?'labDesk':'productDesk'
@@ -79,12 +79,12 @@ function headquarters(){
   (alert?B(alert[0],alert[1],'skyLink risk'):'')+'</div>'+
   '<div class="tower"><canvas id="tower" aria-label="公司办公室"></canvas>'+
    wing(true)+wing(false)+boardSeats()+culturePin()+
-   B('pet','<span>'+MindArt.label(g)+'</span>','starTouch',false,g.stage?'与'+g.name+'交谈':MindArt.signal(g)?'发送信号':'打开研究院')+
+   B('page 1','<span>'+MindArt.label(g)+'</span>','starTouch',false,'打开'+g.name)+
    supplyBar+
    '<span class="stationHint" hidden></span>'+
   '</div>'+
   '<div class="worldTools rightTools">'+B('report',I('log')+'项目一览','skyLink')+
-  (p.culture&&(p.near||p.control)?B('page 5',term('对齐度')+' '+g.skills[4]+'%'+(p.control?'　'+term('人类控制权','控制权')+' '+g.control+'%':''),'skyLink trust'):'')+'</div>'+
+  (p.culture&&(p.near||p.control)?B('page 1',term('对齐度')+' '+g.skills[4]+'%'+(p.control?'　'+term('人类控制权','控制权')+' '+g.control+'%':''),'skyLink trust'):'')+'</div>'+
   industryPanel(lines,paused)+
   (g.stage?'<div class="hello">'+B('pet','<b>'+g.name+'</b><span>'+moneyInText(g.speech,dollars)+'</span>','speech')+'</div>':'')+
   worldWire(news,story?.[1])+trialLink+'</section>'
@@ -367,16 +367,18 @@ function workbench(lab){
  const paused=researchPaused(g)
  const choices=ids.map(k=>{
   const job=project(g,k)
-  const tag=job.wait?'受阻':job.run&&paused?'暂停':job.run?remaining(k, '余 '):g.skills[k]+(k===4?'%':' 点')
+  const tag=job.wait?'受阻':k===4?(job.run?'维护中':'待配置'):g.skills[k]>=100?'已完成':job.paused||job.run&&paused?'暂停':job.run?remaining(k,'余 '):gate(g,k)?'受阻':'待启动'
   return stationSlot(k,'<button class="station '+(job.wait||job.run&&paused?'waiting':'')+'" data-do="selectWork '+k+'" aria-pressed="'+(k===i)+'">'+
-   projectIcon(k,26)+'<b>'+skills[k]+'</b><small>'+tag+'</small>'+
-   (job.run||job.interrupted?bar(job.p*100,job.wait||paused?'gold':'green',k):'')+'</button>')
+   '<b>'+projectIcon(k,24)+skills[k]+' '+g.skills[k]+(k===4?'%':'')+'</b><em>'+(k===4?'稳定 '+D.safety(g).stable+'%':abilitySummary(k))+'</em><small>'+tag+'</small>'+
+   (k!==4&&(job.run||job.interrupted)?bar(job.p*100,job.wait||paused?'gold':'green',k):'')+'</button>')
  }).join('')
+ const picker='<div class="stationPicker topics">'+choices+'</div>'
+ if(i===4)return picker+'<section class="bench"><div class="workScene"><h2>AI 安全团队</h2>'+roomView(i)+headBtn(i)+'</div><div class="workInfo">'+noteLine('持续投入岗位和算力，对齐度会逐周接近稳定值。')+safetyEffects()+(t.wait?hint(stateText(4)):'')+'<div class="workActions">'+B('project 4','调整安全投入 ›','primary wide gap')+'</div></div></section>'
  const why=t.wait?stateText(i):!t.run?gate(g,i):''
- const current=t.run?(paused?'缺算力':remaining(i, '还需 ')):why||remaining(i)
- const action=t.wait?why?'查看原因':'项目配置':t.run?'管理项目':why?'查看条件':'启动实验'
+ const current=t.run?(paused?'缺算力':remaining(i, '还需 ')):why||(t.paused?'已暂停':'待启动')
+ const action=t.wait?why?'查看原因':'项目配置':t.run?'管理团队':why?'查看条件':t.interrupted?'恢复研究':'启动研究'
  const clue=researchLead(i)
- return '<div class="stationPicker topics">'+choices+'</div><section class="bench"><div class="workScene">'+
+ return picker+'<section class="bench"><div class="workScene">'+
   pair('<h2>'+title(i)+'</h2>',label(current,why?'gold':'muted'))+
   B('project '+i,roomView(i),'zoomRoom',false,'查看'+title(i)+'工位和资源')+
   (t.run||t.interrupted?bar(t.p*100,why?'gold':'green',i):'')+

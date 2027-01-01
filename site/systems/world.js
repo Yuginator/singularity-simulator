@@ -5,7 +5,7 @@ function WorldResponse({reached,PRODUCT,SKILL,law}){
  const SAFETY=4
  const billOpen=(g,id)=>id!==SAFETY||law(g,id)||g.bill?.id===id||
   g.breachWarning||['pending','auto'].includes(g.company.protocol)||
-  (reached(g,'review')&&(g.stage>0||g.foes.some(r=>!r.business.closed&&Math.min(...r.skills)>=30)))
+  (reached(g,'review')&&(g.stage>0||g.foes.some(r=>!r.business.closed&&r.stage>=1)))
  function labRate(g,i){
   if(!law(g,SAFETY))return 1
   if(i===SKILL.ALIGNMENT)return 1.35

@@ -106,7 +106,8 @@ function check(g,[income,cost]=[0,0]){
  assert.ok(D.assign(g,4,k))
  assert.ok(D.start(g,4,2,3))
  g.candidates[k][1][4]=99
- g.labs[4].p=.999
+ play(g,12)
+ assert.equal(g.candidates[k][1][4],99)
  play(g,1)
  assert.equal(g.candidates[k][1][4],100)
  assert.equal(g.reputation[k].events[0].delta,1)
@@ -125,6 +126,7 @@ function check(g,[income,cost]=[0,0]){
  assert.ok(D.assign(g,0,k))
  g.candidates[k][1][4]=48
  assert.ok(D.start(g,0,3,6))
+ assert.ok(D.toggleRenewal(g,0))
  g.labs[0].p=.999
  play(g,1)
  assert.equal(g.stage,1)

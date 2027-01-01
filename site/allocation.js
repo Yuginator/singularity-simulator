@@ -2,6 +2,7 @@
 const displayWeeks=weeks=>Math.round(weeks*100)/100
 const workTime=weeks=>(weeks>0&&weeks<.01?'&lt;0.01':displayWeeks(weeks))+' 周'
 function remaining(i,prefix=''){
+ if(i===4)return g.labs[4].run?'维护中':'未投入'
  const weeks=D.eta(g,i)
  return Number.isFinite(weeks)?prefix+weeks+' 周':'等待算力'
 }

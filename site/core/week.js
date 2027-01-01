@@ -2,12 +2,12 @@
 // applying new abilities, then let automation use whatever remains free.
 function WeeklyCycle({
   arrive, halted, releaseStalled, all, launch, advance, deadlines, settleOperations, settleWorld,
-  mind, discover, rivalProducts, settleRace, checkMilestones, enterprise, closeQuarter,
+  maintain, trackGrowth, mind, discover, rivalProducts, settleRace, checkMilestones, enterprise, closeQuarter,
   conversation, log, refreshTalent, update, checkEnd,
   launches, hearing, factions, careers, tree, civilization
 }) {
   function resumePaid(g, jobs) {
-    jobs.forEach((t, i) => { if (t.interrupted) launch(g, i) })
+    jobs.forEach((t, i) => { if (t.interrupted && !t.paused) launch(g, i) })
   }
 
   function finishProjects(g, jobs, waiting, ratio) {
@@ -39,7 +39,7 @@ function WeeklyCycle({
     refreshTalent(g)
     update(g)
     if (paused !== halted(g)) {
-      log(g, '世界', paused ? '对齐度恢复，行业可以继续研究。' : '人类优先生效。全行业暂停模型研发，对齐研究照常。')
+      log(g, '世界', paused ? '对齐度恢复，行业可以继续研究。' : '人类优先生效。全行业暂停模型研发，安全团队照常。')
       releaseStalled(g)
     }
     checkEnd(g)
@@ -53,11 +53,14 @@ function WeeklyCycle({
     resumePaid(g, jobs)
     const waiting = new Set(jobs.filter(t => t.wait))
 
+    const before = g.skills.slice(0,4).reduce((x,y)=>x+y,0), alignment=g.skills[4]
     const accounts = settleOperations(g)
+    maintain(g,accounts.load.pace)
     settleWorld(g, accounts)
     finishProjects(g, jobs, waiting, accounts.load.pace)
     deadlines(g)
     mind(g, paused, accounts.load.pace)
+    trackGrowth(g,before,alignment)
     discover(g)
     rivalProducts(g)
     settleRace(g)

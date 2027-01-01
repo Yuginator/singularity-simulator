@@ -3,6 +3,7 @@ function RivalCompanies({
   cap, halted, researchScore, mod, intent, motives, openBooks, researchRate
 }) {
  const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
+  const rules=typeof module!=='undefined'?require('./model.js'):ModelRules
   const intelligence=typeof module!=='undefined'?require('./intelligence.js'):Intelligence
   const industry=typeof module!=='undefined'?require('./industry.js'):RivalWorld
   const {stageFor,owner,internal,productBudget}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
@@ -41,15 +42,15 @@ function RivalCompanies({
    const goals=r.direction?[r.direction,'C1']:r.profile.goals.concat('C1')
    return planner.plan(goals,id=>level(r,id),r.skills)
   }
-  function trainRival(r,i){
+  function trainRival(r,i,budget){
    const [main,secondary]=r.profile.training
    // Forks favor reasoning, perception or execution according to the inherited motive.
    const focus=r.inherited??main
    r.skills??=[0,0,0,0]
-   // Keep the four-ability mean equal to the existing model score, even at the cap.
+   // Allocate the training budget separately from the public three-skill score.
    const gaps=r.portfolio?roadmap(r,i).front.find(p=>p.gaps.length)?.gaps:[]
    const weights=r.skills.map((_,k)=>(k===focus?1.5:k===secondary?1.15:.8)*(gaps?.includes(k)?1.5:1)*(.7+rng(r)*.6))
-   let points=Math.round(r.power*40)-Math.round(sum(r.skills)*10)
+   let points=budget??(Math.round(r.power*40)-Math.round(sum(r.skills)*10))
    for(let k=0;points>0&&k<4;k++){
     const open=r.skills.map((v,j)=>v<100?weights[j]:0)
     const total=sum(open),budget=points
@@ -60,6 +61,7 @@ function RivalCompanies({
      points-=add
     }
    }
+   r.power=rules.score(r.skills)
   }
   // Keep public moves per company, independent of the player's 80-line log.
   // Save IDs and outcomes, so UI wording and money formatting can change.
@@ -133,14 +135,14 @@ function RivalCompanies({
     const blocked=(id,k)=>missing(owns,id,k).length>0
     const {front}=roadmap(r,i)
     const upgrades=r.portfolio.filter(({id,lv})=>lv<limit(id)&&!blocked(id,lv)&&
-     r.skills[products[id][2]]>=step(id,lv).skill&&Math.min(...r.skills)>=30*stageFor(id,lv))
+     r.skills[products[id][2]]>=step(id,lv).skill&&r.stage>=stageFor(id,lv))
     // Reassign a fraction of parallel teams to the bottleneck. Total work stays constant.
     const focus=front.find(p=>p.node.k&&!p.gaps.length)?.node.id
     const shift=focus===undefined?0:Math.min(.42,1/Math.max(1,upgrades.length-1))
     for(const line of upgrades){
       const {id,lv}=line
       const weight=id===focus?1+shift*(upgrades.length-1):1-shift
-      line.progress+=delivery*.4*(1+r.skills[3]/180)*weight
+      line.progress+=delivery*.4*(1+r.skills[2]/180)*weight
       if(line.progress>=10+step(id,lv).tier*6){
        line.lv++;line.progress=0
        recordMove(g,i,'upgrade',id,line.lv)
@@ -171,11 +173,11 @@ function RivalCompanies({
    })
   }
   function rivalRate(g,r){
-   if(halted(g)||!r.business.pace)return 0
+   if(halted(g)||!r.business.pace||rules.hold(r))return 0
    const ideas=r.ethos.active
    const speed=(ideas.includes(IDEA.RESEARCH)?1.22:ideas.includes(IDEA.PRODUCT)?.9:1)*(ideas.includes(IDEA.SAFETY)?.93:ideas.includes(IDEA.OPTIMISM)?1.08:1)*
     (ideas.includes(IDEA.AUTONOMY)?1.12:ideas.includes(IDEA.HUMAN_FIRST)?.87:1)*(ideas.includes(IDEA.LABS)?1.1:ideas.includes(IDEA.USERS)?.93:1)
-   return round(speed*r.business.pace*researchRate(g,r)*(r.hardware?.H3?1.12:1))
+   return round(speed*(1+rules.boost(r.skills)/100)*r.business.pace*researchRate(g,r)*(r.hardware?.H3?1.12:1))
   }
   // A released fork keeps its original bias until that firm trains a new model.
   const echoes=g=>g.foes.filter(r=>r.inherited===intent(g)).length
@@ -183,7 +185,12 @@ function RivalCompanies({
    g.foes.forEach((r,i)=>{
     const [name,model,,,period,strength]=r.profile.brand
     if(r.business.closed)return
+    const before=sum(r.skills)
+    const team=r.business.last?.safety
+    const a=r.alignment??84
+    r.alignment=rules.safety(r.skills,a,team?.h||0,team?.c||0,team?.quality||1,!!r.business.last?.ai?.self).next
     intelligence.improve(r)
+    rules.exposure(r,sum(r.skills)-before,a,()=>rng(r))
     const speed=rivalRate(g,r)
     if(!speed){r.next++;return}
     r.next=round(r.next+1-speed)
@@ -195,12 +202,26 @@ function RivalCompanies({
      log(g,'理念',name+' 的新模型继承了「'+motives[r.inherited]+'」偏好。')
     }else delete r.inherited
     // Published weights help labs close a gap, never leapfrog the source.
-    const growth=cap((101-r.power)/115,.01,r.gen<=2?.45:.68)
+    const growth=cap((101-r.power)/115,.01,r.gen<=2?.40:.56)
     const gap=Math.max(0,researchScore(g)-r.power)
     const diffusion=community?Math.min(gap*.18,mod(g,'community')*growth):0
     const step=(strength+Math.floor(rng(r)*4))*growth+diffusion
-    r.power=round(Math.min(100,r.power+step))
-    trainRival(r,i)
+    // A release is a portfolio of experiments. Funded teams use the same
+    // success curve, failure recovery and outcome distribution as player labs.
+    const prev=sum(r.skills)
+    const focus=r.inherited??r.profile.training[0]
+    const skill=55+5*r.size.tier+(r.ethos.active.includes(IDEA.RESEARCH)?10:0)
+    const odds=rules.chance(r.skills,focus,skill/6,r.pity||0)
+    if(rng(r)*100>=odds){
+     r.pity=(r.pity||0)+16
+     r.next+=Math.ceil(period/2)
+     r.failures=(r.failures||0)+1
+     return
+    }
+    r.pity=0
+    const gain=rules.result(()=>rng(r),skill)
+    trainRival(r,i,Math.round(step*32*gain/9))
+    rules.exposure(r,sum(r.skills)-prev,a,()=>rng(r))
     r.next+=period;r.gen++
     recordMove(g,i,'model',r.gen)
     log(g,'竞争',name+' 发布 '+model+' '+r.gen+'.0')

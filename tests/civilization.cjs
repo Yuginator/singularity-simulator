@@ -177,13 +177,13 @@ for(const kind of ['takeover0','takeover1','sovereign0','independent','joint','t
 {
  const g=D.fresh(149)
  g.cash=1e9
- let payments=0
+ const payments=g.foes.map(()=>0)
  for(let t=0;t<480&&!g.civil?.final;t++){
   drain(g)
   assert.ok(D.tick(g))
-  payments+=Number(!!g.foes[0].business.last?.integration)
+  g.foes.forEach((r,i)=>payments[i]+=Number(!!r.business.last?.integration))
  }
  assert.ok(g.civil.final.firm>0)
- assert.equal(payments,24)
+ assert.equal(payments[g.civil.final.firm-1],24)
 }
 console.log('Race, three acts,',paths,'decision paths passed.',[...outcomes])

@@ -36,7 +36,8 @@ const D=require('../site/genesis.js')
   assert.ok(eta>=14)
   g.skills[0]=98
   const saved=D.restore(structuredClone(g))
-  assert.equal(D.eta(saved,0),eta)
+  assert.equal(D.eta(saved,0),D.eta(g,0))
+  assert.ok(D.eta(saved,0)<=eta)
   assert.equal(D.weekly(saved,0),weekly)
   assert.equal(D.cost(saved,0),fee)
   delete saved.labs[0].tier
@@ -61,7 +62,7 @@ function compete(skill,share=0){
 const weak=compete(22),strong=compete(73),old=compete(22,80)
 assert.ok(weak.initialInterest<strong.initialInterest&&weak.share<10)
 assert.ok(old.share<40&&old.share>weak.share)
-assert.ok(strong.share>5&&strong.share<50&&strong.sales>weak.sales*5)
+assert.ok(strong.share>weak.share*5&&strong.share<50&&strong.sales>weak.sales*5)
 assert.ok(weak.use<strong.use)
 console.log('40 weeks, same prices. Weak vs strong share:',weak.share,strong.share,'legacy 80% falls to',old.share)
 {

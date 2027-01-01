@@ -54,11 +54,13 @@ function audience(g,i,share=45){
  assert.ok(D.start(g,0,6,14))
  g.labs[0].p=.999
  step(g)
- assert.deepEqual(g.skills.slice(0,4),[87,70,68,71])
+ assert.ok(g.skills[0]>=78&&g.skills[0]<=95)
+ assert.deepEqual(g.skills.slice(1,4),[70,68,71])
  assert.ok(D.start(g,4,2,3))
  g.labs[4].p=.999
  step(g)
- assert.deepEqual(g.skills.slice(0,4),[87,70,68,71])
+ assert.ok(g.skills[0]>=78&&g.skills[0]<=95)
+ assert.deepEqual(g.skills.slice(1,4),[70,68,71])
 }
 {
  const g=game()

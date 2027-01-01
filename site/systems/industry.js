@@ -96,7 +96,7 @@ const RivalWorld=(()=>{
    [IDEA.OPEN,IDEA.CLOSED,r.gen>=2,behind?'新模型仍落后同行':'新一代模型发布',behind?.73:.34],
    [IDEA.SAFETY,IDEA.OPTIMISM,r.reg>=28||r.gen>=3,r.reg>=28?'监管压力上升':'模型已迭代至第三代或以上',r.reg>=28?.85:behind?.24:.52],
    [IDEA.FIRST,IDEA.QUALITY,(has(IDEA.RESEARCH)||has(IDEA.PRODUCT))&&r.portfolio.some(t=>t.lv>=2),'推出产品升级版',has(IDEA.PRODUCT)||losing?.72:.28],
-   [IDEA.HUMAN_FIRST,IDEA.AUTONOMY,(has(IDEA.SAFETY)||has(IDEA.OPTIMISM))&&Math.min(...r.skills)>=30,'模型达到 AGI',has(IDEA.SAFETY)?.86:.14],
+   [IDEA.HUMAN_FIRST,IDEA.AUTONOMY,(has(IDEA.SAFETY)||has(IDEA.OPTIMISM))&&r.stage>=1,'模型达到 AGI',has(IDEA.SAFETY)?.86:.14],
    [IDEA.INHERIT,IDEA.PRIVATE,(has(IDEA.OPEN)||has(IDEA.CLOSED))&&(r.fulfilledUntil||r.gen>=4),r.fulfilledUntil?'模型授权到期':'模型已迭代至第四代或以上',has(IDEA.OPEN)||r.fulfilledUntil?.84:.21],
    [IDEA.ACCESS,IDEA.TUITION,(has(IDEA.RESEARCH)||has(IDEA.PRODUCT))&&live(P.TUTOR)&&(g.unemployment>=10||live(P.CODE)>=3),'转岗学员需要培训',losing?.1:has(IDEA.SAFETY)?.8:.42],
    [IDEA.USERS,IDEA.LABS,(has(IDEA.INHERIT)||has(IDEA.PRIVATE))&&r.hardware?.H1,'完成首款芯片设计',has(IDEA.PRODUCT)||f?.usage>f?.research*2?.8:.22]

@@ -59,7 +59,7 @@ function MarketCompetition({
   function offer(g,firm,id,t,model,economy){
    const [,m,key]=products[id]
    model=cooperation.model(g,firm,id,model)
-   const strength=cooperation.strength(model,key)
+   const strength=cooperation.strength(model,id,t.lv)
    let [trust,business]=firm?g.foes[firm-1].profile.market:[g.support,commercial(g,id)]
    if(firm){
     const ideas=g.foes[firm-1].ethos.active
@@ -68,7 +68,7 @@ function MarketCompetition({
    }
    const price=pricing.tier(t),terms=pricing.tiers[price]
    const sensitivity=pricing.sensitivity[id]
-   const value=cap(model[3]+terms[2]*sensitivity)
+   const value=cap(50+terms[2]*sensitivity)
    const parts=[strength,round(maturity(id,t.lv)*100/maxLevel),value,trust,business]
    const score=round(sum(parts.map((n,k)=>n*weights[k])))
    // The government pilot and launch exposure affect reach, not product scores.

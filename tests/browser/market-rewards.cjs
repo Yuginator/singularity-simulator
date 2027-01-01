@@ -48,6 +48,7 @@ const {chromium}=require('playwright')
   await p.evaluate(()=>{
    g.markets[0].share=50
    g.markets[1].share=50
+   g.lines[D.PRODUCT.TUTOR].lv=1
    g.queue=[{kind:'ask',id:5}]
    done()
   })
@@ -73,7 +74,7 @@ const {chromium}=require('playwright')
   for(const width of [390,320]){
    await p.setViewportSize({width,height:800})
    await rewards.first().click()
-   assert.match(await tip.innerText(),/对齐研究速度/)
+   assert.match(await tip.innerText(),/安全团队效能/)
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    await p.keyboard.press('Escape')
   }

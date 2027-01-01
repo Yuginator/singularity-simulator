@@ -85,7 +85,7 @@ function pickLead(i){
   const match=wish&&!wish.done&&wish.job===i
   const preview=assignmentPreview(k,i)
   const timed=preview.some(([name])=>name==='预计工期'||name==='剩余时间')
-  const changes=preview.filter(([name])=>['预计工期','剩余时间','成功率','商业能力','对齐度提升','岗位不匹配','违反带队承诺'].includes(name)||(!timed&&name==='研发速度'))
+  const changes=preview.filter(([name])=>['预计工期','剩余时间','成功率','商业能力','安全团队效能','稳定对齐度','岗位不匹配','违反带队承诺'].includes(name)||(!timed&&name==='研发速度'))
   return '<div class="recruit">'+B('profile '+k+' '+i,portrait(k,42)+
    '<span class="grow"><b>'+g.candidates[k][0]+'</b><small>'+positionName(k)+(match?' · '+label('想带这个项目','gold'):'')+'</small></span>'+
    '<span>'+(job>=0?'调任':'任命')+' ›</span>','candidate')+(changes.length?effects(changes):'')+'</div>'
@@ -121,11 +121,11 @@ function moodChanges(copy){
 }
 function projectImpact(copy,i){
  const changes=[],t=project(g,i)
+ if(i===4)return [compare('安全团队效能',D.safety(g).efficacy,D.safety(copy).efficacy,'%'),compare('稳定对齐度',D.safety(g).stable,D.safety(copy).stable,'%')]
  if(i<D.labCount||t.lv<D.limit(D.productId(i))){
   const rate=s=>Math.round(100*D.speed(s,i))
   changes.push(compare('研发速度',rate(g),rate(copy),'%'))
   if(i<4)changes.push(compare('成功率',D.odds(g,i),D.odds(copy,i),'%'))
-  if(i===4)changes.push(compare('对齐度提升',16+D.traitBonus(g,t.lead,'align'),16+D.traitBonus(copy,project(copy,i).lead,'align'),' 点'))
   if(!gate(g,i)&&!t.wait&&Number.isFinite(D.workWeeks(g,i))&&Number.isFinite(D.workWeeks(copy,i)))changes.push(compare(t.run?'剩余时间':'预计工期',displayWeeks(D.workWeeks(g,i)),displayWeeks(D.workWeeks(copy,i)),' 周',true))
  }
  if(i>=D.labCount)changes.push(compare('商业能力',D.commercial(g,D.productId(i)),D.commercial(copy,D.productId(i))))
@@ -139,7 +139,7 @@ function assignmentPreview(k,i,full=false){
  if(!allowed)return []
  const changes=[...moodChanges(copy),...projectImpact(copy,i).filter(r=>r[2]!=='muted')]
  const rate=D.role(copy,i)[0]
- if(rate<0&&!D.retiredPost(g,i)&&(i<D.labCount||t.lv<D.limit(D.productId(i))))changes.unshift(bad('岗位不匹配','研发 '+signed(Math.round(rate*100))+'%'))
+ if(i!==4&&rate<0&&!D.retiredPost(g,i)&&(i<D.labCount||t.lv<D.limit(D.productId(i))))changes.unshift(bad('岗位不匹配','研发 '+signed(Math.round(rate*100))+'%'))
  for(const id of [t.lead,k])if(id>=0&&D.commitments.active(g,id)?.started&&!D.commitments.active(copy,id))changes.push(bad('违反带队承诺',g.candidates[id][0]+' · 满意度 −'+D.commitments.active(g,id).penalty))
  if(full){
   const a=D.economic(g),b=D.economic(copy)

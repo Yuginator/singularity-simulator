@@ -1,5 +1,12 @@
 // Only invoked by respond() after recovery, modal and game-over guards.
 const resourcesActions={
+ fundSafety(){
+  if($('safetyBudget')&&D.setSafety(g,+$('safetyBudget').value))return done('已更新安全投入')
+ },
+ pauseLab(i){
+  if(!D.pauseLab(g,i))return
+  save();render();projectForm(i)
+ },
  accounts(){
    return accounts()
  },
@@ -58,12 +65,12 @@ const resourcesActions={
  rentStart(i){
    if(!draft||!$('unitRack'))return
    const copy=structuredClone(g)
-   if(!D.capacity.lease(copy,i)||!D.start(copy,draft.i,draft.h,draft.c))return
+   if(!D.capacity.lease(copy,i)||!startDraft(copy))return
    g=copy
    return done(title(draft.i)+'已开始 · 增租 '+i+' 卡')
  },
  start(i){
-   if(!D.start(g,draft.i,draft.h,draft.c))return;return done(title(draft.i)+'已开始')
+   if(!startDraft(g))return;return done(title(draft.i)+'已开始')
  },
  stop(i){
    if(!D.toggleRenewal(g,i))return;return finishAction()

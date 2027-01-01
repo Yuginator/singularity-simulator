@@ -12,25 +12,6 @@ function headBtn(i,compact=false){
   '<strong>'+name+'</strong></span>'+(compact?'':'<span aria-hidden="true">›</span>'),
   (compact?'stationLead':'leadCard')+(vacant?' vacant':''),false,title(i)+' · '+detail)
 }
-function labs(){
- const target=[30,60,90,100][g.stage]
- const next=g.stage===3?'能力上限':term(stages[g.stage+1])
- const progress=g.skills.slice(0,4).filter(n=>n>=target).length
- return '<div class="labGoal"><b>'+next+'</b>　四项能力均 ≥'+target+'　'+progress+' / 4</div>'+workbench(true)
-}
-function researchEffects(i,state=g){
- const t=project(state,i),current=state.skills[i],extra=D.fieldBonus(state,i),rate=D.world.labRate(state,i)
- const points=i===4?16+D.traitBonus(state,t.lead,'align'):12+D.bonus(state,'X9','gain')+D.tree.mod(state,'gain')
- return [
-  compare(skills[i],current,cap(current+points),i===4?'%':''),
-  extra>0&&good(['个人助理','深空探测器','','火星基地','信息市场'][i]+' · 研发速度','+'+extra+'%'),
-  rate!==1&&(rate>1?good:bad)('安全法 · 研发速度',signed(Math.round((rate-1)*100))+'%'),
-  i===4?state.control<100&&compare('人类控制权',state.control,cap(state.control+8),'%'):bad('成功时 · 对齐度','−1'),
-  i<4&&D.unlocked(state,'X9')&&good('火星基地 · '+skills[D.weakestOther(state,i)],'最多 +'+D.bonus(state,'X9','secondary')),
-  i===3&&current<95&&good('单次推理算力','−'+Math.round(100*(1-D.capacity.efficiency(cap(current+points))/D.capacity.efficiency(current)))+'%'),
-  i===3&&current<60&&current+points>=60&&good('每名 AI 占用',change(2,1,' 卡'))
- ]
-}
 // Only show a concrete requirement for a product the player already knows.
 function researchLead(key){
  if(key===4)return ''
@@ -107,28 +88,31 @@ function productMinimum(i){
 }
 let draft
 function projectForm(i,previous){
+ if(i===4)return safetyPanel()
  const t=project(g,i),id=D.productId(i),lab=i<D.labCount
  if(!lab&&t.lv===D.limit(id))return route(id)
  const [name,story]=lab?[]:stageCopy(id,t.lv)
  const a=allocation(g),locked=t.run||t.wait,paused=t.run&&researchPaused(g)
  const limit=D.requirements(g,i),check=t.wait?launchCheck(g,i):null
  const restart=check&&restartLoad(i,check)
- draft={i,h:cap(previous?.h??t.h,limit.h,limit.maxH),c:cap(previous?.c??t.c,limit.c,limit.maxC)}
- popup(title(i),(locked?'':'<div class="workPlan"><div>')+pair(headBtn(i),chip(locked?t.run||t.interrupted?(t.run&&!paused?'研发中':'暂停')+' · '+Math.floor(t.p*100)+'%':'等待续研':lab?'研究院':'第 '+(t.lv+1)+' 阶段',locked?'gold':''))+
+ draft={i,target:previous?.target??t.target,h:cap(previous?.h??t.h,limit.h,limit.maxH),c:cap(previous?.c??t.c,limit.c,limit.maxC)}
+ popup(title(i),(locked?'':'<div class="workPlan"><div>')+pair(headBtn(i),chip(locked?t.run||t.interrupted?(t.run&&!paused?'研发中':'暂停')+' · '+Math.floor(t.p*100)+'%':'等待续研':lab?'星核':'第 '+(t.lv+1)+' 阶段',locked?'gold':''))+
  leadWish(i)+(locked?roomView(i,true):'')+
  '<div class="gap">'+(lab?noteLine(D.research[i][1])+effects(researchEffects(i))+researchLead(i):nodes(id)+productOrigin(id)+'<h3 class="gap">'+name+'</h3>'+noteLine(story)+projectLinks(id,t.lv)+(visibleStep(id,t.lv)?effects(unlockStats(id,t.lv)):''))+'</div>'+
  (locked?
  (t.run||t.interrupted?'<div class="gap">'+bar(t.p*100,t.wait||paused?'gold':'green')+'</div>':'')+
  (t.wait?hint(stateText(i)+' · 资源已归还')+
   row(t.interrupted?'复工需要':'续研需要',restart.team+' · '+restart.cards+' 卡')+
-  (check.runway?row('开工费 + 4 周备用金',money(D.cost(g,i))+' + '+money(check.runway)):'')+
+  (check.runway?row(lab?'开工费 + 本轮备用金':'开工费 + 4 周备用金',money(D.cost(g,i))+' + '+money(check.runway)):'')+
   (D.leadCards(t,i)?row('AI 负责人 · 运营中','2 卡'):'')+
   noteLine(t.interrupted?'进度已保留，复工不再收费。':'条件满足后自动续研。')+resourceFix(i,check):
   row(term('研发占用'),crewCount(a.used[i])+' · '+a.used[i].cards+' 卡')+
   (D.leadCards(t,i)?row('AI 负责人','另占 2 卡'):'')+workClock(g,i))+
- (lab?row(term('成功率'),D.odds(g,i)+'%'):(t.run?row('本周研发费',money(-D.operations(g).lines[i].dev))+renewalPreview(i):'')+renewalButton(i,'wide gap')):
+ (lab?row(term('成功率'),D.odds(g,i)+'%')+
+  row('研究计划',t.stop?'本轮后结束':'持续至 '+(t.target||100)+' 点')+
+  '<div class="flex gap">'+B('pauseLab '+i,'暂停并调整','btn grow')+(t.run?B('stop '+i,t.stop?'开启持续研究':'本轮后结束','btn grow'):'')+'</div>':(t.run?row('本周研发费',money(-D.operations(g).lines[i].dev))+renewalPreview(i):'')+renewalButton(i,'wide gap')):
  ((lab&&limit.scale>1||!lab&&limit.field)?noteLine('最低配置　'+limit.h+' 个岗位 · '+limit.c+' 张卡'):'')+
- '<div id="unitRack"></div></div><div class="budget">'+
+ '<div id="unitRack"></div>'+(lab?labTarget(i):'')+'</div><div class="budget">'+
  '<div id="estimate" class="gap"></div>'+B('start','开始研发','primary wide')+'<div id="fix"></div>')+
  projectDealLink(i)+(lab?'':B('route '+id,'研发进度 ›','link gap'))+manualButton(i)+(locked?'':'</div></div>'))
  dialog.dataset.project=String(i)
@@ -152,7 +136,7 @@ function estimate(){
  $('estimate').innerHTML=workClock(copy,i,draft.weeks)+(lab?'':productMinimum(i))+
  effects([info('开工需调入',human+' · '+(check.required+extraLead)+' 卡'),net!=null&&load.service<before.service&&bad('服务率',utilization(before.service)+' → '+utilization(load.service)),
   check.extra&&info(robots(g)?'其中 AI 员工':'其中 AI 补位',used.bots+' 名 · '+check.extra+' 卡'),extraLead>0&&info('含 AI 负责人','2 卡'),
-  lab&&info('成功率',D.odds(copy,i)+'%'),bad('开工费',money(-D.cost(g,i))),bad('满速研发费',money(-D.weekly(g,i))+' / 周'),Number.isFinite(weeks)&&bad('预计总投入',money(-D.cost(g,i)-D.weekly(g,i)*D.workWeeks(copy,i,1))),
+  lab&&info('成功率',D.odds(copy,i)+'%'),bad('开工费',money(project(g,i).interrupted?0:-D.cost(g,i))),bad('满速研发费',money(-D.weekly(g,i))+' / 周'),Number.isFinite(weeks)&&bad('预计总投入',money((project(g,i).interrupted?0:-D.cost(g,i))-D.weekly(g,i)*D.workWeeks(copy,i,1))),
   rent&&bad('云算力 · 持续至退租',money(-rent*D.hearing.rent(g),true)+' / 周'),
   net!==null&&(net<0?bad:good)('开工后公司周净利',money(net,true))])+
  (lab?'':noteLine(t.lv<D.limit(D.productId(i))-1?term('自动续研')+' · 开启':'最后一阶段'))
@@ -173,7 +157,7 @@ function shortfall(check){
 function resourceFix(i,check){
  const why=check.reason
  if(!why)return ''
- if(i<4&&D.halted(g))return B('project 4','开始对齐研究 ›','link gap')
+ if(i<4&&D.halted(g))return B('project 4','调整安全团队 ›','link gap')
  if(why.startsWith('已预留'))return B('plan','调整经营授权 ›','link gap')
  if(!project(g,i).interrupted&&gate(g,i))return (i>=D.labCount&&productGaps(D.productId(i)))||B('page 1','研究院 ›','link gap')
  const canHire=check.people||check.cards&&check.extra&&!robots(g)

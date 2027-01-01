@@ -4,17 +4,17 @@ const ideaUnits={
  reach:['获客能力','%'],pay:['产品收入','%'],guard:['客户流失','%',true],
  reg:['公司监管压力',' / 周',true],support:['公众支持',' / 周'],provision:['免费与低价服务的民生效果','%'],
  jobRate:['失业率',' 点 / 周',true],control:['人类控制权',' / 周'],
- align:['对齐度',' / 周'],lobby:['游说力度',' / 周']
+ align:['安全团队效能','%'],lobby:['游说力度',' / 周']
 }
 function nodeEffects(n){
  return Object.entries(n.mods).flatMap(([key,amount])=>{
   if(key==='displace')return []
   if(key==='delegate')return [good('经营目标 · 自主判断','提前至 AGI 解锁')]
-  if(key==='moratorium')return [bad('对齐度 <'+amount+'%','暂停能力研究和自我改进'),good('竞争对手','同步暂停发布新模型'),info('对齐研究、产品开发','照常进行')]
+  if(key==='moratorium')return [bad('对齐度 <'+amount+'%','暂停能力研究和自我改进'),good('竞争对手','同步暂停发布新模型'),info('安全团队、产品开发','照常进行')]
   if(key==='community')return [bad('开源同行','落后时更快追上你')]
   if(key==='inherit')return [info('开源或模型落后的对手','下次发布时继承首要偏好'),info('求知、关怀、扩张','分别偏重推理、感知、执行'),good('每个偏好一致的衍生模型','获客能力 +'+amount+'%')]
   const [name,unit,lower]=ideaUnits[key]
-  const v=key==='guard'?-amount:amount
+  const v=key==='guard'?-amount:key==='align'?amount*50:amount
   return [((v>0)!==!!lower?good:bad)(name,(v>0?'+':'')+v+unit)]
  })
 }
@@ -84,7 +84,7 @@ function valueTree(){
   }
  }
  const branches=ideaBranches(rows.filter(row=>row.length))
- const status=D.halted(g)?B('project 4','停研 · 前往对齐研究 ›','link red'):
+ const status=D.halted(g)?B('project 4','停研 · 前往安全团队 ›','link red'):
   v.has(g,10)?B('page 3 2','衍生模型 '+D.echoes(g)+' / 6 ›','link'):''
  return '<section class="valueTree"><div class="ideaHeader"><h2>'+(pending?'待讨论 · '+pending:'公司方针')+'</h2></div>'+
   '<div class="ideaMap">'+art('culture',32)+branches+'</div>'+status+'</section>'

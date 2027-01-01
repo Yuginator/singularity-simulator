@@ -57,13 +57,13 @@ function order(act,name,icon,story,stats,price=0,block='',active=false){
   (block?'<small class="blocked">'+block+'</small>':'')+'</span>','order'+(active?' marked':''),block)
 }
 const marketStats=[
- [good('对齐研究速度','+20%')],[good('产品研发速度','+20%')],[good('公司支持率','+0.6 点 / 周')],
+ [good('安全团队效能','+20%')],[good('产品研发速度','+20%')],[good('公司支持率','+0.6 点 / 周')],
  [good('扩建机房费用','−40%')],[good('所有实验速度','+25%')],[good('基础游说效果','+50%'),good('公司监管压力','−0.35 点 / 周')],
  [good('娱乐市场推理费','−15%')]
 ]
 function rightsStats(i){
  return [
-  D.halted(g)?[info('人类优先','暂停 · 不占用算力')]:[g.company.protocol==='review'&&info('人工复核','每轮含 2 周'),good('自选能力','+'+D.improvement(g)+' / '+D.cycle(g)+' 周'),bad('占用算力',D.selfCost(g)+' 卡'),bad('对齐度',signed(D.recursionEffect(g))+' / 次')],
+  D.halted(g)?[info('人类优先','暂停 · 不占用算力')]:[g.company.protocol==='review'&&info('人工复核','每轮含 2 周'),good('自选能力','+'+D.improvement(g)+' / '+D.cycle(g)+' 周'),bad('占用算力',D.selfCost(g)+' 卡'),bad('安全需求','+35%'),D.recursionEffect(g)<0&&bad('对齐度',signed(D.recursionEffect(g))+' / 次')],
   [info('星核',aiSummary()),bad('工作时占用','2 卡 / 岗'),info('自动换人',D.tree.has(g,D.IDEA.SIGNOFF)?'只补空缺':D.tree.has(g,D.IDEA.MERIT)?'每周检查':'每 8 周检查')],
  ][i]
 }

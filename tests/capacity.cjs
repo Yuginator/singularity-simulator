@@ -47,7 +47,7 @@ for(let i=0;i<4;i++)assert.ok(results[0][i]<results[1][i]&&results[1][i]<results
  g.cards+=6
  assert.equal(C.snapshot(g).rented,6)
  assert.ok(C.lease(g,-6))
- assert.ok(Math.abs(f.power-D.economic(g).power-1.2)<=.11)
+ assert.ok(Math.abs(f.power-D.economic(g).power-(1.8-.6*(1-f.saving)))<=.11)
  g.lines[0].price=3
  assert.ok(C.snapshot(g).users<f.load.users)
  g.skills[3]=100

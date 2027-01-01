@@ -45,7 +45,7 @@ function createCheckpoint(D,id,atWeek){
   delete f.size
   const base=D.round(D.researchScore(state)+({1:5,2:1,8:3,10:-1})[id]-i*2)
   f.skills=[1,-2,2,-1].map(n=>base+n)
-  f.power=base;f.next=week+3+i;f.gen=1+Math.floor(week/14)
+  f.power=D.researchScore(f);f.next=week+3+i;f.gen=1+Math.floor(week/14)
   const lines=id===1?[[0,1],[0,2],[1,3],[0],[4],[1]][i]:[[0,4,5],[2,3,7],[0,1,5],[1,3,6],[2,4],[3,5,7]][i]
   const owned=new Map()
   function include(k,level){
@@ -287,7 +287,8 @@ function initialCompany(D,trial){
   if(trial===45){
    g.capital.invite={week:g.week,until:g.week+26,reason:'国家安全集团推荐'}
   }else{
-   g.skills[4]=78
+   g.stage=2;g.skills=[61,62,60,41,78]
+   g.race[2]={week:0,firms:[]}
    g.cash=1200
    for(const k of g.team){
     g.morale[k].joined=g.week-26
@@ -592,13 +593,15 @@ function initialCompany(D,trial){
  }
  if([4,20,32,33].includes(trial)){
   // Replay normal market turns so the size trial starts mid-streak.
-  const size=trial===20,demo=trial===33?D.fresh(1):trial===32?D.fresh():D.fresh(size?57:1,true),weeks=size?65:66
+  const size=trial===20,demo=trial===33?D.fresh(1):trial===32?D.fresh():D.fresh(size?57:1,true),weeks=size?65:trial===4?104:66
   Object.assign(demo,{cash:size||trial>=32?5600:1600,people:16,cards:36,cloud:0,compute:{policy:1}})
   for(let i=0;i<weeks;i++){
    while(demo.queue.length)if(!D.choose(demo,0)&&!D.choose(demo,1))return demo
    if(trial>=32)for(const id of [5,2,1])if(!D.tree.has(demo,id))D.adopt(demo,id)
    for(const j of [5,7,6,8,9,10,0,2,1,3])D.start(demo,j,j<5?4:2,j<5?8:3)
    if(!D.tick(demo))break
+   // Start the markets tour only once the replay has unlocked all sector trends.
+   if(trial===4&&i>=65&&D.tree.progress(demo).wide&&!demo.queue.length)break
    if(trial===33&&demo.race[1])break
   }
   // Finish any last simulated launch before showing the generated competitors.

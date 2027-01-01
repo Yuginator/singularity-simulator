@@ -12,7 +12,7 @@ function deliver(g){
 }
 {
  const g=scene()
- for(const [skill,stage,limit,speed,success,business] of [[30,1,1,10,3,55],[45,1,2,20,6,65],[60,2,3,35,10,75],[90,3,Infinity,50,14,85]]){
+ for(const [skill,stage,limit,speed,success,business] of [[30,1,1,10,3,55],[45,1,2,20,6,65],[60,2,3,35,10,75],[90,3,8,50,14,85],[100,3,Infinity,50,14,85]]){
   g.stage=stage;g.skills.fill(skill)
   assert.deepEqual(D.leadership(g),{limit,speed,success,business})
  }

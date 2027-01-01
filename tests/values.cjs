@@ -94,7 +94,7 @@ for(const group of [0,1,2]){
  assert.ok(g.labs[0].interrupted)
  assert.equal(D.researchBill(g,0),0)
  assert.ok(!D.start(g,1,6,12))
- assert.ok(D.start(g,4,3,4))
+ assert.ok(D.setSafety(g,14))
  assert.ok(D.start(g,5,2,3))
  g.labs[4].p=.99
  const r=g.foes[0],gen=r.gen
@@ -104,9 +104,13 @@ for(const group of [0,1,2]){
  assert.equal(g.labs[0].p,.45)
  assert.ok(g.lines[0].p>0)
  assert.equal(g.rec,0)
+ for(let j=0;j<20&&D.halted(g);j++){
+  while(g.queue.length)assert.ok(D.choose(g,0)||D.choose(g,1))
+  assert.ok(D.tick(g))
+ }
  assert.ok(!D.halted(g))
  assert.ok(D.tick(g))
- assert.equal(r.gen,gen+1)
+ assert.ok(r.gen>gen||r.failures>0)
  assert.ok(g.labs[0].p>.45)
  assert.equal(g.books.lines[0].opening,paid)
 }

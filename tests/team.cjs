@@ -36,6 +36,7 @@ assert.ok(total[1]>total[0]+300*10&&special[1]>special[0])
  const g=D.fresh(888)
  g.cash=600;g.week=8;g.nextBill=g.nextEvent=99
  assert.ok(D.hire(g,0))
+ g.foes.forEach(r=>r.next=99)
  g.morale[0].value=38
  step(g)
  assert.equal(g.queue[0].topic,'retain')

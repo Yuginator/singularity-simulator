@@ -145,10 +145,12 @@ function researchPaused(g,load){
 }
 function projectActivity(g,i,paused){
  const t=project(g,i)
+ if(t.paused)return {text:'已暂停',tone:'gold',held:true}
+ if(i===4&&t.run)return {text:'维护中',tone:'green',running:true}
  if(t.wait)return {text:t.interrupted?'已暂停':'待续研',tone:'gold',held:true}
  if(t.run)return (paused??researchPaused(g))?{text:'暂停 · 缺算力',tone:'gold',held:true}:{text:'在研',tone:'green',running:true}
  if(i<D.labCount){
-  if(g.skills[i]>=100&&(i!==4||g.control>=100))return {text:'已达上限',tone:'muted'}
+  if(i!==4&&g.skills[i]>=100)return {text:'已达上限',tone:'muted'}
  }else{
   if(D.leadActive(t,i))return {text:'运营中',tone:'blue'}
   if(t.lv===D.limit(D.productId(i)))return {text:'已完成',tone:'muted'}
@@ -204,8 +206,8 @@ function wingLayout(g,lab,staff){
 function projector(g,lab,i,x,y,compact,shortage){
  const empty=i===null,t=empty?null:project(g,i)
  const blocked=t?.wait||t?.run&&shortage
- const progress=Math.max(0,Math.min(1,t?.p||0))
- const gain=t?.run&&!blocked?D.speed(g,i)/D.duration(g,i):0
+ const progress=i===4?g.skills[4]/100:Math.max(0,Math.min(1,t?.p||0))
+ const gain=i!==4&&t?.run&&!blocked?D.speed(g,i)/D.duration(g,i):0
  const length=compact?30:40
  const color=empty?lab?'#8cdaff':'#ffcd89':blocked?'#ffb151':projectColors[i]
  const tile=document.createElement('canvas')

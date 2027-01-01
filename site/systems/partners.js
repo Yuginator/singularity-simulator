@@ -19,11 +19,11 @@ function Partners({
   ]
   // Static traits drive both the simulation and the help text on the roster.
   const traits={
-   '科研天才':{icon:'⚗',desc:'最享受突破技术瓶颈的那一刻。',lab:.30,benefit:'实验速度 +30%',react:{stage:6}},
+   '科研天才':{icon:'⚗',desc:'最享受突破技术瓶颈的那一刻。',lab:.30,benefit:'实验速度 +30%，更容易取得大幅突破',react:{stage:6}},
    '工程高手':{icon:'⚙',desc:'喜欢把实验室里的原型做成产品。',dev:.35,benefit:'产品研发速度 +35%',react:{finish:6}},
    '商业奇才':{icon:'◆',desc:'擅长把潜在客户变成长约客户。',sales:.5,benefit:'获客能力 +50%',react:{market:6}},
    '技术加速主义者':{icon:'↗',desc:'相信 AI 应该尽快学会改进自己。',lab:.15,benefit:'实验速度 +15%',react:{grant0:10,revoke0:-10}},
-   'AI 安全主义者':{icon:'⛨',desc:'坚持由人类掌握公司的预算。',align:8,benefit:'每次对齐研究额外恢复 8 点对齐度',react:{grant4:-12,revoke4:12,breach:-8}},
+   'AI 安全主义者':{icon:'⛨',desc:'坚持由人类掌握公司的预算。',align:8,benefit:'带领安全团队时效能 +40%',react:{grant4:-12,revoke4:12,breach:-8}},
    '人道主义者':{icon:'♥',desc:'在意被自动化取代的工人。',jobs:.1,benefit:'带队研发时，失业率每周 −0.1 点',react:{unemployment:-15,aid:6,ignore:-8}},
    '开源支持者':{icon:'⇄',desc:'喜欢和开源社区一起解决难题。',lab:.1,dev:.1,benefit:'负责的项目研发速度 +10%',react:{share:8,decline:-4}},
    '完美主义者':{icon:'◎',desc:'很难接受自己负责的实验失败。',odds:14,benefit:'实验成功率 +14 点',react:{fail:-8,success:4,crunch:-4}},

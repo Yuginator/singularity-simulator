@@ -17,12 +17,12 @@ assert.deepEqual(next(['X10'],'C2','C4'),['E1','D1'])
 assert.deepEqual(next(['X10','X11'],'C2','C4','D2','E2'),['X6','F1'])
 assert.deepEqual(next(['X14'],'X8','A4','B2'),['X1'])
 assert.deepEqual(next(['W1','W2','W3','W4','W5','W6']),[])
-assert.deepEqual(planner.plan(['X1'],levels('A2','B2'),[80,80,47,27]).front[0].gaps,[2,3])
+assert.deepEqual(planner.plan(['X1'],levels('A2','B2'),[80,80,47,27]).front[0].gaps,[2])
 // Every commercial destination can be reached. Check each step at the time of release.
 {
  const g=D.fresh(3,true)
  const {rivalProducts}=rivalCompanies({...D,missing:catalog.missing,log:()=>{},debut:()=>{},rng:()=>0})
- for(const r of g.foes){r.skills.fill(100);r.business.pace=1;r.business.closed=false}
+ for(const r of g.foes){r.skills.fill(100);r.stage=D.stage(r);r.business.pace=1;r.business.closed=false}
  g.foes[0].business.pace=0
  const initial=structuredClone(g.foes[0])
  rivalProducts(g)
@@ -31,7 +31,8 @@ assert.deepEqual(planner.plan(['X1'],levels('A2','B2'),[80,80,47,27]).front[0].g
  const seen=new Set()
  for(;g.week<650;g.week++){
   rivalProducts(g)
-  for(const r of g.foes)if(r.build&&D.isChip(r.build.id))r.business.last={chipWork:1}
+  for(const r of g.foes)r.business.last={ai:{team:true}}
+  for(const r of g.foes)if(r.build&&D.isChip(r.build.id))r.business.last={...r.business.last,chipWork:1}
   for(const r of g.foes){
    const lv=id=>hardware.level(r,id)
    for(const t of r.portfolio){

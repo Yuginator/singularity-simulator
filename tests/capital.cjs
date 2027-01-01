@@ -102,7 +102,7 @@ for(let n=0;n<30;n++){
 {
  const g=D.fresh(2)
  for(let i=0;i<3;i++)fund(g)
- g.stage=1
+ g.stage=2
  for(const k of g.team)g.morale[k].value=0
  assert.ok(D.ownership(g)<.5)
  assert.ok(!D.boardVote(g,'self').passed)

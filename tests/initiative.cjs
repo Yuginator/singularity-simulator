@@ -43,7 +43,7 @@ const step=(g,n=1)=>{
  assert.equal(reload(g).labs[0].p,.75)
  lab.p=.999;g.seed=1900
  step(g)
- assert.ok(!lab.run&&!lab.retry)
+ assert.ok(lab.run&&!lab.retry&&lab.p===0)
 }
 {
  const g=D.fresh(40)

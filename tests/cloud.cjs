@@ -24,6 +24,7 @@ function tick(g){
  assert.ok(C.lease(saved,5))
  tick(saved)
  assert.ok(saved.labs[1].run&&saved.labs[1].p>=progress)
+ assert.ok(D.toggleRenewal(saved,1))
  for(let i=0;i<20&&saved.labs[1].run;i++)tick(saved)
  assert.ok(!saved.labs[1].run)
  assert.equal(C.snapshot(saved).rented,5)

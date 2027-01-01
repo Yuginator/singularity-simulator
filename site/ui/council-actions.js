@@ -2,7 +2,7 @@
 const councilActions={
  cultureDesk(){
    if(!access().culture)return
-   popup(sections[5],valueTree()+(g.stage?B('page 5','AI 偏好与授权 ›','link wide gap'):''))
+   popup(sections[5],valueTree()+(g.stage?B('page 1','AI 偏好与授权 ›','link wide gap'):''))
    dialog.dataset.layer='culture'
    return
  },

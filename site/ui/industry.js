@@ -174,7 +174,7 @@ function modelBoard(){
 }
 
 function stageTag(id){
- return '<span class="stageTag level'+id+'" data-tip="'+(id?'推理、感知、执行、效率均 ≥'+30*id:'至少一项能力低于 30')+'">'+stages[id]+'</span>'
+ return '<span class="stageTag level'+id+'" data-tip="'+(id?D.model.benchmarks(id):'尚未满足 AGI 条件')+'">'+stages[id]+'</span>'
 }
 function raceHistory(){
  const ids=[1,2,3].filter(id=>g.race[id]?.week)
@@ -188,8 +188,9 @@ function modelActivity(r,p){
  let text=row('当前模型',stageTag(r.stage)+model)
  if(!r.stage||r.business.closed)return text
  const low=Math.min(...r.skills),focus=skills[r.skills.indexOf(low)]
- const status=low===100?'能力已满':ai?.self?focus+' · '+(r.rec||0)+'/6 周':ai?'暂停':'准备中'
- text+=row('自我改进',status+(r.rewrites?' · 累计 '+r.rewrites+' 次':''))
+ const status=low===100?'能力已满':ai?.self?focus+' · '+(r.rec||0)+'/8 周':ai?'暂停':'准备中'
+ if(p.agi)text+=row('安全团队',(ai||r.business.last?.safety?(r.business.last?.safety?.h||0)+' 岗 · ':'')+'对齐度 '+(r.alignment??84)+'%')
+ if(r.stage>=2)text+=row('自我改进',status+(r.rewrites?' · 累计 '+r.rewrites+' 次':''))
  if(r.stage>=2)text+=row('自主经营',!r.expansion?'AI 负责日常运营':ai?.team?'并行开发中':'第二支团队待命')
  if(p.agi&&ai)text+=row('上周节省薪酬',money(rivalEstimate(ai.staff)))+row('上周 AI 算力费',money(rivalEstimate(ai.compute)))
  return text

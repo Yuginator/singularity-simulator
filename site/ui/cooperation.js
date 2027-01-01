@@ -36,8 +36,8 @@ function dealPanel(i){
   const summary='余 '+left+' 周'
   let body=dealBanner(i,d,action+' · '+summary)
   const reason=coop.renewal(g,i)
-  const native=out?g.skills:r.skills,key=products[d.id][2]
-  const own=coop.strength(native,key),licensed=coop.strength(d.model,key)
+  const native=out?g.skills:r.skills,lv=out?g.lines[d.id].lv:r.portfolio.find(t=>t.id===d.id)?.lv
+  const own=coop.strength(native,d.id,lv),licensed=coop.strength(d.model,d.id,lv)
   body+=row('产品使用的模型',licensed>own?(out?name:g.name)+' · '+licensed:'自研 · '+own)+
    row(out?'本周预计支付':'本周预计收入',profit((out?-1:1)*flow.amount))+
    row(out?'已支付授权费':'已收授权费',money(d.total))+noteLine('按产品收入的 20% 结算。'+(licensed<=own?'买方已追上授权版本，合同期内仍需分成。':'买方承担推理费。'))+

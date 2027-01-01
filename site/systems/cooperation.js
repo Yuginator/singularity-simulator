@@ -5,12 +5,14 @@ function Cooperation({gov,products,nonCommercial,tree,pricing,round,sum,log,reco
  // Use the existing research/product and open/closed branches of the value tree.
  const axes=[[0,1],[2,3],[4,5],...tree.issues.map(q=>q.choices)]
  const active=(r,kind,id)=>r.deal?.kind===kind&&r.deal.id===id
- const strength=(model,key)=>round(model[key]*.62+sum(model.slice(0,4))*.095)
+ const rules=typeof module!=='undefined'?require('./model.js'):ModelRules
+ const strength=rules.quality
+ const level=(g,r,id,sell)=>sell?r.portfolio.find(t=>t.id===id)?.lv:g.lines[id].lv
  function model(g,firm,id,native){
   const r=firm?g.foes[firm-1]:g.foes.find(f=>active(f,'buy',id))
   if(!r||!active(r,firm?'sell':'buy',id))return native
-  const key=products[id][2]
-  return strength(r.deal.model,key)>strength(native,key)?r.deal.model:native
+  const lv=level(g,r,id,!!firm)
+  return strength(r.deal.model,id,lv)>strength(native,id,lv)?r.deal.model:native
  }
  // Opinions derive from current market interests, not permanent friendship points.
  function relations(g,i,outputs,a){
@@ -29,7 +31,7 @@ function Cooperation({gov,products,nonCommercial,tree,pricing,round,sum,log,reco
   }
   for(const {board} of outputs){
    const x=board[0],y=board[i+1]
-   const stronger=(source,target)=>p=>strength(source,p.key)>=strength(target,p.key)+5
+   const stronger=(source,target)=>p=>strength(source,p.id,p.lv)>=strength(target,p.id,p.lv)+5
    const theirs=!x.items.length&&y.items.find(stronger(g.skills,r.skills))
    const ours=!y.items.length&&x.items.find(stronger(r.skills,g.skills))
    if(theirs||ours){
@@ -61,10 +63,10 @@ function Cooperation({gov,products,nonCommercial,tree,pricing,round,sum,log,reco
   const list=[]
   function offer(kind,id){
    const sell=kind==='sell',source=sell?g.skills:r.skills,target=sell?r.skills:g.skills
-   const key=products[id][2]
+   const lv=level(g,r,id,sell)
    if(sell&&gov.binding(g,'sell')||tree.has(sell?g:r,IDEA.PRIVATE))return
    if(!sell&&g.foes.some(f=>f.deal?.kind==='buy'))return
-   const before=strength(target,key),after=strength(source,key)
+   const before=strength(target,id,lv),after=strength(source,id,lv)
    if(after<=before)return
    list.push({kind,id,before,after})
   }
@@ -109,8 +111,8 @@ function Cooperation({gov,products,nonCommercial,tree,pricing,round,sum,log,reco
   const a=opinion(g,i)
   if(a.refusal)return a.refusal
   const seller=d.kind==='buy'?r:g,buyer=d.kind==='buy'?g:r
-  const key=products[d.id][2]
-  if(strength(seller.skills,key)<=strength(buyer.skills,key))return '买方的自研模型已追上'
+  const lv=level(g,r,d.id,d.kind==='sell')
+  if(strength(seller.skills,d.id,lv)<=strength(buyer.skills,d.id,lv))return '买方的自研模型已追上'
   return ''
  }
  function renew(g,i){

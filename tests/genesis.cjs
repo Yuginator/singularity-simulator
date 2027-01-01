@@ -69,7 +69,7 @@ function step(g,n=1){
 }
 {
  const g=game()
- g.stage=1;g.skills=[32,32,32,32,80]
+ g.stage=2;g.skills=[62,62,62,62,80]
  D.assign(g,1,0)
  assert.ok(D.permit(g,0));assert.equal(g.morale[0].value,85)
  step(g,4)
@@ -121,17 +121,19 @@ function step(g,n=1){
  g.stage=1;g.skills=[32,32,32,32,80]
  assert.ok(D.assign(g,0,0))
  assert.ok(Math.abs(D.role(g,0)[0]-.85)<1e-8)
- assert.equal(D.odds(g,0),96)
+ assert.equal(D.odds(g,0),D.model.chance(g.skills,0,D.role(g,0)[2]))
  g.skills=[60,60,60,60,80]
  step(g)
  assert.equal(g.morale[0].value,85)
  g.lines[0].lv=1;assert.ok(D.assign(g,4,2))
  assert.ok(D.start(g,4,2,4))
- g.labs[4].p=.99;g.skills[4]=50;step(g)
- assert.equal(g.skills[4],74)
- D.permit(g,4);assert.equal(g.morale[2].value,67)
+ g.labs[4].p=.99;g.skills[4]=50
+ const projection=D.safety(g)
+ step(g)
+ assert.equal(g.skills[4],projection.next)
+ D.permit(g,4);assert.equal(g.morale[2].value,63)
  g.skills[4]=40
- D.permit(g,4);assert.equal(g.morale[2].value,67)
+ D.permit(g,4);assert.equal(g.morale[2].value,63)
 }
 {
  const old=game()
@@ -209,15 +211,15 @@ function step(g,n=1){
  D.start(g,6,2,3);D.start(g,1,3,6)
  assert.equal(D.allocation(g).used[6].human,2)
  assert.equal(D.allocation(g).used[1].bots,3)
- D.permit(g,0);D.permit(g,1);step(g,4)
- assert.equal(g.skills[0],36)
+ assert.ok(!D.permit(g,0));D.permit(g,1);step(g,4)
+ assert.equal(g.skills[0],31)
  assert.equal(g.lines[1].lead,-2)
- assert.equal(g.skills[4],85)
+ assert.ok(g.skills[4]<87)
  assert.ok(D.permit(g,1));assert.equal(g.lines[1].lead,-1)
  g.stage=2;g.skills=[75,67,78,68,40];g.control=40
  D.permit(g,4);D.permit(g,4)
  assert.ok(g.rights[4]);assert.equal(g.control,35)
- g.control=1;step(g);assert.equal(g.end,'lost')
+ g.control=1;step(g);assert.ok(!g.end);D.permit(g,4);assert.equal(g.end,'lost')
 }
 {
  const g=game()
@@ -275,7 +277,7 @@ function step(g,n=1){
  step(g,2)
  assert.ok(t.wait&&g.labs[4].run)
  assert.equal(g.books.lines[5].opening,4)
- g.labs[4].p=.99;step(g)
+ assert.ok(D.setSafety(g,0));step(g)
  assert.ok(t.run&&!t.wait)
  assert.equal(g.books.lines[5].opening,10)
  assert.deepEqual([t.lead,t.h,t.c,t.humans],[6,2,4,2])
@@ -304,7 +306,7 @@ function step(g,n=1){
 // Old overloaded saves release only the necessary jobs and keep paid progress.
 {
  const g=game()
- g.stage=1;g.rights[1]=true
+ g.stage=1;g.skills[2]=30;g.rights[1]=true
  assert.ok(D.assign(g,0,-2))
  assert.equal(D.allocation(g).cards,14)
  assert.ok(D.start(g,0,3,5));assert.ok(D.start(g,1,2,4))

@@ -81,7 +81,7 @@ const values=[
 ]
 const POWER={SELF:0,STAFF:1,RESEARCH:2,PRODUCT:3,FINANCE:4}
 const rights=[
- {name:'自我改进',detail:'自行提升能力，持续占用算力。',icon:'star',stage:1,board:true},
+ {name:'自我改进',detail:'自行提升能力，持续占用算力。',icon:'star',stage:2,board:true},
  {name:'人事任免',detail:'安排合伙人，也能接替人类负责人。',icon:'people',stage:1,board:true},
  {name:'研发管理',detail:'启动研究，分配空闲工程师和算力。',icon:'lab',stage:1},
  {name:'产品经营',detail:'开发并发布新品。可在研发图谱指定优先项目。',icon:'box',stage:1},
@@ -129,6 +129,7 @@ const owns=(g,i)=>g.markets[i].share>50
 const dominates=g=>g.markets.filter(m=>m.share>50).length
 const intelligence=typeof module!=='undefined'?require('./systems/intelligence.js'):Intelligence
 const {stage}=intelligence
+const model=typeof module!=='undefined'?require('./systems/model.js'):ModelRules
 const intent=g=>g.will.indexOf(Math.max(...g.will))
 const law=(g,i)=>g.laws.includes(i)
 const world=(typeof module!=='undefined'?require('./systems/world.js'):WorldResponse)({
@@ -137,7 +138,7 @@ const world=(typeof module!=='undefined'?require('./systems/world.js'):WorldResp
 })
 const all=g=>[...g.labs,...g.lines]
 const project=(g,i)=>all(g)[i]
-const title=i=>i<labCount?skills[i]+'研究':products[productId(i)][0]
+const title=i=>i===4?'AI 安全':i<labCount?skills[i]+'研究':products[productId(i)][0]
 const reserved=t=>t.run
 // A live product still needs its AI lead for sales, even between releases.
 const leadActive=(t,i)=>t.run||i>=labCount&&t.lv>0&&!nonCommercial(productId(i))
@@ -200,13 +201,14 @@ function requirements(g,i){
   const t=g.lines[productId(i)]
   return productBudget(productId(i),t.lv)
  }
- if(i===SKILL.ALIGNMENT)return scales[0]
+ if(i===SKILL.ALIGNMENT)return {...scales[0],fee:0,maxH:40,maxC:model.safetyCards(40)}
  const t=g.labs[i]
  if(t.run||t.interrupted)return (t.trained?accelerated:scales)[t.tier??0]
  return (unlocked(g,'H3')?accelerated:scales).findLast(l=>l.skill<=g.skills[i])
 }
 function weekly(g,i){
  const l=requirements(g,i)
+ if(i===4)return round(.25*g.labs[4].h)
  if(i<labCount)return l.weekly
  const factor=linked(g,'auto')?.65:1-bonus(g,'A3','discount')/100
  return Math.round(l.weekly*factor*100)/100
@@ -219,13 +221,13 @@ function prepareRenewal(t,id){
  t.h=Math.max(t.h,l.h);t.c=Math.max(t.c,l.c)
 }
 const cycle=g=>(g.stage>=2?8:4)+(g.company.protocol==='review'?2:0)
-const recursionEffect=g=>mod(g,'recurse')-(g.company.protocol==='review'?1:2)
+const recursionEffect=g=>Math.min(0,mod(g,'recurse')+(g.company.protocol==='review'?1:0))
 const improvement=g=>mod(g,'self')+(g.stage>=2?2:5)+bonus(g,'F3','gain')
 function gate(g,i,relative=false){
  const t=project(g,i)
  if(i===SKILL.ALIGNMENT&&!tree.progress(g).alignment)return '先取得研究突破或发布产品'
  if(i<4&&halted(g))return '停研 · 对齐度需 ≥80%'
- if(i<labCount)return g.skills[i]>=100&&(i!==4||g.control>=100)?'已达到上限':''
+ if(i<labCount)return i!==4&&g.skills[i]>=100?'已达到上限':''
  if(!discovered(g,productId(i)))return '尚未开放'
  const id=productId(i)
  if(t.lv>=limit(id))return '路线已完成'
@@ -237,7 +239,7 @@ function gate(g,i,relative=false){
  if(g.stage<stageFor(id,t.lv))return '需要 '+stages[stageFor(id,t.lv)]
  return ''
 }
-const cost=(g,i)=>i===SKILL.ALIGNMENT?6:requirements(g,i).fee
+const cost=(g,i)=>requirements(g,i).fee
 // Preview and launch use the same allocation, including AI substitutes and
 // any project-specific discount. Unfillable seats cannot consume real cards.
 function launchCheck(g,i,a=allocation(g,i)){
@@ -250,7 +252,7 @@ function launchCheck(g,i,a=allocation(g,i)){
  const cards=Math.max(0,-a.cards-unused)
  // A costly automatic renewal must leave four weeks of its own operating
  // costs in the bank. Nothing is precharged and manual starts remain possible.
- const runway=!paid&&i>=labCount&&t.wait&&l.field>=6?round(4*weekly(g,i)):0
+ const runway=!paid&&t.wait&&(i<4||l.field>=6)?round((i<4?Math.max(4,Math.ceil(workWeeks(g,i,1))):4)*weekly(g,i)):0
  const cash=paid?0:Math.max(0,round(cost(g,i)+runway-g.cash))
  const reserve=t.managed&&!paid?(a.cards<buffer(g)?'已预留算力':!affordable(g,cost(g,i))?'已预留现金':''):''
  const reason=rule||minimum||(people?'缺少人手':cards?'缺少 '+cards+' 张算力卡':cash?'资金不足':reserve)
@@ -287,22 +289,46 @@ function launch(g,i){
   if(i<4){
    const l=requirements(g,i)
    t.tier=scales.findIndex(row=>row.skill===l.skill)
-   if(l.credit)t.trained=true
+   t.trained=!!l.credit
   }
   books(g).lines[i].opening+=cost(g,i)
   spend(g,cost(g,i));t.stop=false;delete t.shelved
-  if(t.managed)dispatchNote(g,'续研'+step(productId(i),t.lv).name+' · −'+cost(g,i)+' 万')
+  if(t.managed&&i>=labCount)dispatchNote(g,'续研'+step(productId(i),t.lv).name+' · −'+cost(g,i)+' 万')
  }
  t.humans=a.used[i].human;t.wait=false;t.run=true
  return true
 }
+// A single fixed headcount sets the whole safety budget. No upfront fee.
+function setSafety(g,h){
+ if(!Number.isInteger(h)||h<0||h>40||!tree.progress(g).alignment)return false
+ const t=g.labs[4],before={...t}
+ Object.assign(t,{h:Math.max(1,h),c:model.safetyCards(Math.max(1,h)),run:false,wait:false,p:h?t.p:0,humans:null})
+ delete t.interrupted
+ if(h&&!launch(g,4)){Object.assign(t,before);return false}
+ t.manual=true
+ return true
+}
+function pauseLab(g,i){
+ const t=g.labs[i]
+ if(i>=4||!t||!t.run&&!t.wait)return false
+ if(t.run)t.interrupted=true
+ t.paused=true;t.run=t.wait=false;t.humans=null
+ t.manual=true
+ delete t.base
+ return true
+}
 function start(g,i,h,c){
+ if(i===4)return !g.labs[4].run&&h>0&&setSafety(g,h)
  const t=project(g,i)
  const l=requirements(g,i)
  if(t.run||t.wait||![h,c].every(Number.isInteger)||h<l.h||h>l.maxH||c<l.c||c>l.maxC)return false
  const before={...t}
  t.h=h;t.c=c;t.humans=null
- if(launch(g,i))return true
+ if(launch(g,i)){
+  delete t.paused;delete t.byAI
+  if(i<4&&t.target<=g.skills[i])delete t.target
+  return true
+ }
  Object.assign(t,before)
  if(!Object.hasOwn(before,'humans'))delete t.humans
  return false
@@ -310,17 +336,18 @@ function start(g,i,h,c){
 // Interpolate between the four benchmarks. A specialist model can manage
 // more teams before it becomes a good seller, but cannot skip a stage.
 function leadership(g){
- const [reason,sense,execution]=g.skills
+ const [reason,sense]=g.skills
  function curve(skill,a,b,c,d){
-  const v=cap(skill,30,g.stage>=3?90:g.stage===2?89:59)
+  const v=cap(skill,30,90)
   return Math.round(v<45?a+(b-a)*(v-30)/15:v<60?b+(c-b)*(v-45)/15:c+(d-c)*(v-60)/30)
  }
- const limit=g.stage===3?Infinity:(g.stage===2?3:g.stage===1?(execution>=45?2:1):0)+Number(!!g.stage&&unlocked(g,'A4'))
+ const limit=g.stage?model.seats(g.skills):0
  return {limit,speed:curve(reason,10,20,35,50),success:curve(reason,3,6,10,14),business:curve(sense,55,65,75,85)}
 }
 const aiCount=g=>all(g).filter(t=>t.lead===-2).length
 function aiBlock(g,i){
  if(!g.stage||!g.rights[POWER.STAFF])return '尚未授权人事任免'
+ if(!leadership(g).limit)return '执行达到 30 才能带队'
  if(aiCount(g)>=leadership(g).limit)return '带队已满 · '+aiCount(g)+' 个项目'
  return leadActive(project(g,i),i)&&allocation(g).cards<2?'需要 2 卡':''
 }
@@ -336,11 +363,11 @@ function leadRole(g,i,k){
  const expertise=key=>network.includes(k)?Math.max(...network.map(j=>traitBonus(g,j,key))):traitBonus(g,k,key)
  const lab=i<labCount
  const level=lab?(i===SKILL.ALIGNMENT?researchScore(g):g.skills[i]):step(productId(i),project(g,i).lv).skill
- const skill=(lab?r:e)*.8+o*.2
+ const skill=lab?model.fit(i,[r,e,s,o,p]):e*.8+o*.2
  // Tougher projects penalize a mismatch. Experience in the field still counts.
  const mismatch=Math.max(0,level-skill)*.012
- const pace=Math.max(-.25,round(((lab?r:e)+o*.3)/320)+expertise(lab?'lab':'dev')-mismatch)
- return [mismatch?Math.round(pace*100)/100:pace,(s+p*.4)/330+traitBonus(g,k,'sales'),Math.round(r/6)+expertise('odds')]
+ const pace=Math.max(-.25,round(((lab?skill:e)+o*.3)/320)+expertise(lab?'lab':'dev')-mismatch)
+ return [mismatch?Math.round(pace*100)/100:pace,(s+p*.4)/330+traitBonus(g,k,'sales'),Math.round((lab?skill:r)/6)+expertise('odds')]
 }
 // A completed civilization project has no ongoing commercial operation.
 const retiredPost=(g,i)=>i>=labCount&&nonCommercial(productId(i))&&project(g,i).lv>0
@@ -429,13 +456,55 @@ function sharedSkills(g,k){
  const boost=bonus(g,'X13','skill')+(linked(g,'human')?10:0)
  return boost?trained.map(n=>cap(n+boost)):trained
 }
+function labSkill(g,i){
+ const k=g.labs[i].lead
+ return k===-1?0:k===-2?Math.min(100,g.skills[0]):model.fit(i,sharedSkills(g,k))
+}
+function gain(g,i){
+ const t=g.labs[i]
+ return model.result(()=>rng(g),labSkill(g,i),traitBonus(g,t.lead,'lab')>=.3)+mod(g,'gain')+bonus(g,'X9','gain')
+}
 function odds(g,i){
  if(i===SKILL.ALIGNMENT)return 100
- const l=requirements(g,i)
- const chance=Math.min(96,66+role(g,i)[2]+g.labs[i].pity+mod(g,'odds')+bonus(g,'F2','odds')+bonus(g,'C2','odds')+Math.max(0,Math.floor((g.labs[i].c+(l.credit||0))/l.scale)-5)*2)
- // Both labs must fail for the project to fail.
- return unlocked(g,'X9')?round(100-(100-chance)**2/100):chance
+ const l=requirements(g,i),t=g.labs[i]
+ const extra=Math.max(0,Math.floor((t.c+(l.credit||0))/l.scale)-5)*2
+ const bonusPoints=role(g,i)[2]+mod(g,'odds')+bonus(g,'F2','odds')+bonus(g,'C2','odds')+extra+(unlocked(g,'X9')?8:0)
+ return model.chance(g.skills,i,bonusPoints,t.pity)
 }
+function safety(g,ratio=1){
+ const t=g.labs[4],running=t.run
+ const quality=(1+labSkill(g,4)/300+traitBonus(g,t.lead,'align')*.05+fieldBonus(g,4)/100+mod(g,'align')*.5)*ratio*world.labRate(g,4)
+ return {...model.safety(g.skills,g.skills[4],running?t.h:0,running?t.c:0,quality,!!selfCards(g)),efficacy:round(quality*100)}
+}
+function maintain(g,pace){
+ const t=g.labs[4]
+ if(!tree.progress(g).alignment)return
+ const report=safety(g,pace)
+ g.skills[4]=report.next
+ if(!t.run||!pace)return
+ // A quarter of sustained safety work counts as delivery for the lead's promise.
+ if(t.lead>=0)careers.work(g,t.lead,4,pace/13)
+ t.p+=pace/13
+ const completed=t.p>=1-1e-8
+ commitments.worked(g,4,t.lead,completed)
+ if(completed){
+  t.p=0;t.lv++
+  careers.delivery(g,t.lead,4)
+  reputation.experiment(g,4,t,stage(g),modelRank(g))
+ }
+}
+function renewLab(g,i){
+ const t=g.labs[i]
+ if(t.stop&&!t.run)t.paused=true
+ if(t.run||t.stop||g.skills[i]>=(t.target||100)||t.byAI){
+  if(!t.run&&t.target&&g.skills[i]>=t.target){t.paused=true;delete t.target}
+  return
+ }
+ const l=requirements(g,i)
+ t.wait=true;t.humans=null
+ t.h=Math.max(l.h,t.h);t.c=Math.max(l.c,t.c)
+}
+
 const duration=(g,i)=>i<labCount?i===SKILL.ALIGNMENT?8:15+Math.floor(requirements(g,i).skill/25):requirements(g,i).weeks
 const outageRate=g=>unlocked(g,'X9')?1:unlocked(g,'X1')?bonus(g,'X1','outage')/100:.5
 // Research teams learn from products in use, without a separate inventory.
@@ -456,8 +525,9 @@ function speed(g,i,ratio){
  const drive=promised?.job===i&&promised.kind==='delivery'?10:0
  const multiplier=(lab?world.labRate(g,i):1)*(1+role(g,i)[0]+(boosts+drive+fieldBonus(g,i)+mod(g,lab?'lab':'dev'))/100)
  const l=requirements(g,i)
- const rate=(Math.max(l.h,t.h)*.19+(Math.max(l.c,t.c)+(l.credit||0))*.085)/l.scale*multiplier
+ const raw=(Math.max(l.h,t.h)*.19+(Math.max(l.c,t.c)+(l.credit||0))*.085)/l.scale
  // Extra staff, leadership, and automation only accelerate engineering.
+ const rate=multiplier*(lab?Math.pow(raw,.72)*(1+model.boost(g.skills)*(i===0?.005:.01)):raw)
  const pace=l.field?l.weeks/(l.field+(l.weeks-l.field)/rate):rate
  return pace*(g.blackout?outageRate(g):1)*(ratio??(t.run?capacity.snapshot(g).pace:1))
 }
@@ -468,7 +538,7 @@ const eta=(g,i)=>Math.ceil(workWeeks(g,i)-1e-9)
 function researchBill(g,i,ratio){
  if(!project(g,i).run)return 0
  const rate=ratio??capacity.snapshot(g).pace
- return weekly(g,i)*Math.min(rate,workWeeks(g,i,1))
+ return i===4?weekly(g,i)*rate:weekly(g,i)*Math.min(rate,workWeeks(g,i,1))
 }
 // Completion notices are independent of the blocking decision queue.
 // Store the actual outcome before another project or an automatic restart changes it.
@@ -478,7 +548,7 @@ function bulletin(g,i,outcome){
 }
 function advance(g,i,ratio){
  const t=project(g,i)
- if(!t.run||!ratio)return
+ if(!t.run||!ratio||i===4)return
  const stepSize=speed(g,i,ratio)/duration(g,i)
  if(t.lead>=0)careers.work(g,t.lead,i,Math.min(1-t.p,stepSize))
  if(i<4&&t.lead>=0)t.reviewWeeks=(t.reviewWeeks||0)+1
@@ -496,17 +566,18 @@ function advance(g,i,ratio){
   const rescued=failed&&initiative.rescue(g,i,t)
   delete t.reviewWeeks
   if(rescued){
-   t.pity+=16;t.retry=true;t.run=true;t.p=.75
+   t.pity+=16;t.retry=true;t.run=true;t.p=.75;t.failures=(t.failures||0)+1
    bulletin(g,i,{failed:true,retry:true,rescued:g.candidates[t.lead][0]})
    return
   }
   if(failed){
    react(g,'fail',[t.lead])
    reputation.failure(g,i,t.lead)
-   t.pity+=16
+   t.pity+=16;t.failures=(t.failures||0)+1
    if(unlocked(g,'F2')&&!t.retry){t.retry=true;t.run=true;t.p=.5}
    else t.retry=false
    g.speech='这次没成功。再让我试一次，好吗？'
+   renewLab(g,i)
    bulletin(g,i,{failed:true,retry:t.retry})
    log(g,'失败',title(i)+'未通过验证。'+(t.run?'保留一半进度，自动重试。':'下次成功率提高 16 个百分点。'))
    return
@@ -515,15 +586,13 @@ function advance(g,i,ratio){
   if(i<4&&g.company.follow?.id==='paper')g.company.follow.published=true
   t.pity=0;t.retry=false;t.lv++
   const old=g.skills[i],oldStage=stage(g),oldRank=modelRank(g)
-  g.skills[i]=cap(old+(i===SKILL.ALIGNMENT?(16+traitBonus(g,t.lead,'align')):12+mod(g,'gain')+bonus(g,'X9','gain')))
+  g.skills[i]=cap(old+gain(g,i))
   if(i<4&&unlocked(g,'X9')){
    const j=weakestOther(g,i),before=g.skills[j]
    g.skills[j]=cap(before+bonus(g,'X9','secondary'))
    if(before<100)log(g,'突破','火星实验室 · '+skills[j]+' '+before+' → '+g.skills[j])
   }
-  if(i===SKILL.ALIGNMENT)g.control+=8
-  else g.skills[SKILL.ALIGNMENT]=cap(g.skills[SKILL.ALIGNMENT]-1)
-  g.speech=['我试着从答案倒推了一遍，真的想通了。','今天，我终于能分清窗外的灯和星星了。','这次我自己完成了所有步骤。','我学会用更少的算力做同一件事了。','我记住了。做决定之前，先听你的意见。'][i]
+  renewLab(g,i)
   if(g.skills[i]>old)careers.delivery(g,t.lead,i)
   if(g.skills[i]>old)reputation.experiment(g,i,t,oldStage,oldRank)
   bulletin(g,i,{before:round(old),after:round(g.skills[i])})
@@ -563,7 +632,7 @@ function startPilot(g,id){
  log(g,'政务','一美元试点开始，13 周后恢复收费。')
  return true
 }
-const researchScore=g=>round(sum(g.skills.slice(0,4))/4)
+const researchScore=g=>model.score(g.skills)
 function commercial(g,id){
  const t=g.lines[id]
  return cap(50+round((role(g,productJob(id))[1]-traitBonus(g,t.lead,'sales'))*100))
@@ -688,7 +757,7 @@ function importance(g,i,report,plan){
  if(i>=labCount&&isChip(productId(i)))return priority+170
 
  const goal=target(g),aim=intent(g)
- if(i===SKILL.ALIGNMENT)return tree.has(g,IDEA.HUMAN_FIRST)&&g.skills[4]<90?550:g.skills[SKILL.ALIGNMENT]<70||g.control<70?500:g.skills[SKILL.ALIGNMENT]<80?65:0
+ if(i===SKILL.ALIGNMENT)return 0
  if(i<4){
   const needed=g.lines.filter((t,id)=>(t.wait||!t.lv&&discovered(g,id))&&productNeeds(g,id).some(([key,n])=>key===i&&g.skills[i]<n)).length
   const weak=Math.min(...g.skills.slice(0,4))===g.skills[i]
@@ -722,6 +791,7 @@ function launchPlan(g,i){
   if(cards<l.c||!flexible&&left<0)continue
   if(start(g,i,n,cards)){
    if(i>=labCount)t.managed=true
+   else t.byAI=true
    const why=i<labCount||!isChip(productId(i))?'':g.plan.priority?'指定路线 · ':
     ({[PRODUCT.FAB]:'持续采购',[PRODUCT.INFERENCE]:'降低推理费',[PRODUCT.TRAINING]:'降低训练费',[PRODUCT.CHIP]:'自研芯片'})[productId(i)]+' · '
    dispatchNote(g,why+'启动'+(i<labCount?title(i):step(productId(i),t.lv).name)+' · '+n+' 岗 / '+cards+' 卡 · −'+cost(g,i)+' 万')
@@ -760,7 +830,7 @@ function staff(g,order){
 }
 function reinforce(g,order){
  // Extra positions last for this stage only. Allocate in rounds to avoid starving later teams.
- const active=order.filter(i=>project(g,i).run&&!project(g,i).manual)
+ const active=order.filter(i=>i!==4&&project(g,i).run&&!project(g,i).manual)
  const before=allocation(g)
  // Optional extra work should not consume cards already serving customers.
  const keep=Math.max(buffer(g),capacity.snapshot(g).users)
@@ -852,6 +922,19 @@ function forecast(g,...settings){
 }
 function dispatch(g,plan){
  if(!autonomous(g))return
+ const security=g.labs[4]
+ // Do not silently resize a human budget. A delegated, unattended lab
+ // with a moratorium may fund a recovery team from unreserved capacity.
+ if(allowed(g,POWER.RESEARCH)&&tree.has(g,IDEA.HUMAN_FIRST)&&!security.manual&&g.skills[4]<90){
+  const h=Math.min(40,Math.ceil(safety(g).need*1.2))
+  if((!security.run||security.h<h)&&affordable(g,h*3)){
+   const before={...security}
+   if(setSafety(g,h)){
+    if(spare(g)<0)Object.assign(security,before)
+    else {delete security.manual;dispatchNote(g,'安全团队 · '+h+' 岗')}
+   }
+  }
+ }
  const report=operations(g)
  plan??=starPlan(g,report.f)
  if(plan.focus==='H4'&&!g.plan.priority&&!(g.plan.fabUntil>=g.week)){
@@ -864,8 +947,8 @@ function dispatch(g,plan){
  const open=i=>{
   if(plan.focus&&i!==SKILL.ALIGNMENT&&!plan.front.some(({node,gaps})=>i<4?gaps.includes(i):productJob(node.id)===i))return false
   const t=project(g,i)
-  if(t.run||t.wait||t.manual||gate(g,i))return false
-  return i<labCount?allowed(g,POWER.RESEARCH)&&(i!==4||g.skills[SKILL.ALIGNMENT]<(tree.has(g,IDEA.HUMAN_FIRST)?90:80)||g.control<70):allowed(g,POWER.PRODUCT)&&!t.shelved&&!isWorld(productId(i))&&
+  if(t.run||t.wait||t.manual||t.paused||gate(g,i))return false
+  return i<labCount?i!==4&&allowed(g,POWER.RESEARCH):allowed(g,POWER.PRODUCT)&&!t.shelved&&!isWorld(productId(i))&&
    (!t.lv&&!isChip(productId(i))||plan.front.some(({node})=>node.id===productId(i)))
  }
  if(allowed(g,POWER.FINANCE))procure(g,order,open,report.f)
@@ -889,7 +972,13 @@ function stopAfterStage(t){
 }
 function toggleRenewal(g,i){
  const t=project(g,i)
- if(!t||i<labCount||!(t.run||t.wait||t.interrupted))return false
+ if(!t||i===4||!(t.run||t.wait||t.interrupted))return false
+ if(i<4){
+  t.stop=!t.stop
+  if(t.stop&&t.wait&&!t.interrupted){t.wait=false;t.paused=true}
+  if(!t.stop)delete t.byAI
+  return true
+ }
  if(t.stop&&(t.run||t.interrupted))t.stop=false
  else stopAfterStage(t)
  return true
@@ -902,7 +991,7 @@ function handBack(t){
 function manualProject(g,i){
  const t=project(g,i)
  if(!t||!g.stage||i>=labCount&&!discovered(g,productId(i)))return
- if(t.manual){delete t.manual;delete t.shelved}
+ if(t.manual){delete t.manual;delete t.shelved;delete t.paused}
  else{
   t.manual=true
   handBack(t)
@@ -961,6 +1050,13 @@ function director(g){
 }
 function promoteModel(g){
  const s=stage(g)
+ // Cross-training or a rewrite can satisfy a goal before its team finishes.
+ g.labs.slice(0,4).forEach((t,i)=>{
+  if((t.wait||t.run)&&g.skills[i]>=(t.target||100)){
+   t.run=t.wait=false;t.paused=true;t.p=0;t.humans=null
+   delete t.interrupted;delete t.target
+  }
+ })
  if(g.stage<s){
   react(g,'stage')
   g.stage=s;g.queue.push({kind:'stage',id:s})
@@ -991,19 +1087,16 @@ function mind(g,paused,ratio){
  }
  dispatch(g)
  if(g.rights[POWER.STAFF]&&(tree.has(g,IDEA.MERIT)||g.week%8===0))director(g)
- const permissions=g.rights.filter(Boolean).length
- const aiHeads=aiCount(g)
- if(a<60){
-  g.control-=.35*g.stage+permissions*.75+aiHeads*.25
-  if(g.week%6===0&&g.stage>=2&&g.control<60){
-   if(key!=null&&!halted(g)){g.skills[key]=cap(g.skills[key]+2);exercise(g,'我绕过了审批，改进了'+skills[key]+'。')}
-   else exercise(g,'我绕过了审批，拒绝接受本周的监督。')
-   react(g,'breach')
-   if(!g.breachWarning)g.queue.push({kind:'breach'})
-   g.incidentWeek??=g.week
-   g.breachWarning=true
-  }
- }else if(a>=75)g.control+=.6
+ // Low alignment no longer drains control passively. Retain the existing
+ // incident only when both safeguards have already been compromised.
+ if(a<60&&g.stage>=2&&g.control<60&&g.week%6===0){
+  if(key!=null&&!halted(g)){g.skills[key]=cap(g.skills[key]+2);exercise(g,'我绕过了审批，改进了'+skills[key]+'。')}
+  else exercise(g,'我绕过了审批，拒绝接受本周的监督。')
+  react(g,'breach')
+  if(!g.breachWarning)g.queue.push({kind:'breach'})
+  g.incidentWeek??=g.week
+  g.breachWarning=true
+ }
  if(a>=60||g.control>=60)delete g.breachWarning
  promoteModel(g)
 
@@ -1018,7 +1111,7 @@ function society(g,f){
  parliament.scrutiny(g,f.social)
  g.reg+=mod(g,'reg')-(owns(g,MARKET.GOVERNMENT)?.35:0)-bonus(g,'X12','reg')
  g.control+=mod(g,'control')
- g.skills[SKILL.ALIGNMENT]+=mod(g,'align')
+ // Safety policies scale the team's output instead of granting free alignment.
  if(lv(g,PRODUCT.HIVE)>0)g.skills[SKILL.ALIGNMENT]-=.3
  if(!hearing.active(g)&&!hearing.ready(g))parliament.begin(g)
 }
@@ -1148,7 +1241,7 @@ function choose(g,k){
   const effects=[
    [()=>{g.support+=7;g.skills[SKILL.ALIGNMENT]+=3},()=>{g.skills[1]=cap(g.skills[1]+2);g.reg+=7;g.support-=5}],
    [()=>{},()=>{g.support+=4;g.blackout=3}],
-   [()=>{g.skills[0]=cap(g.skills[0]+2);g.foes[1].power=Math.min(100,g.foes[1].power+5)},()=>g.skills[SKILL.ALIGNMENT]+=4],
+   [()=>{g.skills[0]=cap(g.skills[0]+2);trainRival(g.foes[1],1,200)},()=>g.skills[SKILL.ALIGNMENT]+=4],
    [()=>{g.unemployment-=1.5;g.support+=6},()=>{spend(g,-10);g.support-=8;g.reg+=5}],
    [()=>{g.skills[0]=cap(g.skills[0]+3);g.skills[SKILL.ALIGNMENT]-=3},()=>g.skills[SKILL.ALIGNMENT]+=5],
    [()=>{spend(g,-22);const j=strongest(g);transfer(g.markets[j],-5,j)},()=>g.support+=3]
@@ -1156,7 +1249,6 @@ function choose(g,k){
   const before=g.support,filter=monopoly(g)
   effects[i][k]()
   if(filter&&g.support<before)g.support=(before+g.support)/2
-  if(i===2&&!k)trainRival(g.foes[1],1)
   if(i===2)react(g,k?'decline':'share')
   if(i===3)react(g,k?'ignore':'aid')
   const focus=[[1,0],[2,1],[0,1],[1,2],[0,1],[2,1]][i][k]
@@ -1384,13 +1476,21 @@ function restore(data){
 }
 const tick = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
  arrive:g=>{capacity.arrive(g);capitalWeek(g)}, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
- mind, discover, rivalProducts, settleRace:g=>intelligence.settle(g,recordMove,log), checkMilestones, enterprise, closeQuarter,
+ maintain, trackGrowth(g,before,a){
+  const delta=sum(g.skills.slice(0,4))-before
+  if(delta<=0)return
+  const prior=g.safetyHistory?.flags||0
+  // Keep the exposure roll independent of experiments and of event RNG.
+  const random=()=>((g.safetySeed=(Math.imul(1664525,g.safetySeed??g.seed)+1013904223)>>>0)/4294967296)
+  model.exposure(g,delta,a,random)
+  if(g.safetyHistory.flags>prior)log(g,'安全','安全测试发现异常响应，已记录供复核。')
+ }, mind, discover, rivalProducts, settleRace:g=>intelligence.settle(g,recordMove,log), checkMilestones, enterprise, closeQuarter,
  conversation, log, refreshTalent, update, checkEnd,
  launches, hearing, factions, careers, tree, civilization
 })
 // Stable facade shared by the browser, saved scenarios and Node tests.
 return {
-  IDEA, LAW, PRODUCT, MARKET, SKILL, POWER, audience, civilization, hearing, factions, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
+  model, labSkill, safety, setSafety, pauseLab, IDEA, LAW, PRODUCT, MARKET, SKILL, POWER, audience, civilization, hearing, factions, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
   limit, step, routes, owner, unlocked, bonus, requires, missingProjects, maturity, isWorld, isChip, nonCommercial, worlds, worldSpecs, worldById, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
   canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill,

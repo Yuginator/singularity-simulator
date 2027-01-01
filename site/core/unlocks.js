@@ -8,7 +8,7 @@ const Unlocks=(()=>{
    list.push({id,icon,title,reason,impact,place,action,intel})
   const tier=Math.max(g.company.tier,g.company.skyline||0)
   const company='公司成为'+D.enterprise.ranks[tier].name
-  const stage='四项能力均 ≥'+g.stage*30+'，AI 已达到'+(g.stage===3?'奇点':' '+D.stages[g.stage])
+  const stage=g.stage?D.model.benchmarks(g.stage)+'，AI 已达到'+(g.stage===3?'奇点':' '+D.stages[g.stage]):''
   const live=g.lines.findIndex(t=>t.lv)
   const launch=live>=0?'「'+products[live][5][0][0]+'」上线了':'签下首份模型授权合同'
   const result=g.bulletins?.find(b=>b.i<4&&!b.failed&&b.week===g.week-1)
@@ -32,12 +32,12 @@ const Unlocks=(()=>{
      ({managers:'决定星核能不能换掉人类负责人。',capacity:'决定算力吃紧时谁先用。',launch:'决定开发节奏和自动发布方式。',jobs:'决定自动化的收入和就业影响。',limits:'决定谁有权暂停研究。',rivals:'决定同行能否继续使用你的模型。',tuition:'这项决定会改变私人导师的定价。',link:'合伙人会自己决定是否接入。',mandate:'决定可签的国防合同。',legion:'决定谁能下达防御命令。',sovereignty:'决定最高指挥权的归属。'})[issue.key],'文化与理念','page 5')
    }
    if(p.near||p.control)add('mind','project0','AI 偏好',intelligence,
-    '查看 AI 最看重什么，以及它会优先做哪些工作。','文化与理念','page 5',true)
+    '查看 AI 最看重什么，以及它会优先做哪些工作。','星核','page 1',true)
    if(p.control)add('control','project4','人类控制权',p.asi?stage:g.rights.some(Boolean)?'你向 AI 开放了经营权限':'人类控制权降至 '+g.control+'%',
-    '查看你还能控制 AI 到什么程度。控制权归零，你就会失去公司。','文化与理念','page 5',true)
+    '查看你还能控制 AI 到什么程度。控制权归零，你就会失去公司。','星核','page 1',true)
   }
-  if(p.alignment)add('alignment','project4','对齐研究',discovery,
-   '让 AI 更愿意服从你的决定。','研究院','project 4')
+  if(p.alignment)add('alignment','project4','AI 安全团队',discovery,
+   '持续投入岗位和算力，降低能力增长时出现异常的概率。','星核','project 4')
   if(g.compute)add('compute','chip','算力调度',load?.short?'本周需要 '+load.demand+' 张卡，现有 '+load.total+' 张':'公司首次出现算力缺口',
    '选择优先保障研发还是用户服务。','算力中心','shop 2')
   if(p.industry)add('industry','earth','行业竞争',launch,

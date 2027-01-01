@@ -17,7 +17,7 @@ const GamePolicy=(()=>{
   {business:-2, research:1, safety:0, labour:1, civic:2, security:-1})
  define(LAW.RETRAINING,['再就业基金','企业共同资助职业培训。','每周失业率降低 0.2 点','每周支付 1.5 万'],
   {business:-1, research:0, safety:0, labour:2, civic:1, security:-1})
- define(LAW.SAFETY,['前沿模型安全法','高风险实验室须接受额外审查。','对齐研究加快 35%','对齐度 <75% 或监管压力 ≥45，其他模型研究减速 25%'],
+ define(LAW.SAFETY,['前沿模型安全法','高风险实验室须接受额外审查。','安全团队效能 +35%','对齐度 <75% 或监管压力 ≥45，其他模型研究减速 25%'],
   {business:-1, research:-1, safety:2, labour:1, civic:1, security:1})
  define(LAW.INCOME,['全民基本收入法','从 AI 产品收入中征税，按月发给居民。','消费能力损失减少 40%','征收产品收入的 8%'],
   {business:-2, research:0, safety:0, labour:2, civic:2, security:-1})

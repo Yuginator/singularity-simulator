@@ -13,7 +13,7 @@ function showMilestone(q){
   story=['','新办公室的花还没摆好，第一批来面试的人已经到了。','前台收到了一封议会听证会的邀请函。','最后一箱设备搬上顶层。透过落地窗，能看见旧办公室的屋顶。','整座城市的灯光映在穹顶上。桌上还留着创业第一天的那本笔记。'][id]
  }else{
   subtitle=g.name+' · '+['','通用人工智能','超级人工智能','自主决策'][id]
-  detail='四项能力均 ≥'+(id*30)
+  detail=D.model.benchmarks(id)
   story=['','“我能自己设计实验了。你愿意把项目交给我吗？”','“招聘、采购、发布，我都能安排。你打算交给我多少？”','“我想自己决定下一步。你还会保留最后一票吗？”'][id]
  }
  const picture=company?'<div class="newHQ"><canvas id="newCity"></canvas><canvas id="newOffice"></canvas></div>':'<canvas id="newMind"></canvas>'
@@ -39,14 +39,13 @@ function firstLabs(id){
 function showFrontier(id){
  const {week,firms}=g.race[id]
  const who=firms.map(k=>art('r'+k,22)+g.foes[k-1].profile.brand[0]).join('、')
- const story=['','对手开始用算力改进模型。每投入 6 周，就能提升最弱的一项能力。',
-  '对手可以让 AI 独立开发第二款产品。即使主力团队在造芯片，也能进军新市场。',
-  '对手的四项能力都达到了 90。你仍可按自己的路线推进。'][id]
- const gap=D.skills.slice(0,4).map((n,i)=>[n,round(30*id-g.skills[i])]).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1])
- const short=gap.length?'你的'+gap[0][0]+'还差 '+gap[0][1]+' 点':'你的模型也已达标'
+ const story=['','对手可以用 AI 承担部分工作，节省人力成本。',
+  '对手可以启动自我改进，并让 AI 并行开发产品。即使主力团队在造芯片，也能进军新市场。',
+  '对手已到达奇点。你仍可按自己的路线推进。'][id]
+ const short=D.model.stage(g.skills)>=id?'你的模型也已达标':'我方综合 '+D.researchScore(g)+'，最低单项 '+D.model.weakest(g.skills)
  popup('全球首次突破 · 第 '+week+' 周','<section class="milestone raceEvent"><canvas id="newMind"></canvas>'+
   '<div class="ascension"><span>'+stages[id-1]+'</span>'+I('arrow')+'<strong>'+stages[id]+'</strong></div>'+
-  '<b>'+who+(firms.length>1?' 同周达标':' 率先突破')+'</b><small>四项能力均 ≥'+30*id+' · '+short+'</small>'+
+  '<b>'+who+(firms.length>1?' 同周达标':' 率先突破')+'</b><small>'+D.model.benchmarks(id)+' · '+short+'</small>'+
   '<p>'+story+'</p><div class="raceActions">'+B('answer 0 2','查看模型榜 ›')+B('answer 0','继续','primary')+'</div></section>',true)
  modalFrame=observatory($('newMind'),id,false,0)
 }
