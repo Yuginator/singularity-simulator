@@ -38,11 +38,11 @@ const RivalResearch=(()=>{
  }
  function outlook(g,r,rate){
   const last=r.business.last?.training
-  const reason=blocked(r,rate)||(last?.reason==='cash'?'cash':'')
+  const reason=blocked(r,rate)||(['cash','supply'].includes(last?.reason)?last.reason:'')
   const plan=r.training||batch(r,1)
   const left=Math.max(.01,r.next-g.week+1)
   return {reason,percent:r.training?Math.max(0,Math.min(99,Math.floor(100*(1-left/plan.weeks)))):0,
-   weeks:reason?null:Math.ceil(left/rate-1e-9),plan:r.training}
+   weeks:reason?null:Math.ceil(left/(last?.rate||rate)-1e-9),plan:r.training}
  }
  return {batch,quote,outlook}
 })()

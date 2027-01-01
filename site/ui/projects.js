@@ -87,6 +87,13 @@ function productMinimum(i){
  return l.field?row(term('现场周期','含'+(['部署测试','系统部署','教学试点','临床验证','工程验证','地区试点','用户试用','生产部署'][D.productId(i)]||'现场验证')),l.field+' 周'):''
 }
 let draft
+function leadExperience(i){
+ const t=D.tenure(g,i)
+ if(!t)return ''
+ const next=t.weeks<6?6:20
+ return row('<span data-tip="只累计实际研发周数。暂停或续研保留进度，换人重新磨合。">带队 '+t.weeks+(t.weeks===20?'+':'')+' 周</span>',
+  '速度 +'+Math.round(t.now*100)+'%'+(t.weeks<20?' → '+next+' 周 +'+Math.round((next===6?t.base:t.max)*100)+'%':' · 已满'))
+}
 function projectForm(i,previous){
  if(i===4)return safetyPanel()
  const t=project(g,i),id=D.productId(i),lab=i<D.labCount
@@ -97,7 +104,7 @@ function projectForm(i,previous){
  const restart=check&&restartLoad(i,check)
  draft={i,target:previous?.target??t.target,h:cap(previous?.h??t.h,limit.h,limit.maxH),c:cap(previous?.c??t.c,limit.c,limit.maxC)}
  popup(title(i),(locked?'':'<div class="workPlan"><div>')+pair(headBtn(i),chip(locked?t.run||t.interrupted?(t.run&&!paused?'研发中':'暂停')+' · '+Math.floor(t.p*100)+'%':'等待续研':lab?'星核':'第 '+(t.lv+1)+' 阶段',locked?'gold':''))+
- leadWish(i)+(locked?roomView(i,true):'')+
+ leadWish(i)+leadExperience(i)+(locked?roomView(i,true):'')+
  '<div class="gap">'+(lab?noteLine(D.research[i][1])+effects(researchEffects(i))+researchLead(i):nodes(id)+productOrigin(id)+'<h3 class="gap">'+name+'</h3>'+noteLine(story)+projectLinks(id,t.lv)+(visibleStep(id,t.lv)?effects(unlockStats(id,t.lv)):''))+'</div>'+
  (locked?
  (t.run||t.interrupted?'<div class="gap">'+bar(t.p*100,t.wait||paused?'gold':'green')+'</div>':'')+
@@ -145,7 +152,8 @@ function estimate(){
  setDisabled(btn,inspectReason()||gap)
  btn.textContent=gap||'开始研发'
  btn.hidden=!!rent&&net!==null
- $('fix').innerHTML=(btn.hidden?B('rentStart '+rent,'租 '+rent+' 卡并开工　'+money(-rent*D.hearing.rent(g),true)+' / 周','primary wide',inspectReason()):'')+resourceFix(i,check)
+ const stock=D.capacity.cloud.view(g).free
+ $('fix').innerHTML=(rent>stock?noteLine('云端仅余 '+stock+' 卡，仍缺 '+(rent-stock)+' 卡。'):'')+(btn.hidden?B('rentStart '+rent,'租 '+rent+' 卡并开工　'+money(-rent*D.hearing.rent(g),true)+' / 周','primary wide',inspectReason()):'')+resourceFix(i,check)
  readOnly($('fix'))
 }
 function shortfall(check){

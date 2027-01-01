@@ -362,6 +362,9 @@ function initialCompany(D,trial){
  if(trial===34){
   const demo=createCheckpoint(D,1)
   Object.assign(demo,{cards:12,cloud:12,compute:{policy:1}})
+  const market=D.capacity.cloud.init(demo)
+  market.lots=[{due:demo.week+4,count:24}]
+  market.peak=16
   demo.markets[0].use=6;demo.markets[3].use=6
   demo.speech='工程师在等算力。租卡今天就能开工。'
   return demo

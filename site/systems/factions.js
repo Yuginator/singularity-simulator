@@ -1,6 +1,7 @@
 // Public influence and company relations are distinct inputs to political decisions.
 function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spend,cap,allocation,lease}){
  const {IDEA}=typeof module!=='undefined'?require('../content/policy.js'):GamePolicy
+ const cloud=typeof module!=='undefined'?require('./cloud.js'):CloudMarket
  const stories=typeof module!=='undefined'?require('../content/faction-stories.js'):FactionStories
  const groups=[
   ['business','商业联盟','cash','#ffcb79','让企业买得起、用得上自动化工具'],
@@ -176,13 +177,14 @@ function SocialFactions({eventCash,PRODUCT:P,productJob,POWER,tree,log,react,spe
   const parties=overview(g),group=parties.find(p=>p.id===(chapter.group||story.group))
   const civic=parties.find(p=>p.id==='civic')
   const lots=g.factions.stories[story.id].lots
+  const free=cloud.view(g).free
   const options=chapter.options.map(o=>{
    const contract=o.contract?.map((n,i)=>i===2?n:n*lots)
    const extra=contract?Math.max(0,contract[1]-(g.factions.contract?.cards||0)-allocation(g).cards):0
    // Public reaction scales with the reach of consumer advocates.
    const support=o.support?Math.round(o.support*cap(civic.weight/15,.65,1.6)):0
    const morale=o.morale&&concerned(g).length?o.morale:0
-   const why=o.mode==='patrol'&&!tree.has(g,IDEA.NEUTRAL)?'和平主义仅允许救援合同':''
+   const why=extra>free?'云端余量不足，还需腾出 '+(extra-free)+' 卡':o.mode==='patrol'&&!tree.has(g,IDEA.NEUTRAL)?'和平主义仅允许救援合同':''
    return {...o,why,...(o.cash?{cash:eventCash(g,o.cash)}:{}),contract,extra,support,morale}
   })
   return {...chapter,story,group,options,lots}

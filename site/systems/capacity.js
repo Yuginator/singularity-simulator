@@ -2,6 +2,9 @@
 // Leases survive idle weeks, job completion, deliveries and save/load.
 function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCards,selfCards,labCount,releaseStalled,log,sum,forecastMarkets,intensity}){
  const {worldSpecs,worldById,PRODUCT,products}=typeof module!=='undefined'?require('../content/catalog.js'):GameCatalog
+ const cloud=typeof module!=='undefined'?require('./cloud.js'):CloudMarket
+ const offer=g=>cloud.offer(g,g,hearing.rent(g))
+ const reserve=(g,n,auto=false)=>cloud.book(g,g,n,hearing.rent(g),auto)
  const policies=['研发优先','均衡分配','用户优先']
  const rent=.3,maintenance=.1
  const upkeepRate=g=>maintenance*(unlocked(g,'R4')?.65:unlocked(g,'R2')?.9:1)
@@ -23,6 +26,9 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
   const bundled=signing&&delta>0&&g.queue[0]?.kind==='outreach'
   if(g.end||g.queue.length&&!bundled||!Number.isSafeInteger(delta)||!delta||count<0||count>1000000&&delta>0)return false
   if(delta<0&&hearing.total(g)+delta<factions.reserved(g))return false
+  if(delta>cloud.view(g).free||-delta>cloud.flexible(g))return false
+  const pool=cloud.init(g)
+  if(delta<0)pool.managed=Math.max(0,(pool.managed||0)+delta)
   if(hearing.total(g)+delta<factions.reserved(g)+selfCards(g))g.selfPaused=true
   g.cloud=count
   g.cards+=delta
@@ -53,10 +59,10 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
   return {demand,owned,total,upkeep:owned*maintenance,staff,work,users,free,short,rented,fee:rented*rent,
    service,pace,served:Math.round(served),running:pool-Math.round(served)}
  }
- const efficiency=skill=>Math.max(.25,1.2-skill/100)
+ const efficiency=cloud.efficiency
  // Card demand for a full market, by product tier. Efficient models and
  // inference chips help every workload, including completed world projects.
- const marketCards=[36,48,72,126,270,540,900]
+ const marketCards=cloud.marketCards
  const servingFactor=g=>efficiency(g.skills[3])*(unlocked(g,'H2')?.7:1)
  const worldRate=85 // weekly operation per served card in $10k units
  function operation(g,id){
@@ -95,7 +101,7 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
   load.owned+=load.held
   load.reservedFee=load.held*upkeepRate(g)
   load.upkeep=load.owned*upkeepRate(g)
-  load.fee=load.rented*hearing.rent(g)
+  load.fee=cloud.fee(g,hearing.rent(g))
   for(const {id} of worldSpecs){
    worldFees[id]=inference[id]*load.service*worldRate
   }
@@ -155,6 +161,6 @@ function Capacity({hearing,factions,all,allocation,workerCards,unlocked,leadCard
   if(hearing.law(g)===3)releaseStalled(g)
   return true
  }
- return {discover,worldRate,operation,production,toggleFab,policies,rent,maintenance,upkeepRate,leased,lease,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}
+ return {cloud,offer,reserve,discover,worldRate,operation,production,toggleFab,policies,rent,maintenance,upkeepRate,leased,lease,online,configure,split,snapshot,order,schedule,arrive,dismiss,efficiency}
 }
 if(typeof module!=='undefined')module.exports=Capacity

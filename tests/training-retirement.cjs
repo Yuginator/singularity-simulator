@@ -46,7 +46,7 @@ const D=require('../site/genesis.js')
  assert.ok(D.assign(g,0,k))
  const role=D.role(g,0)
  g.partners[k][3]=['开源支持者']
- assert.equal(D.role(g,0)[0],role[0]+.1)
+ assert.equal(D.role(g,0)[0],role[0]+.05)
 }
 {
  const g=D.fresh(41)

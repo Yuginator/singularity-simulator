@@ -51,7 +51,7 @@ const ModelRules=(()=>{
  const safetyCards=h=>h?Math.ceil(h*(1.3+.18*h)):0
  const throughput=(h,c,scale)=>Math.pow((h*.19+c*.085)/scale,.72)
  const duration=l=>15+Math.floor(l.skill/25)
- const recurring=f=>(f?.net||0)+(f?.training?.opening||0)
+ const recurring=f=>(f?.net||0)+(f?.training?.opening||0)+(f?.infrastructure||0)
  const hold=r=>(r.alignment??84)<80&&r.ethos?.active?.includes(IDEA.HUMAN_FIRST)
  const review=(alignment,reg)=>alignment<75||reg>=45
  const rewriteCost=5

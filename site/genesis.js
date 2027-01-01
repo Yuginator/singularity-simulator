@@ -352,7 +352,18 @@ function aiBlock(g,i){
  return leadActive(project(g,i),i)&&allocation(g).cards<2?'需要 2 卡':''
 }
 function role(g,i){return leadRole(g,i,project(g,i).lead)}
-function leadRole(g,i,k){
+// Only the positive speed contribution ramps up. The project keeps its
+// progress on a handover, but the incoming lead starts a new tenure.
+function rapport(weeks){
+ return weeks<6?.5+weeks/12:1+.2*Math.min(1,(weeks-6)/14)
+}
+function tenure(g,i){
+ const t=project(g,i)
+ if(i===SKILL.ALIGNMENT||t.lead<0)return null
+ const base=leadRole(g,i,t.lead,true)[0],weeks=t.tenure||0
+ return base>0?{weeks,now:base*rapport(weeks),base,max:base*rapport(20)}:null
+}
+function leadRole(g,i,k,mature=false){
  if(k===-1)return [0,0,0]
  if(k===-2){
   const a=leadership(g)
@@ -367,7 +378,9 @@ function leadRole(g,i,k){
  // Tougher projects penalize a mismatch. Experience in the field still counts.
  const mismatch=Math.max(0,level-skill)*.012
  const pace=Math.max(-.25,round(((lab?skill:e)+o*.3)/320)+expertise(lab?'lab':'dev')-mismatch)
- return [mismatch?Math.round(pace*100)/100:pace,(s+p*.4)/330+traitBonus(g,k,'sales'),Math.round((lab?skill:r)/6)+expertise('odds')]
+ const base=mismatch?Math.round(pace*100)/100:pace,t=project(g,i)
+ const speed=base<=0||mature||i===SKILL.ALIGNMENT?base:base*rapport(t.lead===k?t.tenure||0:0)
+ return [speed,(s+p*.4)/330+traitBonus(g,k,'sales'),Math.round((lab?skill:r)/6)+expertise('odds')]
 }
 // A completed civilization project has no ongoing commercial operation.
 const retiredPost=(g,i)=>i>=labCount&&nonCommercial(productId(i))&&project(g,i).lv>0
@@ -391,6 +404,7 @@ function assign(g,i,k){
  else delete t.noLead
  if(t.lead>=0&&investor(g,t.lead))g.partners[t.lead][2]=0
  if(k>=0&&investor(g,k))g.partners[k][2]=investor(g,k).salary
+ delete t.tenure
  t.lead=k
  releaseStalled(g)
  log(g,'任命',title(i)+' · '+(k===-2?g.name:k<0?'暂不设负责人':g.candidates[k][0]))
@@ -407,7 +421,7 @@ function move(g,i,k){
   const old=project(g,from)
   commitments.removed(g,k,from)
   delete g.morale[k].clientWeeks;delete old.reviewWeeks
-  old.lead=-1;delete old.autoLead
+  delete old.tenure;old.lead=-1;delete old.autoLead
  }
  return assign(g,i,k)
 }
@@ -515,7 +529,7 @@ function fieldBonus(g,i){
  if(i===SKILL.ALIGNMENT&&owns(g,MARKET.INFORMATION))return 20
  return 0
 }
-function speed(g,i,ratio){
+function speed(g,i,ratio,forecast=false){
  const t=project(g,i)
  // Percentage bonuses add within a team. Outages and capacity affect actual throughput.
  const lab=i<labCount
@@ -523,17 +537,35 @@ function speed(g,i,ratio){
   (owns(g,MARKET.EDUCATION)?20:0)+bonus(g,'A2','speed')+bonus(g,'X1','speed')
  const promised=commitments.active(g,t.lead)
  const drive=promised?.job===i&&promised.kind==='delivery'?10:0
- const multiplier=(lab?world.labRate(g,i):1)*(1+role(g,i)[0]+(boosts+drive+fieldBonus(g,i)+mod(g,lab?'lab':'dev'))/100)
+ const bonusRate=(boosts+drive+fieldBonus(g,i)+mod(g,lab?'lab':'dev'))/100
+ const worldRate=lab?world.labRate(g,i):1
  const l=requirements(g,i)
  const raw=(Math.max(l.h,t.h)*.19+(Math.max(l.c,t.c)+(l.credit||0))*.085)/l.scale
  // Extra staff, leadership, and automation only accelerate engineering.
- const rate=multiplier*(lab?model.throughput(Math.max(l.h,t.h),Math.max(l.c,t.c)+(l.credit||0),l.scale)*(1+model.boost(g.skills)*(i===0?.005:.01)):raw)
- const pace=l.field?l.weeks/(l.field+(l.weeks-l.field)/rate):rate
- return pace*(g.blackout?outageRate(g):1)*(ratio??(t.run?capacity.snapshot(g).pace:1))
+ const team=lab?model.throughput(Math.max(l.h,t.h),Math.max(l.c,t.c)+(l.credit||0),l.scale)*(1+model.boost(g.skills)*(i===0?.005:.01)):raw
+ const service=ratio??(t.run?capacity.snapshot(g).pace:1),outage=g.blackout?outageRate(g):1
+ function pace(contribution){
+  const rate=worldRate*(1+contribution+bonusRate)*team
+  return (l.field?l.weeks/(l.field+(l.weeks-l.field)/rate):rate)*outage*service
+ }
+ if(!forecast)return pace(role(g,i)[0])
+ // Project only the predictable change in leadership. Keep market conditions
+ // and resources fixed. Quotes never advance the actual team's tenure.
+ let work=Math.max(0,1-t.p)*duration(g,i),elapsed=0
+ const lead=tenure(g,i)
+ if(!lead)return work/pace(role(g,i)[0])
+ for(let w=lead.weeks;w<20;w++){
+  const step=pace(lead.base*rapport(w))
+  if(work<=step)return elapsed+work/step
+  work-=step
+  elapsed++
+ }
+ return elapsed+work/pace(lead.max)
 }
 // Work advances continuously at the assigned rate. Results still post on weekly turns.
 const workWeeks=(g,i,ratio)=>Math.max(0,1-project(g,i).p)*duration(g,i)/speed(g,i,ratio)
-const eta=(g,i)=>Math.ceil(workWeeks(g,i)-1e-9)
+const forecastWeeks=(g,i,ratio)=>speed(g,i,ratio,true)
+const eta=(g,i)=>Math.ceil(forecastWeeks(g,i)-1e-9)
 // Only the variable research fee stops at completion. Payroll and card rentals stay weekly.
 function researchBill(g,i,ratio){
  if(!project(g,i).run)return 0
@@ -551,6 +583,7 @@ function advance(g,i,ratio){
  if(!t.run||!ratio||i===4)return
  const stepSize=speed(g,i,ratio)/duration(g,i)
  if(t.lead>=0)careers.work(g,t.lead,i,Math.min(1-t.p,stepSize))
+ if(t.lead>=0)t.tenure=Math.min(20,(t.tenure||0)+1)
  if(i<4&&t.lead>=0)t.reviewWeeks=(t.reviewWeeks||0)+1
  t.p+=stepSize
  commitments.worked(g,i,t.lead,t.p>=1-1e-8)
@@ -613,7 +646,7 @@ function advance(g,i,ratio){
  bulletin(g,i,{level:t.lv})
  if(nonCommercial(id)&&commitments.owner(g,i)==null){
   if(t.lead>=0&&investor(g,t.lead))g.partners[t.lead][2]=0
-  t.lead=-1;delete t.autoLead
+  delete t.tenure;t.lead=-1;delete t.autoLead
  }
  log(g,isChip(id)?'建成':isWorld(id)?'文明':t.lv===1?'上线':'升级',name===route[t.lv-1][0]?name:name+' · '+route[t.lv-1][0])
  for(const [key,[combo,a,x,b,y]] of Object.entries(combos)){
@@ -803,7 +836,7 @@ function staff(g,order){
  // Only rotate leads appointed by this scheduler, never displace a player's appointment.
  for(const t of g.labs)if(!t.manual&&t.autoLead&&!t.run&&!t.wait&&!commitments.active(g,t.lead)){
   if(t.lead>=0&&investor(g,t.lead))g.partners[t.lead][2]=0
-  t.lead=-1;delete t.autoLead
+  delete t.tenure;t.lead=-1;delete t.autoLead
  }
  const available=directors(g).filter(k=>!g.boardOnly.includes(k))
  const vacancies=order.filter(i=>{
@@ -893,7 +926,28 @@ function procure(g,order,open,f){
    dispatchNote(g,hearing.law(g)===3?'恢复政府供货，晶圆厂复产':'预计缺 '+gap+' 卡，晶圆厂复产')
   }
  }
- if(pending||g.queue.length)return
+ if(g.queue.length)return
+ // Finance may return only its own spare leases. Protect the player's
+ // reservations even while a new lab or data centre is under construction.
+ const pool=capacity.cloud,market=pool.view(g),q=capacity.offer(g)
+ const spare=Math.min(g.supply?.managed||0,pool.flexible(g),load.free,free-sum(next))
+ if(spare>0&&capacity.lease(g,-spare))dispatchNote(g,'退还闲置云算力 '+spare+' 卡')
+ let booked=g.cloudDeal&&!g.cloudDeal.until?g.cloudDeal.count:0
+ const forecast=Math.max(0,gap-booked-(fab.output||0)*8)
+ if(market.ratio>=.8&&forecast>=4&&q.max&&room>0){
+  const n=Math.min(q.max,Math.ceil(forecast/2),Math.floor(room/(2*q.price*q.term)))
+  if(n>0&&capacity.reserve(g,n,true)){
+   booked=n
+   dispatchNote(g,'预订 '+n+' 卡 · 第 '+q.lot.due+' 周分配')
+  }
+ }
+ const rent=Math.min(market.free,Math.ceil(urgent),Math.floor(room/(8*hearing.rent(g))))
+ if(rent>0&&(pending||load.short||urgent<=8||market.ratio>=.8)&&capacity.lease(g,rent)){
+  g.supply.managed=(g.supply.managed||0)+rent
+  dispatchNote(g,'临时租用 '+rent+' 卡')
+  if(urgent<=8&&gap<=8)return
+ }
+ if(pending)return
  const supply=g.fabPaused||room<fab.cost?0:fab.potential-hearing.delivery(g,fab.potential)
  const first=need[0],fee=first==null||project(g,first).interrupted?0:cost(g,first)
  if(urgent>0&&first!=null&&!robots(g)&&!a.people&&a.bots>0&&f.net>1&&g.people<25&&room>=fee+prices(g)[0]){
@@ -901,10 +955,10 @@ function procure(g,order,open,f){
   return
  }
  // Avoid buying a permanent card to serve a project ending before delivery.
- const shortage=Math.max(gap-8*supply,urgent-release-2*supply)
+ const shortage=Math.max(gap-8*supply,urgent-release-2*supply)-booked
  if(shortage<=0||!next.length&&load.demand<=hearing.total(g))return
  const batch=n=>Math.min(100,Math.ceil(n*25/(100-g.plan.reserve)))
- const bulk=batch(shortage),rush=batch(Math.max(0,urgent-release-2*supply))
+ const bulk=batch(shortage),rush=batch(Math.max(0,urgent-release-2*supply-booked))
  const contract=unlocked(g,'H1')&&bulk>=5&&(!rush||!load.short&&rush<bulk/2)
  const kind=contract?6:2
  const count=Math.min(contract?bulk:rush||bulk,Math.floor((room-fee)/prices(g)[kind]))
@@ -1036,7 +1090,7 @@ function director(g){
   const i=productJob(id),t=g.lines[id]
   if(t.lead<0)return true
   if(tree.has(g,IDEA.SIGNOFF))return false
-  const [speed,sales]=role(g,i),[aiSpeed,aiSales]=leadRole(g,i,-2)
+  const [speed,sales]=leadRole(g,i,t.lead,true),[aiSpeed,aiSales]=leadRole(g,i,-2)
   return (!t.run||aiSpeed>=speed)&&(!t.lv||aiSales>=sales)&&
    (t.run&&aiSpeed>speed||t.lv&&aiSales>sales)
  })
@@ -1176,6 +1230,7 @@ function settleWorld(g,f){
  factions.settle(g)
  boardWeek(g)
  compete(g,f)
+ capacity.cloud.sample(g,f.load.demand)
  politics(g)
  hearing.weekly(g)
  launches.settle(g,f.outputs)
@@ -1476,7 +1531,7 @@ function restore(data){
  return g
 }
 const tick = (typeof module !== 'undefined' ? require('./core/week.js') : WeeklyCycle)({
- arrive:g=>{capacity.arrive(g);capitalWeek(g)}, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
+ arrive:g=>{capacity.arrive(g);capacity.cloud.arrive(g,log);capitalWeek(g)}, halted, releaseStalled, all, launch, advance, settleOperations, settleWorld, deadlines:commitments.deadlines,
  maintain, trackGrowth(g,before,a){
   const delta=sum(g.skills.slice(0,4))-before
   if(delta<=0)return
@@ -1494,7 +1549,7 @@ return {
   model, labSkill, safety, setSafety, pauseLab, IDEA, LAW, PRODUCT, MARKET, SKILL, POWER, audience, civilization, hearing, factions, capacity, labour, productJob, productId, labCount, commitments, careers, interviews, launches, enterprise, tree, pricing, cooperation, modelRank,
   limit, step, routes, owner, unlocked, bonus, requires, missingProjects, maturity, isWorld, isChip, nonCommercial, worlds, worldSpecs, worldById, stageFor, combos, linked, endings, eligible, endingProgress, outageRate,
   referrals, pupils, teaching, colonists, arrivals, supplyWeeks, adopt, canDelegate,
-  canHandover, handover, halted, echoes, selfCards, workWeeks, researchBill,
+  canHandover, handover, halted, echoes, selfCards, workWeeks:forecastWeeks, researchBill,
   faithful, influence, patients,
   weakestOther, sharedSkills, founding, funds, founders, investor, ownership,
   valuation, offers, raise, repurchase, buyback, shareholderVote, boardVote, gov, firmName,
@@ -1507,7 +1562,7 @@ return {
   markets, products, rivalRate, rivalOutlook, motives, values, rights, bills, stories, requests,
   log, charges, calendar, round, cap, sum, all, lv, project, stage, owns, dominates,
   intent, law, title, reserved, leadActive, leadCards, robots, aiCost, workerCards, selfCost, allocation,
-  leadership,aiCount,aiBlock,canBot,staffing, fieldBonus, gate, cost, launchCheck, block, start, role, assign, odds,
+  leadership,aiCount,aiBlock,canBot,staffing, fieldBonus, gate, cost, launchCheck, block, start, role, tenure, assign, odds,
   duration, speed, eta, startPilot, researchScore, operations, economic, humans,
   authority, permit, lobbyPower, council, parliament, vote:parliament.vote, checkEnd, choose, prices, purchase
 }

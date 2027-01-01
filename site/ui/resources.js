@@ -150,16 +150,30 @@ function serverRoom(c){
   Array.from({length:10},(_,i)=>'<path fill="#202943" d="M'+(2+i*21)+' 6h17v39h-17z"/>').join('')+
   '<path stroke="#6b83a6" stroke-width="2" fill="none" d="M0 10h192M8 10v23h176V10"/><path fill="#a0dcf2" d="M15 3h40v2H15zM76 3h40v2H76zM137 3h40v2h-40z"/><path fill="#414d6c" d="M0 53h192v16H0z"/><path stroke="#252b48" d="M0 58h192M0 65h192"/>'+racks+'</svg>'
 }
+function cloudContract(n,changed){
+ const d=g.cloudDeal,q=D.capacity.offer(g)
+ if(d?.until)return row('长约 '+d.count+' 卡 · 第 '+d.until+' 周转按周',money(d.count*Math.min(d.price,D.hearing.rent(g)))+' / 周')
+ if(d)return noteLine('已预订 '+d.count+' 卡，第 '+d.due+' 周按比例分配。获配后按每卡每周 '+money(d.price)+' 计费 '+q.term+' 周。')
+ if(!q.lot)return noteLine('下一批扩容尚未排期。')
+ const why=inspectReason()||(changed?'请先应用调度策略':!Number.isSafeInteger(n)||n<1||n>q.max?'可预订 1 – '+q.max+' 卡':'')
+ return '<details id="termOffer"><summary>预订 '+q.term+' 周长约 · '+money(q.price)+' / 卡 / 周</summary>'+
+  noteLine((q.pending?'已预订 '+q.pending+' 卡。':'')+'第 '+q.lot.due+' 周交付，超订按比例分配。按获配量计费，期间不可退租，期满转按周租用。')+
+  (why?noteLine(why):row('足额交付 · '+money(n*q.price)+' / 周','合计 '+money(n*q.price*q.term)))+
+  B('reserveCloud '+n,'预订 '+(n>0&&n<=q.max?n+' 卡':'长约')+' · 上限 '+q.max+' 卡','btn wide',why)+'</details>'
+}
 function computePanel(){
  const {policy}=D.capacity.online(g),c=D.capacity.snapshot(g)
- const noLease=c.rented?'':'没有可退租的云算力'
+ const market=D.capacity.cloud.view(g),flex=D.capacity.cloud.flexible(g)
+ const noLease=flex?'':c.rented?'长约未到期':'没有可退租的云算力'
  popup('算力中心','<div class="resourceDesk"><section id="rackStats"></section><section>'+
   '<div id="leaseBox">'+pair('<h3>云算力</h3>','<small>'+money(D.hearing.rent(g))+' / 卡 / 周</small>')+
+  row('<span data-tip="每 4 周按全球用量调整租金与扩容计划，扩容需 12 周。已有租约保留。">全球可租 / 总量</span>',market.free+' / '+market.stock+' 卡')+
+  (market.next?row('下批扩容 · 第 '+market.next.due+' 周','+'+market.next.count+' 卡'):'')+
   '<div class="policyRow"><label><input name="leaseDir" type="radio" value="1" checked><span>租用</span></label>'+
-  '<label'+(noLease?' data-reason="'+noLease+'"':'')+'><input name="leaseDir" type="radio" value="-1" '+disabledAttrs(noLease)+'><span>退租 · '+c.rented+' 卡</span></label></div>'+
+  '<label'+(noLease?' data-reason="'+noLease+'"':'')+'><input name="leaseDir" type="radio" value="-1" '+disabledAttrs(noLease)+'><span>退租 · '+flex+' 卡</span></label></div>'+
   '<div class="orderCount" id="leaseQty">'+[1,4,20].map(n=>B('cloudQty '+n,n+' 卡','btn')).join('')+
   '<span id="leaseQuick"></span><input id="cloudCount" type="number" min="1" aria-label="云算力卡数" value="'+(c.short||4)+'"></div>'+
-  '<div id="cloudQuote" aria-live="polite"></div><small>立即生效。闲置照常收费，直到手动退租。</small></div>'+
+  '<div id="cloudQuote" aria-live="polite"></div><small>按周租金随供需浮动，闲置照常收费。</small><div id="termQuote" class="gap"></div></div>'+
   hearingSupply()+orderProgress(2)+resourceOrder(2)+
   (g.compute?'<div id="dispatchPolicy"><h3>算力不足时</h3><div class="policyRow">'+D.capacity.policies.map((name,i)=>
    '<label><input type="radio" name="policy" value="'+i+'" '+(i===policy?'checked':'')+'><span>'+name+'</span></label>').join('')+'</div>'+
@@ -174,20 +188,24 @@ function policyChoice(){
 function cloudQuote(changed=false,reset=false){
  const count=$('cloudCount'),before=D.capacity.snapshot(g)
  const out=dialog.querySelector('[name=leaseDir]:checked').value==='-1'
- const quick=out?Math.min(before.free,before.rented):before.short
- if(reset)count.value=quick||(out?before.rented:4)
+ const flex=D.capacity.cloud.flexible(g),stock=D.capacity.cloud.view(g).free
+ const quick=out?Math.min(before.free,flex):before.short
+ if(reset)count.value=quick||(out?flex:4)
  $('leaseQuick').innerHTML=(quick?B('cloudQty '+quick,out?'退空闲':'补缺口','btn'):'')+
-  (out&&quick!==before.rented?B('cloudQty '+before.rented,'全退','btn'):'')
+  (out&&quick!==flex?B('cloudQty '+flex,'全退','btn'):'')
  readOnly($('leaseQuick'))
  const n=+count.value,delta=out?-n:n
  for(const el of dialog.querySelectorAll('#leaseQty button')){
   const qty=+el.dataset.do.split(' ')[1]
-  setDisabled(el,inspectReason()||(out&&qty>before.rented?'最多可退租 '+before.rented+' 卡':''))
+  setDisabled(el,inspectReason()||(out&&qty>flex?'最多可退租 '+flex+' 卡':''))
   el.classList.toggle('chosen',qty===n)
  }
+ const expanded=$('termOffer')?.open
+ $('termQuote').innerHTML=out&&!g.cloudDeal?'':cloudContract(n,changed)
+ if(expanded&&$('termOffer'))$('termOffer').open=true
  const target=$('cloudQuote'),copy=structuredClone(g)
- if(!Number.isInteger(n)||n<1||out&&n>before.rented||!D.capacity.lease(copy,delta)){
-  target.innerHTML=noteLine(out&&before.contract&&before.total-n<before.contract?'合同需保留 '+before.contract+' 卡':out?'可退 1 – '+before.rented+' 卡':'请输入有效的卡数。')
+ if(!Number.isInteger(n)||n<1||out&&n>flex||!D.capacity.lease(copy,delta)){
+  target.innerHTML=noteLine(!out&&n>stock?'全球仅余 '+stock+' 卡，可减少租量或等待扩容。':out&&before.contract&&before.total-n<before.contract?'合同需保留 '+before.contract+' 卡':out?'可退 1 – '+flex+' 卡':'请输入有效的卡数。')
   return
  }
  const f=D.economic(copy),c=f.load,now=all(g),jobs=all(copy)
@@ -197,7 +215,7 @@ function cloudQuote(changed=false,reset=false){
   D.selfCards(g)&&!D.selfCards(copy)&&'暂停自我改进',c.service<before.service&&'用户服务率降至 '+utilization(c.service),
   c.pace<before.pace&&'研发速度降至 '+utilization(c.pace)].filter(Boolean)
  const fee=money(-delta*D.hearing.rent(g),true)
- target.innerHTML=pair('可调总量　'+before.total+' → '+c.total,'<span>周净利 '+profit(f.net)+'</span>')+
+ target.innerHTML=pair('<span>可调总量　'+before.total+' → '+c.total+'</span>','<span>周净利 '+profit(f.net)+'</span>')+
   (risks.length?'<div class="leaseRisk">'+risks.join('。')+'</div>':'')+
   B('lease '+delta,(changed?'请先应用调度策略':(out?'退租 ':'租用 ')+n+' 卡　'+fee+' / 周'),(risks.length?'danger':'primary')+' wide',inspectReason()||(changed?'请先应用调度策略':''))
 }
@@ -209,9 +227,9 @@ function showCapacity(reset=false){
  $('rackStats').innerHTML=serverRoom(c)+pair('<b>需求 '+c.demand+' / '+c.total+'</b>',
   c.short?label('缺 '+c.short+' 卡','red'):label('空闲 '+c.free+' 卡','green'),'gap')+
   loadBar(c)+(c.short?'<small>已分配 / 需求'+(c.contract?' · 合同优先':c.staff?' · AI 员工优先':'')+'</small>':'')+resourceBreakdown(c,false)+
-  pair('云端 '+c.rented+' 卡','<span>租金 '+money(-c.fee,true)+' / 周</span>','gap')+
+  pair('<span>云端 '+c.rented+' 卡</span>','<span>租金 '+money(-c.fee,true)+' / 周</span>','gap')+
   (c.held?pair('政府调配',label('−'+c.held+' 卡','gold')):'')+
-  pair('自有 '+c.owned+' 卡','<span>维护 '+money(-c.upkeep,true)+' / 周</span>')+
+  pair('<span>自有 '+c.owned+' 卡</span>','<span>维护 '+money(-c.upkeep,true)+' / 周</span>')+
   pair('含推理的周支出',money(-f.power,true))+
   (D.unlocked(g,'H2')?pair('推理芯片',label('推理费 −25%','green')):'')+
   (D.unlocked(g,'H3')?pair('训练芯片',label('能力实验周费 −20%','green')):'')+fabPanel(f)

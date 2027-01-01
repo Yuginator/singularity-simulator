@@ -135,8 +135,8 @@ function firmBeliefs(r){
  return '<details class="firmBeliefs"><summary>经营理念 · '+active.length+'</summary>'+rows.join('')+'</details>'
 }
 function trainingLabel(t,forecast=false,compact=false){
- if(compact&&t.reason)return ({budget:'缩减预算',cash:'资金不足',safety:'安全停研',full:'能力已满',closed:'已停运'})[t.reason]
- const pause={closed:'已停运',full:'能力已满',budget:'预算紧缩',cash:'资金不足',safety:'等待对齐度恢复至 80%'}
+ if(compact&&t.reason)return ({budget:'缩减预算',cash:'资金不足',supply:'云算力不足',safety:'安全停研',full:'能力已满',closed:'已停运'})[t.reason]
+ const pause={closed:'已停运',full:'能力已满',budget:'预算紧缩',cash:'资金不足',supply:'云算力不足',safety:'等待对齐度恢复至 80%'}
  if(t.reason)return (t.reason==='closed'||t.reason==='full'?'':'暂停 · ')+pause[t.reason]
  return '训练 '+t.percent+'%'+(forecast?' · 预计 '+t.weeks+' 周后验证':'')
 }
@@ -204,6 +204,12 @@ function modelActivity(r,p){
  let text=row('当前模型',stageTag(r.stage)+model)
  if(r.business.closed)return text
  if(p.agi)text+=trainingReport(r,p)
+ if(p.agi&&r.rack){
+  const a=r.rack,d=r.cloudDeal
+  text+=row('算力 · 自有 / 云租',a.owned+' / '+r.cloud+' 卡'+(a.short?' · 缺 '+a.short+' 卡':''))
+  if(d)text+=row(d.until?'长约保障':'预订长约',d.count+' 卡 · 第 '+(d.until||d.due)+' 周'+(d.until?'到期':'分配'))
+  if(a.order)text+=row('自建机房',a.order.count+' 卡 · 第 '+a.order.due+' 周投用')
+ }
  if(!r.stage)return text
  const low=Math.min(...r.skills),focus=skills[r.skills.indexOf(low)]
  const status=low===100?'能力已满':ai?.self?focus+' · '+(r.rec||0)+'/8 周':ai?'暂停':'准备中'

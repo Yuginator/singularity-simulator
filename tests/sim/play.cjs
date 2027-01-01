@@ -32,7 +32,8 @@ function play(seed,policy=()=>{},observe=()=>{},world=0,weeks=520,claim=true,sup
     const choice=priorities[q.act].map(id=>options.findIndex(o=>o.id===id&&!o.why)).find(i=>i>=0)
     if(choice!=null&&D.choose(g,choice))continue
    }
-   if(!D.choose(g,0)&&!D.choose(g,1))throw Error('stuck')
+   // In a shortage neither size of the logistics order may fit. Decline it.
+   if(!D.choose(g,0)&&!D.choose(g,1)&&!(q.kind==='outreach'&&D.choose(g,2)))throw Error('stuck '+JSON.stringify(q))
   }
   if(g.end)return
   if(agent&&!agent.manage(g))return

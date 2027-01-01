@@ -59,7 +59,7 @@ function step(g,n=1){
  assert.ok(D.start(g,6,1,2))
  step(g,5);assert.equal(g.morale[1].value,75)
  D.permit(g,1)
- step(g,6)
+ step(g,7) // Initial handover delays the first launch by a week.
  assert.equal(g.morale[1].value,79)
  assert.equal(D.post(g,1),6)
  assert.deepEqual(g.morale[1].history.map(([,n])=>n),[4,8,-8])
@@ -120,7 +120,7 @@ function step(g,n=1){
  const g=game()
  g.stage=1;g.skills=[32,32,32,32,80]
  assert.ok(D.assign(g,0,0))
- assert.ok(Math.abs(D.role(g,0)[0]-.85)<1e-8)
+ assert.ok(Math.abs(D.role(g,0)[0]-.425)<1e-8)
  assert.equal(D.odds(g,0),D.model.chance(g.skills,0,D.role(g,0)[2]))
  g.skills=[60,60,60,60,80]
  step(g)
@@ -158,6 +158,7 @@ function step(g,n=1){
  assert.ok(!D.start(g,6,4,4))
  assert.ok(D.start(g,0,3,5))
  assert.ok(!D.start(g,1,5,6))
+ assert.ok(D.pauseLab(g,0)) // Keep reasoning below the third product tier until explicitly raised.
  const t=g.lines[1],h=t.humans
  step(g,D.eta(g,6))
  assert.equal(t.lv,1)

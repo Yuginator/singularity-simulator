@@ -62,10 +62,10 @@ function hTerms(p,original=false){
  const H=D.hearing,h=g.hearing
  if(p==null||p===1)return noteLine('不征用算力。租金和建设工期不变。')
  const after={...g,hearing:{...h,due:g.week,result:p,fast:!original&&h.fast,extra:!original&&h.extra}}
- const saved=round((g.cloud||0)*.1),held=H.held(after),exempt=H.exempt(after)
+ const saved=round(D.capacity.cloud.fee(g,H.rent(g))-(g.cloud||0)*.2),held=H.held(after),exempt=H.exempt(after)
  const fab=D.capacity.production(after)
  return '<div class="hTerms">'+
-  pair('云卡 · 每卡每周 $3K → $2K',label(saved?'省 '+money(saved)+' / 周':'租金下调','green'))+
+  pair('云卡 · 每卡每周 '+money(H.rent(g))+' → $2K',label(saved?'省 '+money(saved)+' / 周':'租金下调','green'))+
   pair('自有卡超出 100 的部分征用 20%',label(exempt?'已豁免':held?'−'+held+' 卡':'不征用',held?'red':'green'))+
   pair('新建数据中心',label(H.permit(after)?'工期 +50%':'免延长',H.permit(after)?'red':'green'))+
   (p===3?pair('政府优先采购 · '+(h.extra?50:25)+'%',label(fab.delivered?'每周交付 '+fab.delivered+' 卡':'未供货，按原案征用','gold')):'')+

@@ -172,7 +172,7 @@ function Partners({
    if(g.morale[k].marketPay!=null)g.partners[k][2]=g.morale[k].marketPay
    if(g.careerNews)delete g.careerNews[k]
    const i=post(g,k)
-   if(i>=0){delete project(g,i).reviewWeeks;project(g,i).lead=-1;delete project(g,i).autoLead}
+   if(i>=0){delete project(g,i).tenure;delete project(g,i).reviewWeeks;project(g,i).lead=-1;delete project(g,i).autoLead}
    if(g.morale[k]?.promise)g.queue=g.queue.filter(q=>q.kind!=='promise'||q.id!==k)
    g.boardOnly=g.boardOnly.filter(n=>n!==k)
    g.team=g.team.filter(n=>n!==k);g.ban[k]=g.week+13;delete g.morale[k]

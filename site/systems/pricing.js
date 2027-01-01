@@ -7,6 +7,8 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
  const training=typeof module!=='undefined'?require('./research.js'):RivalResearch
  const {operatingPlan}=typeof module!=='undefined'?require('./intelligence.js'):Intelligence
  const {rivalBill}=typeof module!=='undefined'?require('./hardware.js'):Hardware
+ const cloud=typeof module!=='undefined'?require('./cloud.js'):CloudMarket
+ const allocateCloud=(typeof module!=='undefined'?require('./rival-cloud.js'):RivalCloud)({hearing,intensity:p=>intensity(p),rivalRate,rivalSafety})
  const tiers={
   0:['免费开放',0,40,1.65],2:['低价普及',.6,18,1.22],
   3:['标准订阅',1,0,1],4:['高端服务',1.6,-25,.68]
@@ -89,7 +91,7 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
   const policy=r.ethos.active.includes(IDEA.HUMAN_FIRST)?1.3:r.ethos.active.includes(IDEA.SAFETY)?1.15:r.ethos.active.includes(IDEA.OPTIMISM)?.72:1
   const h=level<22?0:Math.min(40,Math.ceil(rules.demand(level,r.stage>=2)*policy*pace))
   const c=rules.safetyCards(h)
-  return {h,c,quality:(r.ethos.active.includes(IDEA.SAFETY)?1.15:1)*(law(g,LAW.SAFETY)?1.35:1),cost:round(h*(.46+.25)+c*hearing.rent(g))}
+  return {h,c,quality:(r.ethos.active.includes(IDEA.SAFETY)?1.15:1)*(law(g,LAW.SAFETY)?1.35:1),cost:round(h*(.46+.25))}
  }
  function statement(g,i,outputs,flow,lobby=0){
   const r=g.foes[i],b=r.business,[,fixed,budget,grant]=r.profile.funding
@@ -101,6 +103,8 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
    sales+=sectorSale(g,i,m,o)
    usage+=inference(row,m,base,r.power,r.skills[3])
   }
+  const a=r.rack
+  sales*=a.ratio;usage*=a.ratio
   const wages=round(fixed+r.portfolio.length*.5+overhead[r.size.tier])
   const ai=operatingPlan(r,wages,rules.hold(r))
   const payroll=round(wages-(ai?.staff||0))
@@ -109,18 +113,28 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
   const hardware=rivalBill(r,usage,research)
   sales=round(sales);usage=round(hardware.usage*hearing.rivalFactor(g,i)*(r.chipUntil>g.week&&!r.hardware?.H2 ? .75 : 1));research=round(hardware.research)
   const safety=rivalSafety(g,r,b.pace)
-  research=round(research+safety.cost)
+  safety.c*=a.ratio
+  const compute=round(cloud.fee(r,hearing.rent(g))+a.owned*.1)
+  research=round(research+safety.cost+compute+a.capex)
+  if(hardware.fab&&a.owned<a.need)a.owned+=hearing.law(g)===3?(g.hearing.extra?6:9):12
   const integration=civilization.investment(g,r,sales)
   research+=integration
   const chips=round(hardware.fab+hardware.investment)
   const transfer=flow?(flow.kind==='buy'?flow.amount:-flow.amount):0
   const compliance=parliament.fees(g,sales,r.power,r.portfolio.some(p=>p.id===PRODUCT.GOVERNMENT&&p.lv>=2))
   const other=round(payroll+research+usage+(ai?.compute||0)+chips+compliance+lobby-Math.min(0,transfer))
-  const funded=training.quote(r,rivalRate(g,r),hearing.rent(g),sales+backing+Math.max(0,transfer)-other)
+  const funded=training.quote(r,rivalRate(g,r),0,sales+backing+Math.max(0,transfer)-other)
+  if(funded.plan){
+   const fraction=Math.min(1,a.train*a.ratio/funded.plan.cards)
+   if(!fraction)Object.assign(funded,{rate:0,reason:a.train?'supply':'cash',cost:0,opening:0})
+   else funded.rate=Math.max(.1,round(funded.rate*fraction))
+  }
   const cost=round(other+funded.cost)
   research=round(research+funded.cost)
   const net=round(sales+backing+Math.max(0,transfer)-cost)
   const report={training:funded,sales,usage,payroll,safety,research,backing,compliance,lobby,cost,net}
+  report.compute=compute
+  if(a.capex)report.infrastructure=a.capex
   if(integration)report.integration=integration
   if(ai)report.ai=ai
   if(chips)report.chips=chips
@@ -207,6 +221,7 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
   }
  }
  function settle(g,outputs,flows=[],lobby=[]){
+  allocateCloud(g,outputs)
   // All firms use the same pre-switch market snapshot.
   for(const [i,r] of g.foes.entries()){
    const b=r.business
@@ -224,7 +239,7 @@ function Pricing({civilization,audience,PRODUCT,products,nonCommercial,markets,c
     log(g,'竞争',name+'获得过桥融资。')
    }
    if(b.cash<=0){
-    b.closed=g.week;b.pace=0
+    b.closed=g.week;b.pace=0;r.cloud=0;delete r.cloudDeal
     recordMove(g,i,'closed')
     r.portfolio=[];delete r.build;delete r.expansion;delete r.inherited
     log(g,'竞争',name+'资金耗尽，产品全部停运。')

@@ -76,7 +76,7 @@ function weeks(g,n){
  weeks(g,4)
  assert.equal(g.hearing.result,null)
  assert.equal(g.hearing.due,undefined)
- assert.equal(H.rent(g),.3)
+ assert.equal(H.rent(g),C.cloud.rate(g))
 }
 {
  const g=demo(38)

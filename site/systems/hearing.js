@@ -5,7 +5,8 @@ function ComputeHearing({legislature,PRODUCT,products,unlocked,audience,tree,log
  const sectors=[PRODUCT.TUTOR,PRODUCT.MEDICINE,PRODUCT.TRAINING_SCHOOL,PRODUCT.RESCUE]
  const active=g=>g.hearing?.left>0
  const law=g=>g.hearing?.due<=g.week?g.hearing.result:null
- const rent=g=>law(g)!=null ? .2 : .3
+ const cloud=typeof module!=='undefined'?require('./cloud.js'):CloudMarket
+ const rent=g=>law(g)!=null ? .2 : cloud.rate(g)
  const owned=g=>Math.max(0,g.cards-(g.cloud||0))
  const quota=g=>Math.floor(Math.max(0,owned(g)-100)/5)
  const keyPlayer=g=>g.company.tier>=2||g.race?.[2]?.firms?.includes(0)||owned(g)>=500||unlocked(g,'H4')

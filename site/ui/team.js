@@ -85,7 +85,7 @@ function pickLead(i){
   const match=wish&&!wish.done&&wish.job===i
   const preview=assignmentPreview(k,i)
   const timed=preview.some(([name])=>name==='预计工期'||name==='剩余时间')
-  const changes=preview.filter(([name])=>['预计工期','剩余时间','成功率','商业能力','安全团队效能','稳定对齐度','岗位不匹配','违反带队承诺'].includes(name)||(!timed&&name==='研发速度'))
+  const changes=preview.filter(([name])=>['预计工期','剩余时间','成功率','商业能力','安全团队效能','稳定对齐度','岗位不匹配','违反带队承诺','带队加速 · 到任 / 6 周 / 20 周'].includes(name)||(!timed&&name==='研发速度'))
   return '<div class="recruit">'+B('profile '+k+' '+i,portrait(k,42)+
    '<span class="grow"><b>'+g.candidates[k][0]+'</b><small>'+positionName(k)+(match?' · '+label('想带这个项目','gold'):'')+'</small></span>'+
    '<span>'+(job>=0?'调任':'任命')+' ›</span>','candidate')+(changes.length?effects(changes):'')+'</div>'
@@ -138,7 +138,11 @@ function assignmentPreview(k,i,full=false){
  const allowed=from<0?D.assign(copy,i,k):D.move(copy,i,k)
  if(!allowed)return []
  const changes=[...moodChanges(copy),...projectImpact(copy,i).filter(r=>r[2]!=='muted')]
- const rate=D.role(copy,i)[0]
+ const rate=D.role(copy,i)[0],leadTime=D.tenure(copy,i)
+ if(leadTime&&(i<D.labCount||t.lv<D.limit(D.productId(i)))){
+  const pct=v=>'+'+Math.round(v*100)+'%'
+  changes.push(info('带队加速 · 到任 / 6 周 / 20 周',[leadTime.now,leadTime.base,leadTime.max].map(pct).join(' / ')))
+ }
  if(i!==4&&rate<0&&!D.retiredPost(g,i)&&(i<D.labCount||t.lv<D.limit(D.productId(i))))changes.unshift(bad('岗位不匹配','研发 '+signed(Math.round(rate*100))+'%'))
  for(const id of [t.lead,k])if(id>=0&&D.commitments.active(g,id)?.started&&!D.commitments.active(copy,id))changes.push(bad('违反带队承诺',g.candidates[id][0]+' · 满意度 −'+D.commitments.active(g,id).penalty))
  if(full){

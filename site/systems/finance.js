@@ -170,7 +170,7 @@ function Finance({
    const i=post(g,k)
    if(i>=0){
     const t=project(g,i)
-    t.lead=-1
+    delete t.tenure; t.lead=-1
     delete t.autoLead
    }
    g.team=g.team.filter(n=>n!==k)
